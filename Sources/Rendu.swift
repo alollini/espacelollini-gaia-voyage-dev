@@ -151,6 +151,8 @@ final class Rendu: NSObject, MTKViewDelegate {
         calcChaudTotal = try calcul("point_chaud_total")
 
         let reg = Reglages.lire(res.url("reglages.txt"))     // variables locales : self n'est pas encore prêt
+        Langue.charger(res.url("langues.txt"))                // 0.10 : textes en cinq langues
+        Langue.choisir(reg.langue)
         let cle = "GaiaVoyage.niveau." + m.nom
         cleNiveau = cle
         let appris = UserDefaults.standard.object(forKey: cle) as? Int
@@ -267,7 +269,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     // enregistré (app de test : vérifié chaque seconde par la vue)
     private var datesFichiers: [Date?] = []
     private func dates() -> [Date?] {
-        ["reglages.txt", "destinations.txt"].map { n in
+        ["reglages.txt", "destinations.txt", "langues.txt"].map { n in
             ressources.url(n).flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.modificationDate] as? Date }
         }
     }
@@ -277,13 +279,15 @@ final class Rendu: NSObject, MTKViewDelegate {
         guard d != datesFichiers else { return false }
         datesFichiers = d
         relire()
-        annoncer("Réglages relus")
+        annoncer(Langue.t("Réglages relus"))
         return true
     }
 
     func relire() {
         datesFichiers = dates()
         reglages = Reglages.lire(ressources.url("reglages.txt"))
+        Langue.charger(ressources.url("langues.txt"))
+        Langue.choisir(reglages.langue)
         niveau = min(max(Int(reglages.luminosite.rounded()), 0), Rendu.niveauMax)
         voyage.r = reglages
         let d = lireDestinations(ressources.url("destinations.txt"), champ: reglages.champ)
@@ -301,7 +305,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     func passer() { voyage.passer() }
     // Touches S, N, T (0.9) : étoile nommée, nébuleuse ou amas, trou noir suivant
     func suivant(_ famille: String) {
-        if voyage.allerSuivant(famille) == nil { annoncer("Aucune destination de ce genre dans destinations.txt") }
+        if voyage.allerSuivant(famille) == nil { annoncer(Langue.t("Aucune destination de ce genre dans destinations.txt")) }
     }
     // Touche R (0.9) : réglages relus, puis nouveau parcours au hasard à partir d'ici
     func recommencer() {
@@ -312,30 +316,45 @@ final class Rendu: NSObject, MTKViewDelegate {
     func traversee() -> Bool {
         let avant = voyage.traverseeActive
         let actif = voyage.basculerTraversee()
-        annoncer(actif ? "Traversée du catalogue, d'un bord à l'autre (V pour arrêter)"
-                 : avant ? "Fin de la traversée" : "Traversée impossible : bords du catalogue absents de destinations.txt")
+        annoncer(Langue.t(actif ? "Traversée du catalogue, d'un bord à l'autre (V pour arrêter)"
+                 : avant ? "Fin de la traversée" : "Traversée impossible : bords du catalogue absents de destinations.txt"))
         return actif
+    }
+    // Touche L (0.10) : langue suivante (anglais, français, espagnol, allemand, italien), notée dans reglages.txt
+    func langueSuivante() {
+        Langue.suivante()
+        reglages.langue = Langue.code
+        enregistrer("langue", Langue.code, "touche L : en, fr, es, de, it (ordre du site) ; auto = langue du Mac")
+        annoncer(Langue.nom)
+    }
+    // Espace : pause (0.10 : annoncée)
+    func basculerPause() {
+        enPause.toggle()
+        if enPause { annoncer(Langue.t("Pause")) }
     }
 
     // Flèches haut et bas : un cran de luminosité ; le niveau est noté dans reglages.txt (l'économiseur le prendra
     // à la prochaine installation)
     func luminosite(_ delta: Int) {
         let n = min(max(niveau + delta, 0), Rendu.niveauMax)
-        annoncer("Luminosité : \(n) / \(Rendu.niveauMax)" + (n == 0 ? " (réglage de base)" : ""))
+        annoncer(Langue.t("Luminosité : %1 / %2", "\(n)", "\(Rendu.niveauMax)") + (n == 6 ? " " + Langue.t("(par défaut)") : ""))
         guard n != niveau else { return }
         niveau = n
         reglages.luminosite = Double(n)
-        enregistrerNiveau(n)
+        enregistrer("luminosite", "\(n)", "flèches haut et bas de l'app d'essai (0 à 15 ; 6 par défaut depuis la 0.10)")
     }
 
     private func annoncer(_ m: String) { message = m; finMessage = CACurrentMediaTime() + 2.5; tTexte = 0 }
 
-    private func enregistrerNiveau(_ n: Int) {
+    // Inscrit un choix fait au clavier dans reglages.txt (luminosité, langue) : l'économiseur le prendra à la
+    // prochaine installation
+    private func enregistrer(_ cle: String, _ valeur: String, _ commentaire: String) {
         guard let d = ressources.dossier else { return }            // économiseur : rien à écrire
         let u = d.appendingPathComponent("reglages.txt")
         guard var t = try? String(contentsOf: u, encoding: .utf8) else { return }
-        let ligne = "luminosite     = \(n)           # flèches haut et bas de l'app d'essai (0 = réglage de base, 15 au plus)"
-        if let r = t.range(of: "(?m)^luminosite[ \\t]*=.*$", options: .regularExpression) {
+        let gauche = cle.padding(toLength: 15, withPad: " ", startingAt: 0) + "= " + valeur
+        let ligne = gauche.padding(toLength: max(gauche.count + 1, 29), withPad: " ", startingAt: 0) + "# " + commentaire
+        if let r = t.range(of: "(?m)^" + cle + "[ \\t]*=.*$", options: .regularExpression) {
             t.replaceSubrange(r, with: ligne)
         } else {
             t += (t.hasSuffix("\n") ? "" : "\n") + ligne + "\n"
@@ -729,7 +748,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             journal = try? FileHandle(forWritingTo: u)
             journal?.seekToEndOfFile()
-            let entete = "\n# GaiaVoyage 0.9 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
+            let entete = "\n# GaiaVoyage 0.10 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
                 + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
                 + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; étape\n"
             journal?.write(entete.data(using: .utf8)!)

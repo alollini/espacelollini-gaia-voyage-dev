@@ -1,4 +1,4 @@
-// GaiaVoyage 0.9 — shaders Metal.
+// GaiaVoyage 0.10 — shaders Metal.
 // Ce fichier est compilé par l'app au lancement (makeLibrary(source:)) : pas besoin du compilateur Metal d'Xcode.
 //
 // Déroulement d'une image :

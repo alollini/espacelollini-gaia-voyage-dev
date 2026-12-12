@@ -124,6 +124,7 @@ struct Destination {
         case "nebuleuse_planetaire": return "nébuleuse planétaire"
         case "nebuleuse_sombre": return "nuage sombre"
         case "reste_supernova": return "reste de supernova"
+        case "extremite": return "limite du catalogue"
         default: return type.replacingOccurrences(of: "_", with: " ")
         }
     }

@@ -333,38 +333,42 @@ final class Voyage {
     // ---------------------------------------------------------------- annonces
     var opaciteTexte: Double { min(t / 1.0, 1.0) }
 
+    // 0.10 : dans la langue choisie (Langue.t : la clé est le texte français, traductions dans langues.txt)
     func lignes() -> [String] {
         switch phase {
         case .contemplation:
             let d = dest[ici]
-            var genre: String = d.libelle.prefix(1).uppercased()
-            genre += d.libelle.dropFirst()
-            if d.type == "trou_noir" && d.masse > 0 { genre += " de \(Voyage.nombre(d.masse)) masses solaires" }
-            if d.distanceAL > 0 { genre += " à \(Voyage.al(d.distanceAL)) du Soleil" }
-            var l = [d.nom, genre]
-            if d.type == "etoile" && d.rayon > 1.5 { l.append("\(Voyage.nombre(d.rayon)) fois le rayon du Soleil") }
+            var genre = Langue.t(d.libelle)
+            genre = genre.prefix(1).uppercased() + genre.dropFirst()
+            if d.type == "trou_noir" && d.masse > 0 && d.distanceAL > 0 {
+                genre = Langue.t("%1 de %2 masses solaires à %3 du Soleil", genre, Voyage.nombre(d.masse), Voyage.al(d.distanceAL))
+            } else if d.distanceAL > 0 {
+                genre = Langue.t("%1 à %2 du Soleil", genre, Voyage.al(d.distanceAL))
+            }
+            var l = [Langue.t(d.nom), genre]
+            if d.type == "etoile" && d.rayon > 1.5 { l.append(Langue.t("%1 fois le rayon du Soleil", Voyage.nombre(d.rayon))) }
             if d.type == "trou_noir" {
-                var c = "Compagnon : \(d.compagnon)"
-                if d.periode > 0 { c += ", un tour en \(Voyage.duree(d.periode))" }
-                l.append(c)
-                let imagine = styleTrouNoir(d.masse, r.trousNoirsStyle) != 3 ? ", disque imaginé" : ""
-                l.append("Révélé par Gaia au mouvement de son compagnon ; taille agrandie" + imagine)
+                l.append(d.periode > 0 ? Langue.t("Compagnon : %1, un tour en %2", Langue.t(d.compagnon), Voyage.duree(d.periode))
+                                       : Langue.t("Compagnon : %1", Langue.t(d.compagnon)))
+                l.append(styleTrouNoir(d.masse, r.trousNoirsStyle) != 3
+                         ? Langue.t("Révélé par Gaia au mouvement de son compagnon ; taille agrandie, disque imaginé")
+                         : Langue.t("Révélé par Gaia au mouvement de son compagnon ; taille agrandie"))
             }
             return l
         case .virage:
             let d = dest[suivante]
             let reste = length(d.centre - cam.pos) / PC_PAR_AL
-            return ["Prochaine destination : \(d.nom)", "Distance : \(Voyage.al(reste))"]
+            return [Langue.t("Prochaine destination : %1", Langue.t(d.nom)), Langue.t("Distance : %1", Voyage.al(reste))]
         case .voyage:
             let vAL = vitesse / PC_PAR_AL                       // 1 AL/s = 31 557 600 fois la vitesse de la lumière
             let reste = (longueur - s) / PC_PAR_AL
             // tout près d'une étoile ou d'un trou noir (0.7) : la vitesse en km/s, sinon elle s'afficherait « 0 AL/s »
-            let vitesseTexte = vAL >= 0.01 ? "\(Voyage.nombre(vAL)) AL/s  (\(Voyage.grand(vAL * 31_557_600)) c)"
+            let vitesseTexte = vAL >= 0.01 ? "\(Voyage.nombre(vAL)) \(Langue.t("AL"))/s  (\(Voyage.grand(vAL * 31_557_600)) c)"
                 : (vAL * 31_557_600 >= 0.1 ? "\(Voyage.grand(vAL * 9.4607e12)) km/s  (\(Voyage.nombre(vAL * 31_557_600)) c)"
                                            : "\(Voyage.grand(vAL * 9.4607e12)) km/s")
-            return ["\(traverseeActive ? "Traversée" : "Voyage") : \(dest[ici].nom) → \(dest[suivante].nom)",
-                    "Vitesse : " + vitesseTexte,
-                    "Reste : \(Voyage.al(reste))"]
+            return [Langue.t(traverseeActive ? "Traversée : %1 → %2" : "Voyage : %1 → %2", Langue.t(dest[ici].nom), Langue.t(dest[suivante].nom)),
+                    Langue.t("Vitesse : %1", vitesseTexte),
+                    Langue.t("Reste : %1", Voyage.al(reste))]
         }
     }
 
@@ -373,28 +377,30 @@ final class Voyage {
     }()
 
     static func nombre(_ x: Double) -> String {
+        fmt.locale = Langue.locale                          // 0.10 : 8 839,5 ; 8,839.5 ; 8.839,5…
         fmt.maximumFractionDigits = x < 10 ? 2 : (x < 100 ? 1 : 0)
         fmt.minimumFractionDigits = 0
         return fmt.string(from: NSNumber(value: x)) ?? "\(x)"
     }
     // Distances : en années-lumière, en unités astronomiques sous 0,01 AL, en kilomètres sous 0,01 UA
     static func al(_ x: Double) -> String {
-        if x >= 0.01 || x == 0 { return nombre(x) + " AL" }
+        if x >= 0.01 || x == 0 { return nombre(x) + " " + Langue.t("AL") }
         let ua = x * 63241.077
-        if ua >= 0.01 { return nombre(ua) + " UA" }
+        if ua >= 0.01 { return nombre(ua) + " " + Langue.t("UA") }
         return grand(ua * 149_597_870.7) + " km"
     }
     static func duree(_ jours: Double) -> String {          // 172,8 jours ; 3,6 ans
-        jours < 730 ? nombre(jours.rounded()) + " jours" : nombre((jours / 365.25 * 10).rounded() / 10) + " ans"
+        jours < 730 ? Langue.t("%1 jours", nombre(jours.rounded()))
+                    : Langue.t("%1 ans", nombre((jours / 365.25 * 10).rounded() / 10))
     }
     static func grand(_ x: Double) -> String {            // 5,7 milliards de ; 1,9 milliard de ; 12 000
         if x >= 1e9 {
             let v = (x / 1e8).rounded() / 10
-            return nombre(v) + (v < 2 ? " milliard de" : " milliards de")
+            return Langue.t(v < 2 ? "%1 milliard de" : "%1 milliards de", nombre(v))
         }
         if x >= 1e6 {
             let v = (x / 1e5).rounded() / 10
-            return nombre(v) + (v < 2 ? " million de" : " millions de")
+            return Langue.t(v < 2 ? "%1 million de" : "%1 millions de", nombre(v))
         }
         return nombre(x.rounded())
     }

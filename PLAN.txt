@@ -1,5 +1,5 @@
 GAIAVOYAGE — PLAN DE TRAVAIL
-12 décembre 2026 — version 0.9
+12 décembre 2026 — version 0.10
 ==============================================================================
 
 1. EN BREF
@@ -29,9 +29,12 @@ GAIAVOYAGE — PLAN DE TRAVAIL
 - 0.9 (12 déc.) : touches revues et aide à l'écran ; départ à 0,7 AL/s ;
   Soleil plus grand ; reflet des trous noirs sur le point chaud mesuré ;
   détail du centre galactique d'après le télescope Roman (§ 13).
-- Prochaine étape : dépôt GitHub « espacelollini-gaia-voyage-dev » et
-  compilation automatique (§ 12), puis le noyau portable en C pour Windows et,
-  plus tard, Mac OS 9.
+- 0.10 (12 déc.) : cinq langues (touche L, anglais par défaut) ; aide de
+  toutes les touches ; luminosité 6 au départ ; dépôt GitHub privé
+  « espacelollini-gaia-voyage-dev » (§ 14).
+- Prochaine étape : partie Intel (raison affichée par build.sh), images en
+  WebP si Alex les valide (§ 14.3), compilation automatique (§ 12), puis le
+  noyau portable en C pour Windows et, plus tard, Mac OS 9.
 
 
 2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
@@ -712,8 +715,44 @@ Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
     à 60° de champ). La NASA propose plus grand sur la page de l'image.
 
 
+14. VERSION 0.10 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+14.1 Langues
+  Ordre du site espacelollini.com : anglais, français, espagnol, allemand,
+  italien ; anglais par défaut (demande d'Alex), « auto » possible (langue du
+  Mac). langues.txt : une ligne par texte, la colonne française sert de clé
+  (c'est le texte du programme et de destinations.txt) ; colonne vide : le
+  français est gardé. Pourquoi un fichier et pas le code : on corrige une
+  traduction sans recompiler, et l'app le relit dès qu'il est enregistré.
+  Nombres à la façon de chaque langue (8,839 ; 8 839 ; 8839 ; 8.839).
+  Traductions faites par Claude : à relire par un locuteur de chaque langue
+  (fiabilité estimée : 90 % pour l'espagnol, l'allemand et l'italien ; noms
+  d'astres vérifiés de mémoire, pas un par un).
+
+14.2 GitHub
+  Dépôt privé alollini/espacelollini-gaia-voyage-dev, créé par Alex ; commits
+  à l'adresse 12020669+alollini@users.noreply.github.com. ciel.bin (129 Mo)
+  n'y est pas : GitHub refuse les fichiers de plus de 100 Mo dans git. Le
+  compresser ne suffit pas (xz : 109 Mo, -15 % seulement : les positions des
+  étoiles sont quasi aléatoires, donc incompressibles). Solutions :
+    - Git LFS (stockage des gros fichiers de GitHub, 10 Go offerts) : le
+      fichier reste entier, rien ne change dans le programme. Recommandé.
+    - Positions sur 14 bits au lieu de 16, puis compression : moins de 100 Mo,
+      mais un format nouveau et une précision moindre ; rien à y gagner à l'écran.
+    - Retirer les étoiles les plus faibles : non (on perdrait du ciel).
+
+14.3 Images plus légères (WebP avec perte)
+  La carte du ciel (voie_lactee.png, 7,84 Mo) : WebP 90 = 0,60 Mo, presque
+  identique à 1:1 ; WebP 75 = 0,16 Mo, grain un peu lissé, invisible une fois
+  les étoiles par-dessus (écart moyen de 1,6 niveau sur 255 sur un rendu réel).
+  JPEG 90 (4:4:4) = 1,29 Mo. Gain total possible sur toutes les images : une
+  dizaine de Mo sur 142. macOS lit le WebP depuis macOS 11 ; Windows demandera
+  libwebp (petite bibliothèque libre) dans le futur noyau en C.
+
+
 SOURCES
 ------------------------------------------------------------------------------
+Git LFS, quotas ..................... https://docs.github.com/en/billing/concepts/product-billing/git-lfs
 Image du centre galactique (Roman) .. https://science.nasa.gov/asset/roman/galactic-center/
 Facturation de GitHub Actions ...... https://docs.github.com/en/billing/concepts/product-billing/github-actions
 Xcode 27 et Mac Intel .............. https://developer.apple.com/forums/thread/829619

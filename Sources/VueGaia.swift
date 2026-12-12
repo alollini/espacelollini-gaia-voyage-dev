@@ -9,11 +9,20 @@ final class VueGaia: MTKView {
     private var minuterie: Timer?
     private var aideVisible = false            // 0.9 : touches H ou ? (app de test) : aide et mesures, à droite
 
-    // Aide (0.9), de haut en bas ; affichée à droite, au-dessus des mesures (images/s, GPU, lignes, niveau)
-    private static let aide: [(touche: String, quoi: String)] = [
-        ("↑", "plus lumineux"), ("↓", "moins lumineux"), ("S", "étoile suivante"), ("N", "nébuleuse ou amas suivant"),
-        ("T", "trou noir suivant"), ("V", "traversée du catalogue"), ("H  ?", "aide"),
-        ("R", "nouveau parcours au hasard"), ("Q", "quitter")]
+    // Aide (0.10 : toutes les touches, dans la langue choisie), de haut en bas ; affichée à droite, au-dessus des
+    // mesures (images/s, GPU, lignes, niveau). Les libellés sont les clés françaises de langues.txt.
+    private static func aide() -> [(touche: String, quoi: String)] {
+        let langue: String = Langue.t("langue suivante") + " (" + Langue.nom + ")"   // calculés à part : le
+        let quitter: String = "Q  " + Langue.t("Échap")                             // compilateur va plus vite
+        let l: [(touche: String, quoi: String)] = [
+            ("↑", Langue.t("plus lumineux")), ("↓", Langue.t("moins lumineux")), ("L", langue),
+            ("I", Langue.t("afficher ou masquer les textes")), (Langue.t("Espace"), Langue.t("pause")),
+            ("→", Langue.t("étape suivante")), ("S", Langue.t("étoile suivante")),
+            ("N", Langue.t("nébuleuse ou amas suivant")), ("T", Langue.t("trou noir suivant")),
+            ("V", Langue.t("traversée du catalogue")), ("H  ?", Langue.t("aide")),
+            ("R", Langue.t("nouveau parcours au hasard")), (quitter, Langue.t("quitter"))]
+        return l
+    }
 
     init(frame: CGRect, ressources: Ressources, apercu: Bool) {
         super.init(frame: frame, device: MTLCreateSystemDefaultDevice())
@@ -90,11 +99,16 @@ final class VueGaia: MTKView {
     private func majBandeau() {
         guard let b = bandeau, let rd = rendu, !b.isHidden else { return }
         let (e, n, f, _, _, lues) = rd.mesures()
-        func m(_ x: Int) -> String { String(format: "%.1fM", Double(x) / 1e6) }
-        b.etoiles = lues > 0 ? "now showing \(m(lues)) stars from \(m(rd.etoilesCatalogue))" : ""
+        func un(_ x: Double) -> String {                      // un chiffre après la virgule, à la façon de la langue
+            let nf = NumberFormatter(); nf.locale = Langue.locale; nf.numberStyle = .decimal
+            nf.minimumFractionDigits = 1; nf.maximumFractionDigits = 1
+            return nf.string(from: NSNumber(value: x)) ?? String(format: "%.1f", x)
+        }
+        func m(_ x: Int) -> String { Langue.t("%1 M", un(Double(x) / 1e6)) }
+        b.etoiles = lues > 0 ? Langue.t("%1 d'étoiles affichées sur %2", m(lues), m(rd.etoilesCatalogue)) : ""
         guard rd.estApp, aideVisible || rd.reglages.bandeauMesures > 0 else { b.mesures = ""; return }
-        b.mesures = "\(Int(rd.imagesParSeconde.rounded())) fps · GPU " + String(format: "%.1f", e + n + f)
-                  + " ms · \(rd.lignesCalculees) lines · level \(rd.niveauQualite + 1)"
+        b.mesures = Langue.t("%1 i/s · GPU %2 ms · %3 lignes · niveau %4", "\(Int(rd.imagesParSeconde.rounded()))",
+                             un(e + n + f), "\(rd.lignesCalculees)", "\(rd.niveauQualite + 1)")
     }
 
     override func setFrameSize(_ n: NSSize) { super.setFrameSize(n); adapterDefinition() }
@@ -104,12 +118,11 @@ final class VueGaia: MTKView {
 
     private func montrerAide(_ oui: Bool) {
         aideVisible = oui && (rendu?.estApp ?? false)
-        bandeau?.aide = aideVisible ? VueGaia.aide : []
+        bandeau?.aide = aideVisible ? VueGaia.aide() : []
         majBandeau()
     }
 
-    // Touches (0.9). Aussi : Échap quitte, Espace met en pause, flèche droite passe à l'étape suivante, I masque les
-    // textes (hors de l'aide).
+    // Touches (0.10 : toutes dans l'aide, H ou ?)
     override func keyDown(with e: NSEvent) {
         NSCursor.setHiddenUntilMouseMoves(true)
         guard let r = rendu, let c = e.charactersIgnoringModifiers?.lowercased() else { super.keyDown(with: e); return }
@@ -125,8 +138,9 @@ final class VueGaia: MTKView {
         case "r": r.recommencer(); appliquerReglages()   // réglages relus, nouveau parcours au hasard
         case "h", "?": montrerAide(!aideVisible)
         case "q", "\u{1b}": if r.estApp { NSApp.terminate(nil) }   // Q ou Échap : quitter l'app de test
-        case " ": r.enPause.toggle()
+        case " ": r.basculerPause()
         case "i": r.texteVisible.toggle()
+        case "l": r.langueSuivante(); montrerAide(aideVisible); appliquerReglages()   // langue suivante
         default: super.keyDown(with: e)
         }
     }

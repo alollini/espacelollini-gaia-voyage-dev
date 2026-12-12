@@ -19,12 +19,14 @@ universel() {
     rm -f "$2.arm64" "$2.x86_64"
   else
     echo "   (partie Intel impossible : Apple Silicon seulement. Raison, d'après le compilateur :)"
-    grep -m 3 -E "error|erreur" /tmp/gaiavoyage_intel.txt | cut -c 1-160 | sed 's/^/      /'
+    # 0.10 : les lignes utiles de l'éditeur de liens (ld:, symboles manquants), pas seulement son résumé
+    grep -E 'ld:|Undefined|undefined|not found|symbol|error:|^ +"' /tmp/gaiavoyage_intel.txt \
+      | grep -v -E "link command failed|linker command failed" | head -n 8 | cut -c 1-200 | sed 's/^/      /'
     mv "$2.arm64" "$2"
   fi
 }
-COMMUNS="Sources/Reglages.swift Sources/Materiel.swift Sources/Images.swift Sources/Ciel.swift Sources/Nebuleuses.swift Sources/Voyage.swift Sources/Texte.swift Sources/Rendu.swift Sources/Bandeau.swift Sources/VueGaia.swift"
-RESSOURCES="Sources/GaiaVoyage.metal Donnees/ciel.bin Donnees/nebuleuses.bin Donnees/voie_lactee.png Donnees/halpha.png Donnees/centre_galactique.jpg Donnees/centre_galactique.txt destinations.txt reglages.txt"
+COMMUNS="Sources/Reglages.swift Sources/Langue.swift Sources/Materiel.swift Sources/Images.swift Sources/Ciel.swift Sources/Nebuleuses.swift Sources/Voyage.swift Sources/Texte.swift Sources/Rendu.swift Sources/Bandeau.swift Sources/VueGaia.swift"
+RESSOURCES="Sources/GaiaVoyage.metal Donnees/ciel.bin Donnees/nebuleuses.bin Donnees/voie_lactee.png Donnees/halpha.png Donnees/centre_galactique.jpg Donnees/centre_galactique.txt destinations.txt langues.txt reglages.txt"
 
 plist() {   # $1 = type (APPL ou BNDL), $2 = identifiant, $3 = classe principale
 cat <<EOF
@@ -35,8 +37,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>0.9</string>
-  <key>CFBundleVersion</key><string>9</string>
+  <key>CFBundleShortVersionString</key><string>0.10</string>
+  <key>CFBundleVersion</key><string>10</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -75,4 +77,4 @@ if [ "$1" = "installer" ]; then
   killall WallpaperAgent 2>/dev/null || true
   echo "Installé. Réglages Système > Économiseur d'écran : GaiaVoyage (rubrique « Autres »)."
 fi
-echo "Terminé. Pour essayer : double-cliquer sur GaiaVoyage.app (plein écran ; Cmd-Q ou Échap pour quitter)."
+echo "Terminé. Pour essayer : double-cliquer sur GaiaVoyage.app (plein écran ; H ou ? : l'aide ; Q pour quitter)."

@@ -18,7 +18,8 @@ struct Reglages {
     var tailleRefAL = 3.0           // à cette distance (AL), le Soleil fait 1 px de diamètre
     var seuil = 0.001               // niveau lumineux « à peine visible » (linéaire)
     var champ = 60.0                // champ de vision horizontal (degrés)
-    var luminosite = 0.0            // niveau choisi avec les flèches haut et bas (0 = réglage de base, jusqu'à 15)
+    var luminosite = 6.0            // niveau choisi avec les flèches haut et bas (0 à 15 ; 0.10 : 6 par défaut)
+    var langue = "en"               // 0.10 : en, fr, es, de, it (ordre du site), ou auto (langue du Mac) ; touche L
     // Rythme et définition
     var imagesParSeconde = 30.0     // plafond d'images par seconde (0 = autant que possible)
     var qualite = 0.0               // 0.8 : 0 = automatique (selon la puce, puis selon le rythme) ; 1 à 10 = niveau fixe
@@ -95,6 +96,7 @@ struct Reglages {
         for ligne in s.components(separatedBy: .newlines) {
             let l = ligne.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
             let kv = l.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            if kv.count == 2 && kv[0] == "langue" { r.langue = kv[1]; continue }      // seul réglage en lettres
             if kv.count == 2, let k = noms[kv[0]], let v = Double(kv[1].replacingOccurrences(of: ",", with: ".")) {
                 r[keyPath: k] = v
             }

@@ -1,5 +1,5 @@
 // GaiaVoyage — bandeau du bas (plein écran) : logo de l'ESA, « GAIA DR4 » dans la police de l'ESA,
-// « by EspaceLollini.com » en petite police système, suivi de « now showing 4.0M stars from 15.2M » ; au bout de
+// « by EspaceLollini.com » en petite police système, suivi de « now showing 4.0M stars from 15.2M » (0.10 : dans la langue choisie) ; au bout de
 // la même ligne, les mesures (app de test seulement, 0.8) et, au-dessus, l'aide des touches (0.9 : touches H ou ?).
 // Dessiné par AppKit par-dessus l'image Metal : il reste net à la définition native de l'écran, même quand les
 // étoiles sont calculées en 1 080 lignes puis agrandies. Redessiné une fois par seconde au plus : coût négligeable.

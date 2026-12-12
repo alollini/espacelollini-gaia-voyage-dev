@@ -1,0 +1,129 @@
+# GaiaVoyage — textes à l'écran en cinq langues, dans l'ordre du site espacelollini.com :
+#   anglais | français | espagnol | allemand | italien
+# Une ligne par texte. La colonne française sert de clé : c'est le texte écrit dans le programme ou dans
+# destinations.txt. %1, %2, %3 : valeurs insérées (nombres, noms). Colonne vide : le texte français est gardé.
+# Touche L de l'app d'essai : langue suivante (elle s'inscrit dans reglages.txt, ligne « langue »).
+# Le fichier est relu dès qu'il est enregistré : on peut corriger une traduction pendant que l'app tourne.
+
+# --- Annonces du voyage
+Next destination: %1 | Prochaine destination : %1 | Próximo destino: %1 | Nächstes Ziel: %1 | Prossima destinazione: %1
+Distance: %1 | Distance : %1 | Distancia: %1 | Entfernung: %1 | Distanza: %1
+Journey: %1 → %2 | Voyage : %1 → %2 | Viaje: %1 → %2 | Reise: %1 → %2 | Viaggio: %1 → %2
+Crossing: %1 → %2 | Traversée : %1 → %2 | Travesía: %1 → %2 | Durchquerung: %1 → %2 | Traversata: %1 → %2
+Speed: %1 | Vitesse : %1 | Velocidad: %1 | Geschwindigkeit: %1 | Velocità: %1
+Remaining: %1 | Reste : %1 | Restante: %1 | Verbleibend: %1 | Rimanente: %1
+%1, %2 from the Sun | %1 à %2 du Soleil | %1 a %2 del Sol | %1, %2 von der Sonne entfernt | %1 a %2 dal Sole
+%1 of %2 solar masses, %3 from the Sun | %1 de %2 masses solaires à %3 du Soleil | %1 de %2 masas solares a %3 del Sol | %1 mit %2 Sonnenmassen, %3 von der Sonne entfernt | %1 di %2 masse solari a %3 dal Sole
+%1 times the radius of the Sun | %1 fois le rayon du Soleil | %1 veces el radio del Sol | %1 Sonnenradien | %1 volte il raggio del Sole
+Companion: %1 | Compagnon : %1 | Compañera: %1 | Begleiter: %1 | Compagna: %1
+Companion: %1, one orbit in %2 | Compagnon : %1, un tour en %2 | Compañera: %1, una órbita en %2 | Begleiter: %1, ein Umlauf in %2 | Compagna: %1, un'orbita in %2
+Revealed by Gaia through the motion of its companion; size enlarged | Révélé par Gaia au mouvement de son compagnon ; taille agrandie | Revelado por Gaia gracias al movimiento de su compañera; tamaño ampliado | Von Gaia an der Bewegung seines Begleiters erkannt; vergrößert dargestellt | Rivelato da Gaia dal moto della sua compagna; dimensioni ingrandite
+Revealed by Gaia through the motion of its companion; size enlarged, disc imagined | Révélé par Gaia au mouvement de son compagnon ; taille agrandie, disque imaginé | Revelado por Gaia gracias al movimiento de su compañera; tamaño ampliado, disco imaginado | Von Gaia an der Bewegung seines Begleiters erkannt; vergrößert, Scheibe erdacht | Rivelato da Gaia dal moto della sua compagna; dimensioni ingrandite, disco immaginato
+
+# --- Unités et nombres
+ly | AL | al | Lj | al
+AU | UA | ua | AE | UA
+%1 days | %1 jours | %1 días | %1 Tage | %1 giorni
+%1 years | %1 ans | %1 años | %1 Jahre | %1 anni
+%1 billion | %1 milliard de | %1 mil millones de | %1 Milliarde | %1 miliardo di
+%1 billion | %1 milliards de | %1 mil millones de | %1 Milliarden | %1 miliardi di
+%1 million | %1 million de | %1 millón de | %1 Million | %1 milione di
+%1 million | %1 millions de | %1 millones de | %1 Millionen | %1 milioni di
+
+# --- Genres de destinations
+star | étoile | estrella | Stern | stella
+dormant black hole | trou noir dormant | agujero negro durmiente | ruhendes Schwarzes Loch | buco nero dormiente
+open cluster | amas ouvert | cúmulo abierto | offener Sternhaufen | ammasso aperto
+globular cluster | amas globulaire | cúmulo globular | Kugelsternhaufen | ammasso globulare
+emission nebula | nébuleuse en émission | nebulosa de emisión | Emissionsnebel | nebulosa a emissione
+planetary nebula | nébuleuse planétaire | nebulosa planetaria | planetarischer Nebel | nebulosa planetaria
+dark cloud | nuage sombre | nube oscura | Dunkelwolke | nube oscura
+supernova remnant | reste de supernova | remanente de supernova | Supernovaüberrest | resto di supernova
+edge of the catalogue | limite du catalogue | límite del catálogo | Rand des Katalogs | limite del catalogo
+
+# --- Compagnons des trous noirs (colonne « nature du compagnon » de destinations.txt)
+star | étoile | estrella | Stern | stella
+Sun-like star | étoile semblable au Soleil | estrella similar al Sol | sonnenähnlicher Stern | stella simile al Sole
+dwarf star | naine | enana | Zwergstern | nana
+white dwarf | naine blanche | enana blanca | Weißer Zwerg | nana bianca
+hot subdwarf | sous-naine chaude | subenana caliente | heißer Unterzwerg | subnana calda
+red giant | géante rouge | gigante roja | Roter Riese | gigante rossa
+metal-poor red giant | géante rouge pauvre en métaux | gigante roja pobre en metales | metallarmer Roter Riese | gigante rossa povera di metalli
+very metal-poor giant | géante très pauvre en métaux | gigante muy pobre en metales | sehr metallarmer Riese | gigante molto povera di metalli
+
+# --- Messages
+Brightness: %1 / %2 | Luminosité : %1 / %2 | Brillo: %1 / %2 | Helligkeit: %1 / %2 | Luminosità: %1 / %2
+(default) | (par défaut) | (predeterminado) | (Standard) | (predefinita)
+Crossing the catalogue from edge to edge (V to stop) | Traversée du catalogue, d'un bord à l'autre (V pour arrêter) | Travesía del catálogo de un borde al otro (V para detener) | Durchquerung des Katalogs von Rand zu Rand (V zum Beenden) | Traversata del catalogo da un bordo all'altro (V per fermare)
+End of the crossing | Fin de la traversée | Fin de la travesía | Ende der Durchquerung | Fine della traversata
+Crossing impossible: catalogue edges missing from destinations.txt | Traversée impossible : bords du catalogue absents de destinations.txt | Travesía imposible: faltan los bordes del catálogo en destinations.txt | Durchquerung unmöglich: Katalogränder fehlen in destinations.txt | Traversata impossibile: bordi del catalogo assenti da destinations.txt
+No destination of this kind in destinations.txt | Aucune destination de ce genre dans destinations.txt | Ningún destino de este tipo en destinations.txt | Kein Ziel dieser Art in destinations.txt | Nessuna destinazione di questo tipo in destinations.txt
+Settings reloaded | Réglages relus | Ajustes recargados | Einstellungen neu geladen | Impostazioni ricaricate
+Pause | Pause | Pausa | Pause | Pausa
+
+# --- Bandeau et mesures
+now showing %1 stars from %2 | %1 d'étoiles affichées sur %2 | mostrando %1 estrellas de %2 | zeigt %1 Sterne von %2 | mostra %1 stelle su %2
+%1M | %1 M | %1 M | %1 Mio. | %1 M
+%1 fps · GPU %2 ms · %3 lines · level %4 | %1 i/s · GPU %2 ms · %3 lignes · niveau %4 | %1 fps · GPU %2 ms · %3 líneas · nivel %4 | %1 fps · GPU %2 ms · %3 Zeilen · Stufe %4 | %1 fps · GPU %2 ms · %3 linee · livello %4
+
+# --- Aide (touches H ou ?)
+brighter | plus lumineux | más brillo | heller | più luminoso
+dimmer | moins lumineux | menos brillo | dunkler | meno luminoso
+next language | langue suivante | siguiente idioma | nächste Sprache | lingua successiva
+show or hide the texts | afficher ou masquer les textes | mostrar u ocultar los textos | Texte ein- oder ausblenden | mostrare o nascondere i testi
+pause | pause | pausa | Pause | pausa
+next step | étape suivante | siguiente etapa | nächster Schritt | tappa successiva
+next star | étoile suivante | siguiente estrella | nächster Stern | stella successiva
+next nebula or cluster | nébuleuse ou amas suivant | siguiente nebulosa o cúmulo | nächster Nebel oder Sternhaufen | nebulosa o ammasso successivo
+next black hole | trou noir suivant | siguiente agujero negro | nächstes Schwarzes Loch | buco nero successivo
+crossing of the catalogue | traversée du catalogue | travesía del catálogo | Durchquerung des Katalogs | traversata del catalogo
+help | aide | ayuda | Hilfe | aiuto
+new random tour | nouveau parcours au hasard | nuevo recorrido al azar | neue Zufallsreise | nuovo percorso casuale
+quit | quitter | salir | beenden | esci
+Space | Espace | Espacio | Leertaste | Spazio
+Esc | Échap | Esc | Esc | Esc
+
+# --- Noms des destinations (ceux de destinations.txt ; « Gaia BH1 », « M4 »… restent tels quels)
+Sun | Soleil | Sol | Sonne | Sole
+Alpha Centauri | Alpha du Centaure | Alfa Centauri | Alpha Centauri | Alfa Centauri
+Sirius | Sirius | Sirio | Sirius | Sirio
+Vega | Véga | Vega | Wega | Vega
+Arcturus | Arcturus | Arturo | Arktur | Arturo
+Aldebaran | Aldébaran | Aldebarán | Aldebaran | Aldebaran
+Betelgeuse | Bételgeuse | Betelgeuse | Beteigeuze | Betelgeuse
+Rigel | Rigel | Rigel | Rigel | Rigel
+Antares | Antarès | Antares | Antares | Antares
+Deneb | Deneb | Deneb | Deneb | Deneb
+Polaris | Étoile Polaire | Estrella Polar | Polarstern | Stella Polare
+Canopus | Canopus | Canopus | Canopus | Canopo
+Pleiades (M45) | Pléiades (M45) | Pléyades (M45) | Plejaden (M45) | Pleiadi (M45)
+Hyades | Hyades | Híades | Hyaden | Iadi
+Beehive Cluster (M44) | La Ruche (M44) | Cúmulo del Pesebre (M44) | Krippe (M44) | Presepe (M44)
+Alpha Persei Cluster | Amas d'Alpha Persei | Cúmulo de Alfa Persei | Alpha-Persei-Haufen | Ammasso di Alfa Persei
+Southern Pleiades (IC 2602) | Pléiades du Sud (IC 2602) | Pléyades del Sur (IC 2602) | Südliche Plejaden (IC 2602) | Pleiadi del Sud (IC 2602)
+Coma Star Cluster | Amas de la Chevelure de Bérénice | Cúmulo de Coma Berenices | Coma-Berenices-Sternhaufen | Ammasso della Chioma di Berenice
+Ptolemy Cluster (M7) | Amas de Ptolémée (M7) | Cúmulo de Ptolomeo (M7) | Ptolemäus-Haufen (M7) | Ammasso di Tolomeo (M7)
+Double Cluster in Perseus | Double amas de Persée | Doble Cúmulo de Perseo | Doppelsternhaufen im Perseus | Doppio Ammasso di Perseo
+Orion Nebula (M42) | Nébuleuse d'Orion (M42) | Nebulosa de Orión (M42) | Orionnebel (M42) | Nebulosa di Orione (M42)
+Horsehead Nebula (B33) | Tête de Cheval (B33) | Nebulosa Cabeza de Caballo (B33) | Pferdekopfnebel (B33) | Nebulosa Testa di Cavallo (B33)
+California Nebula | Nébuleuse de la Californie | Nebulosa California | Kalifornien-Nebel | Nebulosa California
+North America Nebula | Nébuleuse de l'Amérique du Nord | Nebulosa Norteamérica | Nordamerikanebel | Nebulosa Nord America
+Lagoon Nebula (M8) | Nébuleuse de la Lagune (M8) | Nebulosa de la Laguna (M8) | Lagunennebel (M8) | Nebulosa Laguna (M8)
+Trifid Nebula (M20) | Nébuleuse Trifide (M20) | Nebulosa Trífida (M20) | Trifidnebel (M20) | Nebulosa Trifida (M20)
+Eagle Nebula (M16) | Nébuleuse de l'Aigle (M16) | Nebulosa del Águila (M16) | Adlernebel (M16) | Nebulosa Aquila (M16)
+Rosette Nebula | Nébuleuse de la Rosette | Nebulosa Roseta | Rosettennebel | Nebulosa Rosetta
+Carina Nebula | Nébuleuse de la Carène | Nebulosa de la Quilla | Carinanebel | Nebulosa della Carena
+Helix Nebula | Nébuleuse de l'Hélice | Nebulosa de la Hélice | Helixnebel | Nebulosa Elica
+Dumbbell Nebula (M27) | Nébuleuse de l'Haltère (M27) | Nebulosa Dumbbell (M27) | Hantelnebel (M27) | Nebulosa Manubrio (M27)
+Ring Nebula (M57) | Nébuleuse de l'Anneau (M57) | Nebulosa del Anillo (M57) | Ringnebel (M57) | Nebulosa Anello (M57)
+Veil Nebula | Dentelles du Cygne | Nebulosa del Velo | Cirrusnebel | Nebulosa Velo
+Crab Nebula (M1) | Nébuleuse du Crabe (M1) | Nebulosa del Cangrejo (M1) | Krebsnebel (M1) | Nebulosa del Granchio (M1)
+Rho Ophiuchi Cloud | Nuage de Rho Ophiuchi | Nube de Rho Ophiuchi | Rho-Ophiuchi-Wolke | Nube di Rho Ophiuchi
+Coalsack | Sac à Charbon | Saco de Carbón | Kohlensack | Sacco di Carbone
+Omega Nebula (M17) | Nébuleuse Oméga (M17) | Nebulosa Omega (M17) | Omeganebel (M17) | Nebulosa Omega (M17)
+Owl Nebula (M97) | Nébuleuse du Hibou (M97) | Nebulosa del Búho (M97) | Eulennebel (M97) | Nebulosa Civetta (M97)
+Edge of the catalogue, towards Auriga | Bord du catalogue, vers le Cocher | Borde del catálogo, hacia Auriga | Rand des Katalogs, Richtung Fuhrmann | Bordo del catalogo, verso l'Auriga
+Edge of the catalogue, towards Scorpius | Bord du catalogue, vers le Scorpion | Borde del catálogo, hacia Escorpio | Rand des Katalogs, Richtung Skorpion | Bordo del catalogo, verso lo Scorpione
+Hercules Cluster (M13) | Amas d'Hercule (M13) | Cúmulo de Hércules (M13) | Herkuleshaufen (M13) | Ammasso di Ercole (M13)
+Omega Centauri | Oméga du Centaure | Omega Centauri | Omega Centauri | Omega Centauri
+47 Tucanae | 47 Toucan | 47 Tucanae | 47 Tucanae | 47 Tucanae

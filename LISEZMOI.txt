@@ -1,11 +1,11 @@
-GAIAVOYAGE 0.9 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
+GAIAVOYAGE 0.10 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
 ==============================================================================
 
 AVANT DE DÉZIPPER
   Mettre l'ancien dossier ~/Downloads/GaiaVoyage à la corbeille (sinon le Mac
   nomme le nouveau « GaiaVoyage 2 » et les commandes ci-dessous ne le trouvent pas).
   Si tu avais changé des valeurs dans l'ancien reglages.txt, les reporter à la
-  main dans le nouveau (sauf voie_lactee : nouvelle valeur 25,6).
+  main dans le nouveau (sauf voie_lactee : 25,6 ; luminosite : 6 ; langue : nouvelle).
 
 ESSAYER (aucune commande n'a besoin de sudo ; les mêmes qu'avant)
   1. Construire :          bash ~/Downloads/GaiaVoyage/build.sh
@@ -15,19 +15,23 @@ ESSAYER (aucune commande n'a besoin de sudo ; les mêmes qu'avant)
 
 L'APP D'ESSAI
   Toujours en plein écran (barre des menus et Dock cachés).
-  H ou ? : l'aide des touches s'affiche à droite, avec les mesures en bas.
-  Les touches (0.9) :
-     ↑ ↓   luminosité (0 = réglage de base, 15 au plus)
-     S     étoile nommée suivante (les 12 étoiles, à tour de rôle)
-     N     nébuleuse ou amas suivant (32, à tour de rôle)
-     T     trou noir suivant (26, à tour de rôle)
-     V     traversée du catalogue (l'aide et les mesures s'affichent)
-     R     nouveau parcours au hasard, à partir d'ici
-     Q     quitter (aussi Échap ou Cmd-Q)
-  Hors de l'aide : Espace pause, flèche droite étape suivante, I textes.
-  reglages.txt est relu tout seul dès qu'il est enregistré (plus besoin de R).
-  La luminosité choisie s'inscrit toute seule dans reglages.txt ; l'économiseur
-  la prendra à la prochaine installation (commande 3).
+  H ou ? : l'aide de toutes les touches s'affiche à droite, mesures en bas.
+     ↑ ↓     luminosité (0 à 15 ; 6 au départ)
+     L       langue suivante : anglais, français, espagnol, allemand, italien
+     I       afficher ou masquer les textes
+     Espace  pause
+     →       étape suivante
+     S       étoile nommée suivante (les 12 étoiles, à tour de rôle)
+     N       nébuleuse ou amas suivant (32, à tour de rôle)
+     T       trou noir suivant (26, à tour de rôle)
+     V       traversée du catalogue (l'aide et les mesures s'affichent)
+     H ?     l'aide
+     R       nouveau parcours au hasard, à partir d'ici
+     Q Échap quitter (aussi Cmd-Q)
+  reglages.txt, destinations.txt et langues.txt sont relus tout seuls dès qu'ils
+  sont enregistrés. La luminosité et la langue choisies s'inscrivent toutes
+  seules dans reglages.txt ; l'économiseur les prendra à la prochaine
+  installation (commande 3).
 
 LE BANDEAU DU BAS
   Logo de l'ESA et GAIA DR4 dans la police de l'ESA (Marque/ESA.otf, ton
@@ -37,6 +41,14 @@ LE BANDEAU DU BAS
   Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
   L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
   de quoi comparer les machines.
+
+NOUVEAU EN 0.10
+  - Cinq langues, dans l'ordre du site : anglais (par défaut), français,
+    espagnol, allemand, italien. Touche L. Toutes les traductions sont dans
+    langues.txt (une ligne par texte) : on peut les corriger soi-même.
+  - L'aide (H ou ?) montre toutes les touches, flèches et Espace comprises.
+  - Luminosité 6 au départ (au lieu de 0).
+  - build.sh montre la vraie raison si la partie Intel ne se construit pas.
 
 NOUVEAU EN 0.9
   - Touches revues (voir plus haut) et aide à l'écran (H ou ?) ; les mesures
@@ -92,8 +104,9 @@ CONTENU
   build.sh                 construction (Xcode requis, pas de projet Xcode)
   reglages.txt             réglages lisibles et commentés
   destinations.txt         les destinations, une par ligne (72, dont 26 trous noirs)
+  langues.txt              textes à l'écran en 5 langues (une ligne par texte)
   PLAN.txt                 plan de travail, choix et raisons, données
-  Sources/                 Swift (12 fichiers) + GaiaVoyage.metal (shaders)
+  Sources/                 Swift (13 fichiers) + GaiaVoyage.metal (shaders)
   Marque/ESA.otf           police de l'ESA (logo et capitales)
   Donnees/ciel.bin         129 Mo : 14,7 millions d'étoiles Gaia DR4, amas,
                            M31 et M33 en 3D, 10 511 galaxies lointaines

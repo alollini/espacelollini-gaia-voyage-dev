@@ -1,4 +1,4 @@
-# GaiaVoyage 0.9 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
+# GaiaVoyage 0.10 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
 # (L'économiseur d'écran prend la copie faite par build.sh : reconstruire après un changement.)
 
 # --- Rythme et définition
@@ -9,8 +9,9 @@ definition_max     = 1080  # lignes calculées au plus (0 = celles de l'écran) 
 etoiles_max        = 0     # plafond d'étoiles du catalogue lues par image (0 = celui du niveau de qualité)
 taches_max         = 2000000 # étoiles dessinées en tache complète au plus (pris en compte au lancement)
 
-# --- Luminosité : flèches haut et bas de l'app d'essai (le niveau choisi s'inscrit ici tout seul)
-luminosite     = 0           # flèches haut et bas de l'app d'essai (0 = réglage de base, 15 au plus)
+# --- Luminosité et langue : touches de l'app d'essai (le choix s'inscrit ici tout seul)
+luminosite     = 6           # flèches haut et bas de l'app d'essai (0 à 15 ; 6 par défaut depuis la 0.10)
+langue         = en          # touche L : en, fr, es, de, it (ordre du site) ; auto = langue du Mac
 
 # --- Éclat et aspect des étoiles
 magnitude_limite = 10      # magnitude apparente à peine visible : plus grand = ciel plus riche, étoiles plus vives

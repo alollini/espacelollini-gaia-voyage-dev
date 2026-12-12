@@ -1,6 +1,5 @@
 // GaiaVoyage — app d'essai : même rendu que l'économiseur, toujours en plein écran (jusqu'à Q, Cmd-Q ou Échap).
-// Touches (0.9) : H ou ? aide ; S, N, T étoile nommée, nébuleuse ou amas, trou noir suivant ; V traversée ;
-// R nouveau parcours ; flèches haut et bas luminosité ; Q quitter (voir VueGaia.swift).
+// Touches : H ou ? affiche l'aide (toutes les touches, dans la langue choisie ; voir VueGaia.swift).
 import AppKit
 
 // Fenêtre sans bord, de la taille de l'écran. Sans bord, une fenêtre refuse d'ordinaire le clavier : on l'autorise.
