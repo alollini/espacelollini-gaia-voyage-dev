@@ -1,0 +1,85 @@
+# GaiaVoyage 0.9 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
+# (L'économiseur d'écran prend la copie faite par build.sh : reconstruire après un changement.)
+
+# --- Rythme et définition
+images_par_seconde = 30    # plafond (0 = autant que possible) ; le flou de bouger s'allonge d'autant : mouvement fluide
+qualite            = 0     # 0.8 : 0 = automatique (niveau choisi selon la puce, puis selon le rythme d'images) ;
+                           # 1 à 10 = niveau fixe (1 : très modeste ... 7 : M4, comme la 0.6 ... 10 : maximal)
+definition_max     = 1080  # lignes calculées au plus (0 = celles de l'écran) ; macOS agrandit jusqu'à l'écran
+etoiles_max        = 0     # plafond d'étoiles du catalogue lues par image (0 = celui du niveau de qualité)
+taches_max         = 2000000 # étoiles dessinées en tache complète au plus (pris en compte au lancement)
+
+# --- Luminosité : flèches haut et bas de l'app d'essai (le niveau choisi s'inscrit ici tout seul)
+luminosite     = 0           # flèches haut et bas de l'app d'essai (0 = réglage de base, 15 au plus)
+
+# --- Éclat et aspect des étoiles
+magnitude_limite = 10      # magnitude apparente à peine visible : plus grand = ciel plus riche, étoiles plus vives
+gain_diffus      = 100     # renfort des galaxies et nuages (comme une photo à longue pose)
+sigma_coeur      = 0.605   # largeur de la tache d'une étoile, en pixels (0.2 : +10 %)
+halo1_poids      = 0.040   # petit halo : part de la lumière (0.7 : 5 % de moins qu'en 0.6), puis largeur en px
+halo1_sigma      = 3.6
+halo2_poids      = 0.0060  # grand halo des étoiles brillantes (0.7 : -5 %)
+halo2_sigma      = 16.8
+halo_lum         = 0.35    # halos renforcés pour les étoiles très lumineuses (Pléiades, géantes) ; 0 = non
+halo_lum_ref     = 3       # magnitude absolue à partir de laquelle le renfort commence
+halo_lum_max     = 8       # renfort maximal des halos
+contraste        = 1.06    # 1 = physique ; plus = les étoiles brillantes ressortent davantage
+saturation       = 1.6     # 1 = couleurs physiques (très pâles) ; 2 = franches
+rougeur          = 0.5     # 0.7 : saturation en plus pour les étoiles froides (naines rouges, Bételgeuse) ; 0 = comme 0.6
+diametre_max     = 5       # diamètre maximal d'une étoile toute proche (px)
+taille_ref_AL    = 3       # à cette distance, le Soleil fait 1 px ; une géante, davantage
+seuil            = 0.001   # niveau lumineux « à peine visible » (lumière linéaire)
+champ            = 60      # champ de vision horizontal (degrés)
+
+# --- Aigrettes et reflets d'objectif (discrets, pour les étoiles très brillantes, donc toutes proches)
+aigrettes           = 0.002   # part de la lumière dans les aigrettes ; 0 = aucune
+aigrettes_longueur  = 14      # longueur de base (px) ; s'allonge avec l'éclat
+aigrettes_magnitude = 0       # apparaissent pour les étoiles plus brillantes que cette magnitude
+aigrettes_angle     = 45      # orientation de la croix (degrés)
+reflets             = 0.012   # intensité des fantômes de l'objectif ; 0 = aucun
+reflets_magnitude   = -1.5    # apparaissent pour les étoiles plus brillantes que cette magnitude
+
+# --- Complément d'étoiles faibles (surtout des naines rouges) calculé autour de la caméra
+complement            = 1     # densité relative ; 0 = désactivé
+complement_rayon_AL   = 300   # rayon de la sphère peuplée autour de la caméra
+complement_cellule_AL = 30    # taille des cellules (ne change que la vitesse de calcul)
+extinction_kpc        = 0.7   # absorption moyenne par la poussière (magnitudes par kpc)
+# (0.3 : le complément sait lui-même quelles étoiles Gaia DR4 contient déjà ; plus de « limite_catalogue »)
+
+# --- Fond de ciel : la lueur de la Voie lactée (carte de Gaia, sans les étoiles déjà dessinées en 3D)
+voie_lactee          = 25.6   # renfort de l'éclat réel, comme une photo à longue pose (1 = physique) ; 0 = ciel noir
+                              # (un cran = / 1,25, sans toucher au gamma : 40 en 0.6, 32 en 0.7, 25,6 en 0.9)
+voie_lactee_couleur  = 0.75   # part de la couleur mesurée (0 = gris, comme à l'oeil nu ; 1 = couleurs pleines)
+voie_lactee_decalage = -2     # crans de luminosité de la lueur par rapport aux étoiles (-2 : moins vive, gamma creusé)
+voie_lactee_rayon_AL = 35000  # sphère autour du Soleil où la lueur est peinte : règle la parallaxe en voyage
+halpha               = 0.10   # 0.7 : voile rouge de l'hydrogène (carte H-alpha WHAM-SHASSA-VTSS) ; 0 = aucun
+centre_galactique    = 1      # 0.9 : détail fin du centre galactique (télescope Roman) : 0 = sans ; 0,5 = moitié
+
+# --- Étoiles visitées et trous noirs (0.7)
+etoiles_resolues  = 1         # 1 = vues de près, les étoiles deviennent des disques (granulation, bord assombri)
+trous_noirs       = 1         # 1 = les 26 trous noirs révélés par Gaia sont des destinations ; 0 = jamais
+trous_noirs_style = 0         # 0 = selon la masse (moins de 7,5 masses solaires : dormant ; jusqu'à 25 : calme ;
+                              # au-delà : actif) ; 1 = toujours actif (disque vif) ; 2 = toujours calme (bleuté) ;
+                              # 3 = toujours dormant (le vrai : sans disque, seulement la lentille et le compagnon)
+trous_noirs_eclat = 1         # éclat du disque d'accrétion
+
+# --- Bandeau du bas : logo de l'ESA, GAIA DR4, by EspaceLollini.com
+bandeau         = 1           # 1 = logo de l'ESA plein ; 2 = logo en lignes ; 0 = pas de bandeau
+bandeau_mesures = 0           # app de test : mesures (images/s, GPU, lignes, niveau) avec l'aide (H ou ?) ; 1 = toujours
+
+# --- Nébuleuses en volume (18 ; touche N pour aller à l'une d'elles)
+nebuleuses     = 12          # renfort de l'éclat réel (1 = physique, presque invisible) ; 0 = aucune
+nebuleuses_pas = 128         # finesse du calcul le long de chaque rayon (64 : plus rapide ; 192 : plus fin)
+
+# --- Mouvement
+obturateur          = 1      # 1 = flou de bouger continu d'une image à l'autre ; 0,5 = moitié
+vitesse_depart_AL   = 0.7    # vitesse au départ et à l'arrivée (AL/s)
+vitesse_max_AL      = 275    # vitesse limite, jamais dépassée (AL/s)
+acceleration        = 0.46   # vitesse ≈ 0,7 + 0,46 × distance parcourue, freinée en approchant de 275
+duree_contemplation = 20     # secondes autour de chaque destination (12 s après la touche N, 20 après S et T)
+duree_virage        = 6      # secondes pour se tourner vers la suivante
+lointains           = 1      # 1 = voyages possibles hors de la zone bien connue (amas globulaires)
+
+# --- Annonces
+texte        = 1             # 0 pour les masquer
+taille_texte = 17            # en pixels, pour un écran de 1 080 lignes

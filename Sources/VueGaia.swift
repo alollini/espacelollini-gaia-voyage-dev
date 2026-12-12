@@ -1,0 +1,133 @@
+// GaiaVoyage — la vue Metal, utilisée telle quelle par l'app de test et par l'économiseur d'écran.
+import AppKit
+import MetalKit
+
+final class VueGaia: MTKView {
+    private(set) var rendu: Rendu?
+    private(set) var erreur: String?
+    private var bandeau: Bandeau?              // ligne du bas : logo de l'ESA, GAIA DR4, by EspaceLollini.com, i/s
+    private var minuterie: Timer?
+    private var aideVisible = false            // 0.9 : touches H ou ? (app de test) : aide et mesures, à droite
+
+    // Aide (0.9), de haut en bas ; affichée à droite, au-dessus des mesures (images/s, GPU, lignes, niveau)
+    private static let aide: [(touche: String, quoi: String)] = [
+        ("↑", "plus lumineux"), ("↓", "moins lumineux"), ("S", "étoile suivante"), ("N", "nébuleuse ou amas suivant"),
+        ("T", "trou noir suivant"), ("V", "traversée du catalogue"), ("H  ?", "aide"),
+        ("R", "nouveau parcours au hasard"), ("Q", "quitter")]
+
+    init(frame: CGRect, ressources: Ressources, apercu: Bool) {
+        super.init(frame: frame, device: MTLCreateSystemDefaultDevice())
+        colorPixelFormat = .bgra8Unorm          // on écrit nous-mêmes les valeurs sRGB (avec tramage)
+        framebufferOnly = true
+        preferredFramesPerSecond = 30
+        autoResizeDrawable = false              // la définition est fixée ici (voir adapterDefinition)
+        clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
+        marquerSRGB()
+        do {
+            let r = try Rendu(vue: self, ressources: ressources, apercu: apercu)
+            rendu = r
+            delegate = r
+            r.changementDefinition = { [weak self] in                 // niveau de qualité changé : après l'image
+                DispatchQueue.main.async { self?.adapterDefinition() }
+            }
+            if !apercu {                        // pas de bandeau dans la vignette des Réglages Système
+                let b = Bandeau(ressources: ressources)
+                addSubview(b)
+                bandeau = b
+                minuterie = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                    guard let self = self else { return }
+                    // app de test : réglages relus dès que reglages.txt ou destinations.txt est enregistré (0.9)
+                    if let rd = self.rendu, rd.estApp, rd.fichiersModifies() { self.appliquerReglages() }
+                    self.majBandeau()
+                }
+            }
+            appliquerReglages()
+        } catch {
+            erreur = "\(error)"
+            NSLog("GaiaVoyage : %@", erreur ?? "")
+            isPaused = true
+        }
+    }
+
+    required init(coder: NSCoder) { fatalError("non utilisé") }
+
+    deinit { minuterie?.invalidate() }
+
+    // Les valeurs écrites sont des valeurs sRGB : macOS les convertit vers le profil de l'écran.
+    private func marquerSRGB() { (layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB) }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); marquerSRGB(); adapterDefinition() }
+
+    // Rythme d'images plafonné (images_par_seconde) et définition limitée (0.8 : selon le niveau de qualité,
+    // 1 080 lignes au plus par défaut, comme en 0.6) : macOS agrandit l'image en douceur jusqu'à l'écran. En 0.7,
+    // le calcul à la définition de l'écran 4K donnait une image moins lumineuse (étoiles faibles sur un pixel 4 fois
+    // plus petit, que la courbe « film » écrase) et coûtait 4 fois plus.
+    func appliquerReglages() {
+        guard let rd = rendu else { return }
+        let r = rd.reglages
+        preferredFramesPerSecond = r.imagesParSeconde > 0 ? Int(r.imagesParSeconde) : 120
+        bandeau?.isHidden = r.bandeau <= 0
+        bandeau?.version = r.bandeau >= 2 ? 2 : 1          // 1 : logo de l'ESA plein ; 2 : en lignes
+        rd.bandeauVisible = !(bandeau?.isHidden ?? true)
+        majBandeau()
+        adapterDefinition()
+    }
+
+    private func adapterDefinition() {
+        let echelle = window?.backingScaleFactor ?? layer?.contentsScale ?? 2
+        var l = bounds.width * echelle, h = bounds.height * echelle
+        let m = CGFloat(rendu?.lignesVoulues() ?? 1080)
+        if h > m { l *= m / h; h = m }
+        let taille = CGSize(width: max(l.rounded(), 1), height: max(h.rounded(), 1))
+        if drawableSize != taille { drawableSize = taille }
+        // le bandeau occupe le bas de l'écran (0.9 : et l'aide au-dessus, à droite) ; ses tailles suivent la hauteur
+        bandeau?.frame = NSRect(x: 0, y: 0, width: bounds.width, height: (0.40 * bounds.height).rounded(.up))
+        bandeau?.hauteurEcran = bounds.height
+    }
+
+    // Une fois par seconde. Économiseur : seulement « now showing 4.0M stars from 15.2M » après by EspaceLollini.com
+    // (le plaisir des yeux d'abord). App de test : avec l'aide (H ou ?), les mesures au bout de la ligne (images par
+    // seconde, temps du GPU, lignes calculées, niveau de qualité) ; bandeau_mesures = 1 : toujours.
+    private func majBandeau() {
+        guard let b = bandeau, let rd = rendu, !b.isHidden else { return }
+        let (e, n, f, _, _, lues) = rd.mesures()
+        func m(_ x: Int) -> String { String(format: "%.1fM", Double(x) / 1e6) }
+        b.etoiles = lues > 0 ? "now showing \(m(lues)) stars from \(m(rd.etoilesCatalogue))" : ""
+        guard rd.estApp, aideVisible || rd.reglages.bandeauMesures > 0 else { b.mesures = ""; return }
+        b.mesures = "\(Int(rd.imagesParSeconde.rounded())) fps · GPU " + String(format: "%.1f", e + n + f)
+                  + " ms · \(rd.lignesCalculees) lines · level \(rd.niveauQualite + 1)"
+    }
+
+    override func setFrameSize(_ n: NSSize) { super.setFrameSize(n); adapterDefinition() }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); adapterDefinition() }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    private func montrerAide(_ oui: Bool) {
+        aideVisible = oui && (rendu?.estApp ?? false)
+        bandeau?.aide = aideVisible ? VueGaia.aide : []
+        majBandeau()
+    }
+
+    // Touches (0.9). Aussi : Échap quitte, Espace met en pause, flèche droite passe à l'étape suivante, I masque les
+    // textes (hors de l'aide).
+    override func keyDown(with e: NSEvent) {
+        NSCursor.setHiddenUntilMouseMoves(true)
+        guard let r = rendu, let c = e.charactersIgnoringModifiers?.lowercased() else { super.keyDown(with: e); return }
+        switch e.keyCode {
+        case 124: r.passer(); return                     // flèche droite : étape suivante
+        case 126: r.luminosite(+1); return               // flèche haute : plus de lumière (plus d'étoiles)
+        case 125: r.luminosite(-1); return               // flèche basse : retour vers le réglage de base
+        default: break
+        }
+        switch c {
+        case "s", "n", "t": r.suivant(c)                 // étoile nommée, nébuleuse ou amas, trou noir suivant
+        case "v": if r.traversee() { montrerAide(true) } // traversée du catalogue : l'aide et les mesures s'affichent
+        case "r": r.recommencer(); appliquerReglages()   // réglages relus, nouveau parcours au hasard
+        case "h", "?": montrerAide(!aideVisible)
+        case "q", "\u{1b}": if r.estApp { NSApp.terminate(nil) }   // Q ou Échap : quitter l'app de test
+        case " ": r.enPause.toggle()
+        case "i": r.texteVisible.toggle()
+        default: super.keyDown(with: e)
+        }
+    }
+}

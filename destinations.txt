@@ -1,0 +1,83 @@
+# GaiaVoyage — destinations. Une ligne par destination, champs séparés par « ; ».
+# nom ; type ; ascension droite (h:m:s) ; déclinaison (d:m:s) ; distance du Soleil (AL) ; distance de vue (AL)
+#   étoile, en plus : rayon (rayons du Soleil) ; B-V ; magnitude absolue V ; masse (masses solaires)
+#   trou noir, en plus : masse (masses solaires) ; nature du compagnon ; B-V du compagnon ; période (jours)
+# Distance de vue « auto » : selon la masse. Étoile (0.9) : 1 masse solaire -> disque de 18 % de la largeur de
+# l'écran, 20 masses -> 33 %. Trou noir : 6 masses -> ombre de 2 % (petit), 25 -> 10 %, 37 -> 15 % (voir PLAN.txt).
+# Les lignes commençant par # sont ignorées. On peut en ajouter : le programme les lit au démarrage.
+
+Soleil ; etoile ; 00:00:00.0 ; +00:00:00 ; 0.0 ; auto ; 1 ; 0.65 ; 4.83 ; 1.0
+Alpha du Centaure ; etoile ; 14:39:40.9 ; -60:50:07 ; 4.3 ; auto ; 1.22 ; 0.71 ; 4.38 ; 1.08
+Sirius ; etoile ; 06:45:09.2 ; -16:42:47 ; 8.6 ; auto ; 1.71 ; 0.00 ; 1.42 ; 2.06
+Véga ; etoile ; 18:36:56.2 ; +38:46:59 ; 25.0 ; auto ; 2.5 ; 0.00 ; 0.58 ; 2.15
+Arcturus ; etoile ; 14:15:40.3 ; +19:11:14 ; 36.7 ; auto ; 25.4 ; 1.23 ; -0.30 ; 1.08
+Aldébaran ; etoile ; 04:35:55.2 ; +16:30:35 ; 66.6 ; auto ; 44.1 ; 1.54 ; -0.64 ; 1.16
+Bételgeuse ; etoile ; 05:55:10.3 ; +07:24:25 ; 497.9 ; auto ; 764 ; 1.85 ; -5.85 ; 16.5
+Rigel ; etoile ; 05:14:32.3 ; -08:12:06 ; 862.8 ; auto ; 78.9 ; -0.03 ; -7.84 ; 21
+Antarès ; etoile ; 16:29:24.5 ; -26:25:55 ; 553.7 ; auto ; 680 ; 1.83 ; -5.28 ; 13
+Deneb ; etoile ; 20:41:25.9 ; +45:16:49 ; 1411.9 ; auto ; 203 ; 0.09 ; -8.38 ; 19
+Étoile Polaire ; etoile ; 02:31:47.1 ; +89:15:51 ; 432.6 ; auto ; 37.5 ; 0.60 ; -3.60 ; 5.4
+Canopus ; etoile ; 06:23:57.1 ; -52:41:45 ; 309.2 ; auto ; 71 ; 0.15 ; -5.71 ; 9.0
+Pléiades (M45) ; amas_ouvert ; 03:47:24 ; +24:07:00 ; 444 ; 45
+Hyades ; amas_ouvert ; 04:26:54 ; +15:52:00 ; 153 ; 30
+La Ruche (M44) ; amas_ouvert ; 08:40:24 ; +19:40:00 ; 577 ; 30
+Amas d'Alpha Persei ; amas_ouvert ; 03:27:00 ; +49:07:00 ; 570 ; 40
+Pléiades du Sud (IC 2602) ; amas_ouvert ; 10:42:58 ; -64:24:00 ; 480 ; 25
+Amas de la Chevelure de Bérénice ; amas_ouvert ; 12:25:00 ; +26:00:00 ; 280 ; 30
+Amas de Ptolémée (M7) ; amas_ouvert ; 17:53:51 ; -34:47:36 ; 980 ; 30
+Double amas de Persée ; amas_ouvert ; 02:20:00 ; +57:08:00 ; 7500 ; 60
+Nébuleuse d'Orion (M42) ; nebuleuse_emission ; 05:35:16.5 ; -05:23:23 ; 1344 ; 40
+Tête de Cheval (B33) ; nebuleuse_sombre ; 05:40:59 ; -02:27:30 ; 1375 ; 9
+Nébuleuse de la Californie ; nebuleuse_emission ; 04:03:18.0 ; +36:25:18 ; 1000 ; 60
+Nébuleuse de l'Amérique du Nord ; nebuleuse_emission ; 20:59:17.0 ; +44:31:44 ; 2590 ; 100
+Nébuleuse de la Lagune (M8) ; nebuleuse_emission ; 18:03:40.3 ; -24:22:43 ; 4100 ; 80
+Nébuleuse Trifide (M20) ; nebuleuse_emission ; 18:02:23.6 ; -23:01:51 ; 4100 ; 50
+Nébuleuse de l'Aigle (M16) ; nebuleuse_emission ; 18:18:48.0 ; -13:49:00 ; 5700 ; 60
+Nébuleuse de la Rosette ; nebuleuse_emission ; 06:31:55.0 ; +04:56:30 ; 5200 ; 130
+Nébuleuse de la Carène ; nebuleuse_emission ; 10:45:03.6 ; -59:41:04 ; 7500 ; 200
+Nébuleuse de l'Hélice ; nebuleuse_planetaire ; 22:29:38.6 ; -20:50:14 ; 650 ; 6
+Nébuleuse de l'Haltère (M27) ; nebuleuse_planetaire ; 19:59:36.3 ; +22:43:16 ; 1360 ; 6
+Nébuleuse de l'Anneau (M57) ; nebuleuse_planetaire ; 18:53:35.1 ; +33:01:45 ; 2570 ; 3.5
+Dentelles du Cygne ; reste_supernova ; 20:51:00.0 ; +30:40:00 ; 2400 ; 150
+Nébuleuse du Crabe (M1) ; reste_supernova ; 05:34:31.9 ; +22:00:52 ; 6500 ; 25
+Nuage de Rho Ophiuchi ; nebuleuse_sombre ; 16:25:35 ; -23:26:50 ; 460 ; 50
+Sac à Charbon ; nebuleuse_sombre ; 12:50:00 ; -62:30:00 ; 600 ; 60
+Nébuleuse Oméga (M17) ; nebuleuse_emission ; 18:20:29.9 ; -16:10:44 ; 5500 ; 50
+Nébuleuse du Hibou (M97) ; nebuleuse_planetaire ; 11:14:47.7 ; +55:01:08 ; 2030 ; 5
+Bord du catalogue, vers le Cocher ; extremite ; 06:12:38.8 ; +38:06:54 ; 12672 ; 50
+Bord du catalogue, vers le Scorpion ; extremite ; 18:07:14.2 ; -37:24:27 ; 27542 ; 50
+Amas d'Hercule (M13) ; amas_globulaire ; 16:41:41.24 ; +36:27:35.5 ; 24201 ; 110
+M4 ; amas_globulaire ; 16:23:35.22 ; -26:31:32.7 ; 6034 ; 70
+M22 ; amas_globulaire ; 18:36:23.94 ; -23:54:17.1 ; 10763 ; 80
+Oméga du Centaure ; amas_globulaire ; 13:26:47.24 ; -47:28:46.5 ; 17710 ; 160
+47 Toucan ; amas_globulaire ; 00:24:05.36 ; -72:04:53.2 ; 14742 ; 120
+M5 ; amas_globulaire ; 15:18:33.22 ; +02:04:51.7 ; 24396 ; 110
+
+# Trous noirs dormants révélés par Gaia (DR4, décembre 2026 ; les 3 premiers avant) : aucun ne se nourrit,
+# on les a trouvés au mouvement de leur compagnon. Position : à 1' près (identifiant Gaia) ; distance : parallaxe.
+Gaia BH1 ; trou_noir ; 17:28:40.0 ; -00:34:41 ; 1543 ; auto ; 8.69 ; étoile semblable au Soleil ; 0.62 ; 185.425
+Gaia BH2 ; trou_noir ; 13:50:19.6 ; -59:14:23 ; 3846 ; auto ; 8.89 ; géante rouge ; 1.05 ; 1276.85
+Gaia BH3 ; trou_noir ; 19:39:19.0 ; +14:55:50 ; 1902 ; auto ; 31.11 ; géante très pauvre en métaux ; 0.85 ; 4399.63
+Gaia BH4 ; trou_noir ; 13:18:16.3 ; -49:38:30 ; 2458 ; auto ; 8.9 ; étoile semblable au Soleil ; 0.60 ; 1.8778
+Gaia BH5 ; trou_noir ; 05:33:14.5 ; +57:12:33 ; 4633 ; auto ; 12.84 ; naine ; 1.31 ; 1174
+Gaia BH6 ; trou_noir ; 04:50:11.2 ; +65:56:30 ; 2607 ; auto ; 9.8 ; sous-naine chaude ; -0.08 ; 2951
+Gaia BH7 ; trou_noir ; 06:02:31.9 ; +71:14:33 ; 6910 ; auto ; 14.3 ; étoile ; 0.65 ; 1821
+Gaia BH8 ; trou_noir ; 20:49:32.5 ; +28:23:13 ; 4972 ; auto ; 11.01 ; étoile ; 0.54 ; 1828
+Gaia BH9 ; trou_noir ; 21:35:08.2 ; +43:30:23 ; 8583 ; auto ; 10.23 ; naine ; 1.03 ; 1333.3
+Gaia BH10 ; trou_noir ; 19:50:55.1 ; +35:41:49 ; 7430 ; auto ; 8.88 ; sous-naine chaude ; 0.12 ; 1820
+Gaia BH11 ; trou_noir ; 19:54:02.0 ; +43:06:30 ; 3723 ; auto ; 7.87 ; naine ; 0.83 ; 164.13
+Gaia BH12 ; trou_noir ; 06:27:59.6 ; -28:03:32 ; 1794 ; auto ; 9.4 ; étoile ; 0.52 ; 1790.3
+Gaia BH13 ; trou_noir ; 05:48:29.2 ; +34:36:07 ; 7029 ; auto ; 6.03 ; naine ; 1.07 ; 1147
+Gaia BH14 ; trou_noir ; 18:35:51.6 ; -14:02:40 ; 5877 ; auto ; 9.74 ; étoile ; 0.72 ; 1237
+Gaia BH15 ; trou_noir ; 18:03:15.1 ; -17:28:31 ; 8839 ; auto ; 37.4 ; géante rouge pauvre en métaux ; 1.80 ; 2620.7
+Gaia BH16 ; trou_noir ; 19:52:40.5 ; -00:13:59 ; 2641 ; auto ; 7.59 ; naine ; 0.87 ; 925.48
+Gaia BH17 ; trou_noir ; 19:01:49.9 ; +06:40:25 ; 2546 ; auto ; 7.82 ; étoile ; 0.73 ; 21.6491
+Gaia BH18 ; trou_noir ; 00:21:30.6 ; -80:54:38 ; 3620 ; auto ; 17.23 ; étoile ; 0.68 ; 1902
+Gaia BH19 ; trou_noir ; 05:09:37.5 ; -73:29:47 ; 3973 ; auto ; 7.05 ; naine ; 0.91 ; 621.99
+Gaia BH20 ; trou_noir ; 05:54:22.5 ; -48:31:56 ; 3920 ; auto ; 7.82 ; naine ; 0.75 ; 585.95
+Gaia BH21 ; trou_noir ; 02:08:35.0 ; -37:22:05 ; 650 ; auto ; 10.24 ; naine blanche ; 0.24 ; 172.78
+Gaia BH22 ; trou_noir ; 08:12:24.2 ; -56:53:15 ; 3124 ; auto ; 12.14 ; naine ; 0.79 ; 104.2
+Gaia BH23 ; trou_noir ; 11:51:34.7 ; -49:21:42 ; 4468 ; auto ; 7.49 ; naine ; 0.89 ; 2144
+Gaia BH24 ; trou_noir ; 07:37:23.0 ; -28:55:06 ; 4912 ; auto ; 9.16 ; naine ; 0.71 ; 2117
+Gaia BH25 ; trou_noir ; 12:36:52.8 ; -71:41:38 ; 4734 ; auto ; 7.37 ; naine ; 0.92 ; 1397
+Gaia BH26 ; trou_noir ; 20:26:30.8 ; -08:49:44 ; 963 ; auto ; 8.13 ; naine ; 0.91 ; 1984.4

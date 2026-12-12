@@ -1,0 +1,8 @@
+# GaiaVoyage — centre galactique : image du Nancy Grace Roman Space Telescope (NASA, STScI, Caltech/IPAC),
+# 7 décembre 2026 ; seul son détail fin est gardé (voir Outils/preparer_centre_galactique.py).
+# Texture : u = (h1 · q) / (c · q), v = (h2 · q) / (c · q), q = direction (repère galactique, vue du
+# Soleil) ; valeur = 64 × détail (64 : aucun effet). texel : angle d'un pixel de la texture (radians).
+h1 = 0.414215384 19.2375381 0.194096379
+h2 = 0.637689592 -0.177710163 17.3980882
+c = 0.999999203 -0.000973369655 -0.000804247633
+texel = 2.53798558e-05

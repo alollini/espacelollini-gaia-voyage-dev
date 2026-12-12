@@ -1,0 +1,148 @@
+GAIAVOYAGE 0.9 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
+==============================================================================
+
+AVANT DE DÉZIPPER
+  Mettre l'ancien dossier ~/Downloads/GaiaVoyage à la corbeille (sinon le Mac
+  nomme le nouveau « GaiaVoyage 2 » et les commandes ci-dessous ne le trouvent pas).
+  Si tu avais changé des valeurs dans l'ancien reglages.txt, les reporter à la
+  main dans le nouveau (sauf voie_lactee : nouvelle valeur 25,6).
+
+ESSAYER (aucune commande n'a besoin de sudo ; les mêmes qu'avant)
+  1. Construire :          bash ~/Downloads/GaiaVoyage/build.sh
+  2. Lancer l'app d'essai : open ~/Downloads/GaiaVoyage/GaiaVoyage.app
+  3. Installer l'économiseur (quand l'aspect te plaît) :
+                           bash ~/Downloads/GaiaVoyage/build.sh installer
+
+L'APP D'ESSAI
+  Toujours en plein écran (barre des menus et Dock cachés).
+  H ou ? : l'aide des touches s'affiche à droite, avec les mesures en bas.
+  Les touches (0.9) :
+     ↑ ↓   luminosité (0 = réglage de base, 15 au plus)
+     S     étoile nommée suivante (les 12 étoiles, à tour de rôle)
+     N     nébuleuse ou amas suivant (32, à tour de rôle)
+     T     trou noir suivant (26, à tour de rôle)
+     V     traversée du catalogue (l'aide et les mesures s'affichent)
+     R     nouveau parcours au hasard, à partir d'ici
+     Q     quitter (aussi Échap ou Cmd-Q)
+  Hors de l'aide : Espace pause, flèche droite étape suivante, I textes.
+  reglages.txt est relu tout seul dès qu'il est enregistré (plus besoin de R).
+  La luminosité choisie s'inscrit toute seule dans reglages.txt ; l'économiseur
+  la prendra à la prochaine installation (commande 3).
+
+LE BANDEAU DU BAS
+  Logo de l'ESA et GAIA DR4 dans la police de l'ESA (Marque/ESA.otf, ton
+  fichier), puis : by EspaceLollini.com   now showing 4.0M stars from 15.2M
+  L'économiseur s'arrête là. L'app d'essai ajoute, avec l'aide (H ou ?), au
+  bout de la ligne : images par seconde · temps du GPU · lignes · niveau
+  Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
+  L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
+  de quoi comparer les machines.
+
+NOUVEAU EN 0.9
+  - Touches revues (voir plus haut) et aide à l'écran (H ou ?) ; les mesures
+    ne s'affichent plus qu'avec l'aide.
+  - Départ : on saute tout de suite à 0,7 AL/s, puis la rampe d'avant.
+  - Soleil plus grand : 18 % de la largeur (au lieu de 10) ; 20 masses
+    solaires toujours 33 %. Les tailles sont maintenant exactes (avant :
+    9 % de moins que prévu).
+  - Trous noirs : le reflet se pose sur le point le plus brillant du disque,
+    mesuré à chaque image par la carte graphique (côté du gaz qui vient vers
+    nous) ; il bouge et vibre avec lui. En 0.8 il était du mauvais côté (erreur
+    de signe). Trous noirs calmes : rayons du reflet deux fois plus légers.
+  - Voie lactée : encore un cran de moins (25,6 au lieu de 32).
+  - Centre galactique : le détail fin de l'image du télescope Roman (NASA,
+    7 déc. 2026) s'ajoute à la carte du ciel sur 3° × 3,3°, étoiles du
+    catalogue effacées, sans raccord visible (centre_galactique = 0 : sans).
+  - build.sh affiche la raison si la partie Intel ne se construit pas.
+
+NOUVEAU EN 0.8
+  - Retour à 1 080 lignes calculées (comme la 0.6), agrandies jusqu'à l'écran :
+    plus lumineux et plus beau que le calcul en 4K, et de nouveau 4 millions
+    d'étoiles sur ton M4.
+  - Qualité en 10 niveaux (qualite = 0 : automatique). Chaque élément a sa
+    version allégée : étoiles, lignes, nébuleuses, H-alpha, reflets, lentille
+    des trous noirs, détail des étoiles vues de près. Départ selon la puce
+    (Apple M1 à M6 et Mac Intel), un niveau de moins si le rythme baisse, un
+    essai d'un niveau de plus de temps en temps ; le dernier niveau qui tient
+    est retenu pour la fois suivante.
+  - Mac Intel : build.sh fabrique maintenant des binaires universels (macOS 12
+    et plus récent). Les images sont en PNG et JPEG (le WebP ne se lit pas
+    avant macOS 11, ni sous Windows sans bibliothèque).
+  - Étoiles vues de près : taille selon la masse (Soleil 10 % de la largeur en
+    0.8, 18 % en 0.9 ; 20 masses solaires 33 %) ; passage en douceur du point au disque, le halo
+    reste ; taches solaires sur les étoiles comme le Soleil ; teinte rouge
+    marbrée des géantes et naines rouges ; couronne, protubérances et, toutes
+    les 40 s environ, une éjection de masse coronale. Étoiles bleues : rayons
+    et reflets plus forts.
+  - Trous noirs selon la masse : moins de 7,5 masses solaires dormants (petits,
+    au milieu de l'écran), jusqu'à 25 calmes, au-delà actifs (BH3, BH15) :
+    disque plus vif, plus texturé, plus nerveux, reflet qui crépite au point le
+    plus chaud, légère vibration de la caméra.
+
+RÉGLER L'ASPECT
+  open -a BBEdit ~/Downloads/GaiaVoyage/reglages.txt
+  Enregistrer : l'app le relit dans la seconde (sauf taches_max).
+
+SI LA CONSTRUCTION ÉCHOUE
+  Copier le message d'erreur affiché dans le Terminal et me l'envoyer.
+  (Les shaders sont compilés au lancement : une erreur de shader s'affiche
+  dans une fenêtre d'alerte, avec le message exact de Metal.)
+
+CONTENU
+  build.sh                 construction (Xcode requis, pas de projet Xcode)
+  reglages.txt             réglages lisibles et commentés
+  destinations.txt         les destinations, une par ligne (72, dont 26 trous noirs)
+  PLAN.txt                 plan de travail, choix et raisons, données
+  Sources/                 Swift (12 fichiers) + GaiaVoyage.metal (shaders)
+  Marque/ESA.otf           police de l'ESA (logo et capitales)
+  Donnees/ciel.bin         129 Mo : 14,7 millions d'étoiles Gaia DR4, amas,
+                           M31 et M33 en 3D, 10 511 galaxies lointaines
+  Donnees/nebuleuses.bin   3,4 Mo : 18 nébuleuses en volume (photos en JPEG)
+  Donnees/halpha.png       0,5 Mo : voile H-alpha (carte WHAM-SHASSA-VTSS)
+  Donnees/voie_lactee.png 7,8 Mo : lueur de la Voie lactée (carte de Gaia)
+  Donnees/centre_galactique.jpg et .txt  1,7 Mo : détail du centre galactique
+                           (télescope Roman) et sa position sur le ciel
+  Donnees/apercu.jpg       vignette des Réglages Système
+  Outils/                  préparation des données et rendu de référence (Python)
+  (build.sh copie les données dans l'app et dans l'économiseur : 2 × 140 Mo.)
+
+DONNÉES
+  Gaia DR4 (ESA/Gaia/DPAC), sélection « DR4 14M » préparée par Gaia Sky
+  (ARI, Heidelberg). AT-HYG v3.2 (D. Nash, astronexus, CC BY-SA 4.0) : noms des
+  étoiles et 186 étoiles Hipparcos absentes de cette sélection.
+  Fond de ciel : « The colour of the sky from Gaia's Early Data Release 3 »,
+  ESA/Gaia/DPAC, CC BY-SA 3.0 IGO, A. Moitinho ; transformé ici (étoiles du
+  catalogue retirées, lumière linéaire) : voie_lactee.png est sous la même
+  licence (citer la source, partager à l'identique).
+  OpenNGC (M. Verga, CC BY-SA 4.0) : galaxies.
+  Police ESA.otf : © ESA 1995, fournie par Espace Lollini (éditeur
+  philatélique officiel de l'ESA).
+  Images des nébuleuses : textures du logiciel Stellarium ; crédits indiqués :
+    Orion (M42) HG731GZ · Lagune (M8), Oméga (M17), Hélice : Dylan O'Donnell
+    Trifide (M20) : Hewholooks · Aigle (M16) : Sun Gang · Rosette : Keesscherer
+    Carène : Harel Boren · Amérique du Nord : Adam Block, Steward Observatory,
+    University of Arizona · Californie : Zhao Jingna · Haltère (M27), Anneau
+    (M57), Hibou (M97), Crabe (M1) : Stephane Dumont · Dentelles du Cygne :
+    Jose A. Mtanous · Tête de Cheval : Manuel Peitsch, traitement Sun Shuwei ·
+    Rho Ophiuchi : ESO/S. Guisard · Sac à Charbon : nuage d'attente découpé
+    dans ton image d'exemple (forme inventée).
+  Voile H-alpha : composite WHAM-SHASSA-VTSS (Finkbeiner 2003), d'après
+    l'image fournie.
+  Centre galactique : image du Nancy Grace Roman Space Telescope, 7 déc. 2026
+    (NASA, STScI, Caltech/IPAC ; traitement A. Pagan, J. DePasquale, R. Hurt,
+    D. Fadda, M. Rizzo) ; seul son détail fin est utilisé, étoiles Gaia
+    effacées (Outils/preparer_centre_galactique.py).
+  Trous noirs : Gaia Collaboration (DR4, 2026), arXiv 2612.04279 ; Gaia BH1,
+    BH2, BH3 (El-Badry et al. 2023 ; Gaia Collaboration 2024).
+  Usage personnel ici ; droits à vérifier avant toute diffusion publique.
+
+AVANT DE L'OFFRIR À TES CLIENTS (détails : PLAN § 10.7)
+  1. Signature « Developer ID » et notarisation par Apple (programme
+     développeur, 99 USD/an) : sans elles, macOS refuse d'ouvrir l'économiseur
+     téléchargé depuis ton site.
+  2. Ne pas joindre la police ESA.otf : livrer le bandeau déjà dessiné (image).
+  3. Images : garder les sources libres (Gaia, Stellarium à vérifier une par
+     une) ; remplacer le Sac à Charbon et vérifier l'origine de l'image H-alpha.
+  4. Crédits CC BY-SA dans le paquet (fichier « Crédits » joint).
+  Amas globulaires (6 en 3D), M31, M33, étoiles faibles de l'amas d'Orion et
+  complément de naines rouges : modèles procéduraux.

@@ -1,0 +1,742 @@
+GAIAVOYAGE — PLAN DE TRAVAIL
+12 décembre 2026 — version 0.9
+==============================================================================
+
+1. EN BREF
+------------------------------------------------------------------------------
+- 0.1 (10 déc.) : brouillon Hipparcos, compilé et essayé par Alex sur le M4.
+- 0.2 (11 déc.) : 2,49 millions d'étoiles (AT-HYG), complément de naines
+  rouges, halos selon la luminosité, aigrettes, reflets, vitesse 275 AL/s.
+- 0.3 (11 déc.) : 14,7 millions d'étoiles Gaia DR4 (six fois plus) ; la
+  nébuleuse d'Orion en volume (touche N) ; les étoiles faibles de l'amas
+  d'Orion ; profondeur des amas lointains resserrée (§ 4).
+- 0.4 (11 déc.) : 15 nébuleuses en volume (§ 5) ; traversée du catalogue
+  (touche V) ; luminosité réglable (flèches) ; 30 i/s, définition limitée à
+  1 080 lignes, calcul des étoiles allégé (§ 6) ; le Soleil est de retour.
+- 0.5 (11 déc.) : la lueur de la Voie lactée (carte de Gaia EDR3, § 2.4) ;
+  plein écran d'office ; bandeau ESA / GAIA DR4 / EspaceLollini.com avec les
+  images par seconde ; Nuages de Magellan pris dans la carte de Gaia.
+- 0.6 (11 déc.) : catalogue en octree, au plus 4 millions d'étoiles lues par
+  image, lumière des autres rendue par feuille (§ 6) ; données 317 -> 138 Mo
+  (§ 7) ; Voie lactée 2 crans sous les étoiles, plus colorée ; logo de l'ESA
+  (ta police) ; vignette fixe dans les Réglages Système.
+- 0.7 (12 déc.) : qualité automatique selon la puce, suréchantillonnage ;
+  étoiles résolues (Bételgeuse bouillonne) ; 26 trous noirs de Gaia DR4 avec
+  lentille de gravitation ; 18 nébuleuses ; voile H-alpha (§ 10).
+- 0.8 (12 déc.) : retour à 1 080 lignes ; qualité en 10 niveaux ; binaires
+  universels (Mac Intel, macOS 12+) ; étoiles vues de près « chevelues » ;
+  trous noirs selon la masse ; bandeau sobre dans l'économiseur (§ 11).
+- 0.9 (12 déc.) : touches revues et aide à l'écran ; départ à 0,7 AL/s ;
+  Soleil plus grand ; reflet des trous noirs sur le point chaud mesuré ;
+  détail du centre galactique d'après le télescope Roman (§ 13).
+- Prochaine étape : dépôt GitHub « espacelollini-gaia-voyage-dev » et
+  compilation automatique (§ 12), puis le noyau portable en C pour Windows et,
+  plus tard, Mac OS 9.
+
+
+2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
+------------------------------------------------------------------------------
+2.1 La vitesse (sûr à 99 %, simple arithmétique)
+    À 500 c, une année-lumière prend 17,5 heures : rien ne bougerait à l'écran.
+    Il faut des années-lumière PAR SECONDE : 1 AL/s = 31,6 millions de c.
+    Profil 0.2 (demande d'Alex) : d = distance à l'extrémité la plus proche,
+      L = 0,7 + 0,46 × d   puis   v = L / (1 + L / 275)        (AL et AL/s)
+    La vitesse croît vite au début, puis de moins en moins vite ; 275 AL/s
+    n'est jamais dépassé. Freinage = symétrique exact ; dernière seconde adoucie.
+    Simulé : 5 AL/s vers 5 s, 50 vers 11 s, 100 vers 13,5 s, 200 vers 21 s.
+      Soleil -> Alpha du Centaure     4,3 AL   11 s   max   1,1 AL/s
+      Soleil -> Pléiades              444 AL   28 s   max    75 AL/s
+      Pléiades -> Orion               985 AL   30 s   max   124 AL/s
+      Orion -> Rosette              4 000 AL   47 s   max   212 AL/s
+      M13 -> Nébuleuse d'Orion     25 300 AL  132 s   max   263 AL/s (68 % du temps entre 200 et 263)
+
+2.2 La taille des étoiles (sûr à 99 %)
+    Physiquement, aucune étoile ne dépasse un pixel : à 3 AL, Bételgeuse
+    ferait 0,07 px et le Soleil 0,0001 px (champ de 60° sur 1 920 px).
+    Donc : (a) la taille perçue vient de l'éclat, comme en photo (halos des
+    étoiles brillantes) ; (b) ta règle est appliquée en plus : 1 px pour le
+    Soleil vu à 3 AL, multiplié par (rayon)^1/3, plafonné à 5 px. Le rayon est
+    estimé d'après la magnitude absolue et la couleur : ±50 %, suffisant ici.
+
+2.3 La « bulle » de Gaia (sûr à 90 %)
+    Gaia mesure très bien la position sur le ciel, mais la DISTANCE n'est bonne
+    qu'assez près du Soleil. En DR4, l'erreur de parallaxe va d'environ 10 µas
+    (étoiles brillantes) à 400 µas (G = 20). À la distance de M13 (7 400 pc), la
+    parallaxe ne vaut que 135 µas : pour une étoile faible, distance inconnue.
+    Conséquences : les étoiles mal mesurées s'étirent en « doigts » pointés vers
+    le Soleil ; vue de loin, la carte 3D est une bulle centrée sur nous, et la
+    galaxie paraît vide ailleurs (visible dans le brouillon : depuis M13, pas de
+    Voie lactée).
+    Solution prévue :
+      1. ne garder en 3D que les étoiles bien mesurées (erreur < 10-20 %) ;
+      2. placer les amas à leur distance connue (catalogues d'amas) ;
+      3. ajouter une galaxie procédurale (disque, bulbe, bras, poussière) qui
+         ne crée QUE des étoiles trop faibles pour être cataloguées depuis la
+         Terre. Vu du Soleil, le ciel reste exact ; ailleurs, il est plausible.
+    (Confiance 80 % que ce mélange soit visuellement cohérent.)
+
+2.4 Le fond de ciel (0.5)
+    Les 14,7 millions d'étoiles du catalogue ne sont qu'une petite partie de la
+    Voie lactée : les autres (plus faibles, plus lointaines) font sa lueur, qui
+    manquait jusqu'ici. Source : la carte de Gaia EDR3 (1,8 milliard d'étoiles),
+    16 000 × 8 000 pixels, en coordonnées galactiques. Chaque pixel y est la
+    somme du flux des étoiles qui y tombent.
+
+    Préparation (Outils/preparer_voie_lactee.py), dans l'ordre :
+      1. lumière linéaire : mesuré sur 1,9 million d'étoiles isolées de notre
+         catalogue, valeur = 10^4,211 × flux^0,42 (écart < 2 % de la magnitude
+         11 à 16,5), saturée vers la magnitude 10,7 (sûr à 95 %) ;
+      2. doublons retirés : dans chaque pixel, la part de lumière des étoiles
+         que nous dessinons déjà en 3D (vues du Soleil) ; puis les points qui
+         restent, plus brillants que la magnitude 14, remplacés par leurs
+         voisins. C'est ton « assombrir les étoiles bien définies », mais
+         mesuré pixel par pixel ;
+      3. effacés aussi : les 6 amas globulaires et M31, M33, dessinés en 3D
+         (Gaia ne voit de M31 qu'un point magenta) ;
+      4. couches saturées du bulbe (le rouge d'abord) estimées depuis la
+         couche voisine, sinon le centre galactique virait au vert ;
+      5. couleurs calées sur celles de nos étoiles (1 million d'étoiles de
+         B-V connu) : la lueur est la lumière des étoiles qu'on ne dessine pas
+         une à une, elle doit avoir les mêmes couleurs.
+    Résultat : 4 000 × 2 000 pixels (WebP sans perte depuis 0.6 : 6,5 Mo au
+    lieu de 32, mêmes valeurs au bit près). Brillance mesurée : environ 1 000
+    étoiles de magnitude 10 par degré carré à la fenêtre de Baade, 220 dans le
+    nuage du Sagittaire, 140 dans le Cygne : l'ordre de grandeur connu.
+
+    Où est cette lueur ? (ta question sur la parallaxe ; calcul, sûr à 85 %)
+    Une image fixe « à l'infini » n'est juste que depuis le Soleil. Les bandes
+    sombres sont des nuages de poussière à 500-2 000 AL : après 1 000 AL de
+    voyage, elles devraient s'être déplacées de plusieurs dizaines de degrés.
+    Et nos destinations vont loin : 27 500 AL vers le Scorpion, M13 et M5 à
+    24 000 AL dont 16 000 à 18 000 AL au-dessus du plan galactique. Depuis M13,
+    une image fixe montrerait encore la Voie lactée en travers du ciel, au lieu
+    d'un disque vu d'en haut.
+    Solution retenue, très simple : la lueur est peinte sur une sphère de
+    35 000 AL de rayon centrée sur le Soleil. Depuis le Soleil, rien ne change ;
+    ailleurs, le shader regarde où chaque rayon touche cette sphère : le bulbe
+    grossit quand on s'en approche, la bande passe sous nos pieds quand on
+    monte vers M13. Le bulbe étant à 26 700 AL, sa parallaxe est presque juste ;
+    les nuages proches bougent trop peu (approximation assumée).
+    Les Nuages de Magellan (160 000 à 200 000 AL) restent à l'infini.
+    Coût : deux lectures de texture par pixel, négligeable.
+
+    0.6, ta demande : la lueur suit la luminosité avec 2 crans de moins que
+    les étoiles (voie_lactee_decalage = -2). Au niveau 4, elle est calculée
+    comme au niveau 2 : éclat × 0,64 (1,25^-2) et gamma 0,94 au lieu de 0,89,
+    donc plus creusé. Elle a désormais son propre gamma, appliqué avant de
+    l'ajouter aux étoiles : les étoiles et les nébuleuses ne changent pas
+    d'un pixel. Couleur : 0,75 au lieu de 0,5. Au niveau 4, la lumière de la
+    lueur est divisée par 2 environ dans les régions faibles, par 1,6 dans le
+    bulbe (calcul, avant la courbe « film ») ; planche jointe (Sagittaire).
+
+
+3. LE RENDU : CE QUI EST FAIT, ET POURQUOI
+------------------------------------------------------------------------------
+- Gamma : toute la lumière s'additionne en lumière linéaire, dans une image en
+  flottants 16 bits ; une seule conversion vers l'écran (sRGB), à la fin. Même
+  principe que ta 0.1.41 : valeur -> lumière -> mélange -> valeur.
+- Anticrénelage : chaque étoile est une tache gaussienne de 0,605 px, intégrée
+  sur la surface du pixel (+1/12 px² de variance = un pixel carré). Mesuré :
+  l'éclat total varie de moins de 0,2 % selon la position sous le pixel. Avec
+  0,4 px ce serait environ 1,6 % : scintillement des étoiles faibles en
+  mouvement. C'est la raison du réglage sigma_coeur.
+- Flou de bouger : intégrale EXACTE du déplacement pendant la pose (fonction
+  erf), sans échantillons. Avec obturateur = 1, les traînées se raccordent d'une
+  image à l'autre. Si le Mac tombe à 30 i/s, l'intervalle double, donc la
+  traînée double : ta demande est satisfaite sans réglage. Vérifié : écart
+  < 0,1 % avec une moyenne de 4 000 positions, énergie conservée à 0,2 %.
+- Couleurs : B-V -> température (Ballesteros 2012) -> corps noir -> sRGB,
+  luminance normalisée. Les vraies couleurs sont pâles ; « saturation » (1,6)
+  les rend plus franches.
+- Exposition : réglée par une « magnitude limite » (10) ; courbe « film »
+  1 - e^(-x) : linéaire pour les faibles, douce pour les fortes ; tramage
+  ±1 niveau contre les marches dans les dégradés sombres.
+- Superposition (ta remarque de la 0.5 ; sûr à 99 %, c'est une identité) :
+  une étoile ne cache jamais rien, sa lumière s'ajoute. Addition en lumière
+  linéaire puis courbe « film » : 1 - e^-(a+b) = 1 - (1 - A)(1 - B), avec
+  A = 1 - e^-a et B = 1 - e^-b. C'est exactement la formule du mode
+  « Superposition » de Photoshop, appliquée à chaque étoile. Le coeur d'un
+  amas globulaire s'éclaire donc d'autant plus que ses étoiles s'empilent.
+  Les halos étalent la lumière d'une étoile, ils n'en créent pas : agrandir
+  les étoiles n'éclaircit pas l'image dans son ensemble. Ce qui manquait,
+  c'était la lueur des milliards d'étoiles hors catalogue (§ 2.4).
+- Plein écran (0.5) : l'app d'essai occupe tout l'écran, barre des menus et
+  Dock cachés, jusqu'à Cmd-Q ou Échap. Bandeau du bas dessiné par AppKit,
+  par-dessus l'image Metal : net à la définition native de l'écran.
+- Annonces : CoreText (Lucida Grande), composées en lumière linéaire, avec un
+  léger halo sombre pour rester lisibles devant une étoile brillante.
+- Nouveau en 0.2 :
+  · étoiles faibles (sous 15 % du seuil visible) : un simple point réparti sur
+    les 4 pixels voisins, énergie conservée ; invisibles seules, elles comptent
+    en lueur. Les brillantes gardent la tache exacte. Gain attendu : des
+    dizaines de millions d'étoiles par image (estimation, à mesurer) ;
+  · halos selon la luminosité intrinsèque : renfort (L / L de Mv 3)^0,35, au
+    plus ×8, et halos plus larges : les étoiles B des Pléiades et les géantes
+    ressortent, comme demandé ;
+  · contraste 1,06 : au-delà du seuil visible, l'éclat est porté à la puissance
+    1,06 (une étoile 10 magnitudes au-dessus du seuil gagne ×1,7) ;
+  · aigrettes : croix de deux gaussiennes très allongées, 0,2 % de la lumière,
+    pour les étoiles plus brillantes que la magnitude 0 ;
+  · reflets : 6 fantômes ronds sur la droite étoile-centre, au-delà de la
+    magnitude −1,5 (donc seulement très près d'une étoile) ;
+  · tri par le GPU à chaque image (calcul « compute ») : seules les étoiles
+    utiles passent par les dessins coûteux.
+- Nouveau en 0.3 : la nébuleuse est calculée par lancer de rayons, à demi-
+  résolution (sa lumière est douce : 4 fois moins de calculs, invisible à
+  l'oeil), puis ajoutée en lumière linéaire, avant la courbe « film ». Même
+  exposition que les étoiles : son éclat reste juste à toute distance.
+- Nouveau en 0.4 :
+  · luminosité (flèches haut et bas) : chaque cran multiplie l'exposition par
+    1,25 et le gamma par 0,97. Le gamma s'applique à la luminance, avant la
+    courbe « film » : les lumières faibles remontent beaucoup plus que les
+    fortes, les couleurs ne bougent pas. Les seuils de dessin suivent
+    (seuil^(1/gamma)) : sinon, le bord des halos deviendrait visible.
+    Niveau 15 : exposition × 28, gamma 0,63 ; le seuil de visibilité descend
+    d'environ 8 magnitudes (calcul, sûr à 90 %) : presque toutes les étoiles
+    du catalogue apparaissent, en poussière fine ;
+  · halos des traînées : en voyage, la lumière d'une étoile s'étale sur sa
+    traînée ; son éclat par pixel baisse d'autant, et le halo n'est plus
+    dessiné au-delà du visible. Avant, de très longs rectangles presque
+    invisibles coûtaient cher ;
+  · étoiles faibles : chacune n'est plus examinée qu'une fois par image ; les
+    visibles sont rangées dans une liste compacte, que le dessin lit seule ;
+  · 30 images/s : le flou de bouger couvre tout l'intervalle entre deux
+    images (obturateur = 1), le mouvement reste continu ;
+  · définition plafonnée à 1 080 lignes (definition_max) : sur un écran
+    Retina ou 4K, macOS agrandit l'image, comme pour une vidéo HD.
+- Économiseur : contournements des défauts connus de legacyScreenSaver
+  (Sonoma à Tahoe) : arrêt sur « com.apple.screensaver.willstop », ancienne
+  instance arrêtée, horloge propre à la vue Metal.
+
+
+4. DONNÉES : CE QUI EST FAIT, CE QUI VIENT
+------------------------------------------------------------------------------
+Fait (0.3) : Gaia DR4, sélection « 14M » préparée par Gaia Sky (Heidelberg) :
+étoiles dont la parallaxe est mesurée à 20 % près (G < 13,1) ou à 1 % près
+(plus faibles). Téléchargé 1,26 Go (empreinte SHA-256 vérifiée), converti en
+16 octets par étoile.
+Vérifications (sûr à 95 %) :
+  - 14 693 932 étoiles lues, 145 rejetées (valeurs aberrantes) ;
+  - axes du format Gaia Sky calés sur 117 903 étoiles Hipparcos communes :
+    écart médian 0,00", 99 % sous 98" (mouvements propres en 25 ans) ;
+  - comparaison avec HYG (116 417 étoiles communes) : distances identiques
+    (rapport médian 0,997) ; couleur déduite de la température : corrélation
+    0,949, sans biais ; magnitude absolue 0,2 plus brillante (Gaia mesure en
+    bande G, pas en V : attendu) ;
+  - distance médiane 611 pc, 90 % à moins de 2 120 pc ; 277 000 étoiles à
+    moins de 100 pc ; 850 000 naines rouges (Mv > 9) au lieu de quelques
+    milliers.
+Corrections :
+  - 186 étoiles Hipparcos manquent à cette sélection (parallaxe douteuse),
+    dont θ1 Ori C, l'étoile qui illumine M42 : reprises d'AT-HYG ;
+  - amas lointains (Orion, h et χ Persei, Rosette, Lagune, Aigle, Carène, M7) :
+    vu de près, un amas s'étirait en « cigare » vers le Soleil, car l'erreur de
+    distance des étoiles brillantes dépasse la taille de l'amas. Dans un petit
+    cône, leur écart à la distance de l'amas est réduit (× 0,02 à × 0,3).
+    Vu de la Terre, rien ne change (les magnitudes sont corrigées d'autant) ;
+  - le complément de naines rouges connaît maintenant la règle de sélection de
+    Gaia DR4 (erreur de parallaxe estimée selon la magnitude) : il n'ajoute que
+    les étoiles que ce catalogue ne peut pas contenir.
+
+Nouveau en 0.4 :
+  - le Soleil (Gaia ne l'observe pas, évidemment) ; les étoiles centrales de
+    l'Anneau et du Hibou et le pulsar du Crabe, absents de la sélection ;
+  - complément de naines rouges sur 300 AL autour de la caméra (200 avant) ;
+  - les deux « bords du catalogue » de la traversée (touche V) : pour 2 000
+    directions, la distance qui contient 98 % des étoiles ; on garde l'axe le
+    plus long passant par le Soleil, hors des Nuages de Magellan (leurs
+    parallaxes fausses formaient un « doigt » à 86 000 AL). Résultat :
+    « vers le Cocher » à 12 672 AL, « vers le Scorpion » à 27 542 AL, soit
+    40 214 AL de bord à bord. Durées : 83 s jusqu'au Soleil, 140 s ensuite,
+    demi-tour de 6 s ; on frôle le Soleil à 0,5 AL, à 0,7 AL/s.
+
+Plus d'étoiles que 14,7 millions : Gaia Sky ne propose rien entre « 14M » et
+« 856M » (857 millions, 108,5 Gio). Dans ce dernier, la grande majorité des
+étoiles en plus ont une distance très incertaine : en 3D, elles formeraient
+des « doigts » pointés vers le Soleil. Il faudra les placer d'après leur
+couleur et leur éclat (distances photométriques), en octree chargé par
+morceaux devant la caméra (étape 0.8). Place disque : environ 14 Go une fois
+converti, traité octant par octant. En attendant, les flèches de luminosité
+font apparaître les étoiles faibles déjà présentes.
+
+
+5. NÉBULEUSES (15 en 0.4, 18 en 0.7)
+------------------------------------------------------------------------------
+Il n'existe presque pas de nébuleuses 3D « prêtes à l'emploi » : chacune est
+construite à partir d'une photo calibrée et d'un modèle de profondeur.
+
+Méthode, la même pour toutes (Outils/preparer_nebuleuses.py) :
+  1. photo : texture de Stellarium, coins repérés en coordonnées célestes,
+     donc déjà alignée sur le ciel ; ramenée en lumière linéaire ;
+  2. étoiles effacées (disques d'après le catalogue HYG, plus les petits
+     points ronds ; deux passes pour les champs très riches) : le catalogue
+     les dessine déjà en 3D ; laissées, elles deviendraient des taches collées
+     au gaz ; fond du ciel de la photo retiré ;
+  3. recalage en parsecs (est, nord, profondeur), origine sur l'étoile ou
+     l'amas qui fait briller le gaz ;
+  4. éclat calibré sur la magnitude intégrée (±0,5 au mieux) : vue de la
+     Terre, la brillance est physique ; « nebuleuses = 12 » la renforce comme
+     une photo plus posée. Rosette, Californie et Dentelles : la magnitude V
+     publiée ignore la raie H-alpha, qui domine sur les photos ; valeur
+     choisie à l'oeil (5 ; 4,5 ; 4,5) ;
+  5. profondeur, selon la nature de l'objet :
+     - « cuvette » : couche émissive courbée, ouverte vers nous (régions HII
+       au bord d'un nuage) ; ondulations et grumeaux (bruit 3D), qui
+       n'apparaissent que de biais ;
+     - « coquille » : enveloppe ellipsoïdale (bulles, planétaires, restes de
+       supernova) ; avant et arrière se partagent la lumière par grandes
+       plages ; hors de l'ellipse, le halo faible de la photo est atténué.
+  Dans tous les cas, la lumière d'une ligne de visée terrestre est répartie en
+  profondeur sans être changée : vue de la Terre, la photo est restituée ;
+  vue d'ailleurs, la forme est plausible, pas mesurée.
+
+  Nébuleuse              distance   modèle               confiance (forme)
+  Orion (M42)            1 344 AL   cuvette              70 % (coeur)
+  Lagune (M8)            4 100 AL   cuvette large        35 %
+  Trifide (M20)          4 100 AL   coquille             30 %
+  Aigle (M16)            5 700 AL   cuvette (cavité)     30 %
+  Oméga (M17)            5 500 AL   cuvette (cavité)     25 %
+  Rosette                5 200 AL   coquille             60 %
+  Carène                 7 500 AL   cuvette très large   25 %
+  Amérique du Nord       2 590 AL   couche plane         25 %
+  Californie             1 000 AL   couche plane         25 %
+  Hélice                   650 AL   coquille aplatie     40 %
+  Haltère (M27)          1 360 AL   tonneau vu de côté   35 %
+  Anneau (M57)           2 570 AL   tonneau dans l'axe   45 %
+  Hibou (M97)            2 030 AL   coquille ronde       40 %
+  Dentelles du Cygne     2 400 AL   coquille (r 18 pc)   60 %
+  Crabe (M1)             6 500 AL   coquille ellipsoïde  50 %
+  Distances : valeurs usuelles, précises à 10-25 % ; la forme de l'Anneau
+  suit O'Dell et al. 2013, celle de l'Hélice O'Dell et al. 2004 (simplifiée),
+  la distance des Dentelles Fesen et al. 2018 (735 pc).
+
+Défauts connus (vérifiés avec le rendu de référence, planche jointe) :
+  - de biais, quelques traits droits dans la Carène, l'Aigle, l'Oméga et la
+    Trifide : restes d'étoiles de la photo, étirés dans l'épaisseur de la
+    couche. Correction prévue : adoucir la photo loin du milieu de la couche ;
+  - les Dentelles restent ternes et confuses (filaments très fins sur un
+    grand champ) ;
+  - pas encore d'absorption par la poussière : vue de dos, une nébuleuse se
+    voit en miroir, alors qu'en vrai son nuage la cacherait souvent.
+
+
+6. PERFORMANCES (Mac mini M4)
+------------------------------------------------------------------------------
+Tes mesures en 0.5 : au début de la traversée V (tout le catalogue devant),
+130 ms en 720p, jusqu'à 150 ms en 1080p ; une fois le Soleil passé, ça va.
+
+Diagnostic (sûr à 80 %) : le temps changeait à peine avec la définition
+(720p ou 1080p : 15 % d'écart pour 2,25 fois plus de pixels). Ce n'était donc
+pas le nombre de pixels, mais le nombre d'étoiles : à chaque image, les 15,2
+millions étaient lues et examinées, puis jusqu'à 13 millions dessinées une à
+une comme « points ». Un GPU d'Apple découpe l'écran en tuiles et range chaque
+petite forme dans la liste de sa tuile : avec des millions de formes, ces
+listes débordent et le travail se répète.
+
+Ce qui est fait en 0.6 :
+  1. Catalogue rangé en « octree » : 25 824 boîtes (feuilles) de 2 048
+     étoiles au plus, rangées dans chaque boîte de la plus brillante à la plus
+     faible. Chaque feuille sait combien elle a d'étoiles sous chaque magnitude.
+  2. À chaque image, le processeur (de l'ordre de 1 ms) ne garde que les
+     feuilles dans le champ, et dans chacune seulement les étoiles assez
+     lumineuses vues de son point le plus proche (même seuil qu'en 0.5 :
+     2/10 000 du seuil visible). Ta demande : « par magnitude et par distance
+     de la caméra ».
+  3. Budget : au plus etoiles_max étoiles (4 millions, ta limite). Au-delà, la
+     coupure monte d'autant de magnitudes qu'il faut, partout à la fois : on
+     laisse d'abord les plus faibles, invisibles une à une.
+  4. La lumière des étoiles laissées n'est pas perdue (l'« autre astuce ») :
+     pour chaque feuille, ciel.bin contient leur lumière totale et leur couleur
+     moyenne, pour 32 seuils ; elle est dessinée en une seule tache floue,
+     centrée sur les étoiles de la feuille et aussi large qu'elles. De loin,
+     c'est ce qu'on verrait de toute façon.
+  5. Les étoiles faibles ne sont plus des formes à dessiner : le tri ajoute
+     directement leur lumière dans un tableau d'entiers (additions atomiques),
+     sur 4 pixels, ou 1 seul quand elle ne compte qu'en lueur.
+  6. Étoiles brillantes (taches gaussiennes complètes) : au plus taches_max
+     (2 millions). Si la liste déborde, les plus faibles passent en « coeur
+     gaussien » sur 3 × 3 pixels : même aspect, sans halo ni traînée.
+
+Simulation sur les vraies données (même calcul que le Swift ; 1 920 × 1 080,
+champ de 60° ; Outils et dossier de vérification) :
+
+  Vue                           lumin.  étoiles utiles   coupure    lumière totale
+                                        (0.5 : lit tout)  relevée    0.6 / 0.5
+  Bord Scorpion -> Soleil (V)     0       11,3 M        +3,7 mag    100,0 %
+  Bord Scorpion -> Soleil (V)     4       13,3 M        +5,7 mag    100,0 %
+  Bord Scorpion -> Soleil (V)    10       14,7 M        +8,8 mag    100,0 %
+  Bord Cocher -> Soleil (V)       4       13,9 M        +7,2 mag    100,0 %
+  Mi-chemin -> Soleil             4       13,4 M        +6,9 mag    100,0 %
+  Soleil -> Sagittaire            4        2,5 M         aucune     100,0 %
+  Orion, à 40 AL                  4        0,3 M         aucune     100,0 %
+  0.5 lisait les 15,2 millions dans tous les cas ; 0.6 en lit 4 millions au
+  plus, 0,6 million devant Orion.
+  Sans les lueurs, la lueur des étoiles faibles aurait baissé de 4 à 44 %
+  selon la vue (et disparu au niveau 10). Avec elles, la lumière totale reste
+  celle de la 0.5 à 0,05 % près. Planche jointe : 4 millions et 1 million
+  d'étoiles lues, presque impossibles à distinguer.
+  Les étoiles coupées ne sont jamais visibles une à une : même au niveau 10,
+  la coupure reste 1,5 magnitude sous le seuil de visibilité (calcul).
+
+Gain attendu au début de V : de 130-150 ms à 20-40 ms (estimation, confiance
+50 % : je ne peux pas mesurer ton GPU d'ici). Le bout du bandeau te le dira.
+  - Encore lent : etoiles_max = 2000000 (à 1 million, l'image change à peine).
+  - Rapide : etoiles_max = 8000000, sans risque.
+
+L'économiseur (sûr à 90 %) : la vignette des Réglages Système faisait tourner
+le rendu complet (130 ms par image, sans pause) tant que GaiaVoyage était
+choisi, même sans être lancé : il ne restait presque plus de GPU pour
+l'affichage du Mac (4 i/s partout). La vignette est maintenant une simple
+image (Donnees/apercu.jpg).
+
+Mémoire (calcul) : environ 320 Mo au lieu de 680 en 0.5 : étoiles 121 Mo au
+lieu de 243 ; liste des points supprimée (254 Mo) ; taches 32 Mo au lieu de
+64. Le reste : images des nébuleuses et de la Voie lactée (100 Mo, que le GPU
+garde décompressées) et images de calcul (45 Mo).
+
+
+7. DONNÉES COMPACTES (ta question sur Frontier: Elite II)
+------------------------------------------------------------------------------
+Frontier tenait sur une disquette parce que sa galaxie n'était PAS stockée :
+le programme la recalculait à partir de règles et de « graines » (les mêmes
+nombres de départ redonnent toujours le même système). Elite Dangerous fait
+pareil, avec en plus de vraies étoiles (Hipparcos, Gliese) posées dans la
+galaxie calculée. C'est exactement le mélange de GaiaVoyage : Gaia là où on
+sait, le calcul ailleurs (le complément de naines rouges l'est déjà).
+
+Les 400 milliards d'étoiles : impossibles à stocker (même à 1 octet par
+étoile : 400 Go), et inutiles à stocker : Gaia n'en a mesuré que 1,8 milliard,
+et la distance de la plupart est trop incertaine pour la 3D. Le reste ne peut
+être que calculé : densité du disque, du bulbe et des bras, fonction de
+luminosité, une graine par cellule d'espace. Place sur le disque : zéro.
+C'est l'étape 0.8.
+
+Ce qui est fait en 0.6 pour les étoiles réelles : 16 -> 8 octets par étoile
+(vérifié étoile par étoile sur un échantillon de 200 000 ; sûr à 99 %) :
+  - position : 3 × 16 bits, relative à sa feuille (boîte de taille adaptée) :
+    erreur médiane 0,0005 pc ; au pire 0,2 pc (0,7 AL), pour des étoiles
+    isolées à des milliers d'AL ; 0,0002 pc près du Soleil. Invisible.
+  - magnitude absolue : 9 bits (pas de 1/16 de magnitude, de -14 à +17,9) ;
+  - couleur : 6 bits (64 teintes : l'oeil n'en distingue pas plus ici) ;
+  - taille : 0 bit, déduite de la magnitude et de la couleur (une table) ;
+  - 1 bit : « diffuse » (nuages de M31 et M33).
+Ta question : oui, taille, luminosité et couleur tiennent en 15 bits. C'est la
+position qui coûte (48 bits) : avec moins, les étoiles proches se rangeraient
+sur une grille visible.
+Voie lactée : WebP sans perte, 32 -> 6,5 Mo. (Avec perte, qualité 98 : 1,6 Mo,
+mais 5 à 7 % d'erreur dans les nuages sombres : ce sont des mesures de
+brillance, pas seulement une photo. Refusé.)
+Nébuleuses : photos en WebP qualité 90, 42 -> 2,5 Mo (écart moyen d'un niveau
+sur 255 : invisible, ce sont des photos).
+Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
+
+
+8. ÉTAPES PROPOSÉES
+------------------------------------------------------------------------------
+  0.1  fait : brouillon Hipparcos, rendu, voyages, annonces.
+  0.2  fait : AT-HYG, naines rouges procédurales, halos, aigrettes, reflets,
+       vitesse 275 AL/s, touche N.
+  0.3  fait : Gaia DR4 14M, nébuleuse d'Orion en volume, amas d'Orion.
+  0.4  fait : 15 nébuleuses, traversée (V), luminosité (flèches), 30 i/s,
+       calcul des étoiles allégé.
+  0.5  fait : lueur de la Voie lactée (carte de Gaia), plein écran, bandeau.
+  0.6  fait : octree et budget d'étoiles, lueurs des feuilles, données
+       compactes, Voie lactée plus discrète, logo de l'ESA, vignette fixe.
+  0.7  fait : qualité automatique, étoiles résolues, trous noirs, H-alpha,
+       Tête de Cheval, Rho Ophiuchi, Sac à Charbon (§ 10).
+  0.75 poussière (carte 3D d'absorption) : les étoiles derrière les nuages
+       sombres s'éteignent ; correction des traits (§ 5).
+  0.8  galaxie calculée (les étoiles que Gaia ne peut pas avoir), même principe
+       que Frontier ; Gaia DR4 856M par morceaux, si cela apporte encore.
+  0.9  finitions : fenêtre d'options de l'économiseur, plusieurs écrans.
+
+
+9. QUESTIONS POUR TOI
+------------------------------------------------------------------------------
+  - Touche T jusqu'à BH15 et BH3 : le reflet est-il bien sur le côté le plus
+    brillant, et sa vibration assez légère ?
+  - Touche S : le Soleil à 18 % de la largeur, assez grand ?
+  - Le message de build.sh sur la partie Intel (s'il s'affiche encore).
+
+
+10. VERSION 0.7 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+10.1 Qualité automatique (Materiel.swift ; sûr à 70 % pour les chiffres)
+  Puissance estimée = cœurs graphiques × facteur de génération / 15, le M4 à
+  10 cœurs valant 1 (ta mesure : 4 M d'étoiles à 30 i/s). Facteurs par cœur :
+  M1 1,0 · M2 1,2 · M3 1,35 · M4 1,5 · M5 1,75 · M6 1,95 (extrapolés des
+  gains annoncés par Apple et des mesures publiées ; incertitude ±20 %).
+    puce (cœurs GPU)      puissance  étoiles lues   pixels calculés
+    M1 (7-8)              0,5        2,0 M          4,2 M  (1 080p : ×2)
+    M2 / M3 (8-10)        0,6-0,9    2,6-3,6 M      5-7,5 M
+    M4 (10)               1          4 M            8,3 M  (1 080p : ×4 ; 4K : ×1)
+    M4 Pro (16-20)        1,6-2      6,4-8 M        13-16 M
+    M4 Max (32-40)        3,2-4      13-16 M        16,6 M (plafond)
+    M5 / M6 Ultra (64-80) 7-10       30 M (plafond) 16,6 M
+  Le nombre de cœurs est lu dans le registre de macOS (gpu-core-count) ; à
+  défaut, le nom de la puce donne la version la plus modeste. Puis un filet :
+  2 s sous 27 i/s -> un cran de moins (étoiles et pixels × 0,8) ; 30 s au
+  rythme avec le GPU à moins de 55 % -> un cran de plus (jamais au-delà de la
+  table). Pourquoi pas un réglage au temps GPU seul : le GPU d'Apple baisse sa
+  fréquence quand il a de la marge, son temps de calcul paraît donc plein.
+  Ta mesure « GPU 33,4 ms » à 30 i/s en est probablement un exemple (70 %).
+
+10.2 Suréchantillonnage (passe finale)
+  Les étoiles sont calculées à une autre définition que l'écran ; chaque pixel
+  de l'écran fait la moyenne des pixels de calcul qu'il couvre, pondérés par la
+  surface commune : la lumière des étoiles faibles (un seul pixel) est comptée
+  exactement une fois, quel que soit le rapport (0,5 à 2 par côté). Les tailles
+  en pixels (cœur, halos, aigrettes) suivent la définition (réglées pour 1 080
+  lignes) et l'exposition aussi : l'aspect reste celui de 0.6, en plus doux.
+  La Voie lactée et les trous noirs sont calculés une fois par pixel d'écran.
+
+10.3 Étoiles résolues
+  Vue de près (rayon apparent de 1,5 à 4 px), l'étoile passe en fondu du point
+  au disque : surface en cellules de convection (bruit de Worley animé), grain
+  fin, bord assombri, atmosphère qui déborde. Bételgeuse : quelques cellules
+  géantes qui bougent 2,5 fois plus vite, contour irrégulier — c'est ce que
+  montrent ALMA et le VLT (sûr à 80 % pour l'idée, l'image est inventée).
+  Orbite à 9 rayons (distance « auto » dans destinations.txt). Le point est
+  placé par rapport à la caméra : en coordonnées absolues sur 32 bits, Sirius
+  vu de 4 UA aurait sauté de 25 pixels.
+
+10.4 Trous noirs (26 : Gaia BH1 à BH3, puis 23 du DR4 ; le plus proche, BH21,
+  à 650 AL avec une naine blanche)
+  Ils sont « endormis » : Gaia les trouve au mouvement de leur compagnon, sans
+  disque d'accrétion. Le disque est donc un choix artistique (annoncé à
+  l'écran) ; trous_noirs_style = 3 montre le vrai visage : la lentille seule.
+  Le trou est agrandi (rayon de Schwarzschild × 30 millions environ) pour
+  qu'on le voie, avec son compagnon à 55 rayons.
+  Physique : trou de Schwarzschild ; loin de lui, déviation d'un coup (champ
+  faible, deux termes) ; près de lui, le rayon est suivi pas à pas
+  (d²x/dλ² = -1,5 h² x / r⁵, exacte pour la lumière). D'où, sans truc : l'arrière
+  du disque relevé par-dessus l'ombre, son image sous l'ombre, l'ombre de
+  rayon 2,6 r_s, l'anneau de photons. Disque : profil de température d'un
+  disque mince, filaments qui tournent à la vitesse de Kepler, effet Doppler
+  (côté qui vient vers nous plus vif), décalage gravitationnel, et une lueur
+  épaisse (gaz chaud). Prototype vérifié sur processeur (image jointe).
+
+10.5 Voie lactée plus rouge
+  - rougeur : saturation × 1,5 pour les étoiles froides (indice de couleur
+    au-delà de B-V 1,2), donc les naines rouges du complément.
+  - halpha : carte composite WHAM-SHASSA-VTSS (Finkbeiner 2003), palette « hot »
+    inversée, posée sur la même sphère que la lueur de Gaia, en rouge vif
+    (656 nm), proportionnelle au carré de l'intensité de la carte : les
+    régions HII ressortent, le voile diffus reste très léger.
+
+10.6 Nébuleuses (18)
+  Tête de Cheval : photo de IC 434 (Stellarium), couche presque plane, la Tête
+  en ombre chinoise. Rho Ophiuchi : mosaïque ESO de 4 photos assemblée par
+  preparer_nebuleuses.py. Sac à Charbon : aucune photo calibrée ; nuage
+  d'attente découpé dans ton image d'exemple, teinte de poussière, éclat
+  faible (forme inventée, à remplacer).
+
+10.7 Offrir l'économiseur aux clients
+  - Signature Developer ID et notarisation Apple : indispensables pour qu'un
+    économiseur téléchargé s'ouvre sans blocage de Gatekeeper (sûr à 90 %).
+    build.sh signe « ad hoc » : suffisant sur ton Mac seulement.
+  - Police ESA.otf : licence propre à l'ESA ; livrer le bandeau dessiné.
+  - CC BY-SA (carte de Gaia, AT-HYG, OpenNGC) : citer, et les fichiers de
+    données dérivés restent sous la même licence.
+  - Photos Stellarium : licences propres à chaque auteur, à vérifier une à une ;
+    images d'exemple (nébuleuses, trous noirs) et carte H-alpha fournie :
+    origine à confirmer.
+  - Poids : 140 Mo environ ; le zip de l'économiseur seul fait la moitié.
+
+
+11. VERSION 0.8 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+11.1 Pourquoi la 0.7 était moins belle en 4K et n'avait plus que 1,3 M d'étoiles
+  - En 4K, chaque étoile faible tombait sur un pixel 4 fois plus petit et 4 fois
+    plus lumineux ; la courbe « film » (1 - e^-x) écrase ces pics : à lumière
+    égale, l'image paraît plus terne (sûr à 85 %).
+  - Le calcul en 2 160 lignes coûtait 4 fois plus ; le filet de sécurité de la
+    0.7 baissait ensemble étoiles et lignes, par crans de 20 %, et ne remontait
+    presque jamais (5 crans : 4 M × 0,8^5 = 1,3 M ; c'est bien ce que tu as lu,
+    avec 1 237 lignes).
+  0.8 : on calcule 1 080 lignes au plus (definition_max), comme la 0.6, et
+  macOS agrandit jusqu'à l'écran ; le filet descend d'un niveau entier quand il
+  le faut et réessaie de monter.
+
+11.2 Échelle de qualité (Materiel.swift)
+  niveau (qualite)  étoiles  lignes  nébuleuses    H-alpha  reflets  lentille  étoile de près
+  1                 0,15 M   540     aucune        non      non      simple*   surface seule
+  2                 0,3 M    720     270 l / 48    non      oui      simple*   + grain, halo
+  3                 0,6 M    720     360 l / 64    oui      oui      150 pas   + grain, halo
+  4                 1,0 M    900     450 l / 96    oui      oui      250 pas   + protubérances
+  5                 1,6 M    1080    540 l / 128   oui      oui      400 pas   + protubérances
+  6                 2,5 M    1080    540 l / 128   oui      oui      600 pas   tout
+  7 (M4 10 cœurs)   4 M      1080    540 l / 128   oui      oui      600 pas   tout   = la 0.6
+  8                 6 M      1080    720 l / 160   oui      oui      600 pas   tout
+  9                 10 M     1080    720 l / 192   oui      oui      600 pas   tout
+  10                16 M     1080    900 l / 192   oui      oui      600 pas   tout
+  * simple : ombre et déviation calculées d'un coup, disque vu sans déviation
+    (pas de calcul pas à pas : c'est le plus coûteux près d'un trou noir).
+  Départ : Apple M d'après cœurs × génération (§ 10.1) ; Mac Intel d'après le
+  nom du processeur graphique (Intel HD 4000 et UHD 630 : niveau 2 ;
+  Radeon Pro 5500M : 7 ; M1 8 cœurs : 6). Le niveau qui a tenu est retenu
+  (préférences de l'app ou de l'économiseur).
+
+11.3 Étoiles vues de près
+  Taille selon la masse : diamètre = 10 % de la largeur × masse^0,4 (1 M☉ :
+  10 % ; 20 M☉ : 33 %) ; d'où la distance d'orbite. Masses ajoutées dans
+  destinations.txt (estimations publiées, ±20 %). Passage du point au disque :
+  le point ne grossit plus (éclat plafonné en douceur), le disque apparaît de
+  1,5 à 10 px de rayon pendant que le coeur s'efface, les halos restent jusqu'à
+  40 px, puis l'atmosphère et le halo du disque (en pixels, un peu surexposé)
+  prennent le relais. Surface : taches solaires (étoiles comme le Soleil, B-V
+  0,45 à 1,05), teinte rouge marbrée façon SDO 30,4 nm (géantes et naines
+  rouges), protubérances en filaments, couronne en rayons, éjection de masse
+  coronale toutes les 40 s environ. Inventé mais inspiré des vues du SDO.
+  Prototype : Outils/prototype_etoile.c (image jointe).
+
+11.4 Trous noirs selon la masse
+  Ombre : 2 % de la largeur à 6 M☉, 10 % à 25 M☉, 15 % à 37 M☉ (puissance 1,1).
+  Style : moins de 7,5 M☉ dormant (4 trous), jusqu'à 25 calme (20), au-delà actif
+  (BH3 : 31 M☉ ; BH15 : 37 M☉). Actif : disque 2,2 fois plus vif, 5 octaves,
+  rotation 1,6 fois plus rapide, points chauds qui s'allument en une
+  demi-seconde ; reflet d'objectif au point le plus chaud (côté du gaz qui vient
+  vers nous, à gauche ou à droite de l'ombre) qui crépite comme un néon usé ;
+  vibration de la caméra de 0,04° au plus sous 300 rayons. Touche T.
+
+11.5 Bandeau
+  Économiseur : « by EspaceLollini.com   now showing 4.0M stars from 15.2M ».
+  (15,2 M : les 14,7 M d'étoiles de Gaia, plus les étoiles des modèles en 3D :
+  amas globulaires, M31, M33, étoiles faibles de l'amas d'Orion.)
+  App d'essai : en plus, images/s, temps du GPU, lignes, niveau ; journal.txt.
+
+
+12. SUITE : DIFFUSION, WINDOWS, MAC OS 9
+------------------------------------------------------------------------------
+12.1 GitHub (vérifié le 12 déc. 2026)
+  - Les versions (releases) d'un dépôt privé sont privées : pas de téléchargement
+    public possible.
+  - Retenu (12 déc., choix d'Alex) : dépôt privé « espacelollini-gaia-voyage-dev »
+    (sources, données de travail) ; plus tard, dépôt public
+    « espacelollini-gaia-voyage » (seulement les installeurs et un court mode
+    d'emploi). La compilation automatique (GitHub Actions) du dépôt privé dépose
+    chaque version dans le dépôt public.
+  - Lien stable, toujours la dernière version, sans clé ni API :
+    https://github.com/alollini/espacelollini-gaia-voyage/releases/latest/download/GaiaVoyage-macOS.zip
+    La page PHP d'espacelollini.com n'a qu'à reconnaître le système du visiteur
+    et afficher le bon lien (et, si on veut, le numéro de version, lu une fois
+    par heure et gardé en cache).
+  - Coût : un dépôt privé reçoit 12 USD de calcul par mois (compte gratuit) ;
+    une minute de Mac coûte 0,062 USD (environ 190 minutes de Mac par mois),
+    une minute de Windows 0,010 USD. Une version (Mac + Windows) : environ
+    10 minutes de Mac et 10 de Windows, soit 0,72 USD : une quinzaine de
+    versions par mois. Dépôt public : gratuit et illimité.
+  - Données : ciel.bin (129 Mo) n'ira pas dans git ; il sera attaché à une
+    version « données » et téléchargé par la compilation.
+  - Variante : dépôt privé seul + page PHP qui télécharge la version avec une
+    clé (token) gardée sur ton serveur. Possible, mais la clé vit sur le serveur
+    et chaque téléchargement (140 Mo) passe par ta bande passante.
+
+12.2 Windows (et Linux) : un noyau portable en C
+  Metal n'existe que sur Mac. Proposition : réécrire le coeur (lecture du
+  catalogue, choix des feuilles, voyage, échelle de qualité, journal) en C, et le
+  rendu avec sokol_gfx (un seul fichier d'en-tête, Metal sur Mac, Direct3D 11
+  sur Windows, OpenGL 4.3 sur Linux ; calculs GPU disponibles depuis mars 2025).
+  Shaders écrits une fois (GLSL), traduits par sokol-shdc. Coques fines :
+  .saver (Mac), .scr (Windows, avec installeur), application (Linux).
+  Pourquoi pas Unity/Godot : 100 à 200 Mo de moteur pour un économiseur ;
+  pourquoi pas Rust/wgpu : langue nouvelle pour toi, chaîne d'outils lourde.
+  Signature Windows : sans certificat, SmartScreen avertit au premier lancement.
+
+12.3 Mac OS 9.0.4 sur G4 : banc d'essai pour ShapeShiftShaver
+  Le même noyau C (C89, gros-boutiste, compilé avec Retro68 ou CodeWarrior),
+  un catalogue réduit (300 000 étoiles, 3 Mo), un rendu logiciel (et AltiVec),
+  OpenGL 1.2 si la carte le permet. Mode « banc d'essai » : quelques minutes de
+  vol fixe, puis un journal : entiers, flottants (FPU), AltiVec, code 68k,
+  dessin 2D (CopyBits), 3D (OpenGL), images/s par niveau. Base : l'échelle de
+  qualité de la 0.8 (chaque élément a déjà sa version allégée).
+
+
+13. VERSION 0.9 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+13.1 Clavier (demande d'Alex)
+  Aide à droite, de bas en haut : mesures, Q, R, H ?, V, T, N, S, ↓, ↑. S, N et T
+  parcourent leurs listes dans l'ordre de destinations.txt (on revient au début
+  après la dernière) ; si l'on est déjà sur l'un d'eux, on passe au suivant. R :
+  nouveau parcours au hasard, à partir d'ici (réglages relus aussi). V lance la
+  traversée et affiche l'aide (c'est le banc d'essai : les mesures servent).
+  reglages.txt et destinations.txt sont relus dès qu'ils changent (date du
+  fichier, vérifiée chaque seconde) : une procédure de moins à retenir.
+
+13.2 Taille des étoiles
+  Diamètre = 18 % de la largeur × masse^0,2 (1 M☉ : 18 % ; 2 M☉ : 21 % ;
+  20 M☉ : 33 %). Les parts sont maintenant exactes : la distance de vue vient de
+  tan(demi-angle) = part × tan(demi-champ) ; la 0.8 prenait des angles
+  proportionnels, ce qui donnait 9 % de moins à l'écran (Soleil : 9,1 %).
+
+13.3 Départ
+  Vitesse de départ prise d'emblée (0,7 AL/s) ; la 0.8 partait d'une vitesse
+  liée à la distance de vue (près d'une étoile : une dizaine de secondes avant
+  0,7 AL/s). L'arrivée en douceur ne change pas.
+
+13.4 Reflet d'un trou noir
+  Cause du défaut (sûr à 95 %) : le repère de la caméra (droite, haut, avant)
+  est indirect ; le produit vectoriel qui donne le sens du gaz y change de
+  signe. Le processeur le calculait dans le repère du ciel, le shader dans
+  celui de la caméra : le disque tournait dans un sens, le reflet visait l'autre.
+  0.9 : la carte graphique mesure le point le plus brillant à chaque image
+  (64 × 64 rayons sur le carré du cœur du disque, décalés au hasard, lumière du
+  seul disque, barycentre pondéré par l'éclat puissance 8, lissé à 45 % d'une
+  image à l'autre) ; le reflet s'y pose. Il suit les points chauds et vibre un
+  peu. Coût : 4 096 rayons, environ 0,2 % de l'image (estimation). Le calcul du
+  processeur, corrigé, ne sert plus que de repli. Calmes : rayons et traînée
+  du reflet -50 %.
+
+13.5 Centre galactique (image du télescope Roman, NASA, 7 déc. 2026)
+  - Recalage sur les étoiles du catalogue vues du Soleil : vote sur la
+    rotation, l'échelle et la parité (pic de 51 votes contre 13 au suivant),
+    puis transformation affine sur 2 580 étoiles appariées : écart RMS 0,5 pixel
+    (2,4″). Échelle 782 pixels par degré : l'image couvre 2,98° × 3,29°
+    (cohérent avec la page de la NASA, 3,42° × 3,35°, pour la version entière
+    à 0,11″ par pixel ; sûr à 90 %). Orientation : longitude croissante vers la
+    droite, latitude croissante vers le bas (image tournée de 180° par rapport à
+    l'usage).
+  - 9 927 étoiles du catalogue effacées (7 % de l'image) : leur rayon est mesuré
+    sur le profil, bouchage en douceur puis grain recopié d'un voisin sans
+    étoile, comme le correcteur de Photoshop.
+  - On ne garde que le détail fin (lumière / lumière adoucie à 0,045°), en
+    facteur de la lueur : la couleur et la lumière d'ensemble restent celles de
+    la carte de Gaia ; le détail s'efface sur 0,77° avant les bords. Stocké en
+    linéaire (64 = aucun effet) : les versions réduites gardent la lumière
+    moyenne (en logarithme, elles assombrissaient le carré de 10 à 15 %).
+  - Ce qu'on en voit (honnêtement) : à 60° de champ, la zone fait ~100 pixels
+    de large en 1080p : gain discret. Il se voit surtout de près : vers le
+    centre galactique depuis un trou noir (lentille) ou dans un champ resserré.
+  - Image reçue en 2 329 × 2 576 (ton app l'a réduite) : largement assez
+    (texture de 2 048 pixels, 5,2″ par pixel ; l'écran en est à 112″ par pixel
+    à 60° de champ). La NASA propose plus grand sur la page de l'image.
+
+
+SOURCES
+------------------------------------------------------------------------------
+Image du centre galactique (Roman) .. https://science.nasa.gov/asset/roman/galactic-center/
+Facturation de GitHub Actions ...... https://docs.github.com/en/billing/concepts/product-billing/github-actions
+Xcode 27 et Mac Intel .............. https://developer.apple.com/forums/thread/829619
+sokol_gfx, calculs GPU ............. https://floooh.github.io/2025/03/03/sokol-gfx-compute-update.html
+Trous noirs de Gaia DR4 ............ Gaia Collaboration 2026, arXiv 2612.04279
+Gaia BH3 ........................... Gaia Collaboration, Panuzzo et al. 2024, A&A 686, L2
+Carte H-alpha WHAM-SHASSA-VTSS ..... Finkbeiner 2003, ApJS 146, 407 — https://arxiv.org/abs/astro-ph/0301558
+Gaia DR4 (contenu, tables) ......... https://www.cosmos.esa.int/web/gaia/dr4
+Précision des parallaxes DR4 ....... https://arxiv.org/pdf/2503.01533
+Catalogues Gaia Sky ................ https://gaiasky.space/resources/datasets/
+Format binaire Gaia Sky ............ https://gaia.ari.uni-heidelberg.de/gaiasky/docs/3.7.0/LOD-catalogs.html
+Textures de nébuleuses (Stellarium)  https://github.com/Stellarium/stellarium/tree/master/nebulae/default
+Carte du ciel Gaia EDR3 (16k) ...... https://sci.esa.int/web/gaia/-/the-colour-of-the-sky-from-gaia-s-early-data-release-3-equirectangular-projection
+Frontier: Elite II (disquette) ..... https://en.wikipedia.org/wiki/Frontier:_Elite_II
+Frontier, galaxie recalculée ....... https://www.generationamiga.com/2026/08/23/frontier-elite-ii-on-amiga-the-technical-trick-behind-its-massive-galaxy/
+Elite Dangerous, vraies étoiles .... https://80.lv/articles/generating-the-universe-in-elite-dangerous/
+Géométrie de M42 ................... Wen & O'Dell 1995, ApJ 438, 784 ; O'Dell 2001, ARA&A 39, 99
+Amas de la nébuleuse d'Orion ....... Hillenbrand 1997, AJ 113, 1733
+Forme de l'Anneau (M57) ............ O'Dell et al. 2013, AJ 145, 92 — https://arxiv.org/abs/1301.6636
+Forme de l'Hélice .................. O'Dell et al. 2004 — https://arxiv.org/abs/astro-ph/0407556
+Distance des Dentelles du Cygne .... Fesen et al. 2018, MNRAS 481, 1786 — https://arxiv.org/abs/1809.01713
+Nébuleuses d'après une image ....... https://www.cg.cs.tu-bs.de/publications/wenger2013fast
+Carte 3D de poussière (2024) ....... https://arxiv.org/abs/2308.01295
+HYG / AT-HYG (CC BY-SA 4.0) ........ https://github.com/astronexus/HYG-Database
+OpenNGC (CC BY-SA 4.0) ............. https://github.com/mattiaverga/OpenNGC
+Défauts de legacyScreenSaver ....... https://developer.apple.com/forums/thread/738547
