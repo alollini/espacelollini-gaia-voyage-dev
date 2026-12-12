@@ -1,5 +1,5 @@
 GAIAVOYAGE — PLAN DE TRAVAIL
-12 décembre 2026 — version 0.10
+12 décembre 2026 — version 0.11
 ==============================================================================
 
 1. EN BREF
@@ -32,9 +32,12 @@ GAIAVOYAGE — PLAN DE TRAVAIL
 - 0.10 (12 déc.) : cinq langues (touche L, anglais par défaut) ; aide de
   toutes les touches ; luminosité 6 au départ ; dépôt GitHub privé
   « espacelollini-gaia-voyage-dev » (§ 14).
-- Prochaine étape : partie Intel (raison affichée par build.sh), images en
-  WebP si Alex les valide (§ 14.3), compilation automatique (§ 12), puis le
-  noyau portable en C pour Windows et, plus tard, Mac OS 9.
+- 0.11 (12 déc.) : partie Intel corrigée (à confirmer) ; ciel.bin 129 ->
+  98,5 Mo (6 octets par étoile), déposé dans GitHub ; carte du ciel en WebP
+  qualité 84, 7,8 -> 0,33 Mo (§ 15).
+- Prochaine étape : confirmer la partie Intel (Mac mini 2018), compilation
+  automatique (§ 12), puis le noyau portable en C (avec libwebp) pour Windows
+  et, plus tard, Mac OS 9.
 
 
 2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
@@ -432,6 +435,8 @@ brillance, pas seulement une photo. Refusé.)
 Nébuleuses : photos en WebP qualité 90, 42 -> 2,5 Mo (écart moyen d'un niveau
 sur 255 : invisible, ce sont des photos).
 Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
+0.11 : 8 -> 6 octets par étoile et carte du ciel en WebP 84 : 138 -> 105 Mo
+(§ 15.2 et 15.3).
 
 
 8. ÉTAPES PROPOSÉES
@@ -630,7 +635,8 @@ Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
     10 minutes de Mac et 10 de Windows, soit 0,72 USD : une quinzaine de
     versions par mois. Dépôt public : gratuit et illimité.
   - Données : ciel.bin (129 Mo) n'ira pas dans git ; il sera attaché à une
-    version « données » et téléchargé par la compilation.
+    version « données » et téléchargé par la compilation. (0.11 : 98,5 Mo,
+    il va dans git tel quel : § 15.2.)
   - Variante : dépôt privé seul + page PHP qui télécharge la version avec une
     clé (token) gardée sur ton serveur. Possible, mais la clé vit sur le serveur
     et chaque téléchargement (140 Mo) passe par ta bande passante.
@@ -645,6 +651,7 @@ Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
   Pourquoi pas Unity/Godot : 100 à 200 Mo de moteur pour un économiseur ;
   pourquoi pas Rust/wgpu : langue nouvelle pour toi, chaîne d'outils lourde.
   Signature Windows : sans certificat, SmartScreen avertit au premier lancement.
+  Images : la carte du ciel est en WebP (0.11) : libwebp, décodeur seul (§ 15.4).
 
 12.3 Mac OS 9.0.4 sur G4 : banc d'essai pour ShapeShiftShaver
   Le même noyau C (C89, gros-boutiste, compilé avec Retro68 ou CodeWarrior),
@@ -740,6 +747,7 @@ Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
     - Positions sur 14 bits au lieu de 16, puis compression : moins de 100 Mo,
       mais un format nouveau et une précision moindre ; rien à y gagner à l'écran.
     - Retirer les étoiles les plus faibles : non (on perdrait du ciel).
+  0.11 : réglé autrement : 6 octets par étoile, 98,5 Mo, dans git (§ 15.2).
 
 14.3 Images plus légères (WebP avec perte)
   La carte du ciel (voie_lactee.png, 7,84 Mo) : WebP 90 = 0,60 Mo, presque
@@ -748,11 +756,83 @@ Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
   JPEG 90 (4:4:4) = 1,29 Mo. Gain total possible sur toutes les images : une
   dizaine de Mo sur 142. macOS lit le WebP depuis macOS 11 ; Windows demandera
   libwebp (petite bibliothèque libre) dans le futur noyau en C.
+  0.11 : WebP 84 retenu par Alex (§ 15.3).
+
+
+15. VERSION 0.11 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+15.1 Partie Intel
+  Cause, d'après le journal d'Alex : les outils d'Xcode 27 ne livrent plus
+  libswiftCompatibility56.a ni libswiftCompatibilityPacks.a que pour Apple
+  Silicon (arm64). Tout programme Swift qui vise un macOS plus ancien que 12.3
+  y fait appel : ce sont des correctifs du moteur Swift des premiers macOS 12.
+  D'où le symbole manquant __swift_FORCE_LOAD_$_swiftCompatibility56.
+  Remède (build.sh) : -runtime-compatibility-version none, pour la partie
+  Intel seulement : le compilateur ne réclame plus ces bibliothèques. Rien ici
+  ne s'en sert (ni async/await, ni paquets de paramètres).
+  Pourquoi pas viser macOS 12.3 : la bibliothèque « Packs » resterait
+  réclamée ; viser macOS 13 écarterait les Mac Intel d'avant 2017.
+  Fiabilité : 80 % (pas de Mac ici pour essayer ; l'éditeur de liens peut
+  encore trouver autre chose). À confirmer sur le Mac mini 2018.
+
+15.2 ciel.bin version 4 : 6 octets par étoile au lieu de 8
+  Question d'Alex : moins de bits pour la taille et la couleur ?
+  - Taille : 0 bit, déjà (déduite de la magnitude et de la couleur).
+  - Couleur : 6 bits, déjà : 64 teintes le long d'une seule rampe (bleu,
+    blanc, jaune, orange, rouge : les couleurs des étoiles suivent leur
+    température, une seule courbe suffit). 5 bits ne gagneraient rien à eux
+    seuls : une étoile se range en octets entiers.
+  - Ce qui pesait : la position (48 bits sur 64). En 0.11 :
+      position : 3 × 12 bits dans sa feuille (au lieu de 16) ; écart médian
+        0,006 pc ; vu du Soleil (1 920 pixels, champ de 60°) : 0,025 pixel
+        pour la moitié des étoiles, 0,26 pour 99,9 %, 0,41 au pire ;
+      magnitude : la partie entière n'est plus écrite. Dans chaque feuille,
+        les étoiles sont rangées de la plus brillante à la plus faible, et la
+        table de comptage (déjà là pour les lueurs) dit combien sont plus
+        brillantes que -10, -9, … : le rang de l'étoile donne sa magnitude
+        entière (5 comparaisons dans le shader). Restent 4 bits (les 16es) :
+        magnitudes identiques à la 0.10 ;
+      couleur (6 bits) et « diffuse » (1 bit) : inchangés.
+      Total : 36 + 4 + 6 + 1 = 47 bits, dans 48.
+  - Résultat : 129 -> 98,5 Mo (94 Mio), sous la limite de GitHub (100 Mio par
+    fichier) : dans git, sans LFS. Vérifié étoile par étoile : magnitudes,
+    couleurs et drapeaux identiques ; rendu des Pléiades : écart moyen de
+    0,16 niveau sur 255. Sûr à 95 % (le shader n'a été vérifié qu'ici, sans
+    GPU : à voir sur le M4).
+  - Compressé (xz) : 92,7 Mo seulement (-6 %) : il ne reste presque plus rien
+    de prévisible. Pour descendre encore, 5 octets : positions sur 11 bits
+    (écart doublé, 0,8 pixel au pire), magnitudes au quart (au lieu du 16e),
+    16 teintes au lieu de 64 : 82 Mo, mais perte visible de près. Non.
+  - Outils : preparer_donnees.py écrit la version 4 ; convertir_ciel_v4.py
+    convertit une version 3 ; apercu.py et simuler_budget.py lisent les deux.
+  - Dans git, chaque nouvelle version de ciel.bin ajoute environ 93 Mo à
+    l'historique du dépôt (GitHub conseille de rester sous 1 à 5 Go) : à ne
+    changer que lorsque le catalogue change vraiment.
+
+15.3 Carte du ciel : WebP qualité 84 (choix d'Alex sur échantillons)
+  4 000 × 2 000 : PNG 7,84 Mo ; WebP 90 : 0,60 ; 87 : 0,43 ; 84 : 0,33 ;
+  80 : 0,24 ; 75 : 0,16. 90 était « trop parfait » pour l'usage, 75 un peu
+  trop lissé. Avec 84 : lumière totale du ciel -0,5 % ; écart de brillance
+  par bloc de 4 × 4 pixels de la carte : 5 % en médiane, environ 2 % une fois
+  à l'écran (la mise à l'écran comprime les brillances) ; rendu réel vers le
+  centre galactique : écart moyen de 1,2 niveau sur 255 avec le PNG.
+  Outils/preparer_voie_lactee.py écrit le WebP de l'app et l'original PNG,
+  gardé hors de l'app (il sert de référence).
+
+15.4 libwebp (Windows, Linux, Mac OS 9)
+  Sur Mac, rien à ajouter : macOS lit le WebP depuis la version 11, et la
+  0.11 demande macOS 12. Pour le noyau en C (§ 12.2) : libwebp (Google,
+  licence BSD), décodeur seul (dossiers src/dec, src/dsp, src/utils),
+  compilé avec le programme, sans autre dépendance. Mac OS 9 : la même
+  source avec Retro68 (compilateur récent) ; sinon, carte convertie en JPEG
+  au moment de préparer le catalogue réduit.
 
 
 SOURCES
 ------------------------------------------------------------------------------
 Git LFS, quotas ..................... https://docs.github.com/en/billing/concepts/product-billing/git-lfs
+GitHub, fichiers de plus de 100 Mio . https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+libwebp (licence BSD) ............... https://chromium.googlesource.com/webm/libwebp
 Image du centre galactique (Roman) .. https://science.nasa.gov/asset/roman/galactic-center/
 Facturation de GitHub Actions ...... https://docs.github.com/en/billing/concepts/product-billing/github-actions
 Xcode 27 et Mac Intel .............. https://developer.apple.com/forums/thread/829619

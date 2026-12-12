@@ -1,11 +1,11 @@
-GAIAVOYAGE 0.10 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
+GAIAVOYAGE 0.11 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
 ==============================================================================
 
 AVANT DE DÉZIPPER
   Mettre l'ancien dossier ~/Downloads/GaiaVoyage à la corbeille (sinon le Mac
   nomme le nouveau « GaiaVoyage 2 » et les commandes ci-dessous ne le trouvent pas).
   Si tu avais changé des valeurs dans l'ancien reglages.txt, les reporter à la
-  main dans le nouveau (sauf voie_lactee : 25,6 ; luminosite : 6 ; langue : nouvelle).
+  main dans le nouveau (aucune valeur nouvelle en 0.11).
 
 ESSAYER (aucune commande n'a besoin de sudo ; les mêmes qu'avant)
   1. Construire :          bash ~/Downloads/GaiaVoyage/build.sh
@@ -41,6 +41,18 @@ LE BANDEAU DU BAS
   Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
   L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
   de quoi comparer les machines.
+
+NOUVEAU EN 0.11
+  - Partie Intel : corrigée (à confirmer chez toi). Les outils d'Xcode 27 n'ont
+    plus, pour Intel, de petites bibliothèques qui servent aux vieux macOS ;
+    le programme s'en passe. Si build.sh n'écrit plus « partie Intel
+    impossible », l'app et l'économiseur sont universels.
+  - ciel.bin : 98,5 Mo au lieu de 129 (6 octets par étoile au lieu de 8). Même
+    ciel à l'écran : vue du Soleil, une étoile sur deux bouge de moins de 1/40
+    de pixel, aucune de plus d'un demi-pixel ; magnitudes et couleurs
+    identiques. Sous la limite de GitHub : il est dans le dépôt.
+  - Carte du ciel en WebP qualité 84 : 0,33 Mo au lieu de 7,8.
+  - L'app et l'économiseur pèsent chacun 105 Mo au lieu de 140.
 
 NOUVEAU EN 0.10
   - Cinq langues, dans l'ordre du site : anglais (par défaut), français,
@@ -108,16 +120,16 @@ CONTENU
   PLAN.txt                 plan de travail, choix et raisons, données
   Sources/                 Swift (13 fichiers) + GaiaVoyage.metal (shaders)
   Marque/ESA.otf           police de l'ESA (logo et capitales)
-  Donnees/ciel.bin         129 Mo : 14,7 millions d'étoiles Gaia DR4, amas,
+  Donnees/ciel.bin         98,5 Mo : 14,7 millions d'étoiles Gaia DR4, amas,
                            M31 et M33 en 3D, 10 511 galaxies lointaines
   Donnees/nebuleuses.bin   3,4 Mo : 18 nébuleuses en volume (photos en JPEG)
   Donnees/halpha.png       0,5 Mo : voile H-alpha (carte WHAM-SHASSA-VTSS)
-  Donnees/voie_lactee.png 7,8 Mo : lueur de la Voie lactée (carte de Gaia)
+  Donnees/voie_lactee.webp 0,33 Mo : lueur de la Voie lactée (carte de Gaia)
   Donnees/centre_galactique.jpg et .txt  1,7 Mo : détail du centre galactique
                            (télescope Roman) et sa position sur le ciel
   Donnees/apercu.jpg       vignette des Réglages Système
   Outils/                  préparation des données et rendu de référence (Python)
-  (build.sh copie les données dans l'app et dans l'économiseur : 2 × 140 Mo.)
+  (build.sh copie les données dans l'app et dans l'économiseur : 2 × 105 Mo.)
 
 DONNÉES
   Gaia DR4 (ESA/Gaia/DPAC), sélection « DR4 14M » préparée par Gaia Sky
@@ -125,7 +137,7 @@ DONNÉES
   étoiles et 186 étoiles Hipparcos absentes de cette sélection.
   Fond de ciel : « The colour of the sky from Gaia's Early Data Release 3 »,
   ESA/Gaia/DPAC, CC BY-SA 3.0 IGO, A. Moitinho ; transformé ici (étoiles du
-  catalogue retirées, lumière linéaire) : voie_lactee.png est sous la même
+  catalogue retirées, lumière linéaire) : voie_lactee.webp est sous la même
   licence (citer la source, partager à l'identique).
   OpenNGC (M. Verga, CC BY-SA 4.0) : galaxies.
   Police ESA.otf : © ESA 1995, fournie par Espace Lollini (éditeur

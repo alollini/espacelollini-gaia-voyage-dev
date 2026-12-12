@@ -1,6 +1,5 @@
 # GaiaVoyage — fichiers hors du dépôt
-# ciel.bin (129 Mo) dépasse la limite de GitHub (100 Mo par fichier) : livré à part pour l'instant
-Donnees/ciel.bin
+# (0.11 : Donnees/ciel.bin, 98,5 Mo, est maintenant dans le dépôt : sous la limite de 100 Mio de GitHub)
 # produits de build.sh et de l'app d'essai
 GaiaVoyage.app/
 GaiaVoyage.saver/

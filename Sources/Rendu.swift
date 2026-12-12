@@ -26,7 +26,8 @@ private struct UniformesFinal {
     var p0, texte, p1, droite, haut, avant, pos, ha, tn0, tn1, tn2, tn3, tn4, fl0, fl1, fl2, fl3, cg0, cg1, cg2: SIMD4<Float>
 }
 // Carte de la Voie lactée : brillance (étoiles de magnitude 0 par degré carré) = ECHELLE_VL × e^4, e lu dans
-// voie_lactee.png (voir Outils/preparer_voie_lactee.py ; 0.8 : PNG, lisible dès macOS 10.15)
+// voie_lactee.webp (voir Outils/preparer_voie_lactee.py ; 0.8-0.10 : PNG sans perte de 7,8 Mo ; 0.11 : WebP
+// qualité 84, 0,33 Mo, choisi sur échantillons ; macOS le lit depuis la 11, la 0.11 demande la 12)
 private let ECHELLE_VL = 0.4
 // Étoiles trop faibles pour compter : lumière < K0 × seuil (celle de la 0.5), relevée si le budget l'exige
 private let K0 = 2e-4
@@ -108,7 +109,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         materiel = m
         guard let uS = res.url("GaiaVoyage.metal") else { throw Erreur.donnees("GaiaVoyage.metal introuvable") }
         guard let uC = res.url("ciel.bin"), let c = Ciel(url: uC, device: dev) else {
-            throw Erreur.donnees("ciel.bin illisible (version 3 attendue)")
+            throw Erreur.donnees("ciel.bin illisible (version 4 attendue : celle livrée avec la 0.11)")
         }
         ciel = c
         // nebuleuses.bin est facultatif : sans lui, pas de nébuleuses en volume
@@ -194,8 +195,10 @@ final class Rendu: NSObject, MTKViewDelegate {
             tn.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: $0.baseAddress!, bytesPerRow: 8)
         }
         textureVide = tv; noir = tn
-        // voie_lactee.png est facultatif : sans lui, ciel noir entre les étoiles (comme en 0.4)
-        voieLactee = res.url("voie_lactee.png").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
+        // la carte de la Voie lactée est facultative : sans elle, ciel noir entre les étoiles (comme en 0.4)
+        // 0.11 : WebP ; un voie_lactee.png (l'original sans perte) reste lu s'il est seul
+        voieLactee = (res.url("voie_lactee.webp") ?? res.url("voie_lactee.png"))
+            .flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
         halpha = res.url("halpha.png").flatMap { Rendu.chargerHalpha($0, device: dev, file: q) }
         centre = Rendu.chargerCentre(res, device: dev, file: q)
         let pl = c.lut.contents().bindMemory(to: Float.self, capacity: 1024)
@@ -748,7 +751,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             journal = try? FileHandle(forWritingTo: u)
             journal?.seekToEndOfFile()
-            let entete = "\n# GaiaVoyage 0.10 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
+            let entete = "\n# GaiaVoyage 0.11 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
                 + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
                 + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; étape\n"
             journal?.write(entete.data(using: .utf8)!)
@@ -918,6 +921,7 @@ final class Rendu: NSObject, MTKViewDelegate {
                 c.setBuffer(sel, offset: 0, index: 9)
                 c.setBuffer(comp, offset: 0, index: 10)
                 c.setBuffer(ciel.rayons, offset: 0, index: 11)
+                c.setBuffer(ciel.tablesGPU, offset: 0, index: 12)          // 0.11 : magnitude d'après le rang
                 let groupe = min(calcTri.maxTotalThreadsPerThreadgroup, 256)
                 c.dispatchThreads(MTLSize(width: fils, height: 1, depth: 1),
                                   threadsPerThreadgroup: MTLSize(width: groupe, height: 1, depth: 1))

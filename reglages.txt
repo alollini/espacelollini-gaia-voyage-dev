@@ -1,4 +1,4 @@
-# GaiaVoyage 0.10 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
+# GaiaVoyage 0.11 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
 # (L'économiseur d'écran prend la copie faite par build.sh : reconstruire après un changement.)
 
 # --- Rythme et définition

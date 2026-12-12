@@ -19,13 +19,14 @@ o_l, o_c, o_ce = struct.unpack_from('<III', b, 68)
 T = np.frombuffer(b, np.uint16, nf*32, o_t).reshape(nf, 32).astype(np.int64)
 LT = np.frombuffer(b, np.float32, nf*32, o_l).reshape(nf, 32).astype(np.float64)
 CE = np.frombuffer(b, np.float32, nf*4, o_ce).reshape(nf, 4).astype(np.float64)
-mots = np.frombuffer(b, np.uint32, ne*2, oe).reshape(ne, 2)
 feuille = np.repeat(np.arange(nf), nb); rang = np.arange(ne) - debut[feuille]
-q = np.stack([mots[:, 0] & 0xFFFF, mots[:, 0] >> 16, mots[:, 1] & 0xFFFF], 1).astype(np.float32)
-P = rec[feuille, :3] + (q/np.float32(32767.5) - np.float32(1))*rec[feuille, 3:4]
-del q
-M = (-14.0 + 0.0625*((mots[:, 1] >> 16) & 0x1FF)).astype(np.float32)
-D = (mots[:, 1] >> 31).astype(bool)
+# 0.11 : décodage commun (ciel.bin version 3 ou 4) : celui d'apercu.py, identique au shader
+from apercu import lire, decoder_v3
+_et = decoder_v3(lire(os.path.join(ICI, '..', 'Donnees', 'ciel.bin'))['v3'])
+P = _et['p'].astype(np.float32)
+M = ((_et['k'] & 0xFFFF)*0.001 - 20.0).astype(np.float32)
+D = (_et['k'] >> 31).astype(bool)
+del _et
 
 W, H, champ, seuil, gainDiffus, K0 = 1920, 1080, 60.0, 0.001, 100.0, 2e-4
 f = W/2/math.tan(math.radians(champ/2)); var0 = 0.605**2 + 1/12

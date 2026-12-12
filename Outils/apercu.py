@@ -30,7 +30,7 @@ def reglage_lumineux(p):                # luminosité (flèches) : exposition ×
 def lire(chemin):
     b = open(chemin, 'rb').read()
     _, ver, ne, ng, ol, oe, og, of, rho, fnb, lim, pbr, pfa = struct.unpack_from('<4sIIIIIIIfffff', b, 0)
-    assert ver in (2, 3)
+    assert ver in (2, 3, 4)                # 0.11 : version 4, étoiles sur 6 octets
     if lim <= 0: lim, pbr, pfa = 11.5, 1e9, 0.0          # ancien fichier (AT-HYG)
     lut = np.frombuffer(b, '<f4', 256*4, ol).reshape(256, 4)[:, :3]
     fdl = np.frombuffer(b, '<f4', 64*4, of).reshape(64, 4)
@@ -41,7 +41,9 @@ def lire(chemin):
         et = None                         # décodées à la demande (toutes, ou celles du choix des feuilles)
         nf, o_f, o_t, o_r, o_l, o_c, o_ce = struct.unpack_from('<7I', b, 52)
         rec = np.frombuffer(b, np.float32, nf*8, o_f).reshape(nf, 8)
-        v3 = dict(nf=nf, rec=rec, recu=rec.view(np.uint32), mots=np.frombuffer(b, np.uint32, ne*2, oe).reshape(ne, 2),
+        mots = (np.frombuffer(b, np.uint16, ne*3, oe).reshape(ne, 3) if ver == 4
+                else np.frombuffer(b, np.uint32, ne*2, oe).reshape(ne, 2))
+        v3 = dict(nf=nf, ver=ver, rec=rec, recu=rec.view(np.uint32), mots=mots,
                   ray=np.frombuffer(b, np.uint8, 512*64, o_r),
                   T=np.frombuffer(b, np.uint16, nf*32, o_t).reshape(nf, 32).astype(np.int64),
                   L=np.frombuffer(b, np.float32, nf*32, o_l).reshape(nf, 32).astype(np.float64),
@@ -50,14 +52,33 @@ def lire(chemin):
     ga = np.frombuffer(b, dtype=[('n', '<f4', 3), ('a', '<f4', 3), ('b', '<f4', 3), ('f', '<f4'), ('c', '<u4'), ('x', '<u4')], count=ng, offset=og)
     return dict(lut=lut, fdl=fdl, et=et, v3=v3, ne=ne, ga=ga, rho=rho, fnb=fnb, selection=(lim, pbr, pfa))
 
-# ciel.bin v3 : étoiles sur 8 octets, positions relatives à leur feuille d'octree (voir preparer_donnees.py).
-# On reconstruit ici le format d'avant (position en flottants + mot de 32 bits), comme le fait le shader.
+# ciel.bin v3 (8 octets par étoile) et v4 (0.11, 6 octets) : positions relatives à leur feuille d'octree (voir
+# preparer_donnees.py). On reconstruit ici le format d'avant (position en flottants + mot de 32 bits), comme le
+# fait le shader. Version 4 : magnitude entière d'après le rang de l'étoile dans sa feuille et la table de comptage.
 def decoder_v3(v3, idx=None, feuille=None):
     rec, recu, ray = v3['rec'], v3['recu'], v3['ray']
     if idx is None:                                    # toutes les étoiles
         feuille = np.repeat(np.arange(v3['nf']), recu[:, 5].astype(np.int64)); mots = v3['mots']
+        idx = np.arange(len(mots))
     else:
         mots = v3['mots'][idx]
+    if v3.get('ver', 3) == 4:
+        q = (mots & 0xFFF).astype(np.float32)
+        p = rec[feuille, :3] + (q/np.float32(2047.5) - np.float32(1.0))*rec[feuille, 3:4]
+        rang = np.asarray(idx, np.int64) - recu[feuille, 4].astype(np.int64)
+        j = np.empty(len(mots), np.int64)
+        for a in range(0, len(mots), 1_000_000):
+            z = slice(a, a + 1_000_000)
+            j[z] = (v3['T'][feuille[z]] <= rang[z, None]).sum(1)
+        frac = (mots[:, 0] >> 12).astype(np.uint32)
+        m9 = np.where(j >= 1, 16*(3 + j) + frac, (frac << 2) + 2).astype(np.uint32)
+        c6 = ((((mots[:, 1] >> 12).astype(np.uint32)) << 2) | ((mots[:, 2] >> 12) & 3)).astype(np.uint32)
+        dif = ((mots[:, 2] >> 14) & 1).astype(np.uint32)
+        qm = np.clip(np.round((-14.0 + 0.0625*m9 + 20.0)*1000.0), 0, 65535).astype(np.uint32)
+        et = np.zeros(len(mots), dtype=[('p', '<f4', 3), ('k', '<u4')])
+        et['p'] = p
+        et['k'] = qm | ((c6*4 + 2) << 16) | (ray[(m9 << 6) | c6].astype(np.uint32) << 24) | (dif << 31)
+        return et
     q = np.stack([mots[:, 0] & 0xFFFF, mots[:, 0] >> 16, mots[:, 1] & 0xFFFF], 1).astype(np.float32)
     p = rec[feuille, :3] + (q/np.float32(32767.5) - np.float32(1.0))*rec[feuille, 3:4]
     m9 = (mots[:, 1] >> 16) & 0x1FF; c6 = (mots[:, 1] >> 25) & 0x3F; dif = mots[:, 1] >> 31
@@ -689,7 +710,9 @@ elif __name__ == '__main__':
         print(st)
         if nebs is not None and p['nebuleuses'] > 0:
             img.acc += rendu_nebuleuses(nebs[0], nebs[1], nebs[2], cam, W, H, p)
-        vl = os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'voie_lactee.png')
+        dossier = os.path.dirname(os.path.abspath(sys.argv[1]))           # 0.11 : WebP, ou l'original PNG
+        vl = os.path.join(dossier, 'voie_lactee.png')
+        if not os.path.exists(vl): vl = os.path.join(dossier, 'voie_lactee.webp')
         if p['voie_lactee'] > 0 and os.path.exists(vl):
             img.ciel = rendu_voie_lactee(vl, cam, W, H, p)
     img.png(sortie)

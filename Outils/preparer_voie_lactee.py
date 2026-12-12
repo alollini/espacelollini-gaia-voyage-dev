@@ -21,10 +21,13 @@
 #   6. équilibre les couleurs sur celles des étoiles 3D, puis code chaque couche en 8 bits :
 #      e = (brillance / 0,4)^(1/4) ; le shader fait l'inverse (e^4 × 0,4).
 #      0,4 = 4 000 étoiles de magnitude 10 par degré carré, au-dessus du plus brillant de la Voie lactée.
-# Fichier voie_lactee.png (0.8 ; WebP en 0.6-0.7) : sans perte, 4 000 × 2 000, ligne 0 = pôle nord galactique, colonne 0 =
-# longitude 180° : 6,5 Mo au lieu de 32 Mo en brut, à l'identique.
+# Fichier : 4 000 × 2 000, ligne 0 = pôle nord galactique, colonne 0 = longitude 180°.
+#   voie_lactee.png  : sans perte (7,8 Mo au lieu de 24 Mo en brut) : l'original, gardé hors de l'app ;
+#   voie_lactee.webp : 0.11, celui de l'app : WebP qualité 84 (méthode 6), 0,33 Mo, choisi sur échantillons
+#                      (90 : 0,60 Mo, trop parfait pour l'usage ; 75 : 0,16 Mo, poussières trop lissées).
+#   Le nom de sortie choisit le format ; avec .webp, l'original .png est écrit à côté.
 #
-# Usage : python3 -I preparer_voie_lactee.py <carte 16k.png> <gaia_dr4_14M.npz> <voie_lactee.png> [--apercu x.jpg]
+# Usage : python3 -I preparer_voie_lactee.py <carte 16k.png> <gaia_dr4_14M.npz> <voie_lactee.webp> [--apercu x.jpg]
 import sys, math, argparse, struct
 import numpy as np
 import cv2
@@ -158,7 +161,12 @@ def main():
     # 6. codage 8 bits
     e = np.clip(sb/ECHELLE, 0, 1)**0.25
     from PIL import Image
-    Image.fromarray(np.round(e*255).astype(np.uint8)).save(a.sortie, 'PNG', optimize=True)
+    im = Image.fromarray(np.round(e*255).astype(np.uint8))
+    if a.sortie.lower().endswith('.webp'):                               # 0.11 : celui de l'app, et l'original
+        im.save(a.sortie, 'WEBP', quality=84, method=6)
+        im.save(a.sortie[:-5] + '.png', 'PNG')
+    else:
+        im.save(a.sortie, 'PNG')
     if a.apercu:                                                         # aperçu : comme une photo, gamma 2,2
         x = 1 - np.exp(-sb/ECHELLE*4)
         x = (np.clip(x, 0, 1)**(1/2.2)*255).astype(np.uint8)

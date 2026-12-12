@@ -8,6 +8,7 @@ let PC_PAR_AL = 1.0 / 3.26156
 final class Ciel {
     let lut: MTLBuffer, fdl: MTLBuffer, etoiles: MTLBuffer, galaxies: MTLBuffer
     let feuillesGPU: MTLBuffer, rayons: MTLBuffer
+    let tablesGPU: MTLBuffer          // 0.11 : tables de comptage, lues par le GPU (magnitude d'après le rang)
     let nEtoiles: Int, nGalaxies: Int, nFeuilles: Int
     // Feuilles, côté processeur : pour choisir à chaque image celles qu'on lit, et combien d'étoiles dans chacune
     let centres: [SIMD3<Double>], rayonsFeuilles: [Double], nombres: [UInt32], diffuses: [Bool]
@@ -23,31 +24,33 @@ final class Ciel {
     let catalogueLimite: Float, precisionBrillantes: Float, precisionFaibles: Float
     static let maxComplement = 600_000
 
-    // Format de ciel.bin (version 3, 0.6) : en-tête de 128 octets (« GVOY », version, nombres, positions des
-    // blocs, densité locale, règle de sélection), 256 couleurs, fonction de luminosité (64 × 4 flottants), table des
-    // rayons (512 × 64 octets), feuilles (32 octets : centre, demi-côté, début, nombre, drapeaux), tables de
-    // comptage (32 entiers de 16 bits par feuille), lumières (32 flottants par feuille), couleurs (32 octets),
-    // centres et dispersions (4 flottants), étoiles (8 octets), galaxies (48 octets). Voir Outils/preparer_donnees.py.
+    // Format de ciel.bin (version 4, 0.11 ; version 3 de 0.6 à 0.10) : en-tête de 128 octets (« GVOY », version,
+    // nombres, positions des blocs, densité locale, règle de sélection), 256 couleurs, fonction de luminosité
+    // (64 × 4 flottants), table des rayons (512 × 64 octets), feuilles (32 octets : centre, demi-côté, début, nombre,
+    // drapeaux), tables de comptage (32 entiers de 16 bits par feuille), lumières (32 flottants par feuille), couleurs
+    // (32 octets), centres et dispersions (4 flottants), étoiles (6 octets ; 8 en version 3), galaxies (48 octets).
+    // Voir Outils/preparer_donnees.py (« ciel.bin version 4 ») ; Outils/convertir_ciel_v4.py convertit un fichier v3.
     init?(url: URL, device: MTLDevice) {
         guard let d = try? Data(contentsOf: url, options: .alwaysMapped), d.count >= 128,
               d.prefix(4) == Data("GVOY".utf8) else { return nil }
         func entier(_ o: Int) -> Int { Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: UInt32.self) }) }
         func reel(_ o: Int) -> Float { d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: Float.self) } }
-        guard entier(4) == 3 else { return nil }
+        guard entier(4) == 4 else { return nil }          // 0.11 : étoiles sur 6 octets (version 3 : 8)
         let ne = entier(8), ng = entier(12), oL = entier(16), oE = entier(20), oG = entier(24), oF = entier(28)
         let nf = entier(52), oFe = entier(56), oT = entier(60), oR = entier(64)
         let oLu = entier(68), oCo = entier(72), oCe = entier(76)
         guard ne > 0, nf > 0, oL + 4096 <= d.count, oF + 1024 <= d.count, oR + 32768 <= d.count,
               oFe + nf * 32 <= d.count, oT + nf * 64 <= d.count, oLu + nf * 128 <= d.count, oCo + nf * 32 <= d.count,
-              oCe + nf * 16 <= d.count, oE + ne * 8 <= d.count, oG + ng * 48 <= d.count
+              oCe + nf * 16 <= d.count, oE + ne * 6 <= d.count, oG + ng * 48 <= d.count
         else { return nil }
         func tampon(_ o: Int, _ n: Int) -> MTLBuffer? {
             if n == 0 { return device.makeBuffer(length: 64, options: .storageModeShared) }
             return d.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress! + o, length: n, options: .storageModeShared) }
         }
         guard let l = tampon(oL, 4096), let f = tampon(oF, 1024), let g = tampon(oG, ng * 48),
-              let e = tampon(oE, ne * 8), let fe = tampon(oFe, nf * 32), let r = tampon(oR, 32768) else { return nil }
-        lut = l; fdl = f; etoiles = e; galaxies = g; feuillesGPU = fe; rayons = r
+              let e = tampon(oE, ne * 6), let fe = tampon(oFe, nf * 32), let r = tampon(oR, 32768),
+              let tg = tampon(oT, nf * 64) else { return nil }
+        lut = l; fdl = f; etoiles = e; galaxies = g; feuillesGPU = fe; rayons = r; tablesGPU = tg
         nEtoiles = ne; nGalaxies = ng; nFeuilles = nf
         var c = [SIMD3<Double>](), rf = [Double](), nb = [UInt32](), di = [Bool](), t = [UInt16]()
         var lu = [Float](), co = [UInt8](), ce = [SIMD3<Double>](), ds = [Double]()

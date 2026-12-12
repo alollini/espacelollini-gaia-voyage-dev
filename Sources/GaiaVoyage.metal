@@ -1,4 +1,4 @@
-// GaiaVoyage 0.10 — shaders Metal.
+// GaiaVoyage 0.11 — shaders Metal.
 // Ce fichier est compilé par l'app au lancement (makeLibrary(source:)) : pas besoin du compilateur Metal d'Xcode.
 //
 // Déroulement d'une image :
@@ -302,16 +302,27 @@ kernel void complement(uint gid [[thread_position_in_grid]],
     }
 }
 
-// Étoile du catalogue (8 octets) -> forme décodée : position = centre de la feuille + 3 × 16 bits ; magnitude
-// absolue sur 9 bits (-14 à +17,9) ; couleur sur 6 bits ; rayon lu dans une table (magnitude, couleur).
-static Etoile decoder(uint2 s, Feuille f, const device uchar* rayons) {
-    float3 q = float3(float(s.x & 0xFFFFu), float(s.x >> 16), float(s.y & 0xFFFFu)) * (1.0f / 32767.5f) - 1.0f;
+// Étoile du catalogue (0.11 : 6 octets = 3 entiers de 16 bits a, b, c) -> forme décodée :
+//   position = centre de la feuille + 3 × 12 bits (bits 0-11 de a, b, c) ;
+//   magnitude absolue (-14 à +17,9, pas de 1/16) : la magnitude entière vient du rang de l'étoile dans sa feuille
+//   (étoiles rangées de la plus brillante à la plus faible ; la table de comptage T de la feuille donne le nombre
+//   d'étoiles plus brillantes que -10, -9, …, +21), les 16es dans les bits 12-15 de a ;
+//   couleur sur 6 bits (4 bits forts dans b, 2 faibles dans c) ; diffus : bit 14 de c ; rayon lu dans une table.
+static Etoile decoder(ushort3 s, uint rang, Feuille f, const device ushort* T, const device uchar* rayons) {
+    float3 q = float3(float(s.x & 0xFFFu), float(s.y & 0xFFFu), float(s.z & 0xFFFu)) * (1.0f / 2047.5f) - 1.0f;
     float3 p = f.c.xyz + q * f.c.w;
-    uint m9 = (s.y >> 16) & 0x1FFu, c6 = (s.y >> 25) & 0x3Fu;
+    uint lo = 0u, hi = 31u;                                   // plus petit j tel que T[j] > rang (T[31] = toutes)
+    while (lo < hi) {
+        uint m = (lo + hi) >> 1;
+        if (uint(T[m]) > rang) hi = m; else lo = m + 1u;
+    }
+    uint fr = uint(s.x) >> 12;
+    uint m9 = lo >= 1u ? 16u * (3u + lo) + fr : (fr << 2) + 2u;
+    uint c6 = ((uint(s.y) >> 12) << 2) | ((uint(s.z) >> 12) & 3u);
     uint qm = uint((6.0f + 0.0625f * float(m9)) * 1000.0f + 0.5f);          // codage d'avant : (M + 20) × 1000
     Etoile e;
     e.p = packed_float3(p.x, p.y, p.z);
-    e.k = qm | ((c6 * 4u + 2u) << 16) | (uint(rayons[(m9 << 6) | c6]) << 24) | (s.y & 0x80000000u);
+    e.k = qm | ((c6 * 4u + 2u) << 16) | (uint(rayons[(min(m9, 511u) << 6) | c6]) << 24) | ((uint(s.z) & 0x4000u) << 17);
     return e;
 }
 
@@ -377,7 +388,7 @@ static void deposer3(device atomic_uint* acc, uint W, uint H, float2 q, float3 e
 // les très brillantes aussi dans les listes d'aigrettes et de reflets. Une seule addition atomique par groupe
 // SIMD (32 fils) pour chaque liste : pas d'embouteillage sur les compteurs.
 kernel void trier(uint i [[thread_position_in_grid]],
-                  const device uint2* cat [[buffer(0)]],
+                  const device ushort* cat [[buffer(0)]],
                   device atomic_uint* args [[buffer(1)]],
                   constant Uniformes& u [[buffer(2)]],
                   device Etoile* brillantes [[buffer(3)]],
@@ -388,7 +399,8 @@ kernel void trier(uint i [[thread_position_in_grid]],
                   const device Feuille* feuilles [[buffer(8)]],
                   const device uint2* sel [[buffer(9)]],
                   const device Etoile* comp [[buffer(10)]],
-                  const device uchar* rayons [[buffer(11)]]) {
+                  const device uchar* rayons [[buffer(11)]],
+                  const device ushort* tables [[buffer(12)]]) {
     Etoile e;                                                // par défaut : sur la caméra, donc écartée aussitôt
     e.p = packed_float3(u.pos.x, u.pos.y, u.pos.z); e.k = 0u;
     bool existe = false;
@@ -399,7 +411,8 @@ kernel void trier(uint i [[thread_position_in_grid]],
             if (sel[m].y <= i) lo = m; else hi = m - 1u;
         }
         Feuille f = feuilles[sel[lo].x];
-        e = decoder(cat[f.se.x + (i - sel[lo].y)], f, rayons);
+        uint rang = i - sel[lo].y, k = 3u * (f.se.x + rang);    // rang dans la feuille (lue depuis la plus brillante)
+        e = decoder(ushort3(cat[k], cat[k + 1u], cat[k + 2u]), rang, f, tables + 32u * sel[lo].x, rayons);
         existe = true;
     } else if (i >= u.n0.x && i < u.n0.x + u.n0.z) {
         uint j = i - u.n0.x;
