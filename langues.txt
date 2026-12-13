@@ -19,6 +19,8 @@ Companion: %1 | Compagnon : %1 | Compañera: %1 | Begleiter: %1 | Compagna: %1
 Companion: %1, one orbit in %2 | Compagnon : %1, un tour en %2 | Compañera: %1, una órbita en %2 | Begleiter: %1, ein Umlauf in %2 | Compagna: %1, un'orbita in %2
 Revealed by Gaia through the motion of its companion; size enlarged | Révélé par Gaia au mouvement de son compagnon ; taille agrandie | Revelado por Gaia gracias al movimiento de su compañera; tamaño ampliado | Von Gaia an der Bewegung seines Begleiters erkannt; vergrößert dargestellt | Rivelato da Gaia dal moto della sua compagna; dimensioni ingrandite
 Revealed by Gaia through the motion of its companion; size enlarged, disc imagined | Révélé par Gaia au mouvement de son compagnon ; taille agrandie, disque imaginé | Revelado por Gaia gracias al movimiento de su compañera; tamaño ampliado, disco imaginado | Von Gaia an der Bewegung seines Begleiters erkannt; vergrößert, Scheibe erdacht | Rivelato da Gaia dal moto della sua compagna; dimensioni ingrandite, disco immaginato
+Companion: %1, one orbit in %2 (sped up here) | Compagnon : %1, un tour en %2 (accéléré ici) | Compañera: %1, una órbita en %2 (acelerada aquí) | Begleiter: %1, ein Umlauf in %2 (hier beschleunigt) | Compagna: %1, un'orbita in %2 (accelerata qui)
+Companion: %1, %2 away | Compagnon : %1, à %2 | Compañera: %1, a %2 | Begleiter: %1, %2 entfernt | Compagna: %1, a %2
 
 # --- Unités et nombres
 ly | AL | al | Lj | al
@@ -40,6 +42,8 @@ planetary nebula | nébuleuse planétaire | nebulosa planetaria | planetarischer
 dark cloud | nuage sombre | nube oscura | Dunkelwolke | nube oscura
 supernova remnant | reste de supernova | remanente de supernova | Supernovaüberrest | resto di supernova
 edge of the catalogue | limite du catalogue | límite del catálogo | Rand des Katalogs | limite del catalogo
+double star | étoile double | estrella doble | Doppelstern | stella doppia
+triple star | étoile triple | estrella triple | Dreifachstern | stella tripla
 
 # --- Compagnons des trous noirs (colonne « nature du compagnon » de destinations.txt)
 star | étoile | estrella | Stern | stella
@@ -96,6 +100,12 @@ Antares | Antarès | Antares | Antares | Antares
 Deneb | Deneb | Deneb | Deneb | Deneb
 Polaris | Étoile Polaire | Estrella Polar | Polarstern | Stella Polare
 Canopus | Canopus | Canopus | Canopus | Canopo
+Alpha Centauri B | Alpha du Centaure B | Alfa Centauri B | Alpha Centauri B | Alfa Centauri B
+Sirius B | Sirius B | Sirio B | Sirius B | Sirio B
+Spica | Spica | Espiga | Spica | Spica
+Spica B | Spica B | Espiga B | Spica B | Spica B
+Capella | Capella | Capella | Kapella | Capella
+Capella Ab | Capella Ab | Capella Ab | Kapella Ab | Capella Ab
 Pleiades (M45) | Pléiades (M45) | Pléyades (M45) | Plejaden (M45) | Pleiadi (M45)
 Hyades | Hyades | Híades | Hyaden | Iadi
 Beehive Cluster (M44) | La Ruche (M44) | Cúmulo del Pesebre (M44) | Krippe (M44) | Presepe (M44)

@@ -1,11 +1,11 @@
-GAIAVOYAGE 0.11 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
+GAIAVOYAGE 0.16 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
 ==============================================================================
 
 AVANT DE DÉZIPPER
   Mettre l'ancien dossier ~/Downloads/GaiaVoyage à la corbeille (sinon le Mac
   nomme le nouveau « GaiaVoyage 2 » et les commandes ci-dessous ne le trouvent pas).
   Si tu avais changé des valeurs dans l'ancien reglages.txt, les reporter à la
-  main dans le nouveau (aucune valeur nouvelle en 0.11).
+  main dans le nouveau (nouveau en 0.16 : opacite_globe).
 
 ESSAYER (aucune commande n'a besoin de sudo ; les mêmes qu'avant)
   1. Construire :          bash ~/Downloads/GaiaVoyage/build.sh
@@ -21,9 +21,9 @@ L'APP D'ESSAI
      I       afficher ou masquer les textes
      Espace  pause
      →       étape suivante
-     S       étoile nommée suivante (les 12 étoiles, à tour de rôle)
+     S       étoile nommée suivante (15, à tour de rôle) : départ à 25 AL
      N       nébuleuse ou amas suivant (32, à tour de rôle)
-     T       trou noir suivant (26, à tour de rôle)
+     T       trou noir suivant (26, à tour de rôle) : départ à 25 AL
      V       traversée du catalogue (l'aide et les mesures s'affichent)
      H ?     l'aide
      R       nouveau parcours au hasard, à partir d'ici
@@ -41,6 +41,131 @@ LE BANDEAU DU BAS
   Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
   L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
   de quoi comparer les machines.
+
+NOUVEAU EN 0.16
+  - Le point central de l'étoile s'efface plus tôt : il pâlit et rétrécit
+    régulièrement et a disparu vers le milieu de la transition (Soleil, depuis
+    25 AL : à 27 s au lieu de 30 s).
+  - Les aigrettes Roman et le halo sursaturé restent plus longtemps et
+    grandissent avec le globe, la couronne et les rayons divins : entiers
+    jusqu'à 2,5 fois la distance d'arrivée, effacés à 1,25 fois (Soleil :
+    jusqu'à 33 s au lieu de 30 s). Ils partent du bord du globe, jamais
+    devant lui, et les aigrettes deviennent plus vives à mesure que le globe
+    apparaît.
+  - Le globe cache ce qui est derrière lui (Voie lactée, étoiles,
+    nébuleuses) : réglage opacite_globe (0,9 ; 1 = tout ; 0 = comme avant).
+    Les supergéantes rouges (Bételgeuse, Antarès) restent transparentes.
+  - Traînée horizontale plus courte et deux fois plus épaisse ; bleu
+    sursaturé, ou doré cuivré orangé pour les étoiles orange et rouges et
+    pour un trou noir actif (qui se nourrit). Celle qui passe sur l'objet est
+    moitié moins forte ; celle du reflet garde sa force.
+  - Compagnon d'un trou noir : plus de voile sur son globe (son atmosphère
+    s'y ajoutait partout) ; mêmes phases que les étoiles visitées.
+  - Les aigrettes se dessinent dans un rectangle le long de chacune (avant :
+    un carré) : beaucoup moins de calcul pour les longues.
+    Voir « GaiaVoyage 0.16 - approche du Soleil.jpg ».
+
+NOUVEAU EN 0.15
+  - Touches S et T : on part de 25 années-lumière et on fait tout le voyage
+    d'approche (avant : on était déjà arrivé).
+  - La croix (45°) est visible dès 50 années-lumière : davantage d'étoiles la
+    montrent pendant les voyages.
+  - Toutes les phases d'une étoile se décident par la distance, plus par la
+    taille en pixels : croix dès 50 AL ; Roman de 0,5 AL à 500 UA ; aigrettes
+    Roman qui tournent et halo très saturé, gardés jusqu'à la transition ;
+    puis, en fondu de 30 à 2,5 fois la distance d'arrivée, le disque animé,
+    les rayons divins ou la couronne. Pour une géante, Roman se fait plus
+    loin (Bételgeuse : fini à 0,34 AL), pour avoir sa place avant la
+    transition. Plus de « flash » : le disque ne prend plus le relais
+    surexposé (× 4) ; sa lumière croît toujours.
+  - L'approche d'une étoile ralentit sur la fin (réglage ralenti_etoiles,
+    0,25) : depuis 25 AL, environ 13 s de croix, 6 s de passage à Roman,
+    6 s de Roman, 4 s de transition, 8 s de couronne avant l'arrivée.
+    Voir « GaiaVoyage 0.15 - phases selon la distance.jpg ».
+  - Étoiles doubles et triples : Spica, Capella et Algol (systèmes serrés,
+    cadrés en entier, orbites animées et accélérées, éclipses quand une
+    étoile passe devant l'autre) ; compagnons lointains d'Alpha du Centaure
+    (B), de Sirius (B) et d'Algol (C) : points très brillants derrière
+    l'étoile, qu'on voit passer derrière elle pendant la contemplation.
+    Chaque étoile d'un système est une étoile principale : croix, Roman,
+    halo, disque animé, couronne et éjections, reflet d'objectif.
+  - Le compagnon d'un trou noir n'est plus un disque plat : même surface
+    animée que les étoiles, couronne, protubérances et éjections de masse
+    coronale (déviées par le trou comme lui), reflet d'objectif ; de loin, un
+    point avec sa croix puis Roman.
+  - destinations.txt : lignes « + » pour les compagnons (voir l'en-tête).
+
+NOUVEAU EN 0.14
+  - Croix à 4 branches (45°) pour toute étoile à moins de 30 années-lumière :
+    petite d'abord (elle dépasse juste le halo), elle grandit en approchant.
+    Une étoile faible (naine rouge) n'a qu'une petite croix contre son halo.
+  - Passage à la signature Roman (12 branches) selon la distance : il
+    commence à 0,5 année-lumière et il est fini à 500 UA, en fondu.
+  - Les aigrettes Roman tournent un peu : vite de loin, de plus en plus
+    lentement en approchant.
+  - La traînée horizontale (façon anamorphique) fait partie du reflet : rien
+    quand on arrive sur l'étoile bien en face ; elle vient quand l'étoile est
+    décentrée et passe par un fantôme, de l'autre côté du centre de l'image :
+    quand l'étoile sort de l'écran, elle y entre. Une plus faible passe par
+    l'étoile.
+  - Les étoiles tournent sur elles-mêmes (vite pour les bleues et blanches,
+    lentement pour les rouges et les géantes) ; leur surface s'anime vite et
+    nerveusement, en motifs serrés, pour les bleues et blanches ; lentement
+    pour les jaunes et les rouges.
+  - Catalina : la construction pour macOS 10.15 bloquait sur une fonction de
+    macOS 12 (kIOMainPortDefault) ; corrigé.
+
+NOUVEAU EN 0.13
+  - Aigrettes selon la taille de l'étoile à l'écran (ton descriptif) : de
+    loin, la croix à 4 branches (45°) ; en approchant, la signature du
+    télescope Roman (12 branches), jusqu'à un disque de 64 px ; au-delà, des
+    rayons divins pour les étoiles bleues, une couronne d'éclipse pour les
+    rouges, un mélange entre les deux. Tout passe en fondu. Les aigrettes
+    partent du bord du disque (plus rien ne barre le globe), larges à la base,
+    effilées au bout. Rayons et couronne vivent : trois états enchaînés en
+    fondu (2,5 s toutes les 9 s) et un tour très lent.
+  - Les étoiles brillantes croisées en voyage passent aussi de la croix à
+    Roman quand elles deviennent très brillantes.
+  - Halos aux couleurs franches quand l'étoile grandit à l'écran : blanc au
+    centre, de plus en plus saturé vers l'extérieur (bleu profond pour
+    Rigel) ; bleus, jaunes, orangés, rouges profonds ; les étoiles blanches
+    restent d'un blanc pur. Réglage : saturation_halos (1 ; 0 = comme avant).
+  - Reflet de l'étoile visitée : traînée horizontale bleue (étoiles chaudes)
+    ou dorée (froides), façon objectif anamorphique ; un peu d'arc-en-ciel
+    sur le bord des fantômes, qui se déplacent quand l'étoile est décentrée.
+    Plus rien du reflet ne passe devant le disque. Réglage : trainee (1).
+  - Destinations tirées par séries de 7 : 3 étoiles, 2 nébuleuses ou amas,
+    1 trou noir, 1 étoile double ou système triple (en 0.14 ; d'ici là, une
+    étoile de plus). Les trous noirs reviennent moins souvent et jamais en
+    rafale. Réglages : poids_etoiles, poids_ciel_profond, poids_trous_noirs,
+    poids_systemes.
+
+NOUVEAU EN 0.12
+  - En approchant d'une étoile, sa tache ne part plus sur le côté, et l'étoile
+    détaillée apparaît exactement à sa place. La cause n'était pas la précision
+    du catalogue (même écart en 0.10) : les coordonnées de destinations.txt,
+    arrondies, plaçaient l'étoile détaillée à 0,01 pc de son point du
+    catalogue. Chaque étoile est maintenant posée sur son point du catalogue.
+  - Le disque remplace la tache quand il a la même taille apparente : le
+    diamètre ne change plus ; il paraît d'abord surexposé (blanc comme la
+    tache), puis l'exposition s'adapte en douceur.
+  - Arrivée en voyage : l'étoile a maintenant la même taille qu'avec S. Le
+    voyage s'arrêtait 3 à 12 fois trop loin (erreur d'arrêt) ; c'était aussi la
+    cause du « Soleil trop petit » de la 0.9. Taille revue : Soleil à 12 % de la
+    largeur de l'écran (S le montrait à 18 %), 20 masses solaires à 25 %.
+    Réglage nouveau dans reglages.txt : taille_etoiles (1 par défaut).
+  - Positions des étoiles plus précises : 17 bits par axe (2 fois la 0.10).
+    ciel.bin : 129 Mo (comme la 0.10).
+  - Le carré plus clair autour d'une étoile encore petite a disparu (halo
+    coupé net au bord du carré dessiné).
+  - Carte du ciel en WebP qualité 90 (0,6 Mo).
+  - Catalina (Mac mini 2012) : build.sh essaie de viser macOS 10.15 pour la
+    partie Intel ; il écrit « Catalina refusé » si les outils d'Xcode 27 ne le
+    permettent plus (alors macOS 12, comme avant). Le reste est prêt : tri des
+    étoiles sans les fonctions qui manquent à l'Intel HD 4000, carte du ciel en
+    PNG (macOS 10.15 ne lit pas le WebP).
+  - Dossier Portable/ : le noyau en C pour Windows, Mac OS 9 et Linux, et son
+    banc d'essai (voir Portable/LISEZMOI.txt).
 
 NOUVEAU EN 0.11
   - Partie Intel : corrigée (à confirmer chez toi). Les outils d'Xcode 27 n'ont
@@ -120,16 +245,18 @@ CONTENU
   PLAN.txt                 plan de travail, choix et raisons, données
   Sources/                 Swift (13 fichiers) + GaiaVoyage.metal (shaders)
   Marque/ESA.otf           police de l'ESA (logo et capitales)
-  Donnees/ciel.bin         98,5 Mo : 14,7 millions d'étoiles Gaia DR4, amas,
+  Donnees/ciel.bin         129 Mo : 14,7 millions d'étoiles Gaia DR4, amas,
                            M31 et M33 en 3D, 10 511 galaxies lointaines
   Donnees/nebuleuses.bin   3,4 Mo : 18 nébuleuses en volume (photos en JPEG)
   Donnees/halpha.png       0,5 Mo : voile H-alpha (carte WHAM-SHASSA-VTSS)
-  Donnees/voie_lactee.webp 0,33 Mo : lueur de la Voie lactée (carte de Gaia)
+  Donnees/voie_lactee.webp 0,6 Mo : lueur de la Voie lactée (carte de Gaia)
+  Donnees/voie_lactee.png  7,8 Mo : la même, sans perte (pour Catalina)
   Donnees/centre_galactique.jpg et .txt  1,7 Mo : détail du centre galactique
                            (télescope Roman) et sa position sur le ciel
   Donnees/apercu.jpg       vignette des Réglages Système
   Outils/                  préparation des données et rendu de référence (Python)
-  (build.sh copie les données dans l'app et dans l'économiseur : 2 × 105 Mo.)
+  Portable/                noyau en C et banc d'essai (Windows, Mac OS 9, Linux)
+  (build.sh copie les données dans l'app et dans l'économiseur : 2 × 143 Mo.)
 
 DONNÉES
   Gaia DR4 (ESA/Gaia/DPAC), sélection « DR4 14M » préparée par Gaia Sky
@@ -137,7 +264,7 @@ DONNÉES
   étoiles et 186 étoiles Hipparcos absentes de cette sélection.
   Fond de ciel : « The colour of the sky from Gaia's Early Data Release 3 »,
   ESA/Gaia/DPAC, CC BY-SA 3.0 IGO, A. Moitinho ; transformé ici (étoiles du
-  catalogue retirées, lumière linéaire) : voie_lactee.webp est sous la même
+  catalogue retirées, lumière linéaire) : voie_lactee.webp et .png sont sous la même
   licence (citer la source, partager à l'identique).
   OpenNGC (M. Verga, CC BY-SA 4.0) : galaxies.
   Police ESA.otf : © ESA 1995, fournie par Espace Lollini (éditeur

@@ -1,0 +1,10 @@
+LIBRARY gdi32.dll
+EXPORTS
+StretchDIBits
+SetStretchBltMode
+TextOutW
+SetTextColor
+SetBkColor
+PatBlt
+SelectObject
+GetStockObject

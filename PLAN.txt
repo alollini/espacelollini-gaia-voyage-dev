@@ -1,5 +1,5 @@
 GAIAVOYAGE — PLAN DE TRAVAIL
-12 décembre 2026 — version 0.11
+13 décembre 2026 — version 0.13 (en cours)
 ==============================================================================
 
 1. EN BREF
@@ -35,9 +35,38 @@ GAIAVOYAGE — PLAN DE TRAVAIL
 - 0.11 (12 déc.) : partie Intel corrigée (à confirmer) ; ciel.bin 129 ->
   98,5 Mo (6 octets par étoile), déposé dans GitHub ; carte du ciel en WebP
   qualité 84, 7,8 -> 0,33 Mo (§ 15).
-- Prochaine étape : confirmer la partie Intel (Mac mini 2018), compilation
-  automatique (§ 12), puis le noyau portable en C (avec libwebp) pour Windows
-  et, plus tard, Mac OS 9.
+- 0.12 (12 déc.) : étoile visée posée sur son point du catalogue (plus de
+  tache qui part sur le côté), même diamètre de la tache au disque, arrivée à
+  la bonne taille (erreur d'arrêt), positions sur 17 bits (ciel.bin 129 Mo),
+  WebP 90, préparation de Catalina ; noyau portable en C et banc d'essai
+  (Windows prêt, Mac OS 9 écrit) (§ 16).
+- 0.13 (13 déc., en cours) : journal du banc dans ShapeShiftShaver lu (§ 17.1) ;
+  banc Mac OS 9 livré en .sit, journal et lisez-moi en ASCII pur, catalogue
+  dans l'application ; aigrettes et halos selon le descriptif d'Alex (croix A,
+  Roman C, rayons divins, couronne d'éclipse, couleurs vives, reflet
+  anamorphique) ; destinations tirées par séries (§ 17.3 à 17.5) ; sonde
+  Mac OS 9 plein écran : animation en entiers, essais pendant l'animation
+  (68k, QuickDraw, AltiVec), chasse aux gels et plantages (§ 17.6).
+- 0.14 (13 déc.) : croix A pour toute étoile à moins de 30 AL, qui grandit ;
+  Roman C de 0,5 AL à 500 UA, qui tourne un peu ; traînée anamorphique dans
+  le reflet (rien au centre, elle entre quand l'étoile sort) ; étoiles qui
+  tournent, surfaces animées selon la couleur ; Catalina corrigé ; journaux de
+  la sonde lus (G4, SSS 52 et 53) ; sonde 0.14 (§ 18).
+- 0.15 (13 déc.) : phases des étoiles décidées par la distance seule (croix
+  dès 50 AL, Roman gardé avec son halo saturé jusqu'à la transition, puis
+  disque et couronne, sans flash) ; approche ralentie sur la fin ; S et T
+  partent de 25 AL ; systèmes doubles et triples (Spica, Capella, Algol ;
+  compagnons d'Alpha du Centaure et de Sirius) ; compagnon des trous noirs
+  traité en étoile principale (§ 19).
+- 0.16 (13 déc.) : point central effacé plus tôt ; halo sursaturé et
+  aigrettes Roman gardés plus longtemps, qui grandissent avec le globe ; globe
+  qui cache ce qui est derrière lui (sauf supergéantes rouges) ; traînée
+  horizontale plus courte, plus épaisse, bleu sursaturé ou doré cuivré ;
+  compagnon des trous noirs sans voile ; 0.16 poussée dans le dépôt privé
+  (§ 20). Sonde inchangée (0.15).
+- Prochaine étape : retours d'Alex sur la 0.16 ; premiers journaux de la
+  sonde 0.15 (G4, ShapeShiftShaver) ; puis GitHub Actions (Mac universel avec
+  Catalina, Windows en Direct3D 11, Linux ensuite).
 
 
 2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
@@ -828,11 +857,618 @@ Total : 317 -> 138 Mo, dont 129 pour les étoiles (avec les tables des lueurs).
   au moment de préparer le catalogue réduit.
 
 
+16. VERSION 0.12 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+16.1 La tache qui partait sur le côté (mesuré, sûr à 95 %)
+  Écart entre une étoile de destinations.txt et son point du catalogue :
+  Aldébaran 0,0135 pc avec la 0.10 (positions sur 16 bits), 0,0144 pc avec la
+  0.11 (12 bits) ; de 0,0002 à 0,015 pc pour les 11 étoiles nommées. La
+  précision du catalogue n'y était pour rien : la distance de destinations.txt
+  est arrondie au dixième d'année-lumière (± 0,015 pc).
+  Avant, le relais (point du catalogue -> étoile visée, dessinée à part) se
+  faisait à 0,5 AL : 0,014 pc y font 5°, soit 170 pixels ; en approchant, la
+  tache du catalogue glissait sur le côté, puis l'étoile visée apparaissait au
+  milieu. Et la tache du catalogue n'a pas de plafond d'éclat : énorme juste
+  avant le relais.
+  Remède : au chargement, chaque étoile (rayon et magnitude connus) est posée
+  sur son point du catalogue, avec son mot (Ciel.jumeau : même position, même
+  magnitude, même couleur). Le relais se fait dès que sa lumière atteint 100
+  (plafond 400) : identique de part et d'autre, il ne se voit pas. Masque du
+  doublon resserré (0,003 pc, 0,05 magnitude). Le Soleil (absent du catalogue)
+  est dessiné dès qu'il est à peine visible, au lieu d'apparaître d'un coup.
+
+16.2 Le diamètre ne change plus de la tache au disque
+  La taille apparente de la tache est calculée comme dans le shader (cœur,
+  deux halos, plafond) : rayon où sa lumière retombe à 1 (63 % du blanc). Le
+  disque apparaît quand son rayon passe de 0,8 à 1,2 fois celui de la tache ;
+  il est alors surexposé (× 4 : blanc comme la tache), puis l'exposition
+  revient à la normale quand il atteint 4 fois cette taille ; les halos de la
+  tache s'effacent jusqu'à 3 fois. Aldébaran : tache de 6 pixels de rayon, le
+  disque prend le relais vers 57 UA.
+
+16.3 Taille à l'arrivée (erreur trouvée)
+  Le voyage s'arrêtait quand il restait moins de 1e-7 de sa longueur :
+  6 UA pour 1 000 AL. Devant une étoile vue à 1 à 3 UA, on s'arrêtait bien trop
+  loin : simulation pour Aldébaran, 1,07 fois trop loin après 10 AL, 3,2 fois
+  après 1 000 AL, 12 fois après 5 000 AL. D'où l'étoile minuscule à l'arrivée
+  (la touche S, elle, posait la caméra au bon endroit), et le « Soleil trop
+  petit » de la 0.9 (même cause : j'avais grossi les étoiles au lieu de trouver
+  l'erreur). Maintenant : arrêt à un millième de la distance de vue près, 2 à
+  3 s de freinage en plus.
+  Taille : 12 % de la largeur pour 1 masse solaire (18 % de 0.9 à 0.11), en
+  puissance 0,25 de la masse : 20 masses, 25 % ; × taille_etoiles.
+
+16.4 Positions : ciel.bin version 5 (demande d'Alex)
+  8 octets par étoile : positions sur 3 × 17 bits (2 fois plus précises que la
+  0.10, 32 fois plus que la 0.11), magnitude d'après le rang comme la 0.11,
+  couleur sur 6 bits, 2 bits libres. Écart maximal (feuilles géantes, loin du
+  Soleil) : 0,106 pc (0,206 en 0.10) ; à moins de 1 000 pc du Soleil, au pire
+  4e-5 fois le demi-côté de la feuille (8 pc près du Soleil : 0,0003 pc,
+  65 UA). Vérifié étoile par étoile : magnitudes, couleurs, tables identiques à
+  la 0.10 ; rendu des Pléiades : écart moyen 0,01 niveau sur 255.
+  Taille : 129 Mo, au-dessus de la limite de GitHub (100 Mio par fichier) :
+  pas déposé ; à régler au moment de GitHub (Git LFS, ou deux fichiers).
+  Limite restante : le GPU calcule en flottants 32 bits ; à 8 000 pc du Soleil,
+  au mieux 0,0005 pc près (invisible).
+
+16.5 Carte du ciel : WebP 90 (choix d'Alex : ces images pèsent peu), et
+  l'original PNG pour Catalina (macOS 10.15 ne lit pas le WebP).
+
+16.6 Catalina (Mac mini 2012 quadricœur, Intel HD 4000)
+  - build.sh vise macOS 10.15 pour la partie Intel. Xcode 27 n'accepte en
+    principe plus que macOS 12 à 27 (page « Xcode support » d'Apple, et des
+    développeurs le confirment) : si ses outils refusent, build.sh l'écrit et
+    revient à 12. Il faudrait alors compiler la partie Intel avec des outils
+    plus anciens : Xcode 16 (sur le Mac mini 2018 sous Sequoia) ou GitHub
+    Actions (Xcode 16), à voir. Fiabilité : 50 % que Xcode 27 l'accepte.
+  - L'Intel HD 4000 (famille Metal « Mac 1 ») n'a pas les fonctions de groupe
+    SIMD du tri : version sans elles (SANS_SIMD, choisie au lancement).
+  - Puissance estimée : 0,08 M4 -> niveau 0 ou 1 (150 000 à 300 000 étoiles,
+    540 à 720 lignes).
+  - Swift : rien de plus récent que macOS 10.15 dans le code (vérifié en
+    relisant ; pas de compilateur pour macOS 10.15 ici).
+
+16.7 Machines modestes : quatre classes
+  A. Metal récent (Apple Silicon, Intel Iris et UHD, AMD) : l'app actuelle.
+  B. Metal « Mac 1 », Direct3D 11 modeste (Intel HD 4000) : même rendu,
+     niveaux 0 à 2 de l'échelle de qualité.
+  C. Sans calcul sur la carte graphique, OpenGL 1 à 2 (ATI Radeon 9200 de
+     32 ou 64 Mo du Mac mini G4, sous Tiger) : changement de méthode, comme tu
+     le pressentais : le processeur choisit et projette les étoiles (le noyau
+     portable), la carte graphique ne fait qu'additionner de petites images de
+     tache (« sprites ») ; Voie lactée en texture de 2 048 × 1 024 au plus
+     (taille maximale de la Radeon 9200), nébuleuses en images planes, trous
+     noirs en image fixe (pas de lentille). Mémoire graphique : 2 Mo de carte +
+     0,1 Mo de sprites, 32 Mo suffisent. La limite sera le G4 : quelques
+     dizaines de milliers d'étoiles projetées par image (le banc le dira).
+  D. Sans 3D du tout (Mac OS 9 en Classic, SheepShaver, ShapeShiftShaver) :
+     tout sur le processeur : le noyau portable 0.12 tel quel.
+  Commun à C et D : le catalogue réduit GaiaPetit.bin (6,1 Mo : 16 étoiles par
+  feuille, 411 298 en tout, plus une lueur par feuille pour les autres).
+
+16.8 Le noyau portable (Portable/) et le banc d'essai
+  - C99 sans bibliothèque mathématique ni printf (mêmes résultats partout) ;
+    lecture octet par octet : marche aussi sur PowerPC (gros-boutiste).
+  - Rendu sur le processeur : étoiles faibles en un point réparti sur
+    4 pixels, brillantes en tache (cœur et deux halos, comme le shader) ;
+    lueurs des étoiles non lues et Voie lactée calculées au quart de la
+    définition puis agrandies (16 fois moins de calculs : la carte n'a que
+    2,8 points par degré) ; courbe « film » par table.
+  - Windows : construit ici avec clang et lld, sans bibliothèque C (seulement
+    kernel32, user32, gdi32) : 40 Ko, rien à installer. Pas essayé sur un vrai
+    Windows (fiabilité 80 % qu'il tourne du premier coup).
+  - Mac OS 9 : coque (fenêtre, GWorld et CopyBits, Gestalt, journal MacRoman
+    pour SimpleText) compilée avec Retro68 (accord d'Alex : chaîne toute faite,
+    image de son auteur ; GCC 16.1 pour PowerPC, en-têtes « multiversal »).
+    53 Ko, n'appelle que InterfaceLib ; AltiVec mesuré à part (-maltivec,
+    VRSAVE tenu à jour), seulement si Gestalt l'annonce. Pas essayé ici (pas
+    d'émulateur Mac OS 9) : fiabilité 70 % qu'il tourne du premier coup.
+  - Mesures sur le serveur de calcul de Claude (un cœur de Xeon à 2,3 GHz),
+    vers le centre galactique : 640 × 480, 50 000 étoiles : 11 ms par image
+    (environ 90 images/s, dont la moitié pour les lueurs) ; 1 024 × 768 :
+    31 ms. Un G4 à 1,25 GHz devrait être 10 à 20 fois plus lent (estimation à
+    vérifier avec son journal) : 640 × 480 vers 5 à 10 images/s, 320 × 240
+    vers 20 à 40.
+  - libwebp : toujours prévu pour la carte du ciel en pleine définition des
+    versions complètes ; le banc lit une carte brute de 1 024 × 512.
+
+17. VERSION 0.13 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+17.1 Journal du banc dans ShapeShiftShaver 0.1.51 (Mac mini M4, 13 déc.)
+    Pas un vrai Mac : SSS annonce un « PowerPC 7400 (G4) » à 100 MHz (valeur
+    fictive), AltiVec oui, 256 Mo, écran 960 × 540. Mesuré (sûr, c'est le
+    journal) ; comparé au même banc compilé pour Linux ici (Xeon 2,1 GHz) :
+      entiers 2 479 M op/s (0,5 fois le natif), flottants simples 404
+      (0,09 fois), doubles 859 (0,2 fois), fonctions exp/racine 9,2 M/s
+      (0,03 fois), mémoire 4,5 à 6 Go/s, recopie 640 × 480 : 470 images/s,
+      AltiVec 5 767 M flop/s (14 fois les flottants simples).
+    Rendu 640 × 480 (vers le centre galactique, 20 000 étoiles) : 251 ms,
+    dont lueurs 152 (60 %), Voie lactée 69 (28 %), écran 12, étoiles 14,
+    choix 4. 320 × 240 : 10 à 20 images/s ; voyage 640 × 480 : 5,6 images/s.
+    Ce qu'on en tire (sûr à 85 %) : dans l'émulateur, les entiers et la mémoire
+    vont vite, les flottants beaucoup moins, les fonctions (exp, racine) et
+    les passages flottant <-> entier très mal. Les étoiles coûtent peu ; ce
+    sont les deux postes fixes (lueurs, Voie lactée) qui font tout le temps.
+    Donc pour Mac OS 9 : un rendu en entiers (lueurs en tampons précalculés,
+    Voie lactée interpolée en entiers et gardée tant que la vue ne tourne pas,
+    courbe de tons sur des entiers), AltiVec quand il est là. Estimation :
+    640 × 480 de 4 à 15-20 images/s dans SSS (sûr à 60 %). À revoir avec le
+    journal du vrai G4 : là, les flottants vont à pleine vitesse.
+    Pour SSS (projet maître) : simples 2 fois plus lents que doubles (sur un
+    vrai G4 c'est pareil) et fonctions 35 fois plus lentes que le natif ; deux
+    pistes pour l'émulation du FPU.
+
+17.2 Livraison Mac OS 9 (demande d'Alex)
+    Un seul .sit : l'application et un lisez-moi (pas de .dsk). Lisez-moi et
+    journal en ASCII pur (MacRoman sans accents), retours CR : SimpleText les
+    ouvre, un Mac récent aussi, sans choisir d'encodage. Le catalogue réduit
+    est dans l'application (ressource 'GVdt' 128 de 6,1 Mo, lue d'un coup par
+    ReadPartialResource : pas de double occupation de la mémoire). Le .sit est
+    au format StuffIt 1.5 sans compression (Outils/fairesit.py) : vérifié avec
+    The Unarchiver 1.10 (CRC, fourches, type et créateur identiques).
+
+17.3 Aigrettes et halos (descriptif d'Alex, 13 déc., après les maquettes)
+    Selon la taille à l'écran, tout en fondu :
+      croix A (4 branches à 45°) de loin ; Roman C (12 branches : 3 axes à 60°,
+      deux branches à ±12,5° de chacun, mesuré sur l'image d'Alex) de 6 à 24 px
+      de diamètre, jusqu'à 64 ; au-delà (64 à 160 px), rayons divins pour les
+      bleues, couronne d'éclipse pour les rouges, mélange entre les deux (selon
+      B-V, de 0,2 à 1,2). Étoile visée : selon le diamètre réel de son disque
+      (même caché sous la tache) ; étoiles croisées : selon les magnitudes
+      au-delà du seuil des aigrettes (6 à 10).
+    Les aigrettes de l'étoile visée partent du bord du disque, larges à la base
+    (0,22 × rayon, au plus 18 px), effilées : largeur × (1 - t)^1,8 ; longueur
+    170 + 1,7 × rayon (px à 1 080 lignes). Rien du reflet ne passe devant le
+    disque (coeur, traînée, fantômes : masqués).
+    Rayons divins et couronne : bruit angulaire ; trois graines enchaînées en
+    fondu (2,5 s toutes les 9 s), un tour très lent (léger pour le GPU : deux
+    évaluations par pixel au plus, seulement autour de l'étoile).
+    Couleurs (maquettes) : teinte vive selon B-V : bleu profond (-0,3), bleu
+    (0), blanc pur (0,36), jaune doré (0,65), orangé (1,0), rouge orangé (1,4),
+    rouge profond (1,9) ; mêlée à la couleur de l'étoile selon sa taille à
+    l'écran (6 à 64 px, ou 4 à 10 magnitudes au-delà du seuil) ; halo blanc
+    contre le disque, de plus en plus vif vers l'extérieur. Réglage
+    saturation_halos (1 ; 0 = comme avant).
+    Reflet : traînée anamorphique bleue (chaudes) ou dorée (froides), réglage
+    trainee ; fantômes au bord irisé, grand anneau irisé : visibles quand
+    l'étoile est décentrée. Le reflet du point chaud d'un trou noir ne change pas.
+
+17.4 Catalina
+    Refusé par les outils d'Xcode 27, comme prévu (50 %) : la partie Intel est
+    faite pour macOS 12 et plus récent, sans erreur. Le message du refus est
+    dans /tmp/gaiavoyage_catalina.txt (demandé à Alex) : s'il ne s'agit que de
+    fonctions de macOS 11 ou 12, on peut les contourner ; si les outils
+    refusent la cible 10.15 elle-même, la partie Intel pour Catalina se fera
+    avec d'anciens outils (Xcode 15) sur GitHub, sans rien de plus pour Alex.
+
+17.5 Destinations : tirage par séries (demande d'Alex)
+    Sur 7 voyages : 3 étoiles, 2 nébuleuses ou amas, 1 trou noir, 1 système
+    double ou triple, dans un ordre au hasard (un « sac » qu'on vide puis
+    remplit). Avant : chaque destination tirée au poids (trous noirs × 0,2),
+    soit 11 % de trous noirs en moyenne mais en rafales possibles. Réglages
+    poids_*. Systèmes doubles et triples : 0.14 (dessiner 2 ou 3 disques,
+    viser leur centre, reflets qui bougent pendant l'orbite) ; d'ici là leur
+    place revient à une étoile.
+
+17.6 Sonde Mac OS 9 (demandes d'Alex, 13 déc., 11 h 15 et 11 h 30)
+    But : un exécutable représentatif des applications de l'époque (calcul
+    entier et flottant, AltiVec, code PowerPC et 68k, QuickDraw), qui aide à
+    trouver les gels, plantages et erreurs de calcul de SheepShaver et
+    ShapeShiftShaver, en comparant avec le vrai G4.
+    Écran : plein écran (barre des menus et curseur cachés : MenusLib, Mac OS
+    8.5 et plus), l'image au centre, 960 × 540 au plus (moins sur un petit
+    écran), titre au-dessus, ligne d'état dessous (essai, images/s, étoiles).
+    Animation (noyau, en entiers) : lumière linéaire sur 16 bits (1,0 = 4 096),
+    courbe de tons par table de 65 536 entrées puis sRGB, tramage ordonné
+    8 × 8 : plus de bandes dans les tons sombres (la cause : l'ancienne table
+    n'avait que 6 niveaux sRGB près du noir). Pas de halos. Le fond est
+    calculé directement en tons d'écran dans la seconde image ; les deux
+    images échangent leur rôle (aucune recopie) ; les étoiles ne touchent que
+    leurs pixels, qui reprennent le fond à l'image suivante (contrôlé : même
+    résultat au bit près qu'une image refaite de zéro). Les deux images sont
+    deux GWorld 32 bits : le noyau dessine dedans, CopyBits les montre (sur
+    le G4, la mémoire est le goulet : 265 Mo/s en copie, 21,5 ms pour
+    recopier 640 × 480 en Classic).
+    15 images/s visées ; le nombre d'étoiles s'adapte à chaque image (rendu
+    dans 60 % de la période tant que des essais tournent, 90 % ensuite) ; le
+    fond se recalcule en 2 à 8 morceaux (7,5 à 1,9 fonds par seconde) selon
+    ce que la machine fait en 20 % d'une image, avec un zoom lent (6 %) en
+    trajet ; dégradé et refait à chaque image pendant les rotations.
+    Essais, par tranches d'environ 8 ms entre deux images, 1,5 s de calcul
+    chacun par passe : portables (entiers, flottants, doubles, fonctions,
+    copie et lecture de la mémoire, flou 3 × 3 entier, RVB -> Lab en double,
+    bicubique, tri par tas) ; Mac : AltiVec (vmaddfp, flou 8 bits vavgub),
+    CRC-32 en PowerPC puis le même en 68k par le Mixed Mode (code 68k compilé
+    par Retro68 pour le 68020, ressources 'GV68' 128 et 129, sans variable
+    globale), aller-retour PowerPC -> 68k, QuickDraw dans des GWorld (lignes,
+    rectangles et ovales, texte Geneva, régions, CopyBits étiré, CopyBits
+    tramé vers 8 bits, image PICT enregistrée puis rejouée).
+    Empreintes : chaque essai refait toujours le même travail pour son
+    empreinte (16 tours), à chaque passe ; « = » ou « DIFFERENTE de la passe
+    1 ! ». Propres au Mac : fres et frsqrte, estimations AltiVec (propres au
+    modèle de processeur), AltiVec entier (exactes : identiques partout),
+    vmaddfp avec dénormaux (selon le bit NJ, écrit), CRC-32 du 68k comparé à
+    celui du PowerPC.
+    Gels et plantages : avant chaque essai et toutes les 10 s, l'état est
+    écrit sur le disque (GaiaVoyage etat.txt, FlushVol) ; au lancement
+    suivant, le journal dit où le passage précédent s'est arrêté et cet essai
+    (ou cette étape : empreintes, préparation QuickDraw) est sauté. Par
+    passe : histogramme des intervalles entre images, les 5 pires saccades
+    (> 200 ms) avec l'essai en cours, le temps des écritures d'état. Les
+    passes se suivent (endurance) jusqu'à Échap, Cmd-Q, Cmd-point ou un clic.
+    Contrôle ici : coque Linux sans fenêtre (mêmes calculs, images PPM),
+    15,0 images/s à 960 × 540 sur le serveur, empreintes identiques d'une
+    passe à l'autre. Pas d'essai possible sous Mac OS 9 ici (ni ROM ni
+    système) : la coque Mac est compilée (Retro68, sans avertissement), ses
+    imports vérifiés (InterfaceLib, MenusLib), le .sit vérifié (The
+    Unarchiver : 3 contrôles CRC bons). Fiabilité estimée : animation et
+    journal 90 % ; essais 68k et QuickDraw 80 % au premier lancement (s'ils
+    plantent, ils sont sautés au lancement suivant et le journal le dit).
+
+
+18. VERSION 0.14 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+18.1 Aigrettes des taches (demande d'Alex, 13 déc. après-midi)
+    Toute étoile à moins de 30 AL a sa croix A (45°) : fondu de 30 à 24 AL,
+    puis elle grandit (g de 0 à 30 AL à 1 à 0,5 AL, en distance
+    logarithmique). Longueur vue (bord à 4 fois le seuil : le seuil seul est
+    noir à l'écran) : 1,4 à 2,6 fois le halo vu, et au moins 12 à 62 px pour
+    une étoile bien vue (b, de la magnitude 7,5 à 4) ; pic de 50 à 200 fois
+    le seuil (une ligne fine, bien vue). Pourquoi b : sans lui, une naine
+    rouge à peine visible portait une croix plus grande qu'elle. Les fondus
+    raccourcissent et pâlissent la croix, sans jamais l'allonger (premier
+    essai : en baissant le pic à longueur vue fixe, la gaussienne
+    s'allongeait). Les étoiles plus brillantes que aigrettes_magnitude gardent
+    leurs aigrettes selon l'éclat : la plus longue des deux est dessinée.
+    Croix A -> Roman C selon la distance seulement sous 30 AL : de 0,5 AL à
+    500 UA (fini à 500 UA). Avant : selon le diamètre du disque (6 à 24 px),
+    d'où un passage rapide ; et selon l'éclat pour les autres étoiles, qui le
+    finissait vers 2 000 UA pour une étoile comme le Soleil. En voyage
+    (profil de vitesse) : la croix grandit une dizaine de secondes, le passage
+    à Roman dure environ 7 s.
+    Rotation de Roman C : 0,22 rad × log10(1 + d / 500 UA) : 19° de 0,5 AL à
+    500 UA, puis de plus en plus lentement (4° jusqu'à l'arrivée) ; elle
+    s'inverse au départ. Mêmes formules dans le shader (morph_roman,
+    rot_roman) et dans Rendu.swift pour l'étoile vue de près.
+    Maquette sur processeur : Outils/prototype_croix.c (mêmes réglages).
+18.2 Traînée anamorphique (demande d'Alex)
+    Elle fait partie du reflet : force nulle quand l'étoile est au centre,
+    pleine dès un décentrement d'environ 0,7 demi-hauteur, éteinte quand
+    l'étoile est loin hors champ. La principale passe par un fantôme placé
+    sur la droite étoile -> centre, de l'autre côté du centre (à 0,7 fois la
+    distance) : quand l'étoile sort par le haut, la traînée entre par le bas ;
+    une plus faible (0,3) passe par l'étoile. Choix entre deux lectures de la
+    demande (« elle doit faire partie du flare, elle doit rentrer dans l'écran
+    quand l'étoile sort ») : une traînée seulement par l'étoile n'entre pas
+    dans l'écran quand l'étoile sort par le haut ou le bas.
+18.3 Surface des étoiles (demande d'Alex)
+    Rotation sur elles-mêmes : 0,05 rad/s (bleues, un tour en 2 min) à
+    0,008 (rouges) ; géantes × 0,5, supergéantes × 0,3 (les chaudes tournent
+    vite, dans la réalité aussi). Animation de la surface × 3 (bleues) à
+    × 0,4 (rouges) ; cellules plus serrées pour les chaudes (22 à 10 par
+    rayon) ; sous 3 pixels par cellule, le motif se fond dans sa moyenne
+    (sinon scintillement sur un petit disque). Mesuré sur la maquette :
+    changement en 1 s 3 fois plus grand pour une blanche-bleue que pour une
+    rouge.
+18.4 Catalina
+    Journal d'Alex : kIOMainPortDefault (macOS 12) dans Materiel.swift.
+    Remplacé par 0 (MACH_PORT_NULL : le port par défaut, sur tous les
+    systèmes, selon la documentation d'Apple). Aucune autre fonction récente
+    trouvée dans les sources (fiabilité 70 % : seule la fin du journal était
+    lisible) ; si une autre erreur apparaît, build.sh revient de lui-même à
+    macOS 12 pour la partie Intel.
+18.5 Journaux de la sonde 0.13 (13 déc. : G4 réel en Classic 9.2.2, SSS 52 et
+    53 sur le Mac Pro 2013 sous Linux, SSS 53 sur le Mac mini M4)
+    Aucun gel ni plantage (fin normale partout ; 21 min sur le G4, 25 min
+    sur SSS 52). Toutes les empreintes de calcul sont identiques au vrai G4,
+    y compris les estimations fres, frsqrte et AltiVec (au bit près) et le
+    CRC-32 du 68k par le Mixed Mode. Seuls diffèrent le texte QuickDraw et
+    l'image PICT qui en contient : 9.2.2 contre 9.0.4, polices et lissage
+    (attendu ; la 0.14 retire le texte de l'empreinte PICT).
+    Vitesses (passe 2 et suivantes, médianes) :
+      essai                    G4 1,5 GHz   SSS52 Pro   SSS53 Pro   SSS53 M4
+      entiers (M op/s)            1 244        827         794        2 339
+      flottants simple (Mflop/s)  1 960         21,5        69,6        778
+      flottants double            1 862         15,5        61,2        840
+      AltiVec vmaddfp (Mflop/s)   9 941         24,9        57,5      2 736
+      AltiVec flou 8 bits (Mpx/s)   371        283         272          218
+      mémoire, copie (Mo/s)         196      1 671       1 586        4 444
+      68k CRC-32 (Mo/s)               9,0        5,7         5,6         22,3
+      Mixed Mode (k appels/s)       238      1 225       1 259        2 505
+      QuickDraw CopyBits étiré       16,5       80,9        78,0        223
+    Lecture : sur le Mac Pro 2013 (Xeon Ivy Bridge, sans instruction FMA),
+    les opérations fusionnées du PowerPC (fmadd, fmadds, vmaddfp, que nos
+    essais flottants emploient : vérifié dans le code PowerPC) doivent être
+    refaites exactement en logiciel : c'est là que SSS perd (28 à 170 fois
+    plus lent que le G4), alors que les entiers, AltiVec entier, la mémoire,
+    le 68k et QuickDraw vont bien. Le M4 a la FMA : 11 à 48 fois plus rapide
+    que le Mac Pro sur ces essais, contre 3 fois sur les entiers. SSS 53 a
+    gagné 3 à 4 fois sur 52 là-dessus. Piste pour SSS : en simple précision,
+    calcul en double puis contrôle des rares cas limites ; en double, la
+    méthode de Dekker (TwoProduct, TwoSum) plutôt qu'un calcul flottant
+    logiciel général (fiabilité de l'explication : 80 %).
+    Saccades : les pires (330 à 420 ms) sur le G4 viennent de la sonde
+    elle-même (empreinte de 16 tours d'un bloc au début de chaque essai :
+    CopyBits tramé et étiré) ; corrigé en 0.14. Sur SSS 52, une saccade de
+    640 ms à chaque passe, pendant l'essai Lab (310 ms sur SSS 53, rien sur
+    le M4 ni sur le G4) : pas expliquée (le coût d'un pixel est uniforme, la
+    fonction ne fait que 193 instructions) ; la 0.14 note la tranche la plus
+    longue de chaque essai, le détail de chaque saccade et sa durée selon
+    une seconde horloge (TickCount), pour savoir si le temps a vraiment
+    passé ou si l'horloge a sauté.
+    Animation : M4 15,0 images/s avec 12 600 à 300 000 étoiles ; Mac Pro
+    SSS 53 14,3 avec 10 000 à 20 000 ; Mac Pro SSS 52 13,9 et G4 14,1, mais
+    au minimum (300 étoiles). Sur le G4 : affichage 27 ms (CopyBits en
+    Classic), fond 16 ms, choix 7 ms : il ne restait rien pour les étoiles.
+18.6 Sonde 0.14
+    Empreinte : 1 tour, compté dans la mesure. Fond à demi-définition (un
+    point sur deux en x et en y, les autres en moyenne linéaire ; la carte du
+    ciel a 5,6 px par texel) : 2 fois plus rapide ici, 4 fois moins de
+    mémoire, PSNR 58 dB contre l'ancien calcul ; plus de modulo par pixel.
+    Choix des étoiles : le logarithme de la distance une fois par feuille
+    (avant : jusqu'à 9 fois, à chaque pas de la recherche du budget), et plus
+    de division dans le test du champ. Animation : 70 % de l'image (60 %).
+    Écran de 960 × 540 juste (SSS) : l'image le remplit, la ligne d'état est
+    dessinée dedans (avant : 864 × 486). Code processeur 0x113 : 7447A.
+    Contrôles : image incrémentale = image refaite de zéro, au bit près
+    (30 images, un fond en 3 morceaux) ; sonde Linux 40 s, 15,0 images/s.
+
+
+19. VERSION 0.15 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+19.1 Les phases d'une étoile, par la distance seule (demande d'Alex)
+    Constat d'Alex : la phase « aigrettes Roman + halo très saturé » durait
+    moins d'une seconde, avec un quasi-flash. Cause (sûr à 85 %) : la 0.14
+    mélangeait des décisions prises par la distance (croix, Roman) et par la
+    taille en pixels (relève du disque quand il atteignait la taille de la
+    tache, halo saturé de 6 à 64 px, rayons divins de 64 à 160 px). La taille
+    de la tache dépend de l'éclat, celle du disque du rayon : selon l'étoile,
+    tout se tassait dans les 2 à 4 dernières secondes, et le disque prenait
+    le relais surexposé 4 fois (le flash).
+    Règles 0.15, pour chaque étoile (étoile visée, ses compagnons, et toute
+    étoile croisée pour la croix et Roman) :
+      croix          dès 50 AL (fondu de 50 à 44 AL), elle grandit jusqu'au
+                     début de Roman ;
+      Roman          de 0,5 AL à 500 UA (fondu, distance logarithmique), qui
+                     tourne ; pour une géante, distances × rayon / 18
+                     (Bételgeuse : de 21 AL à 0,34 AL) : sinon Roman n'aurait
+                     pas la place de s'installer avant sa transition ;
+      halo saturé    monte avec Roman (ou avec l'éclat), gardé à fond ;
+      transition T   de 30 à 2,5 fois la distance d'arrivée de l'étoile seule
+                     (x = d / arrivée, une distance comptée en tailles de
+                     l'étoile : arrivée = rayon / sinus du demi-angle voulu à
+                     l'écran) : la tache s'efface (cœur, puis halos et
+                     aigrettes), le disque animé, les rayons divins ou la
+                     couronne apparaissent ; le disque n'est qu'un peu plus
+                     lumineux au début (× 2 - T) et sa lumière (T × (2 - T))
+                     croît toujours ;
+      reflet         (cœur, traînée, fantômes) avec Roman.
+    Pourquoi la distance comptée en tailles de l'étoile pour la transition :
+    une distance absolue ne peut pas convenir à toutes (à 1 UA, on est dans
+    Bételgeuse) ; compter en distances d'arrivée revient à décider par la
+    distance, l'étoile apparaissant toujours à la même taille au même x. Ce
+    n'est plus la taille de la tache (l'éclat) qui décide.
+19.2 Approche ralentie sur la fin
+    Vers une étoile, sur les 3 dernières décades de distance (de 1 000 à 1
+    fois la distance d'arrivée), la vitesse est multipliée par un facteur
+    qui descend en douceur jusqu'à ralenti_etoiles (0,25). Simulation du
+    profil de vitesse (sûre à 90 %, calcul) depuis 25 AL :
+                    croix   vers Roman   Roman   transition   couronne   total
+      Soleil        13 s       6 s        6 s       4 s          8 s      37 s
+      Arcturus      12 s       6 s        5 s       4 s          8 s      36 s
+      Rigel         10 s       7 s        6 s       4 s          8 s      35 s
+      Bételgeuse     5 s       7 s        9 s       6 s          9 s      35 s
+    (0.14 : Roman puis relève et rayons tassés dans les 2 à 4 dernières
+    secondes.) Image : « GaiaVoyage 0.15 - phases selon la distance.jpg ».
+19.3 Touches S et T : départ à 25 AL (demande d'Alex)
+    La caméra est posée à 25 AL de la destination (du côté d'où l'on vient),
+    tournée vers elle, puis le voyage se fait normalement ; à l'arrivée, la
+    contemplation dure comme avant (20 s). Appuyer de nouveau pendant
+    l'approche passe à la suivante. N (nébuleuses, amas) : saut direct,
+    comme avant (elles mesurent souvent plus de 25 AL).
+19.4 Systèmes doubles et triples (demande d'Alex : chaque compagnon traité
+    comme une étoile principale)
+    Jusqu'à 3 étoiles principales par destination : chacune sa tache (avec sa
+    marque et son mot), sa croix puis Roman, son halo, son disque animé, sa
+    couronne et ses éjections, ses rayons divins, son reflet d'objectif (le
+    shader en dessine maintenant trois). Une étoile qui passe devant une
+    autre la cache (éclipses, bord adouci).
+    Données (sûres à 90-95 %, publications citées dans destinations.txt) :
+      Spica       B1 III-IV 7,47 R☉ 11,4 M☉ + B2 V 3,74 R☉ 7,2 M☉ ; 28,2 R☉
+                  (0,131 UA), 4,0145 j (Tkachenko et al. 2016)
+      Capella     G8 III 11,98 R☉ 2,57 M☉ + G0 III 8,83 R☉ 2,48 M☉ ;
+                  0,743 UA, 104,02 j ; MV 0,30 et 0,17 (Torres et al. 2015)
+      Algol       B8 V 2,73 R☉ 3,17 M☉ + K0 IV 3,48 R☉ 0,70 M☉ (0,062 UA,
+                  2,867 j) + C 1,73 R☉ 1,76 M☉ (2,69 UA, 680 j) ; MV -0,07,
+                  2,9, 2,3
+      Alpha du Centaure B  0,863 R☉ 0,909 M☉, MV 5,71, 23,3 UA, 79,9 ans
+      Sirius B    naine blanche 0,0084 R☉ 1,02 M☉, MV 11,18, 19,8 UA, 50,1 ans
+    B-V des composantes de Spica, Capella et Algol : estimés d'après le type
+    spectral (sûr à 70 % au dixième près ; la somme redonne le B-V connu de
+    l'ensemble). Orbites dessinées en cercles (vraies orbites un peu
+    excentriques).
+    Serré (à moins de 40 rayons de l'étoile) : cadré avec elle (tout le
+    groupe dans 40 % de la largeur), orbite accélérée (un tour en 60 + 40
+    log10(période en jours) s : Spica 84 s, Algol 78 s, Capella 141 s), vue
+    à 20° de la tranche (éclipses partielles d'Algol et de Spica). Lointain :
+    point très brillant, immobile, derrière l'étoile à 12° de la ligne de
+    visée, du côté que la rotation de la contemplation amène vers le centre
+    (on le voit passer derrière l'étoile).
+19.5 Compagnon d'un trou noir (demande d'Alex : « un disque plat »)
+    Même surface animée que les étoiles (cellules, bord assombri, teintes,
+    taches pour un soleil), atmosphère, halo, couronne, protubérances,
+    éjections : calculées au plus près du trajet du rayon dévié, donc
+    déformées comme lui quand il passe derrière le trou. De loin, un point
+    (cœur et halo d'une tache, éclat d'une étoile de son type) avec sa croix
+    puis Roman ; de près, rayons divins ou couronne ; reflet d'objectif.
+19.6 Vérifications faites ici (sans Mac)
+    - Shaders : syntaxe et types par clang ; puis, nouveau, le vrai code des
+      shaders exécuté sur processeur (bibliothèque Metal imitée) : disque
+      éclipsé, compagnon d'un trou noir, trois reflets : aucune valeur non
+      finie, images conformes ; reconnaissance des trois étoiles principales
+      vérifiée. Ce qui reste à voir sur le M4 : l'allure à pleine vitesse
+      et les réglages de lumière (sûr à 80 % que rien ne manque).
+    - Swift : types vérifiés (bouchons) ; lecture de destinations.txt et
+      positions des systèmes vérifiées (barycentres, séparations).
+
+19.7 Sonde 0.15 : le banc demandé par le fil ShapeShiftShaver
+    Au lancement : 1 = l'animation et ses essais (comme en 0.14) ; 2 = banc
+    rapide (une minute) ; 3 = banc complet (dix minutes). Journal « GaiaVoyage
+    banc.txt » ; l'ancien devient « … precedent.txt ».
+    Fait, comme demandé :
+    - journal qui survit aux plantages : « en cours : nom » écrit puis forcé
+      (PBFlushFileSync, FlushVol) avant chaque essai, « fini : nom durée »
+      après ; essai fautif sauté au lancement suivant ; chien de garde (Time
+      Manager, 1 s) ; lignes « TEST nom valeur unité CRC= NS= » ; fréquence
+      équivalente (additions dépendantes : 1 par cycle sur un G4) ;
+    - banc d'instructions, 143 essais : FPU double (17 instructions ou
+      séquences, normaux et dénormaux), mffs, mtfsfi ; FPU simple (6, normaux
+      et dénormaux) ; AltiVec flottant (11, NJ = 1 et 0, normaux et
+      dénormaux) ; AltiVec entier (10, vcmpequb. avec branchement sur CR6) ;
+      AltiVec mémoire (6) ; entiers (12) ; branchements (6) ; mémoire (17).
+      Chaînes dépendantes (latence) ; boucle déroulée 8 fois, valeurs dans les
+      registres ; meilleur de 5, boucle vide retranchée. Différence voulue
+      avec la demande (« 1 à 10 M tours ») : le nombre de tours s'étalonne
+      pour qu'une mesure dure 12 ms (60 ms en complet) — un essai lent dans
+      l'émulateur ne bloque pas tout — et l'empreinte se calcule à part, sur
+      4 096 tours fixes : elle reste comparable entre le G4 et l'émulateur ;
+    - appels système (11) ; robustesse : a b c d e f g h i j k l n de la
+      demande (code PowerPC et 68k modifié, Mixed Mode sur 10 niveaux, traps
+      du 68k, interruptions avec FPU et AltiVec, fichiers et volume « Unix »,
+      mémoire, Thread Manager et tâches MP, FPU et VSCR, QuickDraw de 1 à
+      32 bits et SetDepth, son, horloges, calculs façon Photoshop) ;
+    - résumé : « = » ou « different » par rapport au passage précédent,
+      essais sautés ou ratés et pourquoi ; état rendu à la fin (FPSCR, VSCR,
+      profondeur de l'écran, tâches) ; fichiers temporaires effacés.
+    Prudences : AltiVec sous interruption : vecteurs et VSCR sauvés et rendus
+    à la main (Mac OS 9 ne le fait pas forcément) ; pas de vectorisation
+    automatique dans ce code (tâches sous interruption) ; MPLibrary et UpTime
+    cherchés au lancement (GetSharedLibrary, FindSymbol) : la sonde se lance
+    même s'ils manquent.
+    Pas encore (0.16) : Open Transport (TCP et UDP en boucle locale, 10 Mo
+    avec CRC), décodage JPEG par QuickTime.
+    Vérifié ici : compilation sans avertissement (Retro68, -Wall -Wextra pour
+    les instructions), code produit relu (bctr, lwarx, appel d'UpTime : la
+    structure rendue par adresse), calculs façon Photoshop exécutés sous Linux
+    (LZW et PackBits : aller-retour exact sur 6 sortes de données). Rien n'a pu
+    tourner sur un PowerPC : premier passage sur le G4 à surveiller (sûr à 85 %
+    pour le banc d'instructions, 70 % pour la robustesse ; le journal est fait
+    pour retrouver un essai qui plante).
+
+19.8 Ensuite : GitHub (Catalina, Windows, Linux) — proposition
+    Dépôt privé espacelollini-gaia-voyage-dev (choix du 12 déc.).
+    - ciel.bin (129 Mo) dépasse la limite de 100 Mio par fichier : le ranger
+      dans une « release » (pièce jointe, jusqu'à 2 Gio), que la compilation
+      télécharge ; le dépôt reste petit.
+    - Minutes : dépôt privé, environ 200 minutes de Mac par mois comprises
+      dans le plan gratuit (macOS compte 10 fois) ; Windows et Linux bien
+      plus ; dépôt public : gratuit.
+    - Mac : app universelle (Apple Silicon et Intel), cible 10.15 pour
+      Catalina, sur une machine macOS de GitHub. Sans compte développeur
+      Apple (99 $ par an), l'app n'est pas notariée : tes clients devront
+      l'ouvrir par clic droit > Ouvrir.
+    - Windows et Linux : le rendu Metal est à porter. Proposition : Windows
+      d'abord, en Direct3D 11 (marche sur tout PC depuis 2012, Intel HD 4000
+      compris, avec les « compute shaders » dont GaiaVoyage a besoin) ; les
+      shaders traduits de Metal en HLSL, compilés au lancement comme
+      aujourd'hui ; construction possible ici même (clang et MinGW) et sur
+      GitHub. Linux ensuite (Vulkan ou OpenGL 4.3). Le noyau portable (rendu
+      sur processeur) sert de secours aux machines sans carte capable.
+
+20. VERSION 0.16 : CHOIX ET RAISONS
+------------------------------------------------------------------------------
+Phases comptées comme en 0.15 en « distances d'arrivée » (x = distance /
+distance à laquelle l'étoile a sa taille d'arrivée) : tout reste décidé par
+la distance, rien par la taille en pixels.
+
+20.1 Le point central s'efface plus tôt (demande d'Alex)
+    Pourquoi on le voyait jusqu'au bout : en 0.15, le cœur de la tache
+    pâlissait en proportion de la transition (T). Or il est environ 200 fois
+    plus lumineux que le blanc de l'écran : il restait blanc tant qu'il en
+    restait plus de 0,5 %, donc jusqu'à x = 2,6, puis disparaissait d'un coup.
+    0.16 : il pâlit en magnitudes (8 magnitudes de x = 20 à x = 4, puis zéro) :
+    il rétrécit régulièrement et a disparu vers x = 9, au milieu de la
+    transition. Soleil depuis 25 AL : disparu à 27,0 s au lieu de 29,9 s.
+    Et la tache est effacée devant le globe à mesure qu'il apparaît.
+20.2 Halo sursaturé et aigrettes Roman : plus longtemps, et ils grandissent
+    (demande d'Alex : « en cumul avec le reste »)
+    - Entiers jusqu'à x = 2,5 (fin de la transition du disque), effacés de
+      2,5 à 1,25 (en magnitudes aussi). Soleil : jusqu'à 33,3 s au lieu de
+      29,7 s ; avant, ils pâlissaient déjà pendant la transition.
+    - Halos agrandis avec le rayon du disque, au même éclat au pic : la partie
+      vive du premier halo (0,35) reste juste au bord du globe (1,05 rayon) ;
+      le second, pâle, va jusqu'à 3,5 rayons. L'agrandissement se calcule sur
+      l'éclat entier : à la fin, le halo pâlit sur place sans s'étendre.
+    - Aigrettes : 1,5 rayon de disque de plus. À mesure que le disque
+      apparaît, l'aigrette « de proximité » (plus vive) remplace en douceur
+      celle « selon l'éclat » (longue et pâle : en 0.15 c'est elle qui restait
+      près de l'étoile, et elle se perdait dans le halo et les rayons divins),
+      et devient 2,5 fois plus vive.
+    - Ni halo ni aigrettes devant le globe : ils partent de son bord, comme
+      les aigrettes de l'objectif depuis la 0.13.
+20.3 Le globe cache ce qui est derrière lui (demande d'Alex)
+    Cause de la transparence : le globe s'ajoutait à la lumière de derrière
+    (Voie lactée, étoiles, nébuleuses, et le cœur et le halo de la tache).
+    0.16 : mélange « par-dessus » : couleur du globe + (1 - opacité) × ce qui
+    est derrière ; l'opacité est aussi écrite dans le canal alpha, et la passe
+    finale cache d'autant les étoiles faibles, les nébuleuses et la Voie
+    lactée. Réglage opacite_globe = 0,9 (0 = comme avant). Les supergéantes
+    rouges restent transparentes (B-V de 1,4 et plus, rayon de 400 Soleils et
+    plus ; en fondu à partir de B-V 1,0 et de 150 rayons) : leur atmosphère
+    est immense et diffuse, et Alex trouvait ce rendu juste.
+20.4 Traînée horizontale (demande d'Alex)
+    - Plus courte : longueur caractéristique 0,20 de la largeur au lieu de
+      0,45. Deux fois plus épaisse : cœur de 2,6 px au lieu de 1,2, voile de
+      11 px au lieu de 7 (pour 1 080 lignes).
+    - Couleurs sursaturées (luminance gardée) : bleu pour tout, sauf les
+      étoiles orange et rouges (B-V de 0,80 et plus : types K et M) et le trou
+      noir actif (qui se nourrit, disque vif) : doré cuivré orangé. Trou noir
+      calme (disque bleuté) : bleu. Seuil net à 0,80 : la couleur d'une
+      étoile ne change pas, et un mélange donnerait un gris violacé.
+    - Celle qui passe sur l'objet : moitié moins forte (0,15 au lieu de 0,3) ;
+      celle du reflet : même force. Trou noir (traînée sur le point chaud,
+      donc sur l'objet) : moitié moins forte, plus épaisse, plus courte.
+20.5 Compagnon d'un trou noir
+    - Voile retiré : quand le rayon touchait le globe, l'atmosphère, le halo
+      et la couronne s'y ajoutaient partout (erreur de la 0.15) : maintenant
+      seulement autour, comme pour les étoiles. Point de loin : cœur et halo
+      séparés, mêmes phases que les étoiles visitées ; distance au centre
+      ramenée en pixels de calcul par le rapport exact des deux définitions
+      (en 0.15 : par 1 080 lignes, juste seulement si le calcul se fait à
+      1 080 lignes).
+20.6 Aigrettes dessinées dans un rectangle le long de chacune
+    Avant : un carré de côté 2 × longueur. Une aigrette de 600 px : 1,4
+    million de pixels calculés pour rien ; maintenant environ 10 000.
+20.7 Vérifications faites ici (sans Mac)
+    - Shaders : syntaxe et types (clang) ; Swift : types (bouchons).
+    - Vrai code des shaders exécuté sur processeur, paramètres calculés comme
+      Rendu.swift : approche du Soleil (8 distances), Rigel, Arcturus,
+      Bételgeuse, trou noir actif et son compagnon : aucune valeur non finie.
+      Série de 65 images de x = 60 à x = 0,9 (Soleil, Rigel) : d'une image à
+      la suivante (6,5 % de distance), la lumière au centre change au plus de
+      0,026, celle de toute l'image de 0,003 : pas de flash.
+    - Rectangles des aigrettes, étoile en mouvement pendant la pose (40
+      étoiles × 8 aigrettes) : rien au-dessus du seuil de dessin en dehors.
+    - Les outils sont dans Outils/essais_shaders (apercu.cpp : approche d'une
+      étoile, toutes les passes ; apercu_tn.cpp : trou noir actif).
+    Sûr à 80 % environ que tout s'affiche comme prévu sur le M4 ; les niveaux
+    de lumière (halo, aigrettes, traînée) demanderont peut-être un réglage.
+20.8 GitHub
+    Dépôt privé alollini/espacelollini-gaia-voyage-dev (créé le 12 déc. ;
+    0.9 à 0.11 y étaient). 0.16 poussée par-dessus la 0.11 (un seul envoi
+    pour 0.12 à 0.16). ciel.bin (129 Mo, format 5 depuis la 0.12) dépasse la
+    limite de 100 Mio par fichier : retiré du dépôt (l'ancien, 98,5 Mo, format
+    4, ne servait plus), joint à la version v0.16 (Releases). build.sh dit
+    clairement s'il manque. Le zip, lui, reste complet : rien ne change pour
+    construire sur le Mac.
+
 SOURCES
 ------------------------------------------------------------------------------
 Git LFS, quotas ..................... https://docs.github.com/en/billing/concepts/product-billing/git-lfs
 GitHub, fichiers de plus de 100 Mio . https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
 libwebp (licence BSD) ............... https://chromium.googlesource.com/webm/libwebp
+Xcode 27 : cibles macOS 12 à 27 ...... https://developer.apple.com/support/xcode/
+Retro68 (chaîne pour Mac OS 9) ....... https://github.com/autc04/Retro68
 Image du centre galactique (Roman) .. https://science.nasa.gov/asset/roman/galactic-center/
 Facturation de GitHub Actions ...... https://docs.github.com/en/billing/concepts/product-billing/github-actions
 Xcode 27 et Mac Intel .............. https://developer.apple.com/forums/thread/829619
@@ -859,3 +1495,5 @@ Carte 3D de poussière (2024) ....... https://arxiv.org/abs/2308.01295
 HYG / AT-HYG (CC BY-SA 4.0) ........ https://github.com/astronexus/HYG-Database
 OpenNGC (CC BY-SA 4.0) ............. https://github.com/mattiaverga/OpenNGC
 Défauts de legacyScreenSaver ....... https://developer.apple.com/forums/thread/738547
+Format StuffIt (lecteur de référence)  https://sources.debian.org/src/unar/1.1-2/XADMaster/XADStuffItParser.m
+Format StuffIt 1.5 (signature) ..... https://pronom.nationalarchives.gov.uk/fmt/1459

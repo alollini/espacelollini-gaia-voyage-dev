@@ -1,5 +1,8 @@
 # GaiaVoyage — fichiers hors du dépôt
-# (0.11 : Donnees/ciel.bin, 98,5 Mo, est maintenant dans le dépôt : sous la limite de 100 Mio de GitHub)
+# 0.16 : Donnees/ciel.bin (129 Mo, format 5 depuis la 0.12) dépasse la limite de 100 Mio par fichier de GitHub :
+# il est joint à la version v0.16 (Releases) et il est dans le zip. (En 0.11, l'ancien format 4, 98,5 Mo, était
+# dans le dépôt.)
+Donnees/ciel.bin
 # produits de build.sh et de l'app d'essai
 GaiaVoyage.app/
 GaiaVoyage.saver/
@@ -7,3 +10,6 @@ journal.txt
 __pycache__/
 *.pyc
 .DS_Store
+# essais des shaders sur processeur (Outils/essais_shaders)
+Outils/essais_shaders/gv_exec.cpp
+*.ppm

@@ -1,0 +1,20 @@
+LIBRARY kernel32.dll
+EXPORTS
+GetModuleFileNameW
+CreateFileW
+ReadFile
+WriteFile
+CloseHandle
+GetFileSize
+GetProcessHeap
+HeapAlloc
+HeapFree
+QueryPerformanceCounter
+QueryPerformanceFrequency
+ExitProcess
+GetModuleHandleW
+MultiByteToWideChar
+GlobalMemoryStatusEx
+GetSystemInfo
+Sleep
+GetProcAddress

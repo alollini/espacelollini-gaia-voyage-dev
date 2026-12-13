@@ -1,0 +1,23 @@
+LIBRARY user32.dll
+EXPORTS
+RegisterClassW
+CreateWindowExW
+DefWindowProcW
+ShowWindow
+PeekMessageW
+GetMessageW
+TranslateMessage
+DispatchMessageW
+GetDC
+ReleaseDC
+SetWindowTextW
+PostQuitMessage
+LoadCursorW
+GetSystemMetrics
+EnumDisplayDevicesW
+AdjustWindowRect
+GetClientRect
+BeginPaint
+EndPaint
+SetProcessDPIAware
+InvalidateRect

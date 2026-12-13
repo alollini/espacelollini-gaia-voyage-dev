@@ -75,8 +75,9 @@ def rayon(absmag, bv):
     L = 10.0**(-0.4*(absmag + bc_reed(T) - 4.74))
     return np.sqrt(L)*(5772.0/T)**2
 
-# ---------------------------------------------------------------- ciel.bin version 4 (0.11) : 6 octets par étoile
-# (version 3, 0.6 à 0.10 : 8 octets ; même organisation, seules les étoiles sont codées plus court)
+# ---------------------------------------------------------------- ciel.bin version 5 (0.12) : 8 octets par étoile
+# (version 3, 0.6 à 0.10 : 8 octets, positions sur 16 bits ; version 4, 0.11 : 6 octets, positions sur 12 bits ;
+# même organisation, seul le codage des étoiles change)
 # L'espace est découpé en « feuilles » (octree) de 2 048 étoiles au plus : petites là où les étoiles sont serrées
 # (près du Soleil, dans les amas), grandes ailleurs. Dans chaque feuille, positions sur 3 × 16 bits relatives à la
 # feuille (précision = taille de la feuille / 65 535), et étoiles rangées de la plus brillante à la plus faible.
@@ -92,6 +93,11 @@ def rayon(absmag, bv):
 # feuille (nombre d'étoiles plus brillantes que -10, -9, …, +21) donne, d'après le rang, la magnitude entière ;
 # on ne garde que les 16es (4 bits). Couleur : 6 bits (64 teintes), comme avant. Le rayon (taille des étoiles toutes
 # proches) se lit dans une table selon la magnitude et la couleur : 0 bit par étoile.
+# Étoile, version 5 (0.12 : 8 octets = 2 entiers de 32 bits, lo puis hi) : même magnitude et même couleur que la
+# version 4, positions sur 17 bits par axe (2 fois plus précises que la 0.10, 32 fois plus que la 0.11) :
+#   lo = x (17 bits) | y, 15 bits faibles << 17
+#   hi = y, 2 bits forts | z (17 bits) << 2 | fraction de magnitude (4 bits) << 19 | couleur (6 bits) << 23
+#        | diffus << 29   (bits 30 et 31 libres)
 FEUILLE_MAX = 2048
 
 def _etale21(x):                       # 21 bits -> 63 bits, un bit sur trois (codes de Morton)
@@ -137,14 +143,30 @@ def emballer_v4(q12, m9, c6, dif):
     out[:, 2] = q12[:, 2] | ((c6 & 3) << 12) | (dif << 14)
     return out
 
+def emballer_v5(q17, m9, c6, dif):
+    # q17 : (n, 3) entiers de 0 à 131 071 ; le reste comme emballer_v4
+    m9 = m9.astype(np.uint32); c6 = c6.astype(np.uint32); dif = dif.astype(np.uint32)
+    frac = np.where(m9 >= 64, m9 & 15, m9 >> 2)
+    x, y, z = (q17[:, i].astype(np.uint32) for i in range(3))
+    out = np.empty((len(m9), 2), np.uint32)
+    out[:, 0] = x | ((y & 0x7FFF) << 17)
+    out[:, 1] = (y >> 15) | (z << 2) | (frac << 19) | (c6 << 23) | (dif << 29)
+    return out
+
 def ecrire_ciel_v4(chemin, tout, gal, lut, fdl, rho, f_nb, selection):
+    return ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=4)
+
+def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5):
+    # version 5 (0.12) : positions sur 17 bits, 8 octets par étoile ; version 4 (0.11) : 12 bits, 6 octets
+    bits = 17 if version == 5 else 12
+    qmax = 2**bits - 1; demi = qmax/2.0                # 65 535,5 ou 2 047,5
     pos = tout['p'].astype(np.float64); k = tout['k']
     M = (k & 0xFFFF).astype(np.float64)*0.001 - 20.0
     m9 = np.clip(np.round((M + 14.0)/0.0625), 0, 511).astype(np.uint32)
     c6 = ((k >> 16) & 0xFF) >> 2
     dif = k >> 31
     ordre, feuilles = feuilles_octree(pos)
-    n = len(tout); mots = np.zeros((n, 3), np.uint16)
+    n = len(tout); mots = np.zeros((n, 2), np.uint32) if version == 5 else np.zeros((n, 3), np.uint16)
     nf = len(feuilles)
     recs = np.zeros((nf, 8), np.float32); recs_u = recs.view(np.uint32)
     tables = np.zeros((nf, 32), np.uint16)            # au plus FEUILLE_MAX (2 048) étoiles par feuille : 16 bits
@@ -159,9 +181,9 @@ def ecrire_ciel_v4(chemin, tout, gal, lut, fdl, rho, f_nb, selection):
         p = pos[idx]
         lo, hi = p.min(0), p.max(0)
         c = 0.5*(lo + hi); h = max(0.5*float((hi - lo).max()), 1e-3)
-        qq = np.clip(np.round((p - c)/h*2047.5 + 2047.5), 0, 4095).astype(np.uint32)
-        err_max = max(err_max, float(np.abs(c + (qq/2047.5 - 1.0)*h - p).max()))
-        mots[a:b] = emballer_v4(qq, m9[idx], c6[idx], dif[idx])
+        qq = np.clip(np.round((p - c)/h*demi + demi), 0, qmax).astype(np.uint32)
+        err_max = max(err_max, float(np.abs(c + (qq/demi - 1.0)*h - p).max()))
+        mots[a:b] = (emballer_v5 if version == 5 else emballer_v4)(qq, m9[idx], c6[idx], dif[idx])
         recs[i, :3] = c; recs[i, 3] = h
         recs_u[i, 4] = a; recs_u[i, 5] = b - a; recs_u[i, 6] = 1 if dif[idx].any() else 0
         t = np.searchsorted(m9[idx], seuils, side='left')
@@ -176,21 +198,26 @@ def ecrire_ciel_v4(chemin, tout, gal, lut, fdl, rho, f_nb, selection):
         g = p.mean(0); centres[i, :3] = g
         centres[i, 3] = max(math.sqrt(float(((p - g)**2).sum(1).mean())/3.0), 1e-3)
     rayons = table_rayons()
-    return ecrire_blocs_v4(chemin, lut, fdl, rayons, recs, tables, lumieres, couleurs, centres, mots, gal, rho, f_nb,
-                           selection, feuilles, err_max)
+    return ecrire_blocs(chemin, lut, fdl, rayons, recs, tables, lumieres, couleurs, centres, mots, gal, rho, f_nb,
+                        selection, feuilles, err_max, version=version)
 
 def ecrire_blocs_v4(chemin, lut, fdl, rayons, recs, tables, lumieres, couleurs, centres, mots, gal, rho, f_nb,
                     selection, feuilles=None, err_max=None):
+    return ecrire_blocs(chemin, lut, fdl, rayons, recs, tables, lumieres, couleurs, centres, mots, gal, rho, f_nb,
+                        selection, feuilles, err_max, version=4)
+
+def ecrire_blocs(chemin, lut, fdl, rayons, recs, tables, lumieres, couleurs, centres, mots, gal, rho, f_nb,
+                 selection, feuilles=None, err_max=None, version=5):
     # En-tête (128 octets) : « GVOY », version, nombres, positions des blocs, densité locale, règle de sélection ;
     # à 52 : nombre de feuilles, positions des feuilles, des tables, des rayons, des lumières, des couleurs, des centres.
-    # Version 4 : étoiles sur 6 octets, bloc complété jusqu'à un multiple de 16 octets (galaxies alignées).
+    # Étoiles : 8 octets (version 5) ou 6 (version 4) ; bloc complété jusqu'à un multiple de 16 octets.
     n = len(mots); nf = len(recs)
     bourre = (-mots.nbytes) % 16
     o_lut = 128; o_fdl = o_lut + lut.nbytes; o_ray = o_fdl + fdl.nbytes; o_f = o_ray + rayons.nbytes
     o_t = o_f + recs.nbytes; o_l = o_t + tables.nbytes; o_c = o_l + lumieres.nbytes; o_ce = o_c + couleurs.nbytes
     o_e = o_ce + centres.nbytes; o_g = o_e + mots.nbytes + bourre
     entete = bytearray(128)
-    struct.pack_into('<4sIIIIIIIfffffIIIIIII', entete, 0, b'GVOY', 4, n, len(gal), o_lut, o_e, o_g, o_fdl,
+    struct.pack_into('<4sIIIIIIIfffffIIIIIII', entete, 0, b'GVOY', version, n, len(gal), o_lut, o_e, o_g, o_fdl,
                      rho, f_nb, *selection, nf, o_f, o_t, o_ray, o_l, o_c, o_ce)
     with open(chemin, 'wb') as f:
         for bloc in (entete, lut.tobytes(), fdl.tobytes(), rayons.tobytes(), recs.tobytes(), tables.tobytes(),
@@ -660,7 +687,7 @@ def main():
     # séparant « brillantes » et « faibles », erreur de parallaxe relative admise pour chacune.
     # Gaia DR4 14M : G < 13,1 et erreur < 20 %, ou erreur < 1 %. AT-HYG : tout jusqu'à V = 11,5 (complet), rien après.
     selection = (13.1, 0.2, 0.01) if a.gaia_npz else (11.5, 1e9, 0.0)
-    taille = ecrire_ciel_v4(os.path.join(a.sortie, 'ciel.bin'), tout, gal, lut, fdl, rho, f_nb, selection)
+    taille = ecrire_ciel(os.path.join(a.sortie, 'ciel.bin'), tout, gal, lut, fdl, rho, f_nb, selection)   # version 5
     if a.destinations_trous_noirs:
         lignes += ['', '# Trous noirs dormants révélés par Gaia (DR4, décembre 2026 ; les 3 premiers avant) : aucun ne se nourrit,',
                    "# on les a trouvés au mouvement de leur compagnon. Position : à 1' près (identifiant Gaia) ; distance : parallaxe."]

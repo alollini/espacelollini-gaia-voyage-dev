@@ -1,0 +1,116 @@
+GAIAVOYAGE 0.15 — NOYAU PORTABLE, BANC D'ESSAI ET SONDE (Windows, Mac OS 9, Linux)
+==============================================================================
+
+À QUOI ÇA SERT
+  Avant d'écrire les versions Windows, Catalina et Mac OS 9 de l'économiseur,
+  savoir ce que chaque machine peut faire. Le banc d'essai mesure, domaine par
+  domaine, puis rend le vrai ciel (catalogue réduit) à plusieurs tailles d'image
+  et plusieurs nombres d'étoiles, et écrit tout dans un journal, posé à côté du
+  programme : « GaiaVoyage journal.txt ».
+  Le rendu se fait entièrement sur le processeur (pas de carte graphique) :
+  c'est ce qu'auront Mac OS 9 en Classic et dans SheepShaver ou
+  ShapeShiftShaver (pas d'accélération 3D), et la mesure de base pour toutes
+  les machines modestes.
+
+WINDOWS (10 ou 11, 64 bits)
+  1. Dézipper GaiaVoyage-banc-Windows.zip n'importe où (Téléchargements, par
+     exemple). Les deux fichiers doivent rester ensemble :
+       GaiaVoyage-banc.exe   le programme (40 Ko, sans installation)
+       GaiaPetit.bin         le catalogue réduit (6,1 Mo)
+  2. Double-cliquer sur GaiaVoyage-banc.exe. La première fois, Windows peut
+     afficher « Windows a protégé votre ordinateur » (programme non signé) :
+     « Informations complémentaires », puis « Exécuter quand même ».
+  3. Laisser faire : de 30 secondes à quelques minutes. Échap ou la croix
+     arrête (le journal garde ce qui est déjà mesuré).
+  4. Le journal : GaiaVoyage journal.txt, dans le même dossier.
+
+MAC OS 9 (en Classic sur le G4, dans SheepShaver ou ShapeShiftShaver)
+  0.13 : un seul fichier, « GaiaVoyage banc 0.13.sit » (StuffIt), qui contient
+  l'application GaiaBanc 0.13 et LISEZMOI.txt. Le catalogue réduit est rangé
+  dans l'application (ressource 'GVdt' 128) : rien d'autre à poser à côté.
+  Le journal et le lisez-moi sont en ASCII pur, retours à la ligne CR : ils
+  s'ouvrent tels quels dans SimpleText comme sur un Mac récent. Arrêt :
+  Cmd-Q, Cmd-point, Échap ou la case de fermeture. Compilé avec Retro68
+  (GCC 16.1, en-têtes libres « multiversal ») : voir mac9/CMakeLists.txt
+  (-DGAIAPETIT=chemin du GaiaPetit.bin fait par Outils/preparer_petit.py).
+  Le .sit est écrit par Outils/fairesit.py (format StuffIt 1.5, sans
+  compression : fourches, type, créateur et dates gardés).
+
+LA SONDE (0.15, Mac OS 9 d'abord)
+  « GaiaVoyage sonde 0.15.sit » : l'application GaiaSonde 0.15 et
+  LISEZMOI.txt (ASCII pur, CR). Plein écran : un voyage animé au centre
+  (960 × 540 au plus, 15 images/s visées, nombre d'étoiles adapté en temps
+  réel), et pendant l'animation des essais par tranches : calcul portable,
+  AltiVec, code 68k par le Mixed Mode, QuickDraw ; une empreinte par essai,
+  refaite à chaque passe ; état écrit sur le disque avant chaque essai (gels
+  et plantages retrouvés et sautés au lancement suivant) ; passes
+  d'endurance. Arrêt : Échap, Cmd-Q, Cmd-point ou un clic. Le journal :
+  GaiaVoyage journal.txt, à côté de l'application. Détails : PLAN.txt § 17.6.
+  0.14 : empreintes d'un tour (plus de saccades dues à la sonde) ; tranche la
+  plus longue de chaque essai ; détail de chaque saccade et sa durée selon une
+  seconde horloge (TickCount) ; fond à demi-définition et choix des étoiles
+  plus rapide (plus d'étoiles sur le G4) ; image pleine sur un écran de
+  960 × 540 juste. Analyse des journaux 0.13 : PLAN.txt § 18.5.
+  0.15 (demande du fil ShapeShiftShaver) : au lancement, 1 = l'animation
+  comme avant, 2 = banc rapide (une minute), 3 = banc complet (dix minutes) :
+  journal qui survit aux plantages (« en cours » forcé sur le disque avant
+  chaque essai, essai fautif sauté la fois suivante, chien de garde), lignes
+  « TEST nom valeur unité CRC= NS= » ; banc d'instructions (143 essais :
+  FPU double et simple, normaux et dénormaux, AltiVec avec NJ = 1 et 0,
+  entiers, branchements, mémoire ; ns par instruction, meilleur de 5,
+  boucle vide retranchée, empreinte sur 4 096 tours) ; appels système ;
+  robustesse (code PowerPC et 68k modifié, Mixed Mode sur 10 niveaux,
+  traps du 68k, travail sous interruption, fichiers asynchrones, mémoire,
+  Thread Manager et tâches MP, extrêmes du FPU et du VSCR, QuickDraw de 1 à
+  32 bits, son, horloges, calculs façon Photoshop) ; résumé « = » ou
+  « différent » par rapport au passage précédent. Fichiers : banc_sss.c,
+  instructions.c, ../image_ps.c, mm68k.c, trap68k.c, auto68k.c. Pas encore :
+  Open Transport, JPEG par QuickTime (0.16). Détails : PLAN.txt § 19.7.
+  Construction : même CMakeLists que le banc (cible GaiaSonde ; le code 68k
+  est compilé par m68k-apple-macos-gcc de la même chaîne Retro68).
+  Essai sous Linux, sans fenêtre : ./construire.sh sonde, puis
+  ./sonde_linux dossier secondes (le dossier contient GaiaPetit.bin).
+
+CE QUE MESURE LE BANC (dans l'ordre du journal)
+  0. La machine : processeur, fréquence, mémoire, système, écran ; carte
+     graphique sous Windows ; AltiVec sous Mac OS 9.
+  1. Lecture du catalogue réduit (Mo/s).
+  2. Calcul : entiers, flottants simple et double précision, fonctions
+     (exponentielle, racine), mémoire (copie et lecture).
+  3. Affichage 2D : une image recopiée à l'écran, en 320 × 240, 640 × 480 et
+     1 024 × 768 (images/s).
+  4. Rendu des étoiles : trois scènes (vers le centre galactique, vers Orion,
+     les Pléiades vues de 45 pc), trois tailles d'image, budgets de 2 000 à
+     400 000 étoiles ; temps de chaque étape (choix des étoiles, étoiles,
+     lueurs, Voie lactée, écran) et images par seconde. Un budget plus gros
+     n'est pas essayé si une image prend déjà plus de 2 secondes.
+  5. Un petit voyage (60 images, du Soleil vers les Pléiades).
+  6. Le réglage conseillé (15 et 25 images par seconde).
+  7. Le calcul vectoriel (SSE sur PC, AltiVec sur G4), en dernier : dans un
+     émulateur, c'est l'essai le plus risqué.
+
+LE CATALOGUE RÉDUIT (GaiaPetit.bin, 6,1 Mo)
+  Fait par Outils/preparer_petit.py à partir de ciel.bin : dans chacune des
+  25 824 zones du catalogue, les 16 étoiles les plus brillantes (411 298 en
+  tout) ; la lumière de toutes les autres réunie en une lueur ; la carte de la
+  Voie lactée en 1 024 × 512.
+
+FICHIERS
+  noyau.h, noyau.c     données, caméra, choix des étoiles, rendu
+  maths.c              fonctions mathématiques (mêmes résultats partout)
+  banc.c               le banc d'essai et son journal
+  sonde.c              la sonde : animation, essais par tranches, journal,
+                       état sur le disque (0.13)
+  image_ps.c           calculs façon Photoshop (0.15 : flous, masque flou,
+                       bicubique, rotation, courbes, fusions, CMJN, LZW, PackBits)
+  plateforme.h         ce que chaque système fournit (fenêtre, fichiers, horloge)
+  windows/             coque Windows (construite sous Linux : clang et lld)
+  mac9/                coque Mac OS 9 (Retro68) : commun_mac9.c (fichiers, texte,
+                       machine), main_mac9.c (banc), main_sonde_mac9.c (sonde :
+                       plein écran, essais 68k, QuickDraw), essais_altivec.c,
+                       crc68k.c et inc68k.c (code 68k), banc.r et sonde.r ;
+                       0.15 : banc_sss.c (journal, appels système, robustesse),
+                       instructions.c (banc d'instructions, assembleur en
+                       ligne), mm68k.c, trap68k.c, auto68k.c (code 68k)
+  linux/               coques Linux sans fenêtre (banc et sonde, pour les essais)
+  construire.sh        ./construire.sh windows  ou  ./construire.sh linux

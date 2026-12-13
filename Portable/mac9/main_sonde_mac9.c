@@ -1,0 +1,594 @@
+/* GaiaVoyage — sonde 0.13 (0.15 : au lancement, le choix entre l'animation et le banc pour ShapeShiftShaver, voir
+   banc_sss.c), coque Mac OS 9 (demande d'Alex, 13 déc. 2026). Plein écran : barre des menus et curseur
+   cachés, l'image animée au centre (960 × 540 au plus), le titre au-dessus, une ligne d'état dessous. Les deux images
+   du noyau vivent dans deux GWorld 32 bits : le noyau dessine directement dedans (aucune recopie), CopyBits les montre.
+   Essais propres au Mac, pendant l'animation : AltiVec (vmaddfp, flou 8 bits), code 68k par le Mixed Mode (CRC-32,
+   aller-retour PowerPC -> 68k), QuickDraw (lignes, formes, texte, régions, CopyBits étiré, CopyBits tramé vers 8 bits,
+   image PICT), chacun avec son empreinte. Empreintes propres : fres et frsqrte, AltiVec (estimations, entiers,
+   dénormaux), CRC-32 du 68k = celui du PowerPC.
+   Arrêt : Échap, Cmd-Q, Cmd-point ou un clic. */
+#include "commun_mac9.h"
+
+/* absents des en-têtes libres de Retro68 : MenusLib (Mac OS 8.5 et plus), cache du code 68k */
+extern pascal void HideMenuBar(void);
+extern pascal void ShowMenuBar(void);
+extern pascal OSErr FlushCodeCacheRange(void *adresse, unsigned long n);
+
+/* 0.15 : banc_sss.c (banc d'instructions et de robustesse demandé par le fil ShapeShiftShaver) */
+int banc_sss_lancer(int complet, int altivec_present);
+void banc_sss_nettoyer(void);
+
+/* essais_altivec.c (compilé avec -maltivec) */
+int av_preparer(void);
+unsigned long av_fma(long n);
+unsigned long av_flou(long n);
+int av_nj(void);
+unsigned long av_empreinte_estimations(void);
+unsigned long av_empreinte_entiers(void);
+unsigned long av_empreinte_denormaux(void);
+
+#define OS_EVT 15                     /* osEvt ; message de suspension ou de reprise : octet fort = 1, bit 0 = reprise */
+#define DITHER_COPY 64                /* mode de CopyBits : tramage vers moins de couleurs */
+#define QUATRE 3                      /* kFourByteCode */
+#define INFO_CRC (kCStackBased | (QUATRE << 4) | (QUATRE << 6) | (QUATRE << 8) | (QUATRE << 10) | (QUATRE << 12))
+#define INFO_INC (kCStackBased | (QUATRE << 4) | (QUATRE << 6))
+
+static WindowPtr fen = 0;
+static Rect ecran, zone;              /* tout l'écran principal ; l'image, au centre */
+static int SW = 640, SH = 480, IW = 0, IH = 0, profondeur = 0;
+static GWorldPtr gwi[2] = {0, 0};     /* les deux images du noyau */
+static unsigned int *base[2] = {0, 0};
+static int dernier = -1, quitter = 0, cache = 0;
+static int incruste = 0;              /* 0.14 : écran de 960 × 540 (ou trop bas) : l'image le remplit, la ligne d'état
+                                         est dessinée dans l'image, en bas */
+static Str255 ligne;                  /* ligne d'état (MacRoman) */
+
+/* ------------------------------------------------------------------ écran */
+static void masquer(int m) {          /* plein écran : barre des menus et curseur cachés (rendus à la fin) */
+    if (m && !cache) { HideMenuBar(); HideCursor(); cache = 1; }
+    else if (!m && cache) { ShowCursor(); ShowMenuBar(); cache = 0; }
+}
+
+static void texte(const unsigned char *s, int y) {   /* une ligne centrée, blanche sur noir */
+    Rect r;
+    SetPort((GrafPtr)fen);
+    SetRect(&r, 0, y - 13, SW, y + 5);
+    ForeColor(blackColor); PaintRect(&r);
+    ForeColor(whiteColor); TextFont(0); TextSize(12); TextMode(srcOr);
+    MoveTo((short)((SW - StringWidth(s)) / 2), (short)y);
+    DrawString(s);
+    ForeColor(blackColor);
+}
+
+static void titre(void) {
+    Str255 t;
+    if (incruste || zone.top < 24) return;
+    pascal_mac("GaiaVoyage sonde " GV_VERSION " — Échap, Cmd-Q ou un clic pour arrêter", t);
+    texte(t, zone.top - 10);
+}
+
+static void montrer(int k) {
+    Rect src;
+    if (k < 0 || !gwi[k]) return;
+    SetPort((GrafPtr)fen);
+    ForeColor(blackColor); BackColor(whiteColor);            /* sinon CopyBits teinte l'image */
+    SetRect(&src, 0, 0, IW, IH);
+    CopyBits(&((GrafPtr)gwi[k])->portBits, &((GrafPtr)fen)->portBits, &src, &zone, srcCopy, 0);
+}
+
+/* 0.14 : ligne d'état dans l'image k (écran juste à la taille de l'image), avant de la montrer */
+static void incruster(int k) {
+    CGrafPtr p;
+    GDHandle g;
+    Rect r;
+    if (!gwi[k] || !ligne[0]) return;
+    GetGWorld(&p, &g);
+    SetGWorld(gwi[k], 0);
+    SetRect(&r, 0, (short)(IH - 18), (short)IW, (short)IH);
+    ForeColor(blackColor); PaintRect(&r);
+    ForeColor(whiteColor); TextFont(0); TextSize(12); TextMode(srcOr);
+    MoveTo((short)((IW - StringWidth(ligne)) / 2), (short)(IH - 5));
+    DrawString(ligne);
+    ForeColor(blackColor); BackColor(whiteColor);
+    SetGWorld(p, g);
+}
+
+static void tout_redessiner(void) {
+    Rect r;
+    SetPort((GrafPtr)fen);
+    SetRect(&r, 0, 0, SW, SH);
+    ForeColor(blackColor); PaintRect(&r);
+    titre();
+    montrer(dernier);
+    if (ligne[0] && !incruste && SH - zone.bottom >= 24) texte(ligne, zone.bottom + 18);
+}
+
+void pf_ecran(int *w, int *h) {       /* 960 × 540 au plus, en 16/9, au centre (place pour deux lignes de texte) */
+    int W = (SW < 960 ? SW : 960) & ~15, H = (W * 9 / 16) & ~1;
+    incruste = 0;
+    if (H > SH - 48) {                 /* 0.14 : pas la place pour le texte autour : l'image prend tout, le texte
+                                          va dedans (avant : 864 × 486 sur un écran de 960 × 540) */
+        if (H > SH) { H = SH & ~1; W = (H * 16 / 9) & ~15; H = (W * 9 / 16) & ~1; }
+        incruste = 1;
+    }
+    IW = W; IH = H;
+    SetRect(&zone, (SW - W) / 2, (SH - H) / 2, (SW - W) / 2 + W, (SH - H) / 2 + H);
+    *w = W; *h = H;
+}
+
+static GWorldPtr nouveau(int w, int h, int prof) {
+    GWorldPtr g = 0;
+    Rect r;
+    SetRect(&r, 0, 0, w, h);
+    if (NewGWorld(&g, (short)prof, &r, 0, 0, 0) != noErr) return 0;
+    if (!LockPixels(GetGWorldPixMap(g))) { DisposeGWorld(g); return 0; }    /* verrouillé jusqu'à la fin */
+    return g;
+}
+
+unsigned int *pf_image(int w, int h, int k) {
+    PixMapHandle pm;
+    if (k < 0 || k > 1) return 0;
+    if (!gwi[k] && !(gwi[k] = nouveau(w, h, 32))) return 0;
+    pm = GetGWorldPixMap(gwi[k]);
+    if (((**pm).rowBytes & 0x3FFF) != w * 4) return 0;      /* rangées complétées : le noyau garde ses tampons */
+    base[k] = (unsigned int *)GetPixBaseAddr(pm);
+    return base[k];
+}
+
+void pf_afficher(const unsigned int *image, int w, int h) {
+    int k = image == base[0] ? 0 : (image == base[1] ? 1 : -1);
+    if (k < 0) {                                               /* tampons du noyau : recopie dans le premier GWorld */
+        PixMapHandle pm;
+        unsigned char *b;
+        long rb;
+        int y, x;
+        if (!gwi[0] && !(gwi[0] = nouveau(w, h, 32))) return;
+        pm = GetGWorldPixMap(gwi[0]);
+        b = (unsigned char *)GetPixBaseAddr(pm);
+        rb = (**pm).rowBytes & 0x3FFF;
+        for (y = 0; y < h; y++) {
+            unsigned int *l = (unsigned int *)(b + (long)y * rb);
+            const unsigned int *s = image + (long)y * w;
+            for (x = 0; x < w; x++) l[x] = s[x];
+        }
+        k = 0;
+    }
+    dernier = k;
+    if (incruste) incruster(k);
+    montrer(k);
+}
+
+void pf_message(const char *s) {
+    pascal_mac(s, ligne);
+    if (fen && !incruste && SH - zone.bottom >= 24) texte(ligne, zone.bottom + 18);
+    else if (fen && incruste && dernier < 0) texte(ligne, SH - 6);    /* avant la première image : à l'écran */
+}
+
+/* 0.14 : seconde horloge, indépendante de Microseconds : les tics (60,15 par seconde) */
+double pf_secondes2(void) { return (double)TickCount() / 60.15; }
+const char *pf_nom_horloge2(void) { return "TickCount"; }
+
+int pf_interrompu(void) {
+    EventRecord ev;
+    while (WaitNextEvent(everyEvent, &ev, 0, 0)) {
+        if (ev.what == mouseDown) quitter = 1;
+        else if (ev.what == keyDown || ev.what == autoKey) {
+            char c = (char)(ev.message & charCodeMask);
+            if (c == 0x1B || ((ev.modifiers & cmdKey) && (c == 'q' || c == 'Q' || c == '.'))) quitter = 1;
+        } else if (ev.what == updateEvt) {
+            WindowPtr w = (WindowPtr)ev.message;
+            BeginUpdate(w);
+            if (w == fen) tout_redessiner();
+            EndUpdate(w);
+        } else if (ev.what == OS_EVT && ((ev.message >> 24) & 0xFF) == 1) {
+            if (ev.message & 1) { masquer(1); tout_redessiner(); }       /* reprise */
+            else masquer(0);                                         /* une autre application passe devant */
+        }
+    }
+    return quitter;
+}
+
+void pf_infos(void *tt) {
+    Texte *t = (Texte *)tt;
+    mac9_infos(t);
+    t_ligne(t, "Plein écran : barre des menus et curseur cachés ; l'image au centre, recopiée par CopyBits");
+    if (profondeur != 32) t_ligne(t, "Conseil : écran en « Millions de couleurs » (32 bits) : recopie directe, sans conversion");
+}
+
+/* ------------------------------------------------------------------ hasard (le même partout : empreintes) */
+static unsigned long hasard(unsigned long *g) { *g = *g * 1664525u + 1013904223u; return *g >> 8; }
+static void couleur(unsigned long *g) {
+    RGBColor c;
+    unsigned long a = hasard(g);
+    c.red = (unsigned short)((a & 0xFF) * 257); c.green = (unsigned short)(((a >> 8) & 0xFF) * 257);
+    c.blue = (unsigned short)(((a >> 16) & 0xFF) * 257);
+    RGBForeColor(&c);
+}
+static void rect_hasard(unsigned long *g, Rect *r, int max) {
+    int x = (int)(hasard(g) % (unsigned long)max), y = (int)(hasard(g) % (unsigned long)max);
+    int w = 6 + (int)(hasard(g) & 63), h = 6 + (int)(hasard(g) & 63);
+    SetRect(r, (short)x, (short)y, (short)(x + w), (short)(y + h));
+}
+static void t_hex(Texte *t, unsigned long v) {
+    char s[9];
+    int i;
+    for (i = 7; i >= 0; i--) { s[i] = "0123456789ABCDEF"[v & 15]; v >>= 4; }
+    s[8] = 0;
+    t_ajout(t, s);
+}
+static unsigned long melanger(unsigned long e, unsigned long v) { return (e ^ v) * 16777619u; }
+
+/* ------------------------------------------------------------------ 68k par le Mixed Mode */
+static UniversalProcPtr upp68[2] = {0, 0};
+static unsigned long tableCRC[256];
+static unsigned char *donnees = 0;                             /* 4 Ko */
+
+static int preparer_68k(void) {
+    static int fait = 0, bon = 0;
+    unsigned long i, j, c;
+    int k;
+    if (fait) return bon;
+    fait = 1;
+    for (i = 0; i < 256; i++) { c = i; for (j = 0; j < 8; j++) c = (c & 1) ? 0xEDB88320u ^ (c >> 1) : c >> 1; tableCRC[i] = c; }
+    donnees = (unsigned char *)pf_alloc(4096);
+    if (!donnees) return 0;
+    for (i = 0; i < 4096; i++) donnees[i] = (unsigned char)((i * 131) ^ (i >> 5));
+    for (k = 0; k < 2; k++) {                                  /* 'GV68' 128 : CRC-32 ; 129 : x + 1 */
+        Handle h = Get1Resource('GV68', (short)(128 + k));
+        if (!h) return 0;
+        HNoPurge(h); MoveHHi(h); HLock(h);
+        FlushCodeCacheRange(*h, (unsigned long)GetHandleSize(h));
+        upp68[k] = NewRoutineDescriptor((ProcPtr)*h, k == 0 ? INFO_CRC : INFO_INC, kM68kISA);
+        if (!upp68[k]) return 0;
+    }
+    bon = 1;
+    return 1;
+}
+static unsigned long crc_ppc(const unsigned char *p, long n, unsigned long crc) {
+    crc = ~crc;
+    while (n-- > 0) crc = tableCRC[(crc ^ *p++) & 0xFF] ^ (crc >> 8);
+    return ~crc;
+}
+static unsigned long e_crc_ppc(long n) {
+    unsigned long c = 0;
+    long i;
+    for (i = 0; i < n; i++) c = crc_ppc(donnees, 4096, c);
+    return c;
+}
+static unsigned long e_crc_68k(long n) {
+    unsigned long c = 0;
+    long i;
+    for (i = 0; i < n; i++) c = (unsigned long)CallUniversalProc(upp68[0], INFO_CRC, donnees, 4096L, tableCRC, c);
+    return c;
+}
+static unsigned long e_appels(long n) {
+    long x = 0, i;
+    for (i = 0; i < n; i++) x = CallUniversalProc(upp68[1], INFO_INC, x);
+    return (unsigned long)x;
+}
+
+/* ------------------------------------------------------------------ QuickDraw (dans des GWorld, hors de l'écran) */
+static GWorldPtr gqs = 0, gq = 0, gqg = 0, gq8 = 0;            /* source 256² ; dessin 256² ; étiré 384² ; 8 bits 256² */
+static PicHandle pict = 0;
+static RgnHandle rgA = 0, rgB = 0, rgC = 0;
+static Rect r256, r384, r128;
+static CGrafPtr qPort;
+static GDHandle qDev;
+static const unsigned char CHAINE[] = "\pGaia DR4 : 1 812 millions d'etoiles";
+
+static void vers(GWorldPtr g) { GetGWorld(&qPort, &qDev); SetGWorld(g, 0); }
+static void retour(void) { ForeColor(blackColor); BackColor(whiteColor); SetGWorld(qPort, qDev); }
+
+static unsigned long qd_empreinte(GWorldPtr g, int w, int h, int octets) {   /* 1 pixel sur 64 */
+    PixMapHandle pm = GetGWorldPixMap(g);
+    const unsigned char *b = (const unsigned char *)GetPixBaseAddr(pm);
+    long rb = (**pm).rowBytes & 0x3FFF;
+    unsigned long e = 2166136261u;
+    int x, y;
+    for (y = 3; y < h; y += 8)
+        for (x = 5; x < w; x += 8)
+            e = melanger(e, octets == 4 ? *(const unsigned long *)(b + (long)y * rb + 4 * x) & 0xFFFFFFUL : b[(long)y * rb + x]);
+    return e;
+}
+
+static void effacer(void) { BackColor(whiteColor); EraseRect(&r256); }
+
+static unsigned long qd_lignes(long n) {
+    unsigned long g = 1;
+    long i;
+    int k;
+    vers(gq); PenNormal(); effacer();
+    for (i = 0; i < n; i++)
+        for (k = 0; k < 64; k++) {
+            short x0, y0, x1, y1;
+            couleur(&g);
+            x0 = (short)(hasard(&g) & 255); y0 = (short)(hasard(&g) & 255);
+            x1 = (short)(hasard(&g) & 255); y1 = (short)(hasard(&g) & 255);
+            MoveTo(x0, y0); LineTo(x1, y1);
+        }
+    retour();
+    return qd_empreinte(gq, 256, 256, 4);
+}
+
+static unsigned long qd_formes(long n) {
+    unsigned long g = 2;
+    long i;
+    int k;
+    Rect r;
+    vers(gq); effacer();
+    for (i = 0; i < n; i++)
+        for (k = 0; k < 16; k++) {
+            couleur(&g); rect_hasard(&g, &r, 220); PaintRect(&r);
+            couleur(&g); rect_hasard(&g, &r, 220); PaintOval(&r);
+        }
+    retour();
+    return qd_empreinte(gq, 256, 256, 4);
+}
+
+static unsigned long qd_texte(long n) {
+    unsigned long g = 3;
+    long i;
+    int k;
+    vers(gq); effacer(); TextMode(srcOr);
+    for (i = 0; i < n; i++)
+        for (k = 0; k < 2; k++) {
+            short x, y;
+            couleur(&g);
+            TextFont(3); TextSize((short)(k ? 12 : 9));                /* Geneva */
+            x = (short)(hasard(&g) & 63); y = (short)(12 + (hasard(&g) % 240));
+            MoveTo(x, y); DrawString(CHAINE);
+        }
+    TextFont(0); TextSize(0);
+    retour();
+    return qd_empreinte(gq, 256, 256, 4);
+}
+
+static unsigned long qd_regions(long n) {
+    unsigned long g = 4;
+    long i;
+    Rect a, b, c;
+    vers(gq); effacer();
+    for (i = 0; i < n; i++) {
+        rect_hasard(&g, &a, 190); rect_hasard(&g, &b, 190); rect_hasard(&g, &c, 190);
+        OpenRgn(); FrameOval(&a); FrameRoundRect(&b, 24, 24); CloseRgn(rgA);
+        OpenRgn(); FrameOval(&c); CloseRgn(rgB);
+        UnionRgn(rgA, rgB, rgC); couleur(&g); PaintRgn(rgC);
+        DiffRgn(rgA, rgB, rgC); InvertRgn(rgC);
+    }
+    retour();
+    return qd_empreinte(gq, 256, 256, 4);
+}
+
+static unsigned long qd_etire(long n) {
+    long i;
+    vers(gqg); ForeColor(blackColor); BackColor(whiteColor);
+    for (i = 0; i < n; i++) CopyBits(&((GrafPtr)gqs)->portBits, &((GrafPtr)gqg)->portBits, &r256, &r384, srcCopy, 0);
+    retour();
+    return qd_empreinte(gqg, 384, 384, 4);
+}
+
+static unsigned long qd_tramage(long n) {
+    long i;
+    vers(gq8); ForeColor(blackColor); BackColor(whiteColor);
+    for (i = 0; i < n; i++) CopyBits(&((GrafPtr)gqs)->portBits, &((GrafPtr)gq8)->portBits, &r256, &r256, DITHER_COPY, 0);
+    retour();
+    return qd_empreinte(gq8, 256, 256, 1);
+}
+
+static unsigned long qd_pict(long n) {
+    long i;
+    vers(gq); effacer();
+    for (i = 0; i < n; i++) DrawPicture(pict, &r256);
+    retour();
+    return qd_empreinte(gq, 256, 224, 4);     /* 0.14 : sans les rangées du texte (polices : selon le système) */
+}
+
+static int qd_preparer(void) {
+    int x, y, k;
+    unsigned long g = 77;
+    SetRect(&r256, 0, 0, 256, 256); SetRect(&r384, 0, 0, 384, 384); SetRect(&r128, 64, 64, 192, 192);
+    gqs = nouveau(256, 256, 32); gq = nouveau(256, 256, 32); gqg = nouveau(384, 384, 32); gq8 = nouveau(256, 256, 8);
+    rgA = NewRgn(); rgB = NewRgn(); rgC = NewRgn();
+    if (!gqs || !gq || !gqg || !gq8 || !rgA || !rgB || !rgC) return 0;
+    {                                                          /* la source : dégradés et motif */
+        PixMapHandle pm = GetGWorldPixMap(gqs);
+        unsigned char *b = (unsigned char *)GetPixBaseAddr(pm);
+        long rb = (**pm).rowBytes & 0x3FFF;
+        for (y = 0; y < 256; y++) {
+            unsigned long *l = (unsigned long *)(b + (long)y * rb);
+            for (x = 0; x < 256; x++) l[x] = ((unsigned long)x << 16) | ((unsigned long)y << 8) | (unsigned long)((x ^ y) & 255);
+        }
+    }
+    vers(gq);                                                  /* une image PICT : traits, formes, texte, pixels */
+    ClipRect(&r256);
+    effacer();
+    {
+        OpenCPicParams pp;
+        pp.srcRect = r256; pp.hRes = 0x00480000L; pp.vRes = 0x00480000L; pp.version = -2; pp.reserved1 = 0; pp.reserved2 = 0;
+        pict = OpenCPicture(&pp);
+        if (pict) {
+            Rect r;
+            for (k = 0; k < 30; k++) {
+                short x0, y0, x1, y1;
+                couleur(&g);
+                x0 = (short)(hasard(&g) & 255); y0 = (short)(hasard(&g) & 255);
+                x1 = (short)(hasard(&g) & 255); y1 = (short)(hasard(&g) & 255);
+                MoveTo(x0, y0); LineTo(x1, y1);
+            }
+            for (k = 0; k < 10; k++) { couleur(&g); rect_hasard(&g, &r, 200); PaintRect(&r); couleur(&g); rect_hasard(&g, &r, 200); PaintOval(&r); }
+            ForeColor(blackColor); BackColor(whiteColor);
+            CopyBits(&((GrafPtr)gqs)->portBits, &((GrafPtr)gq)->portBits, &r256, &r128, srcCopy, 0);
+            TextFont(3); TextSize(12); MoveTo(8, 244); DrawString(CHAINE);
+            TextFont(0); TextSize(0);
+            ClosePicture();
+        }
+    }
+    retour();
+    return pict != 0;
+}
+
+/* ------------------------------------------------------------------ la liste des essais, les empreintes */
+static Essai liste[16];
+static int ok_altivec = 1, ok_68k = 1;          /* 0 : l'empreinte a planté au passage précédent : essais retirés */
+static void ajouter(int *n, const char *nom, const char *unite, double par_tour, unsigned long (*f)(long)) {
+    liste[*n].nom = nom; liste[*n].unite = unite; liste[*n].par_tour = par_tour; liste[*n].tranche = f;
+    (*n)++;
+}
+
+int pf_essais(const Essai **l) {
+    int n = 0;
+    if (altivec && ok_altivec && av_preparer()) {
+        ajouter(&n, "AltiVec : multiplication-addition", "M flop/s", 64.0e-6, av_fma);
+        ajouter(&n, "AltiVec : flou 3 x 3 (8 bits)", "M pixels/s", 126.0 * 128.0 * 1.0e-6, av_flou);
+    }
+    if (ok_68k && preparer_68k()) {
+        ajouter(&n, "PowerPC : CRC-32 (pour comparer)", "Mo/s", 4096.0e-6, e_crc_ppc);
+        ajouter(&n, "68k (emulateur) : CRC-32", "Mo/s", 4096.0e-6, e_crc_68k);
+        ajouter(&n, "Mixed Mode : aller-retour PPC -> 68k", "k appels/s", 1.0e-3, e_appels);
+    }
+    if (sonde_etape("preparation QuickDraw (GWorld, image PICT)") && qd_preparer()) {
+        ajouter(&n, "QuickDraw : lignes en couleurs", "k lignes/s", 64.0e-3, qd_lignes);
+        ajouter(&n, "QuickDraw : rectangles et ovales", "k formes/s", 32.0e-3, qd_formes);
+        ajouter(&n, "QuickDraw : texte (Geneva 9 et 12)", "k car./s", 2.0 * (double)CHAINE[0] * 1.0e-3, qd_texte);
+        ajouter(&n, "QuickDraw : regions", "k regions/s", 1.0e-3, qd_regions);
+        ajouter(&n, "QuickDraw : CopyBits etire", "M pixels/s", 384.0 * 384.0 * 1.0e-6, qd_etire);
+        ajouter(&n, "QuickDraw : CopyBits trame vers 8 bits", "M pixels/s", 256.0 * 256.0 * 1.0e-6, qd_tramage);
+        ajouter(&n, "QuickDraw : image PICT (DrawPicture)", "k images/s", 1.0e-3, qd_pict);
+    }
+    *l = liste;
+    return n;
+}
+
+/* fres et frsqrte : estimations du processeur (absentes du 601) ; leur précision varie d'un modèle à l'autre */
+static unsigned long emp_fres(void) {
+    unsigned long e = 2166136261u;
+    int i;
+    for (i = 0; i < 64; i++) {
+        double x = 0.0137 + 2.371 * (double)i * (double)i, r, q;
+        union { float f; unsigned long u; } a;
+        union { double d; unsigned long u[2]; } b;
+        __asm__ volatile ("fres %0,%1" : "=f"(r) : "f"(x));
+        __asm__ volatile ("frsqrte %0,%1" : "=f"(q) : "f"(x));
+        a.f = (float)r; b.d = q;
+        e = melanger(e, a.u); e = melanger(e, b.u[0]); e = melanger(e, b.u[1]);
+    }
+    return e;
+}
+
+static void ligne_emp(Texte *t, const char *nom, unsigned long v, const char *note) {
+    int n = 0;
+    const char *p;
+    t_ajout(t, "  "); t_ajout(t, nom);
+    for (p = nom; *p; p++) if (((unsigned char)*p & 0xC0) != 0x80) n++;
+    while (n++ < 39) t_ajout(t, " ");
+    t_hex(t, v);
+    if (note) { t_ajout(t, "  "); t_ajout(t, note); }
+    t_ajout(t, "\n");
+}
+
+void pf_empreintes(void *tt) {        /* chaque partie annoncée sur le disque : si elle plante, sautée la fois suivante */
+    Texte *t = (Texte *)tt;
+    const char *saute = "sautee (plantage au passage precedent)";
+    if (typeProcesseur != 0x101) {
+        if (sonde_etape("empreintes : fres, frsqrte"))
+            ligne_emp(t, "PowerPC fres, frsqrte (estimations)", emp_fres(), "propres au modele de processeur");
+        else { t_ajout(t, "  PowerPC fres, frsqrte : "); t_ligne(t, saute); }
+    }
+    if (altivec) {
+        if (sonde_etape("empreintes : AltiVec")) {
+            int nj = av_nj();
+            ligne_emp(t, "AltiVec vrefp, vrsqrte, vexpte, vloge", av_empreinte_estimations(), "estimations : propres au modele");
+            ligne_emp(t, "AltiVec entiers (vperm, vmsum, satur.)", av_empreinte_entiers(), "exactes : identiques partout");
+            ligne_emp(t, nj ? "AltiVec vmaddfp et denormaux (NJ = 1)" : "AltiVec vmaddfp et denormaux (NJ = 0)",
+                      av_empreinte_denormaux(), "a comparer a NJ egal");
+        } else { ok_altivec = 0; t_ajout(t, "  AltiVec : "); t_ligne(t, saute); }
+    } else t_ligne(t, "  AltiVec : absent");
+    if (!sonde_etape("empreintes : 68k par le Mixed Mode")) { ok_68k = 0; t_ajout(t, "  68k : "); t_ligne(t, saute); }
+    else if (preparer_68k()) {
+        unsigned long a = e_crc_68k(1), b = e_crc_ppc(1);
+        ligne_emp(t, "68k (Mixed Mode) : CRC-32 de 4 Ko", a, 0);
+        t_ajout(t, "  PowerPC : CRC-32 du meme bloc          "); t_hex(t, b);
+        t_ligne(t, a == b ? "  identiques" : "  DIFFERENTS : erreur de l'emulateur 68k ou du Mixed Mode !");
+    } else t_ligne(t, "  68k : code introuvable (ressource 'GV68')");
+}
+
+/* ------------------------------------------------------------------ programme */
+static void attendre(void) {          /* après une erreur : le message reste jusqu'à un clic ou une touche */
+    EventRecord ev;
+    for (;;)
+        if (WaitNextEvent(everyEvent, &ev, 30, 0) && (ev.what == mouseDown || ev.what == keyDown)) return;
+}
+
+/* 0.15 : au lancement, le choix (touches 1, 2, 3 ; un clic sur une ligne) ; 0 = quitter */
+static int choisir(void) {
+    static const char *lignes[6] = {
+        "GaiaVoyage sonde " GV_VERSION,
+        "1 : animation et essais pendant l'animation (comme avant)",
+        "2 : banc rapide pour ShapeShiftShaver (une minute environ)",
+        "3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)",
+        "Le banc écrit « GaiaVoyage banc.txt » à côté de l'application.",
+        "Échap ou Cmd-Q : quitter"};
+    Str255 t;
+    EventRecord ev;
+    Rect r;
+    int i, y0 = SH / 2 - 70;
+    SetPort((GrafPtr)fen);
+    SetRect(&r, 0, 0, SW, SH);
+    ForeColor(blackColor); PaintRect(&r);
+    for (i = 0; i < 6; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 4 ? 18 : 0)); }
+    for (;;) {
+        if (!WaitNextEvent(everyEvent, &ev, 30, 0)) continue;
+        if (ev.what == keyDown) {
+            char c = (char)(ev.message & charCodeMask);
+            if (c >= '1' && c <= '3') return c - '0';
+            if (c == 0x1B || ((ev.modifiers & cmdKey) && (c == 'q' || c == 'Q' || c == '.'))) return 0;
+        } else if (ev.what == mouseDown) {
+            int k = (ev.where.v - (y0 + 26 - 18)) / 26 + 1;  /* ligne cliquée */
+            if (k >= 1 && k <= 3) return k;
+        } else if (ev.what == updateEvt) {
+            WindowPtr w = (WindowPtr)ev.message;
+            BeginUpdate(w); EndUpdate(w);
+            for (i = 0; i < 6; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 4 ? 18 : 0)); }
+        }
+    }
+}
+
+int main(void) {
+    GDHandle gd;
+    int w, h, r, choix;
+    mac9_demarrer();
+    gd = GetMainDevice();
+    if (gd) { ecran = (**gd).gdRect; profondeur = (**(**gd).gdPMap).pixelSize; }
+    else SetRect(&ecran, 0, 0, 640, 480);
+    SW = ecran.right - ecran.left; SH = ecran.bottom - ecran.top;
+    pf_ecran(&w, &h);
+    masquer(1);
+    fen = NewCWindow(0, &ecran, "\pGaiaVoyage sonde", true, plainDBox, (WindowPtr)-1L, false, 0);
+    if (!fen) { masquer(0); return 1; }
+    SetPort((GrafPtr)fen);
+    tout_redessiner();
+    choix = choisir();
+    switch (choix) {
+    case 1:
+        r = sonde_lancer();
+        if (r != 0 && !quitter) {
+            pf_message("La sonde s'est arrêtée : voir « GaiaVoyage journal.txt » à côté de l'application. Un clic pour quitter.");
+            attendre();
+        }
+        break;
+    case 2:
+    case 3:
+        r = banc_sss_lancer(choix == 3 ? 1 : 0, altivec);
+        pf_message(quitter ? "Banc arrêté : « GaiaVoyage banc.txt » à côté de l'application. Un clic pour quitter."
+                           : "Banc fini : « GaiaVoyage banc.txt » à côté de l'application. Un clic pour quitter.");
+        quitter = 0;
+        attendre();
+        break;
+    default:
+        break;
+    }
+    banc_sss_nettoyer();                  /* tâches, FPSCR, VSCR, fichiers temporaires : rendus quoi qu'il arrive */
+    masquer(0);
+    DisposeWindow(fen);
+    return 0;
+}

@@ -1,4 +1,4 @@
-// GaiaVoyage 0.11 — shaders Metal.
+// GaiaVoyage 0.16 — shaders Metal.
 // Ce fichier est compilé par l'app au lancement (makeLibrary(source:)) : pas besoin du compilateur Metal d'Xcode.
 //
 // Déroulement d'une image :
@@ -39,6 +39,15 @@ struct Uniformes {
                  // w = hauteur de l'image des nébuleuses (px)
     uint4  n0;   // étoiles du catalogue à lire, capacité de la liste des taches, capacité du complément, demi-largeur de la grille du complément
     uint4  n1;   // nombre de feuilles lues, largeur et hauteur de l'image (px), mot de l'étoile visée (magnitude, couleur, rayon)
+    float4 p13;  // 0.13 : x = - (0.14 : la croix et Roman se décident ici, selon la distance) ;
+                 // y = force de la saturation des halos (réglage, 1 = normale, 0 = couleurs d'avant) ;
+                 // z = saturation des halos de l'étoile visée (0 à 1 ; 0.15 : avec Roman, selon la distance) ; w = -
+    float4 p14;  // 0.15 : compagnon 1 (étoile principale 1) : comme p9 ; p15 : compagnon 2
+    float4 p15;
+    float4 p16;  // 0.15 : part du cœur effacée des compagnons 1 et 2 (comme p11.w), saturation de leurs halos (comme p13.z)
+    uint4  n2;   // 0.15 : mots des compagnons 1 et 2 (comme n1.w)
+    float4 p17;  // 0.16 : rayon du disque (px de calcul) des étoiles principales 0, 1, 2 (0 = pas de disque) ; w = -
+    float4 p18;  // 0.16 : apparition de leur disque (transition T, 0 à 1) : leur tache s'efface d'autant DEVANT le disque
 };
 
 struct Etoile  { packed_float3 p; uint k; };                                   // 16 octets (forme décodée)
@@ -51,6 +60,12 @@ struct Ecran   { float4 position [[position]]; };      // passes plein écran et
 //  [0] étoiles du complément ; [4..7] étoiles brillantes ; [8..11] aigrettes (2 par étoile) ;
 //  [12..15] reflets (6 fantômes par étoile) ; [16] étoiles faibles déposées (pour les mesures)
 constant uint MAX_AIGRETTES = 4096u;
+// 0.14 (demande d'Alex) : croix A pour toute étoile à moins de 30 AL ; passage à Roman C de 0,5 AL à 500 UA (fini à
+// 500 UA), en distance logarithmique ; Roman C tourne un peu avec la distance (vite de loin, lentement de près).
+// Distances en parsecs. Mêmes calculs dans Rendu.swift (morphRoman, rotRoman) pour l'étoile visée vue de près.
+// 0.15 (demande d'Alex) : croix dès 50 AL ; pour une géante (rayon R), tout se passe R / 18 fois plus loin
+// (distance divisée par max(1, R / 18)) : Roman a le temps de s'installer avant sa transition vers le disque.
+constant float PC_50AL = 15.3300f, PC_05AL = 0.15330f, PC_500UA = 0.0024241f;
 constant uint MAX_REFLETS = 16u;
 
 // Lumière des étoiles faibles : entiers, 1 = 2^-22 (4 194 304 unités pour la lumière 1). Un dépôt est plafonné à
@@ -84,12 +99,38 @@ static float3 sature(float3 c, float s) {
 }
 
 static float doux(float x) { x = clamp(x, 0.0f, 1.0f); return x * x * (3.0f - 2.0f * x); }
+static float morph_roman(float d) { return doux(log10(PC_05AL / max(d, 1e-9f)) / 1.8010300f); }   // log10(0,5 AL / 500 UA)
+static float rot_roman(float d) { return 0.22f * log10(1.0f + d * (206264.8f / 500.0f)); }          // radians
 
 // Couleur d'une étoile (indice de la table : B-V de -0,4 à 2). 0.7 : les plus froides (B-V de 1,2 à 2 : naines
 // rouges, géantes rouges comme Bételgeuse) reçoivent un renfort de saturation (u.p6.w) : rouge plus profond.
 static float3 couleur_etoile(constant float4* lut, uint i, constant Uniformes& u) {
     float froide = doux((float(i) - 170.0f) / 85.0f);
     return sature(lut[i].xyz, u.p2.w * (1.0f + u.p6.w * froide));
+}
+
+// 0.13 (demande d'Alex) : chroma d'une étoile selon B-V : 0 pour les blanches (B-V 0,32 à 0,40, saturation vraiment
+// nulle), 1 pour les bleues franches et pour les jaunes, orangées et rouges.
+static float chroma_bv(float bv) { return max(doux((0.32f - bv) / 0.57f), doux((bv - 0.40f) / 0.30f)); }
+// Teinte vive selon B-V (choix artistique, sur maquettes) : bleu profond, bleu, blanc pur, jaune doré, orangé,
+// rouge orangé, rouge profond. Luminance 1.
+static float3 teinte_vive(float bv, float force) {
+    const float b[7] = {-0.30f, 0.00f, 0.36f, 0.65f, 1.00f, 1.40f, 1.90f};
+    const float3 c[7] = {float3(0.08f, 0.25f, 1.0f), float3(0.30f, 0.55f, 1.0f), float3(1.0f), float3(1.0f, 0.64f, 0.16f),
+                         float3(1.0f, 0.52f, 0.10f), float3(1.0f, 0.30f, 0.05f), float3(1.0f, 0.10f, 0.02f)};
+    const float3 L = float3(0.2126f, 0.7152f, 0.0722f);
+    float3 r = c[0];
+    for (int k = 0; k < 6; k++)
+        if (bv > b[k]) r = mix(c[k], c[k + 1], clamp((bv - b[k]) / (b[k + 1] - b[k]), 0.0f, 1.0f));
+    r /= dot(r, L);
+    r = sature(r, (1.0f + (bv < 0.36f ? 0.5f : 0.35f) * chroma_bv(bv)) * max(force, 1.0f));
+    return r / max(dot(r, L), 1e-4f);
+}
+// Couleur d'un halo ou d'une aigrette : celle de l'étoile tant qu'elle est petite, puis, à mesure qu'elle grandit à
+// l'écran (taille de 0 à 1), sa teinte vive. force : réglage saturation_halos (0 = comme avant).
+static float3 couleur_halo(float3 c, uint i, float taille, float force) {
+    float bv = -0.4f + float(i) * (2.4f / 255.0f);
+    return mix(c, teinte_vive(bv, force), clamp(taille * force, 0.0f, 1.0f));
 }
 
 // Quadrilatère qui couvre la traînée + un rayon r autour (coordonnées pixels -> clip)
@@ -100,6 +141,17 @@ static float4 coin(uint vid, float2 q0, float2 d, float r, float W, float H) {
     float sx = (vid & 1u) ? L + r : -r;
     float sy = (vid & 2u) ? r : -r;
     float2 c = q0 + e1 * sx + e2 * sy;
+    return float4(c.x / W * 2.0f - 1.0f, 1.0f - c.y / H * 2.0f, 0.0f, 1.0f);
+}
+
+// 0.16 : rectangle orienté selon une aigrette (axe e) : demi-longueur ra, demi-largeur rc, plus le déplacement d
+// pendant la pose. Avant : un carré de côté 2 ra (des millions de pixels pour rien quand une aigrette est longue).
+static float4 coin_axe(uint vid, float2 q0, float2 d, float2 e, float ra, float rc, float W, float H) {
+    float2 n = float2(-e.y, e.x);
+    float2 m = q0 + 0.5f * d;
+    float la = ra + 0.5f * fabs(dot(d, e)) + 1.0f, lc = rc + 0.5f * fabs(dot(d, n)) + 1.0f;
+    float sx = (vid & 1u) ? la : -la, sy = (vid & 2u) ? lc : -lc;
+    float2 c = m + e * sx + n * sy;
     return float4(c.x / W * 2.0f - 1.0f, 1.0f - c.y / H * 2.0f, 0.0f, 1.0f);
 }
 
@@ -164,16 +216,32 @@ struct Eval {
     float va, vb;           // variances propres des halos
     float3 w;               // énergies : coeur, halo 1, halo 2
     uint couleur;
+    bool visee;             // 0.13 : l'étoile visée (destination) ; 0.15 : ou l'un de ses compagnons
+    float dist;             // 0.14 : distance à la caméra (pc)
+    float taille;           // 0.15 : étoile principale : saturation de ses halos (p13.z, p16.z, p16.w)
+    float Rd;               // 0.16 : étoile principale : rayon de son disque (px), pour agrandir halos et aigrettes
+    float creux;            // 0.16 : part de sa tache effacée devant son disque (apparition du disque)
+    float fondu;            // 0.16 : 1 - part de ses halos et aigrettes effacée (tout près, à la fin)
 };
 
 static Eval evaluer(Etoile e, constant Uniformes& u) {
     Eval r;
     r.visible = false; r.brillante = false; r.diffus = false;
     r.q0 = 0.0f; r.q1 = 0.0f; r.flux = 0.0f; r.mapp = 99.0f; r.var0 = 1.0f; r.va = 0.0f; r.vb = 0.0f;
-    r.w = 0.0f; r.couleur = 0u;
+    r.w = 0.0f; r.couleur = 0u; r.visee = false; r.dist = 1.0e9f; r.taille = 0.0f;
+    r.Rd = 0.0f; r.creux = 0.0f; r.fondu = 1.0f;
     float3 p = float3(e.p);
     float3 v1 = p - u.pos.xyz, v0 = p - u.posAv.xyz;
-    bool visee = u.p9.w > 1.5f && e.k == u.n1.w && dot(p, p) < 0.04f;
+    // 0.12 : étoile visée reconnue à son mot, qui porte une marque (2 bits faibles de la couleur à 1 : jamais pour
+    // le catalogue ni le complément) ; sa position est relative à la caméra, à toute distance (avant : < 0,2 pc).
+    // 0.15 : trois étoiles principales (l'étoile visée et ses compagnons), chacune son mot
+    int place = -1;
+    if (((e.k >> 16) & 3u) == 3u) {
+        if (u.p9.w > 1.5f && e.k == u.n1.w) place = 0;
+        else if (u.p14.w > 1.5f && e.k == u.n2.x) place = 1;
+        else if (u.p15.w > 1.5f && e.k == u.n2.y) place = 2;
+    }
+    bool visee = place >= 0;
     if (visee) { v1 = p; v0 = p + u.p12.xyz; }                            // étoile visée (position relative)
     float3 c1 = float3(dot(v1, u.droite.xyz), dot(v1, u.haut.xyz), dot(v1, u.avant.xyz));
     float3 c0 = float3(dot(v0, u.droiteAv.xyz), dot(v0, u.hautAv.xyz), dot(v0, u.avantAv.xyz));
@@ -181,7 +249,8 @@ static Eval evaluer(Etoile e, constant Uniformes& u) {
     float W = u.p0.x, H = u.p0.y, f = u.p0.z;
     r.q1 = float2(W * 0.5f + f * c1.x / c1.z, H * 0.5f - f * c1.y / c1.z);
     r.q0 = float2(W * 0.5f + f * c0.x / c0.z, H * 0.5f - f * c0.y / c0.z);
-    float m = u.p3.z;                                                     // marge : les halos débordent
+    float m = visee ? 1.0e6f : u.p3.z;    // marge : les halos débordent (0.16 : étoile principale : jamais coupée,
+                                          // ses halos grandissent avec son disque)
     float2 mn = min(r.q0, r.q1), mx = max(r.q0, r.q1);
     if (mx.x < -m || mx.y < -m || mn.x > W + m || mn.y > H + m) return r;
 
@@ -189,6 +258,7 @@ static Eval evaluer(Etoile e, constant Uniformes& u) {
     float M = float(k & 0xFFFFu) * 0.001f - 20.0f;                        // magnitude absolue
     r.diffus = (k >> 31) != 0u;
     float dist = max(length(v1), 1e-6f);
+    r.dist = dist;
     float flux0 = exp2(-1.3287712f * M) * (100.0f / (dist * dist));      // 10^(-0,4 M) × (10 pc / d)²
     r.mapp = -2.5f * log10(max(flux0, 1e-30f));
     float flux = flux0 * u.p0.w * (r.diffus ? u.p2.z : 1.0f);
@@ -213,10 +283,19 @@ static Eval evaluer(Etoile e, constant Uniformes& u) {
     r.va = u.p1.w * l; r.vb = u.p2.y * l;
     r.w = flux * float3(max(1.0f - u.p1.z - u.p2.x, 0.0f), u.p1.z * g, u.p2.x * g);
     if (visee) {                                  // le disque apparaît : coeur effacé d'abord, halos plus tard
-        r.w *= float3(1.0f - u.p11.w, 1.0f - (u.p9.w - 2.0f), 1.0f - (u.p9.w - 2.0f));
-        r.flux *= 1.0f - (u.p9.w - 2.0f);
+        float coeur = place == 0 ? u.p11.w : (place == 1 ? u.p16.x : u.p16.y);
+        float halos = (place == 0 ? u.p9.w : (place == 1 ? u.p14.w : u.p15.w)) - 2.0f;
+        // 0.16 : les halos ne sont plus effacés ici (vsEtoile les agrandit d'abord selon leur éclat entier, puis
+        // applique le fondu) ; le cœur, oui (le processeur l'efface maintenant plus tôt, en magnitudes)
+        r.w.x *= 1.0f - coeur;
+        r.fondu = 1.0f - halos;
+        r.flux *= 1.0f - halos;
+        r.taille = place == 0 ? u.p13.z : (place == 1 ? u.p16.z : u.p16.w);
+        r.Rd = place == 0 ? u.p17.x : (place == 1 ? u.p17.y : u.p17.z);
+        r.creux = place == 0 ? u.p18.x : (place == 1 ? u.p18.y : u.p18.z);
     }
     r.couleur = (k >> 16) & 0xFFu;
+    r.visee = visee;
     r.visible = true;
     // assez lumineuse pour la tache complète ? Sinon : simple point (invisible seul, mais il compte en lueur)
     r.brillante = r.w.x / (2.0f * M_PI_F * r.var0) > u.p3.w * u.p1.x || D > u.p11.z    // D > 1 px (à 1080 lignes)
@@ -297,32 +376,33 @@ kernel void complement(uint gid [[thread_position_in_grid]],
         uint qr = uint(clamp((lr + 4.0f) * 8.0f + 0.5f, 0.0f, 127.0f));
         Etoile e;
         e.p = packed_float3(p.x, p.y, p.z);
-        e.k = qm | (qc << 16) | (qr << 24);
+        e.k = qm | ((qc & 0xFEu) << 16) | (qr << 24);           // 0.12 : couleur paire (marque de l'étoile visée : 3)
         comp[idx] = e;
     }
 }
 
-// Étoile du catalogue (0.11 : 6 octets = 3 entiers de 16 bits a, b, c) -> forme décodée :
-//   position = centre de la feuille + 3 × 12 bits (bits 0-11 de a, b, c) ;
+// Étoile du catalogue (0.12 : 8 octets = 2 entiers de 32 bits lo = s.x, hi = s.y) -> forme décodée :
+//   position = centre de la feuille + 3 × 17 bits (x : lo 0-16 ; y : lo 17-31 et hi 0-1 ; z : hi 2-18) ;
 //   magnitude absolue (-14 à +17,9, pas de 1/16) : la magnitude entière vient du rang de l'étoile dans sa feuille
 //   (étoiles rangées de la plus brillante à la plus faible ; la table de comptage T de la feuille donne le nombre
-//   d'étoiles plus brillantes que -10, -9, …, +21), les 16es dans les bits 12-15 de a ;
-//   couleur sur 6 bits (4 bits forts dans b, 2 faibles dans c) ; diffus : bit 14 de c ; rayon lu dans une table.
-static Etoile decoder(ushort3 s, uint rang, Feuille f, const device ushort* T, const device uchar* rayons) {
-    float3 q = float3(float(s.x & 0xFFFu), float(s.y & 0xFFFu), float(s.z & 0xFFFu)) * (1.0f / 2047.5f) - 1.0f;
+//   d'étoiles plus brillantes que -10, -9, …, +21), les 16es dans hi 19-22 ;
+//   couleur sur 6 bits (hi 23-28) ; diffus : hi 29 ; rayon lu dans une table.
+static Etoile decoder(uint2 s, uint rang, Feuille f, const device ushort* T, const device uchar* rayons) {
+    uint x = s.x & 0x1FFFFu, y = (s.x >> 17) | ((s.y & 3u) << 15), z = (s.y >> 2) & 0x1FFFFu;
+    float3 q = float3(float(x), float(y), float(z)) * (1.0f / 65535.5f) - 1.0f;
     float3 p = f.c.xyz + q * f.c.w;
     uint lo = 0u, hi = 31u;                                   // plus petit j tel que T[j] > rang (T[31] = toutes)
     while (lo < hi) {
         uint m = (lo + hi) >> 1;
         if (uint(T[m]) > rang) hi = m; else lo = m + 1u;
     }
-    uint fr = uint(s.x) >> 12;
+    uint fr = (s.y >> 19) & 15u;
     uint m9 = lo >= 1u ? 16u * (3u + lo) + fr : (fr << 2) + 2u;
-    uint c6 = ((uint(s.y) >> 12) << 2) | ((uint(s.z) >> 12) & 3u);
+    uint c6 = (s.y >> 23) & 63u;
     uint qm = uint((6.0f + 0.0625f * float(m9)) * 1000.0f + 0.5f);          // codage d'avant : (M + 20) × 1000
     Etoile e;
     e.p = packed_float3(p.x, p.y, p.z);
-    e.k = qm | ((c6 * 4u + 2u) << 16) | (uint(rayons[(min(m9, 511u) << 6) | c6]) << 24) | ((uint(s.z) & 0x4000u) << 17);
+    e.k = qm | ((c6 * 4u + 2u) << 16) | (uint(rayons[(min(m9, 511u) << 6) | c6]) << 24) | (((s.y >> 29) & 1u) << 31);
     return e;
 }
 
@@ -388,7 +468,7 @@ static void deposer3(device atomic_uint* acc, uint W, uint H, float2 q, float3 e
 // les très brillantes aussi dans les listes d'aigrettes et de reflets. Une seule addition atomique par groupe
 // SIMD (32 fils) pour chaque liste : pas d'embouteillage sur les compteurs.
 kernel void trier(uint i [[thread_position_in_grid]],
-                  const device ushort* cat [[buffer(0)]],
+                  const device uint2* cat [[buffer(0)]],
                   device atomic_uint* args [[buffer(1)]],
                   constant Uniformes& u [[buffer(2)]],
                   device Etoile* brillantes [[buffer(3)]],
@@ -411,20 +491,22 @@ kernel void trier(uint i [[thread_position_in_grid]],
             if (sel[m].y <= i) lo = m; else hi = m - 1u;
         }
         Feuille f = feuilles[sel[lo].x];
-        uint rang = i - sel[lo].y, k = 3u * (f.se.x + rang);    // rang dans la feuille (lue depuis la plus brillante)
-        e = decoder(ushort3(cat[k], cat[k + 1u], cat[k + 2u]), rang, f, tables + 32u * sel[lo].x, rayons);
+        uint rang = i - sel[lo].y;                           // rang dans la feuille (lue depuis la plus brillante)
+        e = decoder(cat[f.se.x + rang], rang, f, tables + 32u * sel[lo].x, rayons);
         existe = true;
     } else if (i >= u.n0.x && i < u.n0.x + u.n0.z) {
         uint j = i - u.n0.x;
         if (j < min(atomic_load_explicit(&args[0], memory_order_relaxed), u.n0.z)) { e = comp[j]; existe = true; }
-    } else if (i == u.n0.x + u.n0.z && u.p9.w > 1.5f) {      // l'étoile visée, à sa position exacte (0.7)
-        e.p = packed_float3(u.p9.x, u.p9.y, u.p9.z); e.k = u.n1.w; existe = true;    // (relative : voir evaluer)
-    } else if (i == u.n0.x + u.n0.z) {
-        existe = false;
+    } else if (i >= u.n0.x + u.n0.z && i < u.n0.x + u.n0.z + 3u) {   // étoiles principales, à leur position exacte
+        uint j = i - u.n0.x - u.n0.z;                                 // (0.7 ; 0.15 : et les compagnons)
+        float4 q = j == 0u ? u.p9 : (j == 1u ? u.p14 : u.p15);
+        if (q.w > 1.5f) {                                             // (position relative : voir evaluer)
+            e.p = packed_float3(q.x, q.y, q.z); e.k = j == 0u ? u.n1.w : (j == 1u ? u.n2.x : u.n2.y); existe = true;
+        }
     }
     // doublon de l'étoile visée (le catalogue la place à quelques centièmes de parsec près), ou abords d'un trou
     // noir : masqués
-    if (existe && u.p10.w > 0.0f && i != u.n0.x + u.n0.z) {
+    if (existe && u.p10.w > 0.0f && i < u.n0.x + u.n0.z) {
         float3 dp = float3(e.p) - u.p10.xyz;
         float M = float(e.k & 0xFFFFu) * 0.001f - 20.0f;
         if (dot(dp, dp) < u.p10.w * u.p10.w && fabs(M - u.p11.x) < u.p11.y) existe = false;
@@ -432,6 +514,12 @@ kernel void trier(uint i [[thread_position_in_grid]],
     Eval v = evaluer(e, u);                                  // (tous les fils jusqu'ici : groupes SIMD complets)
     v.visible = v.visible && existe;
     bool faible = v.visible && !v.brillante, forte = v.visible && v.brillante;
+#if SANS_SIMD
+    // 0.12 : processeurs graphiques sans fonctions de groupe SIMD (Intel HD 4000 de 2012…) : un compte par étoile
+    uint pb = 0u, bb = 0u;
+    if (faible) atomic_fetch_add_explicit(&args[16], 1u, memory_order_relaxed);
+    if (forte) bb = atomic_fetch_add_explicit(&args[5], 1u, memory_order_relaxed);
+#else
     uint nf = faible ? 1u : 0u, nb = forte ? 1u : 0u;
     uint pb = simd_prefix_exclusive_sum(nb);
     uint tf = simd_sum(nf), tb = simd_sum(nb);
@@ -441,6 +529,7 @@ kernel void trier(uint i [[thread_position_in_grid]],
         if (tb > 0u) bb = atomic_fetch_add_explicit(&args[5], tb, memory_order_relaxed);
     }
     bb = simd_broadcast_first(bb);
+#endif
     if (faible) {
         float3 e3 = v.flux * couleur_etoile(lut, v.couleur, u);
         if (v.w.x / (2.0f * M_PI_F * v.var0) > 0.15f * u.p1.x)          // seuil des taches relevé : coeur gaussien
@@ -453,8 +542,8 @@ kernel void trier(uint i [[thread_position_in_grid]],
     else deposer3(acc, u.n1.y, u.n1.z, v.q1, v.flux * couleur_etoile(lut, v.couleur, u), v.var0);   // liste pleine :
                                           // l'étoile reste, en coeur gaussien (le processeur relève aussitôt le seuil)
     if (v.diffus) return;
-    if (v.mapp < u.p5.z && u.p5.x > 0.0f) {
-        uint a = atomic_fetch_add_explicit(&args[9], 2u, memory_order_relaxed) / 2u;
+    if ((v.mapp < u.p5.z || v.dist < PC_50AL) && u.p5.x > 0.0f) {     // 0.14 : aussi toute étoile proche (0.15 : 50 AL)
+        uint a = atomic_fetch_add_explicit(&args[9], 8u, memory_order_relaxed) / 8u;   // 0.13 : 8 droites par étoile
         if (a < MAX_AIGRETTES) aigrettes[a] = e;
     }
     if (v.mapp < u.p6.y && u.p6.x > 0.0f) {
@@ -472,12 +561,15 @@ struct Tache {
     float3 v      [[flat]];   // variance ajoutée halo 1, halo 2 ; v.z = variance du coeur
     float3 w      [[flat]];   // énergie coeur, halo 1, halo 2
     float3 couleur [[flat]];
+    float3 couleurHalo [[flat]];   // 0.13 : couleur des halos (saturée selon le type et la taille à l'écran)
+    float2 creux [[flat]];         // 0.16 : étoile principale : rayon de son disque (px) ; part effacée devant lui
 };
 
 static Tache vide() {
     Tache t;
     t.position = float4(2.0f, 2.0f, 0.0f, 1.0f);              // hors du cadre : le triangle est éliminé
-    t.p0 = 0.0f; t.d = 0.0f; t.a = 0.0f; t.v = 0.0f; t.w = 0.0f; t.couleur = 0.0f;
+    t.p0 = 0.0f; t.d = 0.0f; t.a = 0.0f; t.v = 0.0f; t.w = 0.0f; t.couleur = 0.0f; t.couleurHalo = 0.0f;
+    t.creux = 0.0f;
     return t;
 }
 
@@ -493,6 +585,22 @@ vertex Tache vsEtoile(uint vid [[vertex_id]], uint iid [[instance_id]],
     float va = v.var0 + v.va, vb = v.var0 + v.vb;
     float3 w = v.w;
     float pa = w.y / (2.0f * M_PI_F * va), pb = w.z / (2.0f * M_PI_F * vb);
+    // 0.16 (demande d'Alex) : étoile principale vue de près : son halo sursaturé grandit avec son disque, au lieu
+    // d'être avalé par lui. Chaque halo est agrandi (rayon × s, éclat au pic inchangé) : la partie vive du premier
+    // (là où il vaut 0,35) reste juste au bord du disque (1,05 rayon) ; le second, pâle, va jusqu'à 3,5 rayons.
+    // Agrandissement selon l'éclat entier (avant le fondu de la fin) : le halo pâlit sur place, sans s'étendre.
+    if (v.visee) {
+        if (v.Rd > 0.0f) {
+            float sa = sqrt(va) * (pa > 0.5f ? sqrt(2.0f * log(pa / 0.35f)) : 0.845f);
+            float s4 = 4.0f * u.p1.x;
+            float sb = sqrt(vb) * (pb > 2.0f * s4 ? sqrt(2.0f * log(pb / s4)) : 1.18f);
+            float k1 = 1.0f + (1.05f * v.Rd / sa) * (1.05f * v.Rd / sa), k2 = 1.0f + (3.5f * v.Rd / sb) * (3.5f * v.Rd / sb);
+            va *= k1; vb *= k2;                                // variances × s²
+            w.y *= k1; w.z *= k2;                              // lumière × s² : même éclat au pic
+        }
+        w.y *= v.fondu; w.z *= v.fondu;                        // fondu de la fin (tout près)
+        pa = w.y / (2.0f * M_PI_F * va); pb = w.z / (2.0f * M_PI_F * vb);
+    }
     // sur une longue traînée, la lumière s'étale et le pic baisse d'autant : les halos devenus invisibles ne sont
     // pas dessinés, et la tache est moins large (beaucoup moins de pixels à calculer en voyage)
     float L = length(v.q1 - v.q0);
@@ -500,53 +608,128 @@ vertex Tache vsEtoile(uint vid [[vertex_id]], uint iid [[instance_id]],
     pb *= min(1.0f, sqrt(2.0f * M_PI_F * vb) / max(L, 1e-3f));
     if (pa > s) r = max(r, sqrt(2.0f * va * log(pa / s))); else w.y = 0.0f;
     if (pb > s) r = max(r, sqrt(2.0f * vb * log(pb / s))); else w.z = 0.0f;
-    r = min(r, u.p3.z);
+    r = min(r, v.visee ? 2.0f * max(u.p0.x, u.p0.y) : u.p3.z);
     Tache t;
     t.position = coin(vid, v.q0, v.q1 - v.q0, r, u.p0.x, u.p0.y);
     t.p0 = v.q0; t.d = v.q1 - v.q0;
     t.a = float3(1.0f / v.var0, 0.0f, 1.0f / v.var0);
-    t.v = float3(v.va, v.vb, v.var0);
+    t.v = float3(va - v.var0, vb - v.var0, v.var0);
     t.w = w;
+    t.creux = float2(v.Rd, v.visee ? v.creux : 0.0f);
     t.couleur = couleur_etoile(lut, v.couleur, u);
+    // 0.13 : halos de plus en plus francs quand l'étoile grandit à l'écran (étoile visée : sa taille réelle ;
+    // les autres : selon les magnitudes au-delà du seuil des aigrettes, 4 à 10)
+    float taille = v.visee ? v.taille : doux((u.p5.z - v.mapp - 4.0f) / 6.0f);
+    t.couleurHalo = couleur_halo(t.couleur, v.couleur, taille, u.p13.y);
     return t;
 }
 
-// Aigrettes de diffraction : deux gaussiennes très allongées en croix, discrètes, pour les étoiles très brillantes.
+// Aigrettes de diffraction, discrètes, pour les étoiles très brillantes. 0.13 (demande d'Alex) : de loin, la croix A
+// (deux gaussiennes très allongées, à l'angle du réglage, 45°) ; puis Roman C : six droites, trois axes à 60° et deux
+// droites à ±12,5° de chacun (la signature du télescope Roman). 8 instances par étoile : 0-1 la croix, 2-7 Roman.
+// Couleur : celle des halos (couleur_halo).
+// 0.14 (demande d'Alex) : toute étoile à moins de 30 AL a sa croix A, petite d'abord (elle dépasse juste le halo),
+// qui grandit en approchant (sa longueur visible suit le halo : 1,15 fois à 30 AL, 2,25 fois à 0,5 AL) ; de 0,5 AL à
+// 500 UA elle se change en Roman C, en fondu (distance logarithmique), et Roman C tourne un peu (rot_roman). Les
+// étoiles plus brillantes que aigrettes_magnitude gardent aussi leurs aigrettes selon l'éclat : la plus longue des
+// deux est dessinée.
+// 0.15 (demande d'Alex) : croix dès 50 AL (fondu de 50 à 44 AL : à 48 AL elle a déjà l'air de celle de 29 AL en
+// 0.14), qui grandit jusqu'au début de Roman ; géantes : distances divisées par max(1, R / 18).
 vertex Tache vsAigrette(uint vid [[vertex_id]], uint iid [[instance_id]],
                         constant Uniformes& u [[buffer(1)]],
                         constant float4* lut [[buffer(2)]],
                         const device Etoile* liste [[buffer(3)]]) {
-    uint j = iid / 2u;
+    uint j = iid / 8u, k = iid % 8u;
     if (j >= MAX_AIGRETTES) return vide();
     Eval v = evaluer(liste[j], u);
     if (!v.visible || v.diffus) return vide();
     float exces = u.p5.z - v.mapp;                             // magnitudes au-delà du seuil d'apparition
-    float force = doux(exces / 2.0f);
-    if (force <= 0.0f) return vide();
-    float Ls = min(u.p5.y * (1.0f + 0.25f * exces), 150.0f * u.p11.z);   // plus l'étoile est brillante, plus c'est long
-    float ang = u.p5.w + float(iid & 1u) * (0.5f * M_PI_F);
-    float2 e = float2(cos(ang), sin(ang)), n = float2(-e.y, e.x);
-    float vl = Ls * Ls + v.var0, vc = 0.36f * u.p11.z * u.p11.z + v.var0;
-    float3 A = float3(e.x * e.x / vl + n.x * n.x / vc, e.x * e.y / vl + n.x * n.y / vc, e.y * e.y / vl + n.y * n.y / vc);
-    float w = v.flux * u.p5.x * force * (1.0f + 0.8f * doux((111.0f - float(v.couleur)) / 70.0f));   // bleues : plus
+    float forceM = doux(exces / 2.0f);                         // selon l'éclat (comme avant)
+    float forceD = doux((PC_50AL - v.dist) / (0.12f * PC_50AL));  // 0.15 : à moins de 50 AL (fondu de 50 à 44 AL)
+    if (forceM <= 0.0f && forceD <= 0.0f) return vide();
+    float Rr = exp2(float((liste[j].k >> 24) & 0x7Fu) * 0.125f - 4.0f);   // rayon (rayons du Soleil)
+    float dR = v.dist / max(1.0f, Rr * (1.0f / 18.0f));      // 0.15 : distance « ramenée » pour une géante
+    // 0 croix A, 1 Roman C : sous 50 AL selon la distance seulement (fini à 500 UA) ; au-delà, selon l'éclat
+    float m = mix(doux((exces - 6.0f) / 4.0f), morph_roman(dR), forceD);
+    float part = k < 2u ? 1.0f - m : 0.55f * m;
+    if (part <= 0.002f) return vide();
+    float s1 = u.p1.x, s = s1 * 0.2f;                          // seuil visible ; on dessine jusqu'à son 1/5
+    float vc = (k < 2u ? 0.36f : 0.22f) * u.p11.z * u.p11.z + v.var0;
+    float lg = k < 2u ? 1.0f : 1.25f;                          // Roman : un peu plus long
+    // selon l'éclat : plus l'étoile est brillante, plus c'est long
+    float Ls = min(u.p5.y * (1.0f + 0.25f * exces), 150.0f * u.p11.z) * lg;
+    float vl = Ls * Ls + v.var0;
+    float w = v.flux * u.p5.x * forceM * part * (1.0f + 0.8f * doux((111.0f - float(v.couleur)) / 70.0f));   // bleues : plus
     float pic = w / (2.0f * M_PI_F * sqrt(vl * vc));
-    float s = u.p1.x * 0.2f;
+    float s4 = 4.0f * s1;                                      // bord vu : 4 fois le seuil (le seuil seul est noir)
+    float xm = pic > s4 ? sqrt(2.0f * vl * log(pic / s4)) : 0.0f;           // longueur vue
+    if (forceD > 0.0f) {                                       // de proximité : réglée sur le halo vu
+        float va = v.var0 + v.va, vb = v.var0 + v.vb;
+        float pa = v.w.y / (2.0f * M_PI_F * va), pb = v.w.z / (2.0f * M_PI_F * vb);
+        float rh = 2.0f * sqrt(v.var0);
+        if (pa > s4) rh = max(rh, sqrt(2.0f * va * log(pa / s4)));
+        if (pb > s4) rh = max(rh, sqrt(2.0f * vb * log(pb / s4)));
+        // 0 à 50 AL, 1 au début de Roman (0,5 AL, plus loin pour une géante)
+        float g = doux(log10(PC_50AL / max(v.dist, 1e-9f)) / max(log10(PC_50AL / (PC_05AL * max(v.dist / dR, 1.0f))), 0.3f));
+        // éclat de l'étoile : une étoile faible (naine rouge de magnitude 8) n'a qu'une petite croix contre son halo ;
+        // une étoile bien vue (le Soleil à 30 AL : magnitude 4,6) a sa croix d'au moins 12 px, qui grandit
+        float b = doux((7.5f - v.mapp) / 3.5f);
+        float Q0 = 1.0f + (50.0f + 150.0f * g) * (0.25f + 0.75f * b);    // pic / seuil à pleine force : ligne fine
+        // 0.16 (demande d'Alex) : étoile principale vue de près : ses aigrettes grandissent avec son disque
+        // (1,5 rayon de plus ; cachées devant le globe, elles en sortent d'autant) et ne s'effacent qu'à la fin
+        float xd = (max(rh * (1.4f + 1.2f * g), (12.0f + 50.0f * g) * b * u.p11.z) + 1.5f * v.Rd) * lg;
+        float vld = xd * xd / (2.0f * log(Q0 / 4.0f));
+        float picd = Q0 * s1 * forceD * part * v.fondu         // fondus (50 à 44 AL, croix -> Roman) : plus courte
+                     * (1.0f + 1.5f * v.creux);                // et plus pâle, jamais plus longue ; 0.16 : plus vive
+        float xdn = picd > s4 ? sqrt(2.0f * vld * log(picd / s4)) : 0.0f;  // quand le disque apparaît
+        if (xdn > xm) { vl = vld; pic = picd; }
+        // 0.16 (demande d'Alex) : étoile principale, à mesure que son disque apparaît : l'aigrette de proximité (plus
+        // vive, qui grandit avec le disque) remplace en douceur celle selon l'éclat (longue et pâle, qui se perdait
+        // dans le halo et les rayons divins)
+        if (v.visee && v.creux > 0.0f) {
+            vl = mix(vl, vld, v.creux);
+            pic = exp(mix(log(max(pic, 1e-30f)), log(max(picd, 1e-30f)), v.creux));
+        }
+        w = pic * 2.0f * M_PI_F * sqrt(vl * vc);
+    }
     if (pic <= s) return vide();
-    float r = min(sqrt(2.0f * vl * log(pic / s)), u.p3.z);
+    float ang;
+    if (k < 2u) ang = u.p5.w + float(k) * (0.5f * M_PI_F);
+    else {
+        uint q = k - 2u;
+        const float axe[3] = {90.0f, 30.0f, 150.0f};
+        ang = u.p5.w - 0.25f * M_PI_F + (axe[q / 2u] + ((q & 1u) ? 12.5f : -12.5f)) * (M_PI_F / 180.0f)
+              + rot_roman(dR);
+    }
+    float2 e = float2(cos(ang), sin(ang)), n = float2(-e.y, e.x);
+    float3 A = float3(e.x * e.x / vl + n.x * n.x / vc, e.x * e.y / vl + n.x * n.y / vc, e.y * e.y / vl + n.y * n.y / vc);
+    float lp = log(pic / s);
+    float r = min(sqrt(2.0f * vl * lp), v.visee ? 2.0f * max(u.p0.x, u.p0.y) : u.p3.z);
     Tache t;
-    t.position = coin(vid, v.q0, v.q1 - v.q0, r, u.p0.x, u.p0.y);
+    t.position = coin_axe(vid, v.q0, v.q1 - v.q0, e, r, sqrt(2.0f * vc * lp), u.p0.x, u.p0.y);
     t.p0 = v.q0; t.d = v.q1 - v.q0;
     t.a = A; t.v = 0.0f; t.w = float3(w, 0.0f, 0.0f);
-    t.couleur = couleur_etoile(lut, v.couleur, u);
+    t.creux = float2(v.Rd, v.visee ? v.creux : 0.0f);
+    float taille = v.visee ? v.taille : doux((exces - 4.0f) / 6.0f);
+    t.couleur = couleur_halo(couleur_etoile(lut, v.couleur, u), v.couleur, taille, u.p13.y);
+    t.couleurHalo = t.couleur;
     return t;
 }
 
 fragment float4 fsTache(Tache t [[stage_in]]) {
     float2 y = t.position.xy - t.p0;          // position.xy = centre du pixel (x+0,5 ; y+0,5)
     float e = t.w.x * noyau(y, t.d, t.a);
-    if (t.w.y > 0.0f) { float i = 1.0f / (t.v.z + t.v.x); e += t.w.y * noyau(y, t.d, float3(i, 0.0f, i)); }
-    if (t.w.z > 0.0f) { float i = 1.0f / (t.v.z + t.v.y); e += t.w.z * noyau(y, t.d, float3(i, 0.0f, i)); }
-    return float4(t.couleur * e, 0.0f);
+    float h = 0.0f;                                         // 0.13 : les halos ont leur couleur
+    if (t.w.y > 0.0f) { float i = 1.0f / (t.v.z + t.v.x); h += t.w.y * noyau(y, t.d, float3(i, 0.0f, i)); }
+    if (t.w.z > 0.0f) { float i = 1.0f / (t.v.z + t.v.y); h += t.w.z * noyau(y, t.d, float3(i, 0.0f, i)); }
+    float3 x = t.couleur * e + t.couleurHalo * h;
+    // 0.16 : étoile principale : rien de sa tache (cœur, halos, aigrettes) devant son disque, à mesure qu'il apparaît
+    // (bord adouci sur 2 px) : le halo et les aigrettes partent du bord du globe, comme ceux de l'objectif
+    if (t.creux.y > 0.0f) {
+        float rr = length(y - t.d);                         // distance au centre de l'étoile (fin de la pose)
+        x *= 1.0f - t.creux.y * (1.0f - doux((rr - t.creux.x + 1.0f) / 2.0f));
+    }
+    return float4(x, 0.0f);
 }
 
 // ------------------------------------------------------------------ reflets d'objectif (discrets)
@@ -625,6 +808,8 @@ vertex Tache vsLueur(uint vid [[vertex_id]], uint iid [[instance_id]],
     t.v = 0.0f;
     t.w = float3(flux, 0.0f, 0.0f);
     t.couleur = couleur_etoile(lut, uint(L.l.y) & 0xFFu, u);
+    t.couleurHalo = t.couleur;
+    t.creux = 0.0f;
     return t;
 }
 
@@ -641,6 +826,10 @@ struct Disque {
     float4 e;      // carré à dessiner : centre (px), demi-côté (px) ; w = apparition (0 à 1)
     float4 r;      // rotation de l'étoile (rad) ; taches solaires (0 ou 1) ; teinte (0 à 1) ; couronne (0 à 1)
     float4 m;      // graine (0 à 1) ; détail (0 à 3) ; lueur de l'objectif (multiplicateur) ; palette (0 rouge, 1 soleil)
+    float4 s;      // 0.13 : part de la teinte vive dans le halo (0 = comme avant ; 1 = au loin, toute) ; B-V ; force ;
+                   // w = 0.16 : opacité du globe (0 = transparent, comme avant ; supergéantes rouges)
+    float4 o1;     // 0.15 : une autre étoile du système : centre (même repère, en rayons de celle-ci) ; w = son rayon
+    float4 o2;     //        (0 = aucune) : si elle passe devant, elle cache celle-ci
 };
 
 vertex Ecran vsDisque(uint vid [[vertex_id]],
@@ -664,85 +853,90 @@ static float3 tourner_y(float3 n, float a) {
 // couronne en rayons, protubérances (filaments en crêtes au bord, en quelques longitudes actives) et, toutes les
 // 40 s environ, une éjection de masse coronale qui s'éloigne. Détail réglé par la qualité (0 à 3).
 // Prototype sur processeur, même calcul : Outils/prototype_etoile.c.
-fragment float4 fsDisque(Ecran s [[stage_in]],
-                         constant Uniformes& u [[buffer(1)]],
-                         constant Disque& d [[buffer(4)]]) {
-    float W = u.p0.x, H = u.p0.y, f = u.p0.z;
-    float3 v = normalize(float3((s.position.x - 0.5f * W) / f, -(s.position.y - 0.5f * H) / f, 1.0f));
-    float3 c = d.c.xyz;
-    float b = dot(v, c);                                  // le long du rayon : point le plus proche du centre
-    if (b <= 0.0f) return float4(0.0f);
-    float h2 = max(dot(c, c) - b * b, 0.0f);              // distance du rayon au centre, au carré (en rayons)
-    float h = sqrt(h2);
-    float pix = length(c) / f;                            // taille d'un pixel à cette distance (en rayons)
-    float3 wb = v * b - c;                                // du centre vers le point le plus proche du rayon
-    float3 dirb = wb / max(length(wb), 1e-6f);            // (nul au centre exact : pas de division par zéro)
+// 0.15 : surface et abords en deux fonctions, pour qu'un compagnon (d'un trou noir aussi) ait exactement la même.
+
+// lumière de la surface (sans l'éclat d.col.w) au point de normale n (repère caméra) vu dans la direction v ;
+// pix = taille d'un pixel sur l'étoile (en rayons de l'étoile)
+static float3 surface_etoile(float3 n, float3 v, float pix, Disque d) {
     float t = d.p.y;
     int detail = int(d.m.y + 0.5f);
-    float bord = 1.0f + d.p.w * (fbm3(dirb * 2.5f + t * 0.02f, 3) - 0.5f);   // contour (irrégulier ou rond)
-    float3 L = float3(0.0f);
-    if (h < bord) {
-        float tt = b - sqrt(max(bord * bord - h2, 0.0f));
-        float3 n = normalize(v * tt - c);                 // normale à la surface
-        float mu = clamp(-dot(n, v), 0.0f, 1.0f);
-        float3 m = tourner_y(n, d.r.x);                   // l'étoile tourne lentement sur elle-même
-        float k = d.p.x;
-        float cel = cellules(m * k, t * 0.25f);           // centres chauds et vifs, bords sombres
-        float gr = detail >= 1 ? fbm3(m * (k * 3.0f) + t * 0.04f, 3) : 0.5f;
-        float conv = clamp(1.15f - 1.1f * cel, 0.0f, 1.0f) * 0.75f + 0.45f * gr;
-        float limb = max(1.0f - d.p.z * (1.0f - mu) - 0.2f * (1.0f - mu) * (1.0f - mu), 0.05f);
-        float ctr = k < 3.0f ? 1.0f : 0.75f;              // cellules géantes : granulation bien marquée
-        float I = limb * (1.3f - ctr + ctr * conv);
-        if (d.r.y > 0.5f && detail >= 1) {                // taches solaires : groupes épars, en deux ceintures
-            float lat = fabs(m.y);
-            float ceinture = doux((lat - 0.05f) / 0.08f) * (1.0f - doux((lat - 0.40f) / 0.10f));
-            float act = doux((fbm3(m * 1.6f + float3(d.m.x * 37.0f, 0.0f, 0.0f), 2) - 0.48f) / 0.10f) * ceinture;
-            float sp = fbm3(m * 9.0f + float3(0.0f, d.m.x * 13.0f, 0.0f), 3) * act;
-            float pen = doux((sp - 0.47f) / 0.04f);                     // pénombre
-            float omb = doux((sp - 0.56f) / 0.03f);                     // ombre
-            float fil = detail >= 2 ? 0.75f + 0.25f * bruit3(m * 120.0f) : 0.85f;
-            I *= mix(1.0f, mix(0.55f * fil, 0.06f, omb), pen);
-            float fac = doux((sp - 0.36f) / 0.08f) * (1.0f - pen) * (1.0f - mu);   // facules près du bord
-            I *= 1.0f + 0.8f * fac;
-        }
-        float3 col = d.col.xyz * I;
-        if (d.r.z > 0.0f) {                               // teintes : rouge marbré, ou orangé (mode taches)
-            float J;
-            float3 sombre, orange, jaune;
-            if (d.m.w > 0.5f) {
-                float pl = detail >= 1 ? doux((fbm3(m * 2.2f + float3(0.0f, d.m.x * 11.0f, 0.0f), 2) - 0.55f) / 0.12f) : 0.0f;
-                J = I * 0.85f * (1.0f + 0.5f * pl);
-                sombre = float3(0.40f, 0.10f, 0.0f); orange = float3(1.0f, 0.55f, 0.10f); jaune = float3(1.0f, 0.92f, 0.62f);
-            } else {
-                float fl = detail >= 2 ? (1.0f - fabs(2.0f * fbm3(m * 5.0f + float3(t * 0.01f, 0.0f, 0.0f), 3) - 1.0f))
-                           * doux((fbm3(m * 1.3f + float3(7.0f, d.m.x * 3.0f, 0.0f), 2) - 0.52f) / 0.08f) : 0.0f;
-                float mo = detail >= 2 ? 0.80f + 0.40f * fbm3(m * 14.0f + float3(0.0f, 0.0f, t * 0.03f), 2) : 1.0f;
-                float pl = detail >= 1 ? doux((fbm3(m * 2.2f + float3(0.0f, d.m.x * 11.0f, 0.0f), 2) - 0.55f) / 0.12f) : 0.0f;
-                J = (0.30f + 0.32f * I) * mo * (1.0f + 0.9f * pl) * (1.0f - 0.45f * doux((fl - 0.90f) / 0.05f));
-                sombre = float3(0.20f, 0.008f, 0.0f); orange = float3(0.95f, 0.10f, 0.005f); jaune = float3(1.0f, 0.45f, 0.12f);
-            }
-            float3 pal = J < 0.6f ? mix(sombre, orange, J / 0.6f) : mix(orange, jaune, clamp((J - 0.6f) / 0.7f, 0.0f, 1.0f));
-            col = mix(col, pal * 1.25f, d.r.z);
-        }
-        L = col * (d.col.w * clamp((bord - h) / max(pix, 1e-5f), 0.0f, 1.0f));     // bord adouci sur un pixel
+    float mu = clamp(-dot(n, v), 0.0f, 1.0f);
+    float3 m = tourner_y(n, d.r.x);                   // l'étoile tourne lentement sur elle-même
+    float k = d.p.x;
+    float cel = cellules(m * k, t * 0.25f);           // centres chauds et vifs, bords sombres
+    float gr = detail >= 1 ? fbm3(m * (k * 3.0f) + t * 0.04f, 3) : 0.5f;
+    // 0.14 : motifs plus serrés (étoiles bleues) : sous 3 pixels par cellule, ils se fondent dans leur moyenne
+    // (sinon ils scintillent en crénelage sur un petit disque)
+    float net = 1.0f - doux((k * pix - 0.12f) / 0.25f), net3 = 1.0f - doux((3.0f * k * pix - 0.12f) / 0.25f);
+    gr = mix(0.5f, gr, net3);
+    float conv = mix(0.67f, clamp(1.15f - 1.1f * cel, 0.0f, 1.0f) * 0.75f + 0.45f * gr, net);
+    float limb = max(1.0f - d.p.z * (1.0f - mu) - 0.2f * (1.0f - mu) * (1.0f - mu), 0.05f);
+    float ctr = k < 3.0f ? 1.0f : 0.75f;              // cellules géantes : granulation bien marquée
+    float I = limb * (1.3f - ctr + ctr * conv);
+    if (d.r.y > 0.5f && detail >= 1) {                // taches solaires : groupes épars, en deux ceintures
+        float lat = fabs(m.y);
+        float ceinture = doux((lat - 0.05f) / 0.08f) * (1.0f - doux((lat - 0.40f) / 0.10f));
+        float act = doux((fbm3(m * 1.6f + float3(d.m.x * 37.0f, 0.0f, 0.0f), 2) - 0.48f) / 0.10f) * ceinture;
+        float sp = fbm3(m * 9.0f + float3(0.0f, d.m.x * 13.0f, 0.0f), 3) * act;
+        float pen = doux((sp - 0.47f) / 0.04f);                     // pénombre
+        float omb = doux((sp - 0.56f) / 0.03f);                     // ombre
+        float fil = detail >= 2 ? 0.75f + 0.25f * bruit3(m * 120.0f) : 0.85f;
+        I *= mix(1.0f, mix(0.55f * fil, 0.06f, omb), pen);
+        float fac = doux((sp - 0.36f) / 0.08f) * (1.0f - pen) * (1.0f - mu);   // facules près du bord
+        I *= 1.0f + 0.8f * fac;
     }
+    float3 col = d.col.xyz * I;
+    if (d.r.z > 0.0f) {                               // teintes : rouge marbré, ou orangé (mode taches)
+        float J;
+        float3 sombre, orange, jaune;
+        if (d.m.w > 0.5f) {
+            float pl = detail >= 1 ? doux((fbm3(m * 2.2f + float3(0.0f, d.m.x * 11.0f, 0.0f), 2) - 0.55f) / 0.12f) : 0.0f;
+            J = I * 0.85f * (1.0f + 0.5f * pl);
+            sombre = float3(0.40f, 0.10f, 0.0f); orange = float3(1.0f, 0.55f, 0.10f); jaune = float3(1.0f, 0.92f, 0.62f);
+        } else {
+            float fl = detail >= 2 ? (1.0f - fabs(2.0f * fbm3(m * 5.0f + float3(t * 0.01f, 0.0f, 0.0f), 3) - 1.0f))
+                       * doux((fbm3(m * 1.3f + float3(7.0f, d.m.x * 3.0f, 0.0f), 2) - 0.52f) / 0.08f) : 0.0f;
+            float mo = detail >= 2 ? 0.80f + 0.40f * fbm3(m * 14.0f + float3(0.0f, 0.0f, t * 0.03f), 2) : 1.0f;
+            float pl = detail >= 1 ? doux((fbm3(m * 2.2f + float3(0.0f, d.m.x * 11.0f, 0.0f), 2) - 0.55f) / 0.12f) : 0.0f;
+            J = (0.30f + 0.32f * I) * mo * (1.0f + 0.9f * pl) * (1.0f - 0.45f * doux((fl - 0.90f) / 0.05f));
+            sombre = float3(0.20f, 0.008f, 0.0f); orange = float3(0.95f, 0.10f, 0.005f); jaune = float3(1.0f, 0.45f, 0.12f);
+        }
+        float3 pal = J < 0.6f ? mix(sombre, orange, J / 0.6f) : mix(orange, jaune, clamp((J - 0.6f) / 0.7f, 0.0f, 1.0f));
+        col = mix(col, pal * 1.25f, d.r.z);
+    }
+    return col;
+}
+
+// contour (1 = rond ; irrégulier pour une supergéante) dans la direction dirb (du centre vers le bord)
+static float bord_etoile(float3 dirb, Disque d) {
+    return 1.0f + d.p.w * (fbm3(dirb * 2.5f + d.p.y * 0.02f, 3) - 0.5f);
+}
+
+// lumière autour du disque, à la distance h du centre (en rayons) : atmosphère, halo de l'objectif (en pixels),
+// couronne en rayons, protubérances, éjections de masse coronale. dirb : direction du centre vers le point le plus
+// proche du rayon ; c : centre (repère caméra, pour orienter les éjections) ; pix : taille d'un pixel (en rayons) ;
+// ech : pixels calculés / 1080. À multiplier par « dehors » (rien sur le disque lui-même).
+static float3 abords_etoile(float h, float bord, float3 dirb, float3 c, float pix, float ech, Disque d) {
+    float t = d.p.y;
+    int detail = int(d.m.y + 0.5f);
     float ex = max(h - bord, 0.0f);
-    float dehors = clamp((h - bord) / max(pix, 1e-5f) + 1.0f, 0.0f, 1.0f);
-    float epx = ex / max(pix, 1e-6f) / u.p11.z;           // distance au bord en pixels (à 1080 lignes)
-    float3 ch = mix(d.col.xyz, float3(1.0f), 0.35f);      // couleur du halo, un peu adoucie
+    float epx = ex / max(pix, 1e-6f) / ech;           // distance au bord en pixels (à 1080 lignes)
+    // 0.13 (demande d'Alex) : halo blanc contre le disque, de plus en plus franc vers l'extérieur (bleu profond pour
+    // Rigel) ; saturation selon le type d'étoile et sa taille à l'écran (d.s.x, calculée par le processeur)
+    float3 ch = mix(mix(d.col.xyz, float3(1.0f), 0.35f), teinte_vive(d.s.y, d.s.z), d.s.x * (0.35f + 0.65f * doux(epx / 90.0f)));
     // atmosphère (en rayons) et halo de l'objectif (en pixels) : on garde le halo de près, un peu surexposé
-    L += ch * (d.col.w * (0.25f * exp(-ex / 0.05f) + d.m.z * (0.14f * exp(-epx / 28.0f) + 0.03f * exp(-epx / 140.0f))) * dehors);
-    if (detail >= 1 && d.r.w > 0.0f) {
+    float3 L = ch * (d.col.w * (0.25f * exp(-ex / 0.05f) + d.m.z * (0.14f * exp(-epx / 28.0f) + 0.03f * exp(-epx / 140.0f))));
+    if (detail >= 1 && d.r.w > 0.0f && ex < 4.5f) {
         float3 m3 = tourner_y(dirb, d.r.x);
         float ray = fbm3(m3 * 4.0f + float3(0.0f, t * 0.01f, 0.0f), 3);              // couronne en rayons
-        L += ch * (d.col.w * d.r.w * (0.5f + ray) * exp(-ex / 0.35f) * exp(-epx / 400.0f) * 0.06f * dehors);
+        L += ch * (d.col.w * d.r.w * (0.5f + ray) * exp(-ex / 0.35f) * exp(-epx / 400.0f) * 0.06f);
         if (detail >= 2 && ex < 0.6f) {                   // protubérances : filaments en crêtes, longitudes actives
             float act = doux((fbm3(m3 * 1.7f + float3(d.m.x * 5.0f, 0.0f, 0.0f), 2) - 0.50f) / 0.08f);
             if (act > 0.001f) {
                 float cr = 1.0f - fabs(2.0f * fbm3(m3 * 6.0f + float3(0.0f, 0.0f, ex * 9.0f - t * 0.06f), 4) - 1.0f);
                 float pr = powr(cr, 8.0f) * exp(-ex / 0.10f) * act;
                 float3 cp = mix(d.col.xyz, float3(1.0f, 0.30f, 0.12f), 0.6f);        // rouge-rose (H-alpha)
-                L += cp * (d.col.w * pr * 1.5f * d.r.w * dehors);
+                L += cp * (d.col.w * pr * 1.5f * d.r.w);
             }
         }
         if (detail >= 2) {                                // éjection de masse coronale, toutes les 40 s environ
@@ -760,11 +954,62 @@ fragment float4 fsDisque(Ecran s [[stage_in]],
                 float tex = 0.5f + 0.9f * (1.0f - fabs(2.0f * fbm3(m3 * 5.0f + float3(sv * 2.0f, 0.0f, 0.0f), 3) - 1.0f));
                 float rem = rr < rf ? 0.25f * exp(-da * da / 0.3f) * doux((rr - 1.0f) / 0.3f) : 0.0f;
                 float3 cc = mix(d.col.xyz, float3(1.0f, 0.55f, 0.35f), 0.3f);
-                L += cc * (d.col.w * (coq * tex + rem) * (1.0f - sv) * (1.0f - sv) * 0.55f * d.r.w * dehors);
+                L += cc * (d.col.w * (coq * tex + rem) * (1.0f - sv) * (1.0f - sv) * 0.55f * d.r.w);
             }
         }
     }
-    return float4(L * d.e.w, 0.0f);
+    return L;
+}
+
+// 0.15 : part de ce qui est vu à la profondeur prof (le long du rayon v, en rayons de l'étoile) qui n'est pas cachée
+// par la sphère o (centre xyz, rayon w ; w = 0 : aucune) ; po = taille d'un pixel à sa distance (bord adouci)
+static float non_cache(float3 v, float prof, float4 o, float po) {
+    if (o.w <= 0.0f) return 1.0f;
+    float bo = dot(v, o.xyz);
+    if (bo <= 0.0f) return 1.0f;
+    float ho = sqrt(max(dot(o.xyz, o.xyz) - bo * bo, 0.0f));
+    if (ho > o.w + po) return 1.0f;
+    float to = bo - sqrt(max(o.w * o.w - min(ho, o.w) * min(ho, o.w), 0.0f));
+    if (to >= prof) return 1.0f;
+    return clamp((ho - o.w) / max(po, 1e-6f) + 0.5f, 0.0f, 1.0f);
+}
+
+fragment float4 fsDisque(Ecran s [[stage_in]],
+                         constant Uniformes& u [[buffer(1)]],
+                         constant Disque& dc [[buffer(4)]]) {
+    Disque d = dc;
+    float W = u.p0.x, H = u.p0.y, f = u.p0.z;
+    float3 v = normalize(float3((s.position.x - 0.5f * W) / f, -(s.position.y - 0.5f * H) / f, 1.0f));
+    float3 c = d.c.xyz;
+    float b = dot(v, c);                                  // le long du rayon : point le plus proche du centre
+    if (b <= 0.0f) return float4(0.0f);
+    float h2 = max(dot(c, c) - b * b, 0.0f);              // distance du rayon au centre, au carré (en rayons)
+    float h = sqrt(h2);
+    float pix = length(c) / f;                            // taille d'un pixel à cette distance (en rayons)
+    float3 wb = v * b - c;                                // du centre vers le point le plus proche du rayon
+    float3 dirb = wb / max(length(wb), 1e-6f);            // (nul au centre exact : pas de division par zéro)
+    float bord = bord_etoile(dirb, d);                    // contour (irrégulier ou rond)
+    float3 L = float3(0.0f);
+    float prof = b;                                       // profondeur de ce qu'on voit ici (pour les éclipses)
+    float couv = 0.0f;                                    // 0.16 : part du pixel couverte par le globe
+    if (h < bord) {
+        float tt = b - sqrt(max(bord * bord - h2, 0.0f));
+        prof = tt;
+        float3 n = normalize(v * tt - c);                 // normale à la surface
+        couv = clamp((bord - h) / max(pix, 1e-5f), 0.0f, 1.0f);                      // bord adouci
+        L = surface_etoile(n, v, pix, d) * (d.col.w * couv);
+    }
+    // 0.12 : la lumière autour du disque s'éteint en douceur avant le bord du carré dessiné (avant : coupée net, un
+    // carré plus clair se voyait autour d'une étoile encore petite)
+    float fen = d.e.z >= max(W, H) ? 1.0f : 1.0f - smoothstep(0.55f * d.e.z, 0.97f * d.e.z, length(s.position.xy - d.e.xy));
+    float dehors = clamp((h - bord) / max(pix, 1e-5f) + 1.0f, 0.0f, 1.0f) * fen;
+    if (dehors > 0.0f) L += abords_etoile(h, bord, dirb, c, pix, u.p11.z, d) * dehors;
+    // 0.15 : une autre étoile du système passe devant ? (éclipses : Algol, Spica)
+    float k = non_cache(v, prof, d.o1, length(d.o1.xyz) / f) * non_cache(v, prof, d.o2, length(d.o2.xyz) / f);
+    // 0.16 (demande d'Alex) : le globe cache ce qui est derrière lui (mélange « par-dessus » : couleur + (1 - a) ×
+    // ce qui était là ; a dans le canal alpha, pour que la passe finale cache aussi les étoiles faibles, les
+    // nébuleuses et la Voie lactée). Opacité selon le type (d.s.w) : les supergéantes rouges restent transparentes
+    return float4(L * (d.e.w * k), d.s.w * couv * d.e.w * k);
 }
 
 // ------------------------------------------------------------------ galaxies lointaines (à l'infini)
@@ -799,6 +1044,8 @@ vertex Tache vsGalaxie(uint vid [[vertex_id]], uint iid [[instance_id]],
     t.v = 0.0f;
     t.w = float3(flux, 0.0f, 0.0f);
     t.couleur = sature(lut[g.c & 0xFFu].xyz, u.p2.w);
+    t.couleurHalo = t.couleur;
+    t.creux = 0.0f;
     return t;
 }
 
@@ -934,6 +1181,19 @@ struct UniformesFinal {
                     // demi-côté (px) du carré où on le cherche
     float4 cg0, cg1, cg2;   // 0.9 : centre galactique (image Roman) : texture u = cg0.xyz·q / cg2.xyz·q,
                             // v = cg1.xyz·q / cg2.xyz·q ; cg0.w niveau de détail ; cg1.w force ; cg2.w = 1 si présente
+    float4 fl4;     // 0.13 : étoile visée : poids de la croix A, de Roman C, des rayons divins, de la couronne d'éclipse
+    float4 fl5;     // couleur des aigrettes, des rayons et de la couronne (saturée) ; w = demi-largeur des aigrettes à la base (px)
+    float4 fl6;     // couleur de la traînée anamorphique (bleue ou dorée) ; w = rayon du disque (px, 0 = pas de disque)
+    float4 fl7;     // longueur des aigrettes (px) ; force de la traînée ; départ des aigrettes (px du centre) ;
+                    // w = 1 : reflet 0.13 de l'étoile visée (0 : reflet d'avant, point chaud d'un trou noir)
+    // 0.15 : reflets des compagnons (étoiles principales 1 et 2 ; même sens que fl0 à fl7 ; fm3, fn3 : -)
+    float4 fm0, fm1, fm2, fm3, fm4, fm5, fm6, fm7;
+    float4 fn0, fn1, fn2, fn3, fn4, fn5, fn6, fn7;
+    // 0.15 : surface du compagnon d'un trou noir (struct Disque : cs0 -, cs1 couleur et éclat, cs2 cellules…, cs4
+    // rotation…, cs5 graine…, cs6 saturation du halo, B-V, force, w = transition T vers l'étoile résolue) ;
+    // cs3 : son point de loin : lumière du cœur, variance du cœur (px²), lumière et variance totale du premier
+    // halo (0.16 : séparés ; le halo agrandi avec le disque)
+    float4 cs0, cs1, cs2, cs3, cs4, cs5, cs6;
 };
 
 // Fond de ciel : lueur de la Voie lactée (carte de Gaia EDR3 sans les étoiles déjà dessinées, couches codées
@@ -1010,12 +1270,14 @@ static float3 gamma_lum(float3 x, float g) {
 // 0.7 : les étoiles sont calculées à une autre définition (u.ha.zw) ; chaque pixel d'écran prend la moyenne des
 // pixels de calcul qu'il recouvre, pondérés par la surface commune (au plus 3 × 3 pour un rapport de 2) : toute
 // la lumière déposée est comptée, une seule fois. Calcul moins fin que l'écran : même règle (agrandissement).
-static float3 etoiles_ecran(float2 pe, texture2d<float> hdr, const device uint* acc, constant UniformesFinal& u) {
+// 0.16 : w = part du pixel cachée par un globe d'étoile (canal alpha) : les étoiles faibles (déposées à part)
+// sont cachées d'autant, et l'appelant cache de même les nébuleuses et la Voie lactée
+static float4 etoiles_ecran(float2 pe, texture2d<float> hdr, const device uint* acc, constant UniformesFinal& u) {
     float2 k = u.ha.zw / u.p0.zw;                             // pixels de calcul par pixel d'écran
     int2 m = int2(u.ha.zw) - 1;
     float2 a = (pe - 0.5f) * k, b = (pe + 0.5f) * k;          // surface du pixel d'écran, en pixels de calcul
     int2 i0 = int2(floor(a)), i1 = min(int2(ceil(b)) - 1, i0 + 3);
-    float3 x = float3(0.0f);
+    float4 x = float4(0.0f);
     for (int j = i0.y; j <= i1.y; j++) {
         float wy = min(b.y, float(j + 1)) - max(a.y, float(j));
         if (wy <= 0.0f) continue;
@@ -1025,7 +1287,9 @@ static float3 etoiles_ecran(float2 pe, texture2d<float> hdr, const device uint* 
             uint2 p = uint2(clamp(int2(i, j), int2(0), m));
             uint q = (p.y * uint(u.ha.z) + p.x) * 3u;
             float3 f = float3(float(acc[q]), float(acc[q + 1u]), float(acc[q + 2u])) * (1.0f / ECHELLE_ACC);
-            x += w * (hdr.read(p).rgb + f);
+            float4 h = hdr.read(p);
+            float a = clamp(h.a, 0.0f, 1.0f);
+            x += w * float4(h.rgb + f * (1.0f - a), a);
         }
     }
     return x / (k.x * k.y);
@@ -1038,16 +1302,19 @@ static float3 fond(float3 dc, texture2d<float> hdr, texture2d<float> neb, const 
     constexpr sampler bil(filter::linear, address::clamp_to_edge);
     float W = u.p0.z, H = u.p0.w, f = u.p1.y;
     float3 x = float3(0.0f);
+    float cache = 1.0f;                                       // 0.16 : 0 derrière un globe d'étoile opaque
     if (dc.z > 1e-4f) {
         float2 q = float2(0.5f * W + f * dc.x / dc.z, 0.5f * H - f * dc.y / dc.z);
         if (q.x >= 0.0f && q.y >= 0.0f && q.x < W && q.y < H) {
             float2 t = q / float2(W, H);
-            x = gamma_lum(max(etoiles_ecran(q, hdr, acc, u) + neb.sample(bil, t).rgb, 0.0f), u.p1.x);
+            float4 e = etoiles_ecran(q, hdr, acc, u);
+            cache = 1.0f - clamp(e.w, 0.0f, 1.0f);
+            x = gamma_lum(max(e.xyz + neb.sample(bil, t).rgb * cache, 0.0f), u.p1.x);
         }
     }
     if (u.p1.z > 0.0f) {
         float3 d = normalize(dc.x * u.droite.xyz + dc.y * u.haut.xyz + dc.z * u.avant.xyz);
-        x += gamma_lum(max(ciel(vl, ha, cg, d, u), 0.0f), u.haut.w);
+        x += gamma_lum(max(ciel(vl, ha, cg, d, u), 0.0f), u.haut.w) * cache;
     }
     return x;
 }
@@ -1063,7 +1330,58 @@ static float3 fond(float3 dc, texture2d<float> hdr, texture2d<float> neb, const 
 // l'ombre, est tracé d'après le paramètre d'impact (3√3/2 r_s) : net, sans dépendre de la longueur des pas.
 // Prototype sur processeur (même calcul, en C) : images « Apercu 0.7 trous noirs ».
 // Le compagnon (une étoile) est une sphère sur le trajet : il est lui aussi déformé quand il passe derrière.
+// 0.15 (demande d'Alex) : le compagnon est une étoile principale : même surface animée que les étoiles visitées,
+// atmosphère, halo, couronne, protubérances, éjections de masse coronale (au plus près du trajet du rayon, donc
+// déviés eux aussi) ; de loin, un point (tache : cœur et premier halo) qui cède la place à l'étoile résolue.
 struct Lentille { float3 dir; float3 emis; float trans; bool capture; float3 disque; };   // disque : sa seule lumière (0.9)
+
+static Disque disque_compagnon(constant UniformesFinal& u) {
+    Disque d;
+    d.c = u.cs0; d.col = u.cs1; d.p = u.cs2; d.e = u.cs3; d.r = u.cs4; d.m = u.cs5; d.s = u.cs6;
+    d.o1 = float4(0.0f); d.o2 = float4(0.0f);
+    return d;
+}
+// surface du compagnon touchée en hit (r_s, par rapport au trou), rayon de direction dn ; Pc = position du trou
+// vue de la caméra (r_s) : sert à la taille d'un pixel
+static float3 compagnon_surface(float3 hit, float3 dn, constant UniformesFinal& u) {
+    Disque d = disque_compagnon(u);
+    float3 C = u.tn3.xyz;
+    float pix = length(u.tn0.xyz + C) / (u.p1.y * u.tn3.w);           // taille d'un pixel, en rayons du compagnon
+    return surface_etoile(normalize(hit - C), dn, pix, d) * (d.col.w * u.cs6.w);
+}
+// lumière autour du compagnon pour un rayon passé à hm (r_s, vecteur du centre du compagnon vers le point le plus
+// proche du trajet) : abords de l'étoile (× T) et point de loin (× (1 - T)).
+// 0.16 : touche = le rayon a touché le globe (hm = point touché, dir = sens du rayon) : pas d'abords sur le globe
+// (en 0.15, l'atmosphère et le halo s'y ajoutaient partout : un voile qui affadissait la surface) ; le point de
+// loin y est effacé à mesure que le globe apparaît, comme la tache d'une étoile visitée. Le point : cœur (cs3.x) et
+// premier halo (cs3.z), séparés : le cœur s'efface tôt, le halo (sursaturé, agrandi avec le disque) tard.
+static float3 compagnon_abords(float3 hm, bool touche, float3 dir, constant UniformesFinal& u) {
+    Disque d = disque_compagnon(u);
+    float3 C = u.tn3.xyz;
+    float rc = u.tn3.w;
+    float3 cc = (u.tn0.xyz + C) / rc;                                 // centre vu de la caméra, en rayons
+    float pix = length(cc) / u.p1.y;
+    float h = length(hm) / rc;
+    float3 L = float3(0.0f);
+    float ech = u.p0.w / 1080.0f;
+    // abords : seulement assez près (au-delà de 4,5 rayons et de 1 500 px, leur lumière est négligeable)
+    if (!touche && u.cs6.w > 0.001f && (h < 5.6f || (h - 1.1f) / max(pix, 1e-9f) / ech < 1500.0f)) {
+        float3 dirb = hm / max(length(hm), 1e-9f);
+        float bord = bord_etoile(dirb, d);
+        float dehors = clamp((h - bord) / max(pix, 1e-6f) + 1.0f, 0.0f, 1.0f);
+        if (dehors > 0.0f) L += abords_etoile(h, bord, dirb, cc, pix, ech, d) * (dehors * u.cs6.w);
+    }
+    if (u.cs3.x > 0.0f || u.cs3.z > 0.0f) {                          // point de loin : comme une tache
+        float hv = touche ? length(hm - dot(hm, dir) * dir) / rc : h;   // distance du rayon au centre (rayons)
+        float hp = hv / max(pix, 1e-9f) * (u.ha.w / u.p0.w);          // pixels de l'écran -> de calcul (variances)
+        float v0 = u.cs3.y, va = max(u.cs3.w, v0);
+        float3 ch = mix(d.col.xyz, teinte_vive(d.s.y, d.s.z), clamp(d.s.x, 0.0f, 1.0f));   // halo sursaturé
+        float3 P = d.col.xyz * (u.cs3.x / (2.0f * M_PI_F * v0) * exp(-0.5f * hp * hp / v0))
+                 + ch * (u.cs3.z / (2.0f * M_PI_F * va) * exp(-0.5f * hp * hp / va));
+        L += touche ? P * (1.0f - u.cs6.w) : P;
+    }
+    return L;
+}
 
 static float erfa(float x) {                          // fonction d'erreur approchée (Winitzki) : écart < 0,001
     float x2 = x * x, a = 0.147f;
@@ -1136,10 +1454,11 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
             float bq = dot(oc, v), cq = dot(oc, oc) - u.tn3.w * u.tn3.w, dq = bq * bq - cq;
             if (dq > 0.0f && -bq - sqrt(dq) > 0.0f) {
                 float3 hit = -P + (-bq - sqrt(dq)) * v;
-                float mu = max(dot(normalize(hit - u.tn3.xyz), -v), 0.0f);
-                L.emis = u.tn4.xyz * (0.35f + 0.65f * mu); L.trans = 0.0f; L.capture = true;
+                L.emis = compagnon_surface(hit, v, u) + compagnon_abords(hit - u.tn3.xyz, true, v, u);
+                L.trans = 0.0f; L.capture = true;
                 return L;
             }
+            if (-bq > 0.0f) L.emis += compagnon_abords(oc + (-bq) * v, false, v, u);   // le rayon passe à côté : ses abords
         }
         // qualité modeste (pas de calcul pas à pas) : disque vu en ligne droite, un seul croisement de son plan
         float4 qd = float4(0.0f);
@@ -1154,10 +1473,10 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
         float bc0 = 2.598076f * sqrt(max(1.0f - 1.0f / D, 0.0f));
         if (ct > 0.0f && b < bc0) {                           // ombre (le disque passe devant si plus proche)
             L.capture = true; L.trans = 0.0f;
-            if (td > 0.0f && td < D * ct) { L.emis = qd.a * qd.rgb; L.disque = L.emis; }
+            if (td > 0.0f && td < D * ct) { L.emis += qd.a * qd.rgb; L.disque = qd.a * qd.rgb; }
             return L;
         }
-        L.emis = qd.a * qd.rgb; L.disque = L.emis; L.trans = 1.0f - qd.a;
+        L.emis = L.emis * (1.0f - qd.a) + qd.a * qd.rgb; L.disque = qd.a * qd.rgb; L.trans = 1.0f - qd.a;
         if (ct > -0.999f && st > 1e-7f) {
             float a = min((1.0f + ct) * (1.0f / b + 1.4726216f / (b * b)), 1.5f);    // 15π/32 = 1,4726
             float th = atan2(st, ct) - a;
@@ -1173,6 +1492,8 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
     float rfin = max(1.2f * D, 40.0f);                       // au-delà : champ faible (correction finale)
     bool sorti = false;
     int pasMax = int(u.tn4.w);                                // selon la qualité (600 au mieux)
+    float hmin = 1e30f, tmin = 1.0f;                          // 0.15 : passage au plus près du compagnon
+    float3 hvec = float3(0.0f);
     for (int i = 0; i < pasMax; i++) {
         float r = length(x);
         float dl = min(0.11f * r, 40.0f);
@@ -1217,11 +1538,12 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
                 float3 dn = normalize(seg), oc = x - C;
                 float bq = dot(oc, dn), cq = dot(oc, oc) - u.tn3.w * u.tn3.w;
                 float3 hit = x + max(-bq - sqrt(max(bq * bq - cq, 0.0f)), 0.0f) * dn;
-                float mu = max(dot(normalize(hit - C), -dn), 0.0f);
-                L.emis += L.trans * u.tn4.xyz * (0.35f + 0.65f * mu);
+                L.emis += L.trans * (compagnon_surface(hit, dn, u) + compagnon_abords(hit - C, true, dn, u));
                 L.trans = 0.0f; L.capture = true;
                 return L;
             }
+            float l2 = dot(pc, pc);
+            if (l2 < hmin) { hmin = l2; hvec = pc; tmin = L.trans; }
         }
         x = xn;
         if (rn < 1.0f) { L.capture = true; break; }
@@ -1242,14 +1564,18 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
             float bq = dot(oc, du), cq = dot(oc, oc) - u.tn3.w * u.tn3.w, dq = bq * bq - cq;
             if (dq > 0.0f && -bq - sqrt(dq) > 0.0f) {
                 float3 hit = x + (-bq - sqrt(dq)) * du;
-                float mu = max(dot(normalize(hit - u.tn3.xyz), -du), 0.0f);
-                L.emis += L.trans * u.tn4.xyz * (0.35f + 0.65f * mu);
+                L.emis += L.trans * (compagnon_surface(hit, du, u) + compagnon_abords(hit - u.tn3.xyz, true, du, u));
                 L.trans = 0.0f; L.capture = true;
+                hmin = 1e30f;                                 // (ses abords sont déjà comptés)
+            } else if (-bq > 0.0f) {
+                float3 pc = oc + (-bq) * du;
+                if (dot(pc, pc) < hmin) { hmin = dot(pc, pc); hvec = pc; tmin = L.trans; }
             }
         }
     } else if (!L.capture) {
         L.capture = true;                                     // tourne encore autour : on le considère capturé
     }
+    if (u.tn3.w > 0.0f && hmin < 1e29f) L.emis += tmin * compagnon_abords(hvec, false, du, u);   // 0.15 : abords du compagnon
     L.dir = du;
     float calme = style > 1.5f && style < 2.5f ? 1.0f : 0.0f;
     float3 ca = mix(float3(1.0f, 0.86f, 0.66f), float3(0.62f, 0.80f, 1.0f), calme);
@@ -1266,24 +1592,183 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
 // bleue) : coeur, rayons en croix (et diagonales plus faibles), traînée horizontale, trois fantômes sur la droite qui
 // passe par le centre de l'image. Le crépitement (néon usé) est calculé par Rendu dans l'intensité.
 // Prototype : Outils/prototype_trou_noir.c (fonction reflet).
-static float3 reflet_objectif(float2 p, float2 centre, constant UniformesFinal& u) {
-    float I = u.fl0.z;
+// ------------------------------------------------------------------ 0.13 : l'étoile visée (demande d'Alex)
+// Aigrettes effilées : elles partent du bord du disque (jamais devant le globe), larges à la base, pointues au bout.
+static float effilee(float2 d, float ang, float R0, float w0, float L, float e) {
+    float2 a = float2(cos(ang), sin(ang));
+    float le = dot(d, a), tr = d.y * a.x - d.x * a.y;
+    float sl = le - R0;
+    if (sl < -2.0f * e) return 0.0f;
+    float t = max(sl, 0.0f) / L;
+    if (t >= 1.0f) return 0.0f;
+    float w = w0 * powr(1.0f - t, 1.8f) + 0.55f * e;
+    return exp(-0.5f * tr * tr / (w * w)) * (1.0f - t) * (1.0f - t) * (0.30f + 0.70f * exp(-5.0f * t))
+           * doux((sl + 2.0f * e) / (5.0f * e));
+}
+// bruit angulaire périodique (N cases par tour), v libre (temps, distance)
+static float h2i(int i, int j) {
+    uint h = uint(i) * 374761393u + uint(j) * 668265263u + 0x9E3779B9u;
+    h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+    return float(h & 0xFFFFFFu) / 16777215.0f;
+}
+static float bruit_ang(float x, float y, int N) {
+    float fx0 = floor(x), fy0 = floor(y);
+    int i0 = int(fx0), j0 = int(fy0);
+    float fx = x - fx0, fy = y - fy0;
+    fx = fx * fx * (3.0f - 2.0f * fx); fy = fy * fy * (3.0f - 2.0f * fy);
+    int ia = ((i0 % N) + N) % N, ib = (ia + 1) % N;
+    return mix(mix(h2i(ia, j0), h2i(ib, j0), fx), mix(h2i(ia, j0 + 1), h2i(ib, j0 + 1), fx), fy);
+}
+// rayons divins pour une graine g : beaucoup de rayons tout autour du bord, de longueurs inégales
+static float divins(float a, float x, float R, float t, float e, float g) {
+    float o = g * 37.0f;
+    float n1 = bruit_ang(a * 56.0f + o, t * 0.10f + g * 11.0f, 56);
+    float n2 = bruit_ang(a * 128.0f + o * 2.1f, t * 0.17f + 40.0f + g * 7.0f, 128);
+    float n3 = bruit_ang(a * 300.0f + o * 4.3f, t * 0.25f + 90.0f, 300);
+    float A = 0.75f * doux((n1 - 0.50f) / 0.45f) + 0.35f * doux((n2 - 0.60f) / 0.40f) + 0.12f * powr(n3, 4.0f) + 0.06f;
+    float nl = bruit_ang(a * 18.0f + o * 0.7f, t * 0.05f + 7.0f + g * 3.0f, 18);
+    return A * exp(-x / (R * (0.10f + 0.85f * nl * nl) + 22.0f * e));
+}
+// couronne d'éclipse pour une graine g : jets en pétales (larges au pied, pointus), panaches, fines stries ; xx en rayons
+static float couronne(float th, float a, float xx, float t, float g) {
+    float fines = 0.65f + 0.7f * bruit_ang(a * 360.0f + g * 50.0f, xx * 1.5f + t * 0.02f, 360);
+    float jets = 0.0f;
+    int k0 = int(g * 16.0f);
+    for (int k = 0; k < 6; k++) {
+        float tk = 6.2831853f * h2i(k + k0, 71), wk = 0.20f + 0.22f * h2i(k + k0, 72);
+        float xk = 0.9f + 1.4f * h2i(k + k0, 73), ak = 0.5f + 0.7f * h2i(k + k0, 74);
+        if (xx >= xk) continue;
+        float q = 1.0f - xx / xk;
+        float da = th - tk; da -= 6.2831853f * floor(da / 6.2831853f + 0.5f);
+        float sg = wk * powr(q, 0.9f) + 0.01f;
+        jets += ak * exp(-0.5f * da * da / (sg * sg)) * powr(q, 1.6f) * exp(-xx / 0.9f);
+    }
+    float pole = 0.0f, p0 = 1.2f + 6.2831853f * h2i(k0, 75);
+    for (int k = 0; k < 2; k++) {
+        float da = th - (p0 + 3.14159265f * float(k)); da -= 6.2831853f * floor(da / 6.2831853f + 0.5f);
+        pole += exp(-0.5f * da * da / (0.32f * 0.32f));
+    }
+    float st = bruit_ang(a * 220.0f + g * 30.0f, t * 0.03f, 220);
+    return 0.6f * powr(1.0f + xx, -5.0f) * fines + 1.1f * jets * fines + 0.9f * pole * st * st * st * exp(-xx / 0.35f);
+}
+// arc-en-ciel discret : h de 0 (rouge) à 1 (violet), luminance ramenée à 0,35
+static float3 spectre(float h) {
+    float H6 = clamp(h, 0.0f, 1.0f) * 4.6f;
+    float3 c = float3(clamp(fabs(H6 - 3.0f) - 1.0f, 0.0f, 1.0f), clamp(2.0f - fabs(H6 - 2.0f), 0.0f, 1.0f),
+                      clamp(2.0f - fabs(H6 - 4.0f), 0.0f, 1.0f));
+    return c * (0.35f / max(dot(c, float3(0.2126f, 0.7152f, 0.0722f)), 0.08f));
+}
+
+// 0.15 : les 8 vecteurs d'un reflet (fl0 à fl7, fm0 à fm7, fn0 à fn7 : 3 étoiles principales)
+struct Reflet8 { float4 f0, f1, f2, f4, f5, f6, f7; };
+static Reflet8 reflet8(float4 a0, float4 a1, float4 a2, float4 a4, float4 a5, float4 a6, float4 a7) {
+    Reflet8 R; R.f0 = a0; R.f1 = a1; R.f2 = a2; R.f4 = a4; R.f5 = a5; R.f6 = a6; R.f7 = a7;
+    return R;
+}
+
+static float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, constant UniformesFinal& u) {
+    float I = R8.f0.z;
     if (I <= 0.0f) return float3(0.0f);
     float2 d = p - centre;
-    float r = length(d), sz = u.fl0.w;
+    float r = length(d), sz = R8.f0.w;
     float g = exp(-r * r / (2.0f * sz * sz)) + 0.25f * exp(-r / (2.5f * sz));
-    float a = atan2(d.y, d.x) - u.fl1.w;
-    float lg = max(u.fl2.w, 0.1f);
-    float rayons = (powr(fabs(cos(2.0f * a)), 120.0f) + 0.35f * powr(fabs(sin(2.0f * a)), 160.0f)) * exp(-r / (9.0f * sz * lg));
-    float trainee = exp(-fabs(d.y) / (0.06f * sz)) * exp(-fabs(d.x) / (14.0f * sz * lg)) * 0.6f;
-    float3 x = u.fl1.xyz * (I * (g + u.fl2.x * rayons + u.fl2.y * trainee));
     float2 C = 0.5f * u.p0.zw;
     const float kk[3] = {0.45f, 0.8f, 1.35f}, rk[3] = {0.7f, 1.3f, 0.45f};
     const float3 tk[3] = {float3(0.5f, 1.0f, 0.6f), float3(1.0f, 0.6f, 0.9f), float3(0.6f, 0.8f, 1.0f)};
+    if (R8.f7.w < 0.5f) {                     // reflet d'avant (point chaud d'un trou noir) : rayons en croix, traînée
+        float a = atan2(d.y, d.x) - R8.f1.w;
+        float lg = max(R8.f2.w, 0.1f);
+        float rayons = (powr(fabs(cos(2.0f * a)), 120.0f) + 0.35f * powr(fabs(sin(2.0f * a)), 160.0f)) * exp(-r / (9.0f * sz * lg));
+        // 0.16 (demande d'Alex) : traînée plus épaisse et plus courte, moitié moins forte (elle passe par l'objet),
+        // de sa propre couleur sursaturée (f6 : doré cuivré orangé pour un trou noir actif, qui se nourrit ; bleu
+        // pour un calme, au disque bleuté)
+        float trainee = (exp(-fabs(d.y) / (0.14f * sz)) * 0.75f + exp(-fabs(d.y) / (0.6f * sz)) * 0.25f)
+                        * exp(-fabs(d.x) / (10.0f * sz * lg)) * 0.3f;
+        float3 ct = R8.f6.x + R8.f6.y + R8.f6.z > 0.0f ? R8.f6.xyz : R8.f1.xyz;
+        float3 x = R8.f1.xyz * (I * (g + R8.f2.x * rayons)) + ct * (I * R8.f2.y * trainee);
+        for (int i = 0; i < 3; i++) {
+            float2 gc = C + (C - centre) * kk[i];
+            float dd = length(p - gc) / (rk[i] * sz * 2.0f);
+            x += tk[i] * (I * R8.f2.z * doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd) * 0.05f);
+        }
+        return x;
+    }
+    // 0.13 : étoile visée. Rien ne passe devant le globe : tout est masqué par le disque (rayon fl6.w).
+    float e = u.p0.w / 1080.0f;               // pixels de l'écran par pixel à 1 080 lignes
+    float R = R8.f6.w;
+    float dehors = R > 0.5f ? doux((r - R + 0.7f) / 1.4f) : 1.0f;
+    float3 x = R8.f1.xyz * (I * g * dehors);
+    // aigrettes : croix A de loin, Roman C en approchant (jusqu'à un disque de 64 px)
+    float sa = 0.0f, R0 = R8.f7.z, w0 = R8.f5.w, L = R8.f7.x;
+    if (R8.f4.x > 0.002f)
+        for (int k = 0; k < 4; k++) sa += R8.f4.x * effilee(d, R8.f1.w + float(k) * 0.5f * M_PI_F, R0, w0, L, e);
+    if (R8.f4.y > 0.002f) {
+        const float axe[3] = {90.0f, 30.0f, 150.0f};
+        for (int k = 0; k < 6; k++) {
+            float an = R8.f1.w - 0.25f * M_PI_F + (axe[k / 2] + ((k & 1) ? 12.5f : -12.5f)) * (M_PI_F / 180.0f)
+                       + R8.f2.w;                    // 0.14 : rotation selon la distance (rot_roman)
+            float lg = (k & 1) ? 1.0f : 0.9f;
+            sa += R8.f4.y * 0.85f * (effilee(d, an, R0, 0.8f * w0, 1.2f * L * lg, e)
+                                     + effilee(d, an + M_PI_F, R0, 0.8f * w0, 1.2f * L * lg, e));
+        }
+    }
+    x += R8.f5.xyz * (R8.f2.x * 1.1f * sa);
+    // tout près (disque de plus de 64 px) : rayons divins (bleues), couronne d'éclipse (rouges), mélange entre les
+    // deux ; trois graines enchaînées en fondu (2,5 s toutes les 9 s) et un tour très lent : ça vit sans s'agiter
+    float xb = r - R;
+    if (R > 0.5f && xb > -e && (R8.f4.z > 0.002f || R8.f4.w > 0.002f)) {
+        float t = u.avant.w;
+        float T = 9.0f, kt = floor(t / T), ph = t / T - kt;
+        int i0 = int(kt) % 3;
+        const float G[3] = {0.13f, 0.47f, 0.81f};
+        float g0 = G[i0], g1 = G[(i0 + 1) % 3], fg = doux((ph - (1.0f - 2.5f / T)) / (2.5f / T));
+        float th = atan2(-d.y, d.x), a = th * (0.5f / M_PI_F) + 0.5f + fmod(t * 0.0015f, 1.0f), xx = max(xb, 0.0f);
+        float bord = doux((xb + e) / (4.0f * e));
+        if (R8.f4.z > 0.002f) {
+            float A = divins(a, xx, R, t, e, g0);
+            if (fg > 0.001f) A = mix(A, divins(a, xx, R, t, e, g1), fg);
+            x += R8.f5.xyz * (0.55f * R8.f4.z * A * (R / max(r, R)) * bord);
+        }
+        if (R8.f4.w > 0.002f) {
+            float xr = xx / R, Cc = couronne(th, a, xr, t, g0);
+            if (fg > 0.001f) Cc = mix(Cc, couronne(th, a, xr, t, g1), fg);
+            float vif = 1.0f - min(R8.f5.x, min(R8.f5.y, R8.f5.z)) / max(max(R8.f5.x, max(R8.f5.y, R8.f5.z)), 1e-4f);
+            x += mix(R8.f5.xyz, float3(1.0f, 0.97f, 0.93f), 0.3f * (1.0f - 0.6f * vif)) * (0.55f * R8.f4.w * Cc * bord);
+        }
+    }
+    // traînée anamorphique (bleue pour les étoiles chaudes, dorée pour les froides), hors du disque. 0.14 (demande
+    // d'Alex) : elle fait partie du reflet : rien quand l'étoile est au centre de l'image, elle vient avec le
+    // décentrement ; la principale passe par un fantôme, sur la droite étoile -> centre, de l'autre côté du centre :
+    // quand l'étoile sort de l'écran, elle y entre ; une plus faible passe par l'étoile.
+    // 0.16 (demande d'Alex) : plus courte (0,20 de la largeur au lieu de 0,45) et plus épaisse (cœur de 2,6 px au
+    // lieu de 1,2 ; voile de 11 px au lieu de 7) ; bleu sursaturé, ou doré cuivré orangé pour les étoiles orange et
+    // rouges (couleur f6, choisie par Rendu) ; celle qui passe par l'étoile : moitié moins forte ; celle du reflet :
+    // même force qu'avant.
+    if (R8.f7.y > 0.0f) {
+        float2 ds = centre - C;
+        float rho = length(ds) / (0.5f * u.p0.w);             // décentrement : 1 = étoile au bord haut ou bas
+        float kOff = doux((rho - 0.12f) / 0.55f) * (1.0f - doux((rho - 1.9f) / 0.9f));
+        if (kOff > 0.001f) {
+            float2 q = p - (C - 0.7f * ds);                    // la traînée du fantôme
+            float Lx = 0.20f * u.p0.z;
+            float t1 = exp(-fabs(q.y) / (2.6f * e)) * 0.75f + exp(-fabs(q.y) / (11.0f * e)) * 0.25f;
+            float t0 = exp(-fabs(d.y) / (2.6f * e)) * 0.75f + exp(-fabs(d.y) / (11.0f * e)) * 0.25f;
+            x += R8.f6.xyz * (R8.f7.y * kOff * (t1 * exp(-fabs(q.x) / Lx) + 0.15f * t0 * exp(-fabs(d.x) / Lx)) * dehors);
+        }
+    }
+    // fantômes sur la droite étoile -> centre de l'image, bord irisé (un peu d'arc-en-ciel) ; cachés par le disque
     for (int i = 0; i < 3; i++) {
         float2 gc = C + (C - centre) * kk[i];
         float dd = length(p - gc) / (rk[i] * sz * 2.0f);
-        x += tk[i] * (I * u.fl2.z * doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd) * 0.05f);
+        float disque = doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd);
+        float bi = exp(-(dd - 0.93f) * (dd - 0.93f) / (2.0f * 0.05f * 0.05f));
+        x += (tk[i] * disque + spectre((1.05f - dd) / 0.25f) * (0.9f * bi)) * (I * R8.f2.z * 0.05f * dehors);
+    }
+    {                                          // grand anneau fantôme irisé, entre l'étoile et le centre de l'image
+        float2 gc = C + (C - centre) * 0.25f;
+        float dd = length(p - gc) / (0.16f * u.p0.w);
+        float an = exp(-(dd - 1.0f) * (dd - 1.0f) / (2.0f * 0.06f * 0.06f));
+        x += spectre((1.12f - dd) / 0.24f) * (I * R8.f2.z * 0.025f * an * dehors);
     }
     return x;
 }
@@ -1347,16 +1832,23 @@ fragment float4 fsFinal(Ecran s [[stage_in]],
         x = L.emis;
         if (!L.capture) x += L.trans * fond(L.dir, hdr, neb, acc, vl, ha, cg, u);
     } else {                                                  // étoiles (taches et faibles) + nébuleuses
-        x = max(etoiles_ecran(s.position.xy, hdr, acc, u) + neb.sample(bil, s.position.xy / u.p0.zw).rgb, 0.0f);
+        float4 e = etoiles_ecran(s.position.xy, hdr, acc, u);
+        float cache = 1.0f - clamp(e.w, 0.0f, 1.0f);           // 0.16 : derrière un globe d'étoile opaque
+        x = max(e.xyz + neb.sample(bil, s.position.xy / u.p0.zw).rgb * cache, 0.0f);
         x = gamma_lum(x, u.p1.x);
         // Voie lactée : son propre gamma, puis simple addition de lumière (même effet que le mode « Superposition »)
         if (u.p1.z > 0.0f) {
             float3 d = normalize(dc.x * u.droite.xyz + dc.y * u.haut.xyz + dc.z * u.avant.xyz);
-            x += gamma_lum(max(ciel(vl, ha, cg, d, u), 0.0f), u.haut.w);
+            x += gamma_lum(max(ciel(vl, ha, cg, d, u), 0.0f), u.haut.w) * cache;
         }
     }
     float2 cf = (u.fl3.x > 0.5f && chaud[64].z > 0.5f) ? chaud[64].xy : u.fl0.xy;   // point chaud mesuré (0.9)
-    x += reflet_objectif(s.position.xy, cf, u);
+    x += reflet_objectif(s.position.xy, cf, reflet8(u.fl0, u.fl1, u.fl2, u.fl4, u.fl5, u.fl6, u.fl7), u);
+    // 0.15 : les compagnons (étoiles doubles et triples, compagnon d'un trou noir) ont aussi leur reflet
+    if (u.fm0.z > 0.0f || u.fm4.z > 0.0f || u.fm4.w > 0.0f || u.fm4.x > 0.0f || u.fm4.y > 0.0f)
+        x += reflet_objectif(s.position.xy, u.fm0.xy, reflet8(u.fm0, u.fm1, u.fm2, u.fm4, u.fm5, u.fm6, u.fm7), u);
+    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f)
+        x += reflet_objectif(s.position.xy, u.fn0.xy, reflet8(u.fn0, u.fn1, u.fn2, u.fn4, u.fn5, u.fn6, u.fn7), u);
     float3 c = 1.0f - exp(-x);                                // courbe « film » : linéaire en bas, sature en douceur
 
     float2 q = s.position.xy - u.texte.xy;                     // texte : composé en lumière linéaire aussi

@@ -30,7 +30,7 @@ def reglage_lumineux(p):                # luminosité (flèches) : exposition ×
 def lire(chemin):
     b = open(chemin, 'rb').read()
     _, ver, ne, ng, ol, oe, og, of, rho, fnb, lim, pbr, pfa = struct.unpack_from('<4sIIIIIIIfffff', b, 0)
-    assert ver in (2, 3, 4)                # 0.11 : version 4, étoiles sur 6 octets
+    assert ver in (2, 3, 4, 5)             # 0.11 : version 4, étoiles sur 6 octets ; 0.12 : version 5, 8 octets
     if lim <= 0: lim, pbr, pfa = 11.5, 1e9, 0.0          # ancien fichier (AT-HYG)
     lut = np.frombuffer(b, '<f4', 256*4, ol).reshape(256, 4)[:, :3]
     fdl = np.frombuffer(b, '<f4', 64*4, of).reshape(64, 4)
@@ -42,7 +42,7 @@ def lire(chemin):
         nf, o_f, o_t, o_r, o_l, o_c, o_ce = struct.unpack_from('<7I', b, 52)
         rec = np.frombuffer(b, np.float32, nf*8, o_f).reshape(nf, 8)
         mots = (np.frombuffer(b, np.uint16, ne*3, oe).reshape(ne, 3) if ver == 4
-                else np.frombuffer(b, np.uint32, ne*2, oe).reshape(ne, 2))
+                else np.frombuffer(b, np.uint32, ne*2, oe).reshape(ne, 2))          # versions 3 et 5 : 8 octets
         v3 = dict(nf=nf, ver=ver, rec=rec, recu=rec.view(np.uint32), mots=mots,
                   ray=np.frombuffer(b, np.uint8, 512*64, o_r),
                   T=np.frombuffer(b, np.uint16, nf*32, o_t).reshape(nf, 32).astype(np.int64),
@@ -62,6 +62,24 @@ def decoder_v3(v3, idx=None, feuille=None):
         idx = np.arange(len(mots))
     else:
         mots = v3['mots'][idx]
+    if v3.get('ver', 3) == 5:                          # 0.12 : positions sur 17 bits, le reste comme la version 4
+        lo, hi = mots[:, 0].astype(np.uint32), mots[:, 1].astype(np.uint32)
+        q = np.stack([lo & 0x1FFFF, (lo >> 17) | ((hi & 3) << 15), (hi >> 2) & 0x1FFFF], 1).astype(np.float32)
+        p = rec[feuille, :3] + (q/np.float32(65535.5) - np.float32(1.0))*rec[feuille, 3:4]
+        rang = np.asarray(idx, np.int64) - recu[feuille, 4].astype(np.int64)
+        j = np.empty(len(mots), np.int64)
+        for a in range(0, len(mots), 1_000_000):
+            z = slice(a, a + 1_000_000)
+            j[z] = (v3['T'][feuille[z]] <= rang[z, None]).sum(1)
+        frac = (hi >> 19) & 15
+        m9 = np.where(j >= 1, 16*(3 + j) + frac, (frac << 2) + 2).astype(np.uint32)
+        c6 = (hi >> 23) & 63
+        dif = (hi >> 29) & 1
+        qm = np.clip(np.round((-14.0 + 0.0625*m9 + 20.0)*1000.0), 0, 65535).astype(np.uint32)
+        et = np.zeros(len(mots), dtype=[('p', '<f4', 3), ('k', '<u4')])
+        et['p'] = p
+        et['k'] = qm | ((c6*4 + 2) << 16) | (ray[(np.minimum(m9, 511) << 6) | c6].astype(np.uint32) << 24) | (dif << 31)
+        return et
     if v3.get('ver', 3) == 4:
         q = (mots & 0xFFF).astype(np.float32)
         p = rec[feuille, :3] + (q/np.float32(2047.5) - np.float32(1.0))*rec[feuille, 3:4]

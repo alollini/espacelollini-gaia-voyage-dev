@@ -1,0 +1,746 @@
+/* GaiaVoyage — sonde (0.14), d'abord pour Mac OS 9 (demande d'Alex, 13 déc. 2026).
+   Plein écran : un voyage animé (étoiles à 15 images/s au moins, leur nombre s'adapte en temps réel ; fond de ciel
+   en pleine qualité, calculé par morceaux, avec un zoom lent pendant les trajets, dégradé pendant les rotations).
+   Pendant l'animation, entre deux images, les essais tournent par tranches : entiers, flottants, fonctions, mémoire,
+   filtres « type Photoshop » (flou entier, Lab, bicubique), tri, puis ceux de la plateforme (68k par le Mixed Mode,
+   QuickDraw, AltiVec). Le journal est réécrit après chaque essai. Empreintes de calcul (résultats exacts) : à
+   comparer entre le vrai G4 et les émulateurs ; refaites à chaque passe (une différence trahit une erreur).
+   Gels et plantages : avant chaque essai, et toutes les 10 s, l'état est écrit sur le disque (GaiaVoyage etat.txt) ;
+   au lancement suivant, la sonde dit où le passage précédent s'est arrêté et saute cet essai.
+   Les passes se suivent tant qu'on ne l'arrête pas (endurance). */
+#include "noyau.h"
+#include "maths.h"
+#include "plateforme.h"
+
+typedef int s32;
+#define JOURNAL "GaiaVoyage journal.txt"
+#define ETAT "GaiaVoyage etat.txt"
+#define PERIODE (1.0 / 15.0)                       /* 15 images/s */
+#define DUREE_ESSAI 1.5                             /* secondes de calcul par essai et par passe */
+
+static Texte J;                                     /* tout le journal (réécrit à chaque étape) */
+static volatile unsigned long puits;                /* les résultats des tranches chronométrées (non jetés) */
+static void ecrire(void) { pf_ecrire(JOURNAL, J.b, J.n); }
+
+static void t_col(Texte *t, const char *s, int n) {
+    int k = 0;
+    const char *p;
+    t_ajout(t, s);
+    for (p = s; *p; p++) if (((unsigned char)*p & 0xC0) != 0x80) k++;
+    while (k++ < n) t_ajout(t, " ");
+}
+static void t_hex(Texte *t, unsigned long v) {
+    char s[9];
+    int i;
+    for (i = 7; i >= 0; i--) { s[i] = "0123456789ABCDEF"[v & 15]; v >>= 4; }
+    s[8] = 0;
+    t_ajout(t, s);
+}
+static void t_reel_col(Texte *t, double v, int d, int n) {
+    Texte x;
+    int k;
+    t_init(&x, 32);
+    t_reel(&x, v, d);
+    for (k = (int)x.n; k < n; k++) t_ajout(t, " ");
+    t_ajout(t, x.b);
+    pf_free(x.b);
+}
+
+/* ------------------------------------------------------------------ essais portables (n tours, une empreinte) */
+static u32 *memA, *memB;
+#define MEM_MOTS (1L << 18)                         /* 1 Mo */
+static u8 *imgA, *imgB;                             /* 128 × 128 RVB (filtres) */
+static float *imgF, *imgG;
+
+static unsigned long e_entiers(long n) {
+    u32 x = 12345u, y = 1u, z = 0u;
+    long i;
+    for (i = 0; i < n; i++) { x = x * 1664525u + 1013904223u; y ^= x >> 7; z += y & 0xFFu; }
+    return x + y + z;
+}
+static unsigned long e_flottants(long n) {
+    float a = 1.0f, b = 1.1f, c = 0.9f, d = 1.05f, k1 = 0.999999f, k2 = 0.000001f;
+    union { float f; u32 u; } v;
+    long i;
+    for (i = 0; i < n; i++) { a = a * k1 + k2; b = b * k1 + k2; c = c * k1 + k2; d = d * k1 + k2; }
+    v.f = a + b + c + d;
+    return v.u;
+}
+static unsigned long e_doubles(long n) {
+    double a = 1.0, b = 1.1, c = 0.9, d = 1.05, k1 = 0.999999, k2 = 0.000001;
+    union { double f; u32 u[2]; } v;
+    long i;
+    for (i = 0; i < n; i++) { a = a * k1 + k2; b = b * k1 + k2; c = c * k1 + k2; d = d * k1 + k2; }
+    v.f = a + b + c + d;
+    return v.u[0] ^ v.u[1];
+}
+static unsigned long e_fonctions(long n) {
+    float s = 0.0f, x = 0.5f;
+    union { float f; u32 u; } v;
+    long i;
+    for (i = 0; i < n; i++) { s += m_exp(-x) + m_sqrt(x); x += 0.0001f; if (x > 8.0f) x = 0.5f; }
+    v.f = s;
+    return v.u;
+}
+static unsigned long e_copie(long n) {               /* n × 64 Ko */
+    long i, k;
+    for (k = 0; k < n; k++) {
+        long o = (k & 15) * (MEM_MOTS / 16);
+        u32 *a = memA + o, *b = memB + o;
+        for (i = 0; i < MEM_MOTS / 16; i += 4) { b[i] = a[i]; b[i + 1] = a[i + 1]; b[i + 2] = a[i + 2]; b[i + 3] = a[i + 3]; }
+    }
+    return memB[77];
+}
+static unsigned long e_lecture(long n) {
+    long i, k;
+    u32 s = 0;
+    for (k = 0; k < n; k++) {
+        const u32 *a = memA + (k & 15) * (MEM_MOTS / 16);
+        for (i = 0; i < MEM_MOTS / 16; i += 4) s += a[i] ^ a[i + 1] ^ a[i + 2] ^ a[i + 3];
+    }
+    return s;
+}
+static unsigned long e_flou(long n) {               /* flou 3 × 3 (1 2 1), entier, sur 128 × 128 RVB : n images */
+    long k;
+    int x, y, c;
+    u32 s = 0;
+    for (k = 0; k < n; k++) {
+        for (y = 1; y < 127; y++) {
+            const u8 *l0 = imgA + 3 * 128 * (y - 1), *l1 = l0 + 384, *l2 = l1 + 384;
+            u8 *o = imgB + 3 * 128 * y;
+            for (x = 3; x < 381; x++) {
+                c = l0[x - 3] + 2 * l0[x] + l0[x + 3] + 2 * (l1[x - 3] + 2 * l1[x] + l1[x + 3]) + l2[x - 3] + 2 * l2[x] + l2[x + 3];
+                o[x] = (u8)((c + 8) >> 4);
+            }
+        }
+        s += imgB[3 * 128 * 64 + 200] + k;
+    }
+    for (x = 0; x < 64; x++) s = (s ^ imgB[3 * 128 * (1 + x + (x >> 1)) + 5 * x + 3]) * 16777619u;   /* 0.14 */
+    return s;
+}
+static double racine3(double x) {                   /* racine cubique (Newton), comme un filtre Lab écrit à la main */
+    double y = x > 1.0 ? x : 1.0;
+    int i;
+    if (x <= 0.0) return 0.0;
+    for (i = 0; i < 8; i++) y = (2.0 * y + x / (y * y)) / 3.0;
+    return y;
+}
+static unsigned long e_lab(long n) {                /* RVB -> Lab (D65), en double : n pixels */
+    long k;
+    double s = 0.0;
+    union { double f; u32 u[2]; } v;
+    for (k = 0; k < n; k++) {
+        const u8 *p = imgA + 3 * (k & 16383);
+        double r = p[0] / 255.0, g = p[1] / 255.0, b = p[2] / 255.0, X, Y, Z, fx, fy, fz;
+        r = r * r; g = g * g; b = b * b;            /* gamma approché */
+        X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+        Y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+        fx = X > 0.008856 ? racine3(X) : 7.787 * X + 16.0 / 116.0;
+        fy = Y > 0.008856 ? racine3(Y) : 7.787 * Y + 16.0 / 116.0;
+        fz = Z > 0.008856 ? racine3(Z) : 7.787 * Z + 16.0 / 116.0;
+        s += (116.0 * fy - 16.0) + 500.0 * (fx - fy) + 200.0 * (fy - fz);
+    }
+    v.f = s;
+    return v.u[0] ^ v.u[1];
+}
+static unsigned long e_bicubique(long n) {          /* agrandissement 64 -> 96 (bicubique, simple précision) */
+    long k;
+    int x, y, i, j;
+    union { float f; u32 u; } v;
+    float s = 0.0f;
+    for (k = 0; k < n; k++) {
+        for (y = 0; y < 96; y++) {
+            float sy = (y + 0.5f) * (64.0f / 96.0f) - 0.5f, ty;
+            int iy = (int)m_floor(sy);
+            float wy[4];
+            ty = sy - (float)iy;
+            wy[0] = ((-0.5f * ty + 1.0f) * ty - 0.5f) * ty; wy[1] = (1.5f * ty - 2.5f) * ty * ty + 1.0f;
+            wy[2] = ((-1.5f * ty + 2.0f) * ty + 0.5f) * ty; wy[3] = (0.5f * ty - 0.5f) * ty * ty;
+            for (x = 0; x < 96; x++) {
+                float sx = (x + 0.5f) * (64.0f / 96.0f) - 0.5f, tx, wx[4], acc = 0.0f;
+                int ix = (int)m_floor(sx);
+                tx = sx - (float)ix;
+                wx[0] = ((-0.5f * tx + 1.0f) * tx - 0.5f) * tx; wx[1] = (1.5f * tx - 2.5f) * tx * tx + 1.0f;
+                wx[2] = ((-1.5f * tx + 2.0f) * tx + 0.5f) * tx; wx[3] = (0.5f * tx - 0.5f) * tx * tx;
+                for (j = 0; j < 4; j++) {
+                    int yy = iy - 1 + j;
+                    const float *l;
+                    float a = 0.0f;
+                    yy = yy < 0 ? 0 : (yy > 63 ? 63 : yy);
+                    l = imgF + 64 * yy;
+                    for (i = 0; i < 4; i++) { int xx = ix - 1 + i; xx = xx < 0 ? 0 : (xx > 63 ? 63 : xx); a += wx[i] * l[xx]; }
+                    acc += wy[j] * a;
+                }
+                imgG[96 * y + x] = acc;
+            }
+        }
+        s += imgG[96 * 48 + 48];
+    }
+    v.f = s;
+    return v.u;
+}
+static unsigned long e_tri(long n) {                /* tri par tas de 1 024 entiers : code entier plein de branchements */
+    u32 t[1024], g = 2463534242u, s = 0;
+    long k;
+    int i;
+    for (k = 0; k < n; k++) {
+        int m = 1024, p, c;
+        for (i = 0; i < 1024; i++) { g ^= g << 13; g ^= g >> 17; g ^= g << 5; t[i] = g; }
+        for (i = m / 2 - 1; i >= 0; i--)             /* tas */
+            for (p = i; (c = 2 * p + 1) < m; p = c) {
+                if (c + 1 < m && t[c + 1] > t[c]) c++;
+                if (t[p] >= t[c]) break;
+                { u32 x = t[p]; t[p] = t[c]; t[c] = x; }
+            }
+        while (--m > 0) {
+            { u32 x = t[0]; t[0] = t[m]; t[m] = x; }
+            for (p = 0; (c = 2 * p + 1) < m; p = c) {
+                if (c + 1 < m && t[c + 1] > t[c]) c++;
+                if (t[p] >= t[c]) break;
+                { u32 x = t[p]; t[p] = t[c]; t[c] = x; }
+            }
+        }
+        s ^= t[17] + t[1000];
+    }
+    return s;
+}
+
+static const Essai ESSAIS_PORTABLES[] = {
+    { "entiers (32 bits)",                 "M op/s",        6.0e-6,  e_entiers },
+    { "flottants, simple precision",       "M flop/s",      8.0e-6,  e_flottants },
+    { "flottants, double precision",       "M flop/s",      8.0e-6,  e_doubles },
+    { "fonctions (exponentielle, racine)", "M appels/s",    2.0e-6,  e_fonctions },
+    { "memoire, copie",                    "Mo/s",          0.0625,  e_copie },
+    { "memoire, lecture",                  "Mo/s",          0.0625,  e_lecture },
+    { "filtre : flou 3 x 3 (entiers)",     "M pixels/s",    0.016384, e_flou },
+    { "filtre : RVB -> Lab (double)",      "M pixels/s",    1.0e-6,  e_lab },
+    { "filtre : bicubique (simple)",       "M pixels/s",    0.009216, e_bicubique },
+    { "tri par tas (entiers, branches)",   "M elements/s",  0.001024, e_tri },
+};
+#define N_PORTABLES ((int)(sizeof(ESSAIS_PORTABLES) / sizeof(ESSAIS_PORTABLES[0])))
+
+/* ------------------------------------------------------------------ empreintes portables (résultats exacts) */
+static u32 empreinte_entiers(void) {
+    u32 a = 0x9E3779B9u, h = 0;
+    s32 b = -123456789;
+    int i;
+    for (i = 0; i < 4000; i++) {
+        unsigned long long p = (unsigned long long)a * (unsigned long long)(a ^ 0x5bd1e995u);
+        a = a * 2654435761u + (u32)i;
+        b = b / ((i & 7) - 4 == 0 ? 3 : (i & 7) - 4) + (s32)(a >> 3);   /* divisions signées, diviseurs négatifs */
+        h ^= (u32)(p >> 32) + (u32)p + (u32)b + ((a << (i & 31)) | (a >> ((32 - (i & 31)) & 31)));
+        h = (h << 5) | (h >> 27);
+    }
+    return h;
+}
+static u32 empreinte_doubles(void) {
+    union { double d; u32 u[2]; } v;
+    double x = 1.0, y = 0.7, z;
+    u32 h = 0;
+    int i;
+    volatile double zero = 0.0, grand = 1e308, minuscule = 1e-310;
+    for (i = 0; i < 2000; i++) {
+        x = x * 1.0000001 + y / (3.0 + (double)(i & 15));   /* multiplication-addition (fmadd), division */
+        y = y - x * 1e-7;
+        v.d = x; h ^= v.u[0] + v.u[1]; h = (h << 7) | (h >> 25);
+    }
+    z = minuscule * 0.75;                                 /* dénormalisé */
+    v.d = z; h ^= v.u[0] ^ v.u[1];
+    z = zero / zero;                                      /* NaN par défaut */
+    v.d = z; h ^= v.u[0] * 3u + v.u[1];
+    z = grand * 10.0;                                     /* infini */
+    v.d = z - z; h ^= v.u[0] + 7u * v.u[1];
+    v.d = (double)(float)x; h ^= v.u[0] + v.u[1];         /* arrondi en simple */
+    h ^= (u32)(s32)(x * 1000.0) + (u32)(s32)(-2.5) * 13u + (u32)(s32)(2.5);   /* troncatures */
+    return h;
+}
+static u32 empreinte_fonctions(void) {
+    union { float f; u32 u; } v;
+    u32 h = 0;
+    int i;
+    for (i = 1; i < 300; i++) {
+        float x = (float)i * 0.037f;
+        v.f = m_exp(-x); h += v.u;
+        v.f = m_sqrt(x); h ^= v.u;
+        v.f = m_atan2(x - 5.0f, 2.0f); h += v.u * 3u;
+        h = (h << 3) | (h >> 29);
+    }
+    return h;
+}
+
+/* ------------------------------------------------------------------ voyage */
+typedef struct { const char *nom; float cible[3]; float arret; } Etape;
+static const Etape TOUR[] = {
+    { "Pleiades",           { -121.50f,  28.85f,  -54.19f },   6.0f },
+    { "nebuleuse d'Orion",  { -333.0f,  -200.0f, -137.0f },   30.0f },
+    { "Hyades",             {  -43.5f,     0.0f,  -17.9f },    4.0f },
+    { "centre galactique",  { 8178.0f,     0.0f,    0.0f }, 8000.0f },
+    { "Soleil",             {    0.0f,     0.0f,    0.0f },    1.0f },
+};
+#define N_TOUR ((int)(sizeof(TOUR) / sizeof(TOUR[0])))
+#define T_ROTATION 3.5
+#define T_TRAJET 18.0
+
+static float lisse(float x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); return x * x * (3.0f - 2.0f * x); }
+static void normer(float v[3]) {
+    float n = m_sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+    if (n > 0) { v[0] /= n; v[1] /= n; v[2] /= n; }
+}
+
+typedef struct {
+    int etape;              /* étape visée */
+    int phase;              /* 0 rotation, 1 trajet */
+    double debut;           /* début de la phase */
+    float p0[3], d0[3];     /* position et direction au début de l'étape */
+    float pos[3], dir[3];
+} Tour;
+
+static void tour_commencer(Tour *t, int etape, double maintenant) {
+    int k;
+    t->etape = etape % N_TOUR; t->phase = 0; t->debut = maintenant;
+    for (k = 0; k < 3; k++) { t->p0[k] = t->pos[k]; t->d0[k] = t->dir[k]; }
+}
+/* avance le voyage ; renvoie la part du trajet faite (0 à 1), -1 pendant la rotation */
+static float tour_avancer(Tour *t, double maintenant, Camera *cam) {
+    const Etape *e = &TOUR[t->etape];
+    float vers[3], L, s, c[3];
+    int k;
+    for (k = 0; k < 3; k++) vers[k] = e->cible[k] - t->p0[k];
+    L = m_sqrt(vers[0] * vers[0] + vers[1] * vers[1] + vers[2] * vers[2]);
+    normer(vers);
+    if (t->phase == 0) {
+        s = lisse((float)((maintenant - t->debut) / T_ROTATION));
+        for (k = 0; k < 3; k++) t->dir[k] = t->d0[k] + (vers[k] - t->d0[k]) * s;
+        normer(t->dir);
+        if (maintenant - t->debut >= T_ROTATION) { t->phase = 1; t->debut = maintenant; }
+        s = -1.0f;
+    } else {
+        float parcours = L - e->arret, a;
+        if (parcours < 0) parcours = 0;
+        if (parcours > 400.0f) parcours = 400.0f;        /* le centre galactique : 400 pc dans sa direction */
+        a = (float)((maintenant - t->debut) / T_TRAJET);
+        s = lisse(a);
+        for (k = 0; k < 3; k++) { t->pos[k] = t->p0[k] + vers[k] * parcours * s; t->dir[k] = vers[k]; }
+        if (a >= 1.0f) tour_commencer(t, t->etape + 1, maintenant);
+    }
+    for (k = 0; k < 3; k++) c[k] = t->pos[k] + t->dir[k] * 10.0f;
+    camera_viser(cam, t->pos, c);
+    return s;
+}
+
+/* ------------------------------------------------------------------ déroulé */
+typedef struct {
+    Essai e;
+    long n;                 /* tours par tranche (étalonné) */
+    double t, travail;      /* temps et tours cumulés dans la passe */
+    unsigned long emp, emp1;/* empreinte de la passe, et celle de la passe 1 */
+    int fini, saute;
+    double tmax;            /* 0.14 : tranche la plus longue de la passe (s), ses tours, son image */
+    long nmax, imax;
+} Etat;
+
+static double d_somme = 0.0, d_max = 0.0;          /* écritures de l'état : temps (gel, saccade ?) */
+static long d_n = 0;
+static void etat_disque(int passe, const char *essai, long image, double t) {
+    Texte s;
+    double t0 = pf_secondes(), dt;
+    t_init(&s, 256);
+    t_ligne(&s, "GaiaVoyage sonde " GV_VERSION " - etat (pour retrouver un gel ou un plantage)");
+    t_ajout(&s, "passe : "); t_entier(&s, passe); t_ajout(&s, "\n");
+    t_ajout(&s, "essai : "); t_ajout(&s, essai); t_ajout(&s, "\n");
+    t_ajout(&s, "image : "); t_entier(&s, image); t_ajout(&s, "\n");
+    t_ajout(&s, "temps : "); t_entier(&s, (long)t); t_ajout(&s, " s\n");
+    pf_ecrire(ETAT, s.b, s.n);
+    pf_free(s.b);
+    dt = pf_secondes() - t0;
+    d_somme += dt; d_n++;
+    if (dt > d_max) d_max = dt;
+}
+/* la ligne « cle : valeur » d'un texte (retours CR ou LF), copiée dans v ; 0 si absente */
+static int ligne_etat(const char *b, long n, const char *cle, char *v, int max) {
+    long i = 0, L = 0;
+    while (cle[L]) L++;
+    while (i < n) {
+        long d = i, k = 0;
+        while (i < n && b[i] != '\r' && b[i] != '\n') i++;
+        if (i - d > L && b[d] == cle[0]) {
+            for (k = 0; k < L && b[d + k] == cle[k]; k++) {}
+            if (k == L) {
+                int m = 0;
+                long j = d + L;
+                while (j < i && m < max - 1) v[m++] = b[j++];
+                v[m] = 0;
+                return 1;
+            }
+        }
+        i++;
+    }
+    return 0;
+}
+static int pareil(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+
+/* l'étape où le passage précédent s'est arrêté (gel, plantage), lue au lancement ; vide sinon */
+static char essai_plante[128];
+
+/* pour la plateforme : une étape risquée (empreintes, préparations) est annoncée sur le disque avant d'être faite ;
+   0 si elle a planté au passage précédent (à sauter cette fois) */
+int sonde_etape(const char *nom) {
+    if (essai_plante[0] && pareil(nom, essai_plante)) return 0;
+    etat_disque(0, nom, 0, 0.0);
+    return 1;
+}
+
+int sonde_lancer(void) {
+    Ciel ciel;
+    Rendu r;
+    Params p;
+    Camera cam, camCiel;
+    Tour tour;
+    Temps tm;
+    const Essai *propres = 0;
+    Etat *es;
+    unsigned char *bloc = 0, *etat = 0;
+    const char *source;
+    char v[64];
+    long taille, image = 0, i, n_essais, n_propres;
+    int W, H, err, passe = 1, cour = 0, rangee = 0, k;
+    int tranches = 3, tr_min = 99, tr_max = 0;      /* fond : calculé en « tranches » images (2 à 8 : 7,5 à 1,9 par s) */
+    long n_fonds = 0, im_seconde = 0;
+    double t_tranche = 0.0, derniere_seconde = 0.0;
+    double t0, maintenant, debutImage, finRendu, dernierEtat = 0.0, debutPasse;
+    double s_sel = 0, s_et = 0, s_ec = 0, s_ciel = 0, s_ciel_n = 0, s_aff = 0, s_img = 0, s_tranches = 0;
+    double ecart_max = 0;
+    double pire_t[5] = {0, 0, 0, 0, 0};             /* les 5 pires saccades de la passe : durée, essai, image */
+    double pire_d[5][5];                             /* 0.14 : leur détail (ms) : fond, étoiles, affichage, essais,
+                                                        et leur durée selon la seconde horloge */
+    double f_ciel = 0, f_aff = 0, debut2 = 0, debutPasse2 = 0;
+    double h_ecart = 0;                              /* plus grand écart entre les deux horloges, sur une image (s) */
+    const char *pire_e[5] = {0, 0, 0, 0, 0}, *essai_image = "rendu et affichage";
+    long pire_i[5] = {0, 0, 0, 0, 0}, n_saccades = 0;
+    long budget_min = 1000000, budget_max = 0, n_lentes = 0;
+    float champ = 60.0f, part;
+    double budgetf = 20000.0;
+    long hist[8] = {0, 0, 0, 0, 0, 0, 0, 0};          /* intervalles : <67, <80, <100, <133, <200, <333, <500, plus (ms) */
+
+    t_init(&J, 32768);
+    t_ligne(&J, "GaiaVoyage " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
+    t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
+    pf_infos(&J);
+
+    /* ---- le passage précédent s'est-il bien terminé ? */
+    essai_plante[0] = 0;
+    taille = pf_lire(ETAT, &etat);
+    t_ligne(&J, "");
+    if (taille > 0) {
+        if (!ligne_etat((const char *)etat, taille, "fin : ", v, sizeof v)) {
+            char im[32], tt[32];
+            ligne_etat((const char *)etat, taille, "essai : ", essai_plante, sizeof essai_plante);
+            if (!ligne_etat((const char *)etat, taille, "image : ", im, sizeof im)) im[0] = 0;
+            if (!ligne_etat((const char *)etat, taille, "temps : ", tt, sizeof tt)) tt[0] = 0;
+            t_ajout(&J, "!! Le passage precedent s'est arrete sans finir (gel ou plantage), pendant : ");
+            t_ajout(&J, essai_plante[0] ? essai_plante : "(inconnu)");
+            t_ajout(&J, " ; image "); t_ajout(&J, im); t_ajout(&J, ", apres "); t_ajout(&J, tt);
+            t_ligne(&J, ". Cet essai est saute cette fois.");
+        } else t_ligne(&J, "Passage precedent : termine normalement.");
+        pf_free(etat);
+    } else t_ligne(&J, "Passage precedent : aucun (premier lancement ici).");
+    etat_disque(0, "lancement", 0, 0.0);
+
+    /* ---- données */
+    pf_message("Lecture du catalogue reduit...");
+    source = "GaiaPetit (dans l'application)";
+    taille = pf_lire_integre(&bloc);
+    if (taille < 0) { source = "GaiaPetit.bin"; taille = pf_lire("GaiaPetit.bin", &bloc); }
+    if (taille < 0) { source = "GaiaPetit.dat"; taille = pf_lire("GaiaPetit.dat", &bloc); }
+    if (taille < 0 || (err = ciel_ouvrir(&ciel, bloc, taille)) != 0) {
+        t_ligne(&J, "Catalogue reduit introuvable ou illisible."); ecrire(); return 1;
+    }
+    t_ajout(&J, "Donnees : "); t_ajout(&J, source); t_ajout(&J, ", "); t_entier(&J, (long)ciel.ne);
+    t_ligne(&J, " etoiles");
+
+    /* ---- tampons des essais */
+    memA = (u32 *)pf_alloc(4 * MEM_MOTS); memB = (u32 *)pf_alloc(4 * MEM_MOTS);
+    imgA = (u8 *)pf_alloc(3 * 128 * 128); imgB = (u8 *)pf_alloc(3 * 128 * 128);
+    imgF = (float *)pf_alloc(4 * 64 * 64); imgG = (float *)pf_alloc(4 * 96 * 96);
+    if (!memA || !memB || !imgA || !imgB || !imgF || !imgG) { t_ligne(&J, "Memoire insuffisante."); ecrire(); return 1; }
+    for (i = 0; i < MEM_MOTS; i++) { memA[i] = (u32)i * 2654435761u; memB[i] = 0; }
+    for (i = 0; i < 3 * 128 * 128; i++) { imgA[i] = (u8)((i * 37) ^ (i >> 7)); imgB[i] = 0; }
+    for (i = 0; i < 64 * 64; i++) imgF[i] = (float)((i * 29) % 255) / 255.0f;
+
+    /* ---- empreintes (une fois ici ; refaites à chaque passe) */
+    t_ligne(&J, "");
+    t_ligne(&J, "1. Empreintes de calcul (a comparer entre le vrai G4 et les emulateurs : elles doivent etre identiques)");
+    t_ajout(&J, "  entiers (mul, div signees, rotations)  "); t_hex(&J, empreinte_entiers()); t_ajout(&J, "\n");
+    t_ajout(&J, "  doubles (fmadd, div, denormaux, NaN)   "); t_hex(&J, empreinte_doubles()); t_ajout(&J, "\n");
+    t_ajout(&J, "  fonctions (exp, racine, atan2)         "); t_hex(&J, empreinte_fonctions()); t_ajout(&J, "\n");
+    pf_empreintes(&J);
+    ecrire();
+
+    /* ---- l'image animée */
+    pf_ecran(&W, &H);
+    p.W = W; p.H = H; p.champ = champ; p.magLimite = 10.0f; p.budget = 20000; p.K = (int)ciel.K; p.ciel = 1; p.lueurs = 0;
+    p.anim = 1;
+    if (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1))) { t_ligne(&J, "Memoire insuffisante pour l'image."); ecrire(); return 1; }
+    t_ligne(&J, "");
+    t_ajout(&J, "2. Animation : "); t_entier(&J, W); t_ajout(&J, " x "); t_entier(&J, H);
+    t_ligne(&J, ", 15 images/s visees ; nombre d'etoiles adapte en temps reel ; fond calcule par morceaux");
+    t_ligne(&J, "   (pleine qualite et zoom lent en trajet, degrade en rotation) ; pas de halos ; tramage 8 x 8");
+    t_ligne(&J, r.images_externes ? "   images dessinees directement dans la memoire de l'affichage (pas de recopie)"
+                                  : "   images recopiees vers l'affichage a chaque image");
+
+    /* ---- les essais */
+    n_propres = pf_essais(&propres);
+    n_essais = N_PORTABLES + n_propres;
+    es = (Etat *)pf_alloc(sizeof(Etat) * (unsigned long)n_essais);
+    if (!es) { t_ligne(&J, "Memoire insuffisante."); ecrire(); return 1; }
+    for (i = 0; i < n_essais; i++) {
+        es[i].e = i < N_PORTABLES ? ESSAIS_PORTABLES[i] : propres[i - N_PORTABLES];
+        es[i].n = 0; es[i].t = 0; es[i].travail = 0; es[i].emp = 0; es[i].emp1 = 0; es[i].fini = 0;
+        es[i].tmax = 0; es[i].nmax = 0; es[i].imax = 0;
+        es[i].saute = essai_plante[0] && pareil(es[i].e.nom, essai_plante);
+    }
+
+    /* ---- départ : Soleil, vers les Pléiades ; le premier fond calculé d'un coup */
+    tour.pos[0] = tour.pos[1] = tour.pos[2] = 0.0f;
+    tour.dir[0] = -0.88f; tour.dir[1] = 0.21f; tour.dir[2] = -0.40f; normer(tour.dir);
+    tour_commencer(&tour, 0, 0.0);
+    t0 = pf_secondes();
+    tour_avancer(&tour, 0.0, &cam);
+    pf_message("Preparation du ciel...");
+    anim_ciel(&r, &ciel, &cam, champ, 1, 0, H);
+    anim_echanger(&r);
+    camCiel = cam;
+    debutPasse = pf_secondes(); debutPasse2 = pf_secondes2();
+    etat_disque(passe, "animation", 0, 0.0);
+
+    for (;;) {
+        double t_tr = 0;
+        debutImage = pf_secondes();
+        debut2 = pf_secondes2();
+        maintenant = debutImage - t0;
+        part = tour_avancer(&tour, maintenant, &cam);
+        /* fond : rotation -> dégradé, recalculé en entier à chaque image ; trajet -> pleine qualité, calculé par
+           morceaux (« tranches » images par fond : 2 à 8, selon ce que la machine peut faire en 20 % de l'image),
+           champ resserré de 6 % au fil du trajet (zoom lent) */
+        {
+            double tc = pf_secondes(), dt;
+            if (part < 0.0f) {
+                anim_ciel(&r, &ciel, &cam, champ, 0, 0, H); anim_echanger(&r);
+                rangee = 0; n_fonds++;
+            } else {
+                int y0, y1;
+                if (rangee == 0) {
+                    camCiel = cam;
+                    if (t_tranche > 0.25 * PERIODE && tranches < 8) tranches++;          /* trop lent : plus fin */
+                    else if (t_tranche < 0.10 * PERIODE && tranches > 2) tranches--;     /* rapide : plus vite */
+                    if (tranches < tr_min) tr_min = tranches;
+                    if (tranches > tr_max) tr_max = tranches;
+                    t_tranche = 0.0;
+                }
+                y0 = (int)((long)H * rangee / tranches) & ~7;
+                y1 = rangee == tranches - 1 ? H : (int)((long)H * (rangee + 1) / tranches) & ~7;
+                anim_ciel(&r, &ciel, &camCiel, champ * (1.0f - 0.06f * part), 1, y0, y1);
+                if (++rangee == tranches) { anim_echanger(&r); rangee = 0; n_fonds++; }
+            }
+            dt = pf_secondes() - tc;
+            if (part >= 0.0f && dt > t_tranche) t_tranche = dt;
+            s_ciel += dt; s_ciel_n += 1;
+            f_ciel = dt;
+        }
+        r.p.budget = (int)budgetf;
+        anim_image(&r, &ciel, &cam, &tm);
+        {
+            double ta = pf_secondes();
+            pf_afficher(r.image, W, H);
+            f_aff = pf_secondes() - ta;
+            s_aff += f_aff;
+        }
+        finRendu = pf_secondes();
+        s_sel += tm.selection; s_et += tm.etoiles; s_ec += tm.ecran; image++; s_img += 1;
+        if (r.p.budget < budget_min) budget_min = r.p.budget;
+        if (r.p.budget > budget_max) budget_max = r.p.budget;
+        /* nombre d'étoiles : le rendu doit tenir dans 70 % de l'image (le reste pour les essais ; 0.14 : 60 %
+           laissait les étoiles au minimum sur le G4, où l'affichage prend à lui seul 40 % de l'image) */
+        {
+            double tr = finRendu - debutImage, cible = cour < n_essais ? 0.7 * PERIODE : 0.9 * PERIODE;
+            if (tr > 1.05 * cible) budgetf *= 0.85;
+            else if (tr < 0.85 * cible) budgetf *= 1.06;
+            if (budgetf < 300.0) budgetf = 300.0;
+            if (budgetf > 300000.0) budgetf = 300000.0;
+        }
+        /* essais : tranches jusqu'à la fin de la période de l'image */
+        while (cour < n_essais) {
+            Etat *x = &es[cour];
+            double ts, dt;
+            if (x->saute) { x->fini = 1; cour++; continue; }
+            if (x->n == 0) {                          /* nouvel essai : état sur le disque (gel, plantage) */
+                char msg[128];
+                long m = 0;
+                const char *a = "Essai : ";
+                while (*a && m < 100) msg[m++] = *a++;
+                a = x->e.nom;
+                while (*a && m < 126) msg[m++] = *a++;
+                msg[m] = 0;
+                pf_message(msg);
+                etat_disque(passe, x->e.nom, image, maintenant);
+                dernierEtat = maintenant;
+                ts = pf_secondes();                  /* empreinte : toujours le même travail (1 tour), compté */
+                x->emp = x->e.tranche(1);
+                dt = pf_secondes() - ts;
+                t_tr += dt; x->t += dt; x->travail += 1.0;
+                x->n = 1;
+            }
+            if (pf_secondes() - debutImage > PERIODE - 0.010) break;
+            ts = pf_secondes();
+            essai_image = x->e.nom;
+            puits ^= x->e.tranche(x->n);
+            dt = pf_secondes() - ts;
+            t_tr += dt;
+            x->t += dt; x->travail += (double)x->n;
+            if (dt > x->tmax) { x->tmax = dt; x->nmax = x->n; x->imax = image; }
+            if (dt < 0.002 && x->n < 100000000L) x->n *= 2;      /* étalonnage : tranches d'environ 8 ms */
+            else if (dt > 0.0) { double q = 0.008 / dt; long nn = (long)((double)x->n * (q > 4.0 ? 4.0 : q)); x->n = nn < 1 ? 1 : nn; }
+            if (x->t >= DUREE_ESSAI) {
+                x->fini = 1;
+                if (passe == 1) x->emp1 = x->emp;
+                cour++;
+                if (cour == n_essais) break;
+            }
+        }
+        s_tranches += t_tr;
+        /* cadence : 15 images/s (on attend la fin de la période si tout est fait en avance) */
+        while (pf_secondes() - debutImage < PERIODE) { if (pf_interrompu()) break; }
+        {
+            double iv = pf_secondes() - debutImage, iv2 = pf_secondes2() - debut2;
+            if (m_abs((float)(iv - iv2)) > h_ecart && iv2 > 0.0) h_ecart = m_abs((float)(iv - iv2));
+            int b = iv < 0.067 ? 0 : iv < 0.080 ? 1 : iv < 0.100 ? 2 : iv < 0.1334 ? 3 : iv < 0.200 ? 4 : iv < 0.334 ? 5 : iv < 0.500 ? 6 : 7;
+            hist[b]++;
+            if (iv > ecart_max) ecart_max = iv;
+            if (iv > 1.5 * PERIODE) n_lentes++;
+            if (iv > 0.2) {                              /* saccade : on garde les 5 pires, et l'essai en cours */
+                int q = 4;
+                n_saccades++;
+                if (iv > pire_t[4]) {
+                    while (q > 0 && iv > pire_t[q - 1]) {
+                        int z;
+                        pire_t[q] = pire_t[q - 1]; pire_e[q] = pire_e[q - 1]; pire_i[q] = pire_i[q - 1];
+                        for (z = 0; z < 5; z++) pire_d[q][z] = pire_d[q - 1][z];
+                        q--;
+                    }
+                    pire_t[q] = iv; pire_e[q] = essai_image; pire_i[q] = image;
+                    pire_d[q][0] = f_ciel; pire_d[q][1] = tm.total; pire_d[q][2] = f_aff; pire_d[q][3] = t_tr; pire_d[q][4] = iv2;
+                }
+            }
+            essai_image = "rendu et affichage";
+        }
+        im_seconde++;
+        if (maintenant - derniere_seconde >= 1.0) {    /* une ligne d'état par seconde, à l'écran */
+            Texte m;
+            t_init(&m, 160);
+            t_ajout(&m, "Passe "); t_entier(&m, passe); t_ajout(&m, " \xC2\xB7 ");
+            if (cour < n_essais) {
+                t_ajout(&m, "essai "); t_entier(&m, cour + 1); t_ajout(&m, "/"); t_entier(&m, n_essais);
+                t_ajout(&m, " : "); t_ajout(&m, es[cour].e.nom);
+            } else t_ajout(&m, "essais faits");
+            t_ajout(&m, " \xC2\xB7 "); t_reel(&m, (double)im_seconde / (maintenant - derniere_seconde), 1);
+            t_ajout(&m, " images/s \xC2\xB7 "); t_entier(&m, r.p.budget); t_ajout(&m, " \xC3\xA9toiles");
+            pf_message(m.b);
+            pf_free(m.b);
+            derniere_seconde = maintenant; im_seconde = 0;
+        }
+        if (maintenant - dernierEtat > 10.0) {        /* battement de coeur : 10 s */
+            etat_disque(passe, cour < n_essais ? es[cour].e.nom : "animation", image, maintenant);
+            dernierEtat = maintenant;
+        }
+        /* fin d'une passe : le journal */
+        if (cour == n_essais || pf_interrompu()) {
+            int interrompu = cour < n_essais;
+            double duree = pf_secondes() - debutPasse, duree2 = pf_secondes2() - debutPasse2;
+            t_ligne(&J, "");
+            t_ajout(&J, "Passe "); t_entier(&J, passe);
+            t_ajout(&J, interrompu ? " (interrompue)" : ""); t_ajout(&J, " : "); t_reel(&J, duree, 1);
+            t_ajout(&J, " s, "); t_entier(&J, (long)s_img); t_ligne(&J, " images");
+            t_ajout(&J, "  horloges : Microseconds "); t_reel(&J, duree, 2); t_ajout(&J, " s, seconde horloge (");
+            t_ajout(&J, pf_nom_horloge2()); t_ajout(&J, ") "); t_reel(&J, duree2, 2);
+            t_ajout(&J, " s ; plus grand ecart sur une image : "); t_reel(&J, h_ecart * 1000.0, 0); t_ligne(&J, " ms");
+            t_ajout(&J, "  images/s : "); t_reel(&J, s_img / duree, 1);
+            t_ajout(&J, " ; etoiles par image : "); t_entier(&J, budget_min); t_ajout(&J, " a "); t_entier(&J, budget_max);
+            t_ajout(&J, " ; images lentes (> 100 ms) : "); t_entier(&J, n_lentes);
+            t_ajout(&J, " ; la plus lente : "); t_reel(&J, ecart_max * 1000.0, 0); t_ligne(&J, " ms");
+            if (n_saccades > 0) {
+                t_ajout(&J, "  saccades (> 200 ms) : "); t_entier(&J, n_saccades); t_ajout(&J, " ; les pires :");
+                t_ajout(&J, "\n");
+                for (k = 0; k < 5 && pire_e[k]; k++) {             /* 0.14 : où est passé le temps */
+                    t_ajout(&J, "    "); t_reel(&J, pire_t[k] * 1000.0, 0); t_ajout(&J, " ms, image "); t_entier(&J, pire_i[k]);
+                    t_ajout(&J, " (dernier essai : "); t_ajout(&J, pire_e[k]); t_ajout(&J, ") : fond ");
+                    t_reel(&J, pire_d[k][0] * 1000.0, 0); t_ajout(&J, ", etoiles "); t_reel(&J, pire_d[k][1] * 1000.0, 0);
+                    t_ajout(&J, ", affichage "); t_reel(&J, pire_d[k][2] * 1000.0, 0); t_ajout(&J, ", essais ");
+                    t_reel(&J, pire_d[k][3] * 1000.0, 0); t_ajout(&J, " ms ; selon la seconde horloge : ");
+                    t_reel(&J, pire_d[k][4] * 1000.0, 0); t_ligne(&J, " ms");
+                }
+            }
+            t_ajout(&J, "  intervalles (ms) <67 : "); t_entier(&J, hist[0]); t_ajout(&J, ", <80 : "); t_entier(&J, hist[1]);
+            t_ajout(&J, ", <100 : "); t_entier(&J, hist[2]); t_ajout(&J, ", <133 : "); t_entier(&J, hist[3]);
+            t_ajout(&J, ", <200 : "); t_entier(&J, hist[4]); t_ajout(&J, ", <333 : "); t_entier(&J, hist[5]);
+            t_ajout(&J, ", <500 : "); t_entier(&J, hist[6]); t_ajout(&J, ", plus : "); t_entier(&J, hist[7]); t_ajout(&J, "\n");
+            t_ajout(&J, "  par image (ms) : choix "); t_reel(&J, 1000.0 * s_sel / s_img, 1);
+            t_ajout(&J, ", etoiles "); t_reel(&J, 1000.0 * s_et / s_img, 1);
+            t_ajout(&J, ", tons et tramage "); t_reel(&J, 1000.0 * s_ec / s_img, 1);
+            t_ajout(&J, ", fond "); t_reel(&J, 1000.0 * s_ciel / (s_ciel_n > 0 ? s_ciel_n : 1), 1);
+            t_ajout(&J, ", affichage "); t_reel(&J, 1000.0 * s_aff / s_img, 1);
+            t_ajout(&J, ", essais "); t_reel(&J, 1000.0 * s_tranches / s_img, 1); t_ajout(&J, "\n");
+            t_ajout(&J, "  fond : "); t_reel(&J, (double)n_fonds / duree, 1); t_ajout(&J, " images/s (calcule en ");
+            t_entier(&J, tr_min > tr_max ? 1 : tr_min);
+            if (tr_max > tr_min) { t_ajout(&J, " a "); t_entier(&J, tr_max); }
+            t_ajout(&J, " morceaux) ; etat sur le disque : "); t_entier(&J, d_n); t_ajout(&J, " ecritures, ");
+            t_reel(&J, d_n ? 1000.0 * d_somme / (double)d_n : 0.0, 1); t_ajout(&J, " ms en moyenne, ");
+            t_reel(&J, 1000.0 * d_max, 0); t_ligne(&J, " ms au plus");
+            t_ligne(&J, "  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)");
+            for (i = 0; i < n_essais; i++) {
+                Etat *x = &es[i];
+                t_ajout(&J, "  "); t_col(&J, x->e.nom, 38);
+                if (x->saute) t_ajout(&J, "        saute (plantage au passage precedent)");
+                else if (x->t <= 0.0) t_ajout(&J, "        (pas fait)");
+                else {
+                    t_reel_col(&J, x->e.par_tour * x->travail / x->t, x->e.par_tour * x->travail / x->t < 10 ? 2 : 1, 9);
+                    t_ajout(&J, " "); t_col(&J, x->e.unite, 13); t_hex(&J, x->emp);
+                    t_ajout(&J, passe > 1 && x->fini ? (x->emp == x->emp1 ? " =" : " DIFFERENTE de la passe 1 !") : "  ");
+                    t_ajout(&J, "  max "); t_reel(&J, x->tmax * 1000.0, 0); t_ajout(&J, " ms");
+                    if (x->tmax > 0.1) { t_ajout(&J, " ("); t_entier(&J, x->nmax); t_ajout(&J, " tours, image "); t_entier(&J, x->imax); t_ajout(&J, ")"); }
+                }
+                t_ajout(&J, "\n");
+            }
+            if (passe > 1) {                          /* empreintes refaites : identiques ? */
+                t_ajout(&J, "  empreintes : entiers "); t_hex(&J, empreinte_entiers());
+                t_ajout(&J, ", doubles "); t_hex(&J, empreinte_doubles());
+                t_ajout(&J, ", fonctions "); t_hex(&J, empreinte_fonctions()); t_ajout(&J, "\n");
+            }
+            ecrire();
+            if (interrompu) break;
+            /* passe suivante (endurance) */
+            passe++; cour = 0; debutPasse = pf_secondes(); debutPasse2 = pf_secondes2(); h_ecart = 0;
+            s_sel = s_et = s_ec = s_ciel = s_ciel_n = s_aff = s_img = s_tranches = 0; ecart_max = 0; n_lentes = 0;
+            n_fonds = 0; tr_min = 99; tr_max = 0; d_somme = 0.0; d_max = 0.0; d_n = 0; n_saccades = 0;
+            for (k = 0; k < 5; k++) { pire_t[k] = 0.0; pire_e[k] = 0; pire_i[k] = 0; }
+            budget_min = 1000000; budget_max = 0;
+            for (k = 0; k < 8; k++) hist[k] = 0;
+            for (i = 0; i < n_essais; i++) { es[i].n = 0; es[i].t = 0; es[i].travail = 0; es[i].fini = 0; es[i].tmax = 0; es[i].nmax = 0; es[i].imax = 0; }
+            pf_message("Passe suivante (endurance)...");
+        }
+    }
+    t_ligne(&J, "");
+    t_ligne(&J, "Arrete par l'utilisateur. Fin normale.");
+    ecrire();
+    {
+        Texte s;
+        t_init(&s, 128);
+        t_ligne(&s, "GaiaVoyage sonde " GV_VERSION " - etat");
+        t_ligne(&s, "fin : normale");
+        pf_ecrire(ETAT, s.b, s.n);
+        pf_free(s.b);
+    }
+    rendu_detruire(&r);
+    ciel_fermer(&ciel);
+    return 0;
+}

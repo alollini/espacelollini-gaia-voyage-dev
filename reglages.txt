@@ -1,4 +1,4 @@
-# GaiaVoyage 0.11 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
+# GaiaVoyage 0.16 — réglages. Modifier une valeur et enregistrer : l'app de test les relit dans la seconde.
 # (L'économiseur d'écran prend la copie faite par build.sh : reconstruire après un changement.)
 
 # --- Rythme et définition
@@ -37,6 +37,13 @@ aigrettes           = 0.002   # part de la lumière dans les aigrettes ; 0 = auc
 aigrettes_longueur  = 14      # longueur de base (px) ; s'allonge avec l'éclat
 aigrettes_magnitude = 0       # apparaissent pour les étoiles plus brillantes que cette magnitude
 aigrettes_angle     = 45      # orientation de la croix (degrés)
+# 0.13 : de loin, la croix (4 branches) ; en approchant d'une étoile brillante, la signature du télescope Roman
+# (12 branches) ; tout près, rayons divins (étoiles bleues) ou couronne d'éclipse (rouges), un mélange entre les deux
+saturation_halos    = 1       # couleurs franches des halos des étoiles brillantes (bleus, jaunes, orangés, rouges ;
+                              # les blanches restent blanches) ; 0 = couleurs d'avant, 1,5 = encore plus franches
+trainee             = 1       # traînée horizontale du reflet de l'étoile visitée (façon objectif anamorphique) :
+                              # 0.16 : bleu sursaturé, doré cuivré pour les étoiles orange et rouges et un trou noir
+                              # actif ; 0 = aucune ; 0,5 = moitié moins forte
 reflets             = 0.012   # intensité des fantômes de l'objectif ; 0 = aucun
 reflets_magnitude   = -1.5    # apparaissent pour les étoiles plus brillantes que cette magnitude
 
@@ -58,6 +65,11 @@ centre_galactique    = 1      # 0.9 : détail fin du centre galactique (télesco
 
 # --- Étoiles visitées et trous noirs (0.7)
 etoiles_resolues  = 1         # 1 = vues de près, les étoiles deviennent des disques (granulation, bord assombri)
+taille_etoiles    = 1         # 0.12 : taille d'une étoile visitée à l'arrivée (touche S comme voyage) : 1 = Soleil à
+                              # 12 % de la largeur de l'écran, 20 masses solaires à 25 % ; 0,8 = plus petites, 1,3 = plus grandes
+opacite_globe     = 0.9       # 0.16 : le globe d'une étoile visitée cache ce qui est derrière lui (Voie lactée,
+                              # étoiles) : 1 = tout, 0 = rien (transparent, comme en 0.15) ; les supergéantes rouges
+                              # (Bételgeuse, Antarès) restent transparentes
 trous_noirs       = 1         # 1 = les 26 trous noirs révélés par Gaia sont des destinations ; 0 = jamais
 trous_noirs_style = 0         # 0 = selon la masse (moins de 7,5 masses solaires : dormant ; jusqu'à 25 : calme ;
                               # au-delà : actif) ; 1 = toujours actif (disque vif) ; 2 = toujours calme (bleuté) ;
@@ -79,7 +91,14 @@ vitesse_max_AL      = 275    # vitesse limite, jamais dépassée (AL/s)
 acceleration        = 0.46   # vitesse ≈ 0,7 + 0,46 × distance parcourue, freinée en approchant de 275
 duree_contemplation = 20     # secondes autour de chaque destination (12 s après la touche N, 20 après S et T)
 duree_virage        = 6      # secondes pour se tourner vers la suivante
+ralenti_etoiles     = 0.25   # 0.15 : approche d'une étoile ralentie à la fin (× 0,25 au bout ; 1 = sans ralenti)
 lointains           = 1      # 1 = voyages possibles hors de la zone bien connue (amas globulaires)
+# 0.13 : tirage des destinations par séries : sur 7 voyages, 3 étoiles, 2 nébuleuses ou amas, 1 trou noir, 1 étoile
+# double ou système triple (0.15 : les étoiles qui ont des compagnons dans destinations.txt). 0 = jamais ce genre-là.
+poids_etoiles       = 3
+poids_ciel_profond  = 2      # nébuleuses, amas, restes de supernova
+poids_trous_noirs   = 1      # (et trous_noirs = 0 : jamais)
+poids_systemes      = 1      # étoiles doubles et systèmes triples
 
 # --- Annonces
 texte        = 1             # 0 pour les masquer

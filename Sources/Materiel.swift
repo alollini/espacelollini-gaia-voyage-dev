@@ -98,7 +98,9 @@ struct Materiel {
 
     // Nombre de cœurs graphiques, tel que macOS le publie (0 si introuvable, par exemple dans un bac à sable strict)
     private static func coeursRegistre() -> Int {
-        let s = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AGXAccelerator"))   // macOS 12+
+        // 0.14 : port 0 (MACH_PORT_NULL) = le port principal par défaut, sur tous les systèmes ; kIOMainPortDefault
+        // n'existe qu'à partir de macOS 12 et bloquait la construction pour Catalina (10.15)
+        let s = IOServiceGetMatchingService(0, IOServiceMatching("AGXAccelerator"))
         guard s != 0 else { return 0 }
         defer { IOObjectRelease(s) }
         guard let v = IORegistryEntryCreateCFProperty(s, "gpu-core-count" as CFString, kCFAllocatorDefault, 0)?

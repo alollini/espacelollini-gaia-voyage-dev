@@ -22,9 +22,10 @@
 #      e = (brillance / 0,4)^(1/4) ; le shader fait l'inverse (e^4 × 0,4).
 #      0,4 = 4 000 étoiles de magnitude 10 par degré carré, au-dessus du plus brillant de la Voie lactée.
 # Fichier : 4 000 × 2 000, ligne 0 = pôle nord galactique, colonne 0 = longitude 180°.
-#   voie_lactee.png  : sans perte (7,8 Mo au lieu de 24 Mo en brut) : l'original, gardé hors de l'app ;
-#   voie_lactee.webp : 0.11, celui de l'app : WebP qualité 84 (méthode 6), 0,33 Mo, choisi sur échantillons
-#                      (90 : 0,60 Mo, trop parfait pour l'usage ; 75 : 0,16 Mo, poussières trop lissées).
+#   voie_lactee.png  : sans perte (7,8 Mo au lieu de 24 Mo en brut) : l'original ; l'app ne le lit que sous
+#                      Catalina (macOS 10.15 ne lit pas le WebP) ;
+#   voie_lactee.webp : celui de l'app : WebP qualité 90 (méthode 6), 0,60 Mo (0.12, choix d'Alex : ces images
+#                      pèsent peu à côté des étoiles ; 0.11 : qualité 84, 0,33 Mo).
 #   Le nom de sortie choisit le format ; avec .webp, l'original .png est écrit à côté.
 #
 # Usage : python3 -I preparer_voie_lactee.py <carte 16k.png> <gaia_dr4_14M.npz> <voie_lactee.webp> [--apercu x.jpg]
@@ -163,7 +164,7 @@ def main():
     from PIL import Image
     im = Image.fromarray(np.round(e*255).astype(np.uint8))
     if a.sortie.lower().endswith('.webp'):                               # 0.11 : celui de l'app, et l'original
-        im.save(a.sortie, 'WEBP', quality=84, method=6)
+        im.save(a.sortie, 'WEBP', quality=90, method=6)
         im.save(a.sortie[:-5] + '.png', 'PNG')
     else:
         im.save(a.sortie, 'PNG')

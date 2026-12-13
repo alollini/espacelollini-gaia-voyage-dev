@@ -1,6 +1,6 @@
 // GaiaVoyage — images compressées : la carte de la Voie lactée (WebP depuis la 0.11 ; PNG de 0.8 à 0.10), le voile
-// H-alpha (PNG), le centre galactique et les photos des nébuleuses (JPEG). 0.11 : WebP de retour, puisque la 0.11
-// demande macOS 12 (ImageIO lit le WebP depuis macOS 11) ; sous Windows et Linux il faudra libwebp (voir PLAN.txt).
+// H-alpha (PNG), le centre galactique et les photos des nébuleuses (JPEG). ImageIO lit le WebP depuis macOS 11 ;
+// 0.12 : sous Catalina (10.15), Rendu se rabat sur l'original PNG ; sous Windows et Linux il faudra libwebp.
 // ImageIO (macOS) décode ces images ; on recopie les pixels tels quels, sans conversion de couleur ni
 // prémultiplication : ce sont des données (brillances codées), pas seulement des couleurs à afficher.
 import Foundation

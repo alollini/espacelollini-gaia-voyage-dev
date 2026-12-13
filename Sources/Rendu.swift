@@ -15,19 +15,30 @@ private struct Uniformes {
     var pos, droite, haut, avant, posAv, droiteAv, hautAv, avantAv: SIMD4<Float>
     var p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12: SIMD4<Float>
     var n0, n1: SIMD4<UInt32>
+    var p13: SIMD4<Float>      // 0.13 : aigrettes et halos de l'étoile visée (voir le shader)
+    var p14, p15, p16: SIMD4<Float>   // 0.15 : compagnons (étoiles principales 1 et 2) : position et halos, cœurs, tailles
+    var n2: SIMD4<UInt32>      // 0.15 : mots des compagnons
+    var p17, p18: SIMD4<Float> // 0.16 : rayon du disque (px) des étoiles principales 0, 1, 2 ; apparition du disque
 }
 // Étoile résolue (struct Disque du shader) : centre en rayons de l'étoile (repère caméra), couleur et éclat,
 // cellules / temps / bord / irrégularité, carré à dessiner (px) et apparition, rotation
-private struct DisqueU { var c, col, p, e, r, m: SIMD4<Float> }
+private struct DisqueU { var c, col, p, e, r, m, s: SIMD4<Float>     // 0.13 : s.x = saturation du halo
+                         var o1 = SIMD4<Float>(), o2 = SIMD4<Float>() }   // 0.15 : les autres étoiles du système
 // p0 : image, opacité du texte, W, H ; texte : x, y, largeur, hauteur ; p1 : gamma, focale, gain de la Voie lactée,
 // niveau de détail ; caméra (droite.w : couleur de la Voie lactée ; haut.w : son gamma) ; pos : caméra / rayon de la
 // sphère peinte, fondu
 private struct UniformesFinal {
     var p0, texte, p1, droite, haut, avant, pos, ha, tn0, tn1, tn2, tn3, tn4, fl0, fl1, fl2, fl3, cg0, cg1, cg2: SIMD4<Float>
+    var fl4, fl5, fl6, fl7: SIMD4<Float>       // 0.13 : aigrettes, rayons divins, couronne, traînée de l'étoile visée
+    // 0.15 : reflets d'objectif des compagnons (étoiles principales 1 et 2 ; même sens que fl0 à fl7) ; surface du
+    // compagnon d'un trou noir (struct Disque du shader, sans le carré ni les voisines)
+    var fm0, fm1, fm2, fm3, fm4, fm5, fm6, fm7: SIMD4<Float>
+    var fn0, fn1, fn2, fn3, fn4, fn5, fn6, fn7: SIMD4<Float>
+    var cs0, cs1, cs2, cs3, cs4, cs5, cs6: SIMD4<Float>
 }
 // Carte de la Voie lactée : brillance (étoiles de magnitude 0 par degré carré) = ECHELLE_VL × e^4, e lu dans
 // voie_lactee.webp (voir Outils/preparer_voie_lactee.py ; 0.8-0.10 : PNG sans perte de 7,8 Mo ; 0.11 : WebP
-// qualité 84, 0,33 Mo, choisi sur échantillons ; macOS le lit depuis la 11, la 0.11 demande la 12)
+// qualité 84 ; 0.12 : qualité 90, 0,6 Mo ; macOS le lit depuis la 11 ; sous Catalina, l'original PNG)
 private let ECHELLE_VL = 0.4
 // Étoiles trop faibles pour compter : lumière < K0 × seuil (celle de la 0.5), relevée si le budget l'exige
 private let K0 = 2e-4
@@ -109,16 +120,21 @@ final class Rendu: NSObject, MTKViewDelegate {
         materiel = m
         guard let uS = res.url("GaiaVoyage.metal") else { throw Erreur.donnees("GaiaVoyage.metal introuvable") }
         guard let uC = res.url("ciel.bin"), let c = Ciel(url: uC, device: dev) else {
-            throw Erreur.donnees("ciel.bin illisible (version 4 attendue : celle livrée avec la 0.11)")
+            throw Erreur.donnees("ciel.bin illisible (version 5 attendue : celle livrée avec la 0.12)")
         }
         ciel = c
         // nebuleuses.bin est facultatif : sans lui, pas de nébuleuses en volume
         let nebs = res.url("nebuleuses.bin").flatMap { Nebuleuses(url: $0, device: dev, file: q) }
         nebuleuses = nebs
-        // Shaders compilés ici : en cas d'erreur, le message de Metal remonte tel quel (à copier-coller)
-        let bib = try dev.makeLibrary(source: String(contentsOf: uS, encoding: .utf8), options: nil)
+        // Shaders compilés ici : en cas d'erreur, le message de Metal remonte tel quel (à copier-coller).
+        // 0.12 : sans fonctions de groupe SIMD (processeurs graphiques de la famille Mac 1 : Intel HD 4000 de 2012,
+        // sous Catalina), le tri compte les étoiles une par une (SANS_SIMD)
+        let options = MTLCompileOptions()
+        options.preprocessorMacros = ["SANS_SIMD": NSNumber(value: dev.supportsFamily(.mac2) ? 0 : 1)]
+        let bib = try dev.makeLibrary(source: String(contentsOf: uS, encoding: .utf8), options: options)
 
-        func pipeline(_ vs: String, _ fs: String, _ format: MTLPixelFormat, additif: Bool) throws -> MTLRenderPipelineState {
+        func pipeline(_ vs: String, _ fs: String, _ format: MTLPixelFormat, additif: Bool,
+                      devant: Bool = false) throws -> MTLRenderPipelineState {
             let d = MTLRenderPipelineDescriptor()
             d.vertexFunction = bib.makeFunction(name: vs)
             d.fragmentFunction = bib.makeFunction(name: fs)
@@ -129,6 +145,10 @@ final class Rendu: NSObject, MTKViewDelegate {
                 a.rgbBlendOperation = .add; a.alphaBlendOperation = .add
                 a.sourceRGBBlendFactor = .one; a.destinationRGBBlendFactor = .one
                 a.sourceAlphaBlendFactor = .one; a.destinationAlphaBlendFactor = .one
+                if devant {                                // 0.16 : globe d'étoile : sa lumière + (1 - opacité) × le fond
+                    a.destinationRGBBlendFactor = .oneMinusSourceAlpha
+                    a.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+                }
             }
             return try dev.makeRenderPipelineState(descriptor: d)
         }
@@ -139,7 +159,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         pipeEtoiles = try pipeline("vsEtoile", "fsTache", .rgba16Float, additif: true)
         pipeGalaxies = try pipeline("vsGalaxie", "fsTache", .rgba16Float, additif: true)
         pipeLueurs = try pipeline("vsLueur", "fsTache", .rgba16Float, additif: true)
-        pipeDisque = try pipeline("vsDisque", "fsDisque", .rgba16Float, additif: true)
+        pipeDisque = try pipeline("vsDisque", "fsDisque", .rgba16Float, additif: true, devant: true)
         pipeAigrettes = try pipeline("vsAigrette", "fsTache", .rgba16Float, additif: true)
         pipeReflets = try pipeline("vsReflet", "fsReflet", .rgba16Float, additif: true)
         pipeNebuleuse = try pipeline("vsEcran", "fsNebuleuse", .rgba16Float, additif: true)
@@ -196,16 +216,17 @@ final class Rendu: NSObject, MTKViewDelegate {
         }
         textureVide = tv; noir = tn
         // la carte de la Voie lactée est facultative : sans elle, ciel noir entre les étoiles (comme en 0.4)
-        // 0.11 : WebP ; un voie_lactee.png (l'original sans perte) reste lu s'il est seul
-        voieLactee = (res.url("voie_lactee.webp") ?? res.url("voie_lactee.png"))
-            .flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
+        // 0.11 : WebP ; 0.12 : si le WebP n'est pas lisible (macOS 10.15 ne le lit pas), l'original PNG
+        voieLactee = res.url("voie_lactee.webp").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
+            ?? res.url("voie_lactee.png").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
         halpha = res.url("halpha.png").flatMap { Rendu.chargerHalpha($0, device: dev, file: q) }
         centre = Rendu.chargerCentre(res, device: dev, file: q)
         let pl = c.lut.contents().bindMemory(to: Float.self, capacity: 1024)
         couleurs = (0..<256).map { SIMD3<Float>(pl[4 * $0], pl[4 * $0 + 1], pl[4 * $0 + 2]) }
         reglages = reg
         niveau = min(max(Int(reg.luminosite.rounded()), 0), Rendu.niveauMax)
-        let v = Voyage(destinations: lireDestinations(res.url("destinations.txt"), champ: reg.champ), reglages: reg)
+        let v = Voyage(destinations: Rendu.surCatalogue(lireDestinations(res.url("destinations.txt"), champ: reg.champ,
+                                                                         taille: reg.tailleEtoiles), c), reglages: reg)
         v.modelees = Set(nebs?.liste.map { $0.nom } ?? [])       // locale : self n'est pas encore prêt
         voyage = v
         super.init()
@@ -293,15 +314,32 @@ final class Rendu: NSObject, MTKViewDelegate {
         Langue.choisir(reglages.langue)
         niveau = min(max(Int(reglages.luminosite.rounded()), 0), Rendu.niveauMax)
         voyage.r = reglages
-        let d = lireDestinations(ressources.url("destinations.txt"), champ: reglages.champ)
+        let d = Rendu.surCatalogue(lireDestinations(ressources.url("destinations.txt"), champ: reglages.champ,
+                                                    taille: reglages.tailleEtoiles), ciel)
         if !d.isEmpty && d.count != voyage.dest.count {
             let m = voyage.modelees
             voyage = Voyage(destinations: d, reglages: reglages)
             voyage.modelees = m
+        } else if !d.isEmpty {
+            voyage.dest = d                           // 0.12 : mêmes destinations, distances de vue peut-être changées
         }
         if reglages.qualite >= 1 {                    // niveau fixe choisi dans reglages.txt
             niveauQualite = min(max(Int(reglages.qualite.rounded()) - 1, 0), Niveau.table.count - 1)
             changementDefinition?()
+        }
+    }
+
+    // 0.12 : chaque étoile de destinations.txt (rayon et magnitude connus) posée exactement sur son point du
+    // catalogue, avec son mot : l'étoile visée et ce point ne font plus qu'un (voir Ciel.jumeau)
+    static func surCatalogue(_ ds: [Destination], _ ciel: Ciel) -> [Destination] {
+        ds.map { d in
+            // 0.15 : système serré (Spica, Capella, Algol) : un seul point dans le catalogue, avec la lumière de tous
+            let M = d.composantes.contains(where: { $0.serree }) ? d.mvEnsemble : d.mv
+            guard d.type == "etoile", d.rayon > 0, d.mv < 50, d.distanceAL > 0,
+                  let j = ciel.jumeau(de: d.centre, magnitude: M) else { return d }
+            var e = d
+            e.centre = j.p; e.motCatalogue = j.mot; e.mCatalogue = j.M
+            return e
         }
     }
 
@@ -487,18 +525,28 @@ final class Rendu: NSObject, MTKViewDelegate {
         return (n, debut, K0 * pow(10, 0.4 * Double(s)), nl)
     }
 
-    // ---------- étoile visée et trou noir proche (0.7, revus en 0.8)
-    // Étoile visée : la destination (étoile de rayon connu) à moins de 0,5 AL. Son doublon du catalogue (placé à
-    // quelques centièmes de parsec près) est masqué ; elle est redessinée à sa position exacte. 0.8 : en approchant,
-    // son éclat ne croît plus qu'à peine (plus de « grosse tache blanche ») ; son disque apparaît de 1,5 à 10 px de
-    // rayon pendant que le coeur s'efface ; les halos restent jusqu'à 40 px, puis le halo du disque prend le relais.
+    // ---------- étoile visée et trou noir proche (0.7, revus en 0.8 et 0.12)
+    // Étoile visée : la destination (étoile de rayon connu). 0.12 : posée sur son point du catalogue, elle prend son
+    // relais dès que sa lumière approche du plafond (sinon à 0,5 AL) ; ce point est alors masqué. En approchant, son
+    // éclat ne croît plus qu'à peine (0.8 : plus de « grosse tache blanche ») ; 0.12 : son disque remplace la tache
+    // quand il atteint la taille apparente de la tache (même diamètre), surexposé d'abord, puis l'exposition
+    // s'adapte ; les halos de la tache s'effacent jusqu'à 3 fois sa taille, le halo du disque prend le relais.
     // Trou noir : la destination de type trou_noir à moins de 100 000 rayons (agrandis) ; sinon tn0.w = 0.
+    // 0.15 : jusqu'à 3 étoiles principales (l'étoile visée et ses compagnons) : chacune sa tache (p9, p14, p15 et
+    // leurs mots), son disque, son reflet d'objectif (fl, fm, fn) ; compagnon d'un trou noir : fm et cs.
     private struct Cible {
         var p9 = SIMD4<Float>(), p10 = SIMD4<Float>(), p11 = SIMD4<Float>(0, 100, 0, 0)
         var motVise: UInt32 = 0
-        var disque: DisqueU? = nil
+        var p14 = SIMD4<Float>(), p15 = SIMD4<Float>(), p16 = SIMD4<Float>(), n2 = SIMD4<UInt32>()
+        var p17 = SIMD4<Float>(), p18 = SIMD4<Float>()                   // 0.16 : disques des étoiles principales
+        var disques: [DisqueU] = []
         var tn = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 5)
-        var fl = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 4)     // reflet d'objectif (passe finale) ; fl[3] : 0.9
+        var fl = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 8)     // reflet d'objectif (passe finale) ; fl[3] : 0.9
+                                                                         // 0.13 : fl[4...7], étoile visée
+        var fm = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 8)     // 0.15 : compagnon 1 (ou d'un trou noir)
+        var fn = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 8)     // 0.15 : compagnon 2
+        var cs = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 7)     // 0.15 : surface du compagnon d'un trou noir
+        var p13 = SIMD4<Float>(-1, 1, 0, 0)                              // 0.13 : -, -, taille (saturation), -
         var trou = -1                                                    // trou noir dessiné (indice), sinon -1
     }
 
@@ -567,7 +615,46 @@ final class Rendu: NSObject, MTKViewDelegate {
         return s
     }
 
-    private func cibles(_ cam: Camera, W: Int, H: Int, focale: Double, temps: Double) -> Cible {
+    // 0.12 : paramètres du dessin des taches pour cette image (mêmes valeurs que les uniformes p0 à p4), pour
+    // calculer ici, comme le shader (evaluer), la lumière et la taille apparente de l'étoile visée
+    struct Pinceau {
+        var expo = 1.0, seuilLin = 0.001, var0 = 0.45, ech = 1.0
+        var h1p = 0.04, h1v = 13.0, h2p = 0.006, h2v = 282.0
+        var hl = 0.35, hlRef = 3.0, hlMax = 8.0, contraste = 1.06, tailleRef = 0.92, dMax = 5.0
+    }
+
+    // lumière reçue d'une étoile, comme evaluer (exposition, contraste), sans le plafond de l'étoile visée
+    private func fluxTache(_ M: Double, _ dist: Double, _ p: Pinceau) -> Double {
+        var f = pow(10, -0.4 * M) * 100 / max(dist * dist, 1e-24) * p.expo
+        let fs = p.seuilLin * 2 * Double.pi * p.var0
+        if f > fs { f *= pow(f / fs, p.contraste - 1) }
+        return f
+    }
+
+    // rayon apparent de la tache de l'étoile visée (px, à 1080 lignes) : là où sa lumière (cœur et halos, comme le
+    // shader, plafond compris) retombe au niveau 1, soit 63 % du blanc à l'écran ; 1,5 px au moins
+    private func rayonTache(_ mot: UInt32, _ dist: Double, _ p: Pinceau) -> Double {
+        let M = Double(mot & 0xFFFF) * 0.001 - 20
+        var f = fluxTache(M, dist, p)
+        if f > 400 { f = 400 * (1 + 0.25 * log(f / 400)) }
+        f = min(f, 3e4)
+        let R = exp2(Double((mot >> 24) & 0x7F) * 0.125 - 4)
+        let D = min(p.dMax, p.tailleRef * pow(R, 1.0 / 3) / max(dist, 1e-6))
+        let v0 = p.var0 + D * D * 0.0625
+        let g = min(max(exp2(1.3287712 * (p.hlRef - M) * p.hl), 1), p.hlMax), l = g.squareRoot()
+        let va = p.h1v * l, vb = p.h2v * l
+        let w0 = f * max(1 - p.h1p - p.h2p, 0), w1 = f * p.h1p * g, w2 = f * p.h2p * g
+        func I(_ r: Double) -> Double {
+            w0 / (2 * Double.pi * v0) * exp(-r * r / (2 * v0)) + w1 / (2 * Double.pi * va) * exp(-r * r / (2 * va))
+                + w2 / (2 * Double.pi * vb) * exp(-r * r / (2 * vb))
+        }
+        guard I(0) > 1 else { return 1.5 }
+        var lo = 0.0, hi = 400.0 * p.ech                       // profil décroissant : dichotomie
+        for _ in 0..<40 { let m = 0.5 * (lo + hi); if I(m) > 1 { lo = m } else { hi = m } }
+        return max(lo / p.ech, 1.5)
+    }
+
+    private func cibles(_ cam: Camera, W: Int, H: Int, focale: Double, temps: Double, pinceau ph: Pinceau) -> Cible {
         var c = Cible()
         let r = reglages, v = voyage, q = qualite
         let ech = Double(H) / 1080
@@ -576,6 +663,11 @@ final class Rendu: NSObject, MTKViewDelegate {
         func ecran(_ p: SIMD3<Double>) -> SIMD2<Double>? {       // repère caméra -> pixels (nil : derrière)
             guard p.z > 1e-9 else { return nil }
             return SIMD2(Double(W) / 2 + focale * p.x / p.z, Double(H) / 2 - focale * p.y / p.z)
+        }
+        // 0.15 : distance d'arrivée d'une étoile seule (même règle que destinations.txt, champ actuel)
+        let tanDemiChamp = Double(W) / 2 / focale
+        func vueSeule(_ Rpc: Double, _ masse: Double) -> Double {
+            Rpc / sin(atan(fractionEtoile(masse, r.tailleEtoiles) * tanDemiChamp))
         }
         // ---- trou noir
         if let t = trouNoirProche(cam), r.trousNoirs > 0 {
@@ -595,12 +687,57 @@ final class Rendu: NSObject, MTKViewDelegate {
             let geante = d.compagnon.contains("géante"), naineB = d.compagnon.contains("naine blanche")
             let sousNaine = d.compagnon.contains("sous-naine")
             let rc = naineB ? 0.35 : (sousNaine ? 0.6 : (geante ? 3.0 : 1.3))
-            let ph = 2 * Double.pi * (temps / 150 + Double(i) * 0.37)
-            let Cc = cadre((geante ? 75.0 : 55.0) * (cos(ph) * e1 + sin(ph) * e2i))
+            let phO = 2 * Double.pi * (temps / 150 + Double(i) * 0.37)
+            let Cc = cadre((geante ? 75.0 : 55.0) * (cos(phO) * e1 + sin(phO) * e2i))
             c.tn[3] = SIMD4<Float>(Float(Cc.x), Float(Cc.y), Float(Cc.z), Float(rc))
             let eclat: Float = naineB ? 2.2 : (sousNaine ? 2.0 : (geante ? 1.0 : 1.2))
             let col = couleurSurface(d.bv) * eclat
             c.tn[4] = SIMD4<Float>(col.x, col.y, col.z, Float(q.lentillePas))
+            // 0.15 (demande d'Alex) : le compagnon est une étoile principale : surface animée (cellules, bord assombri,
+            // teintes), couronne, protubérances et éjections de masse coronale, dessinées dans la lentille (déviées
+            // comme lui) ; de loin, un point (tache) avec sa croix puis Roman ; de près, rayons divins ou couronne
+            // d'éclipse ; reflet d'objectif. Phases selon sa distance, comptée en distances d'arrivée (x), comme
+            // une étoile visitée. Taille et orbite agrandies avec le trou ; son éclat de loin : celui d'une étoile
+            // de ce type (magnitude absolue supposée), à la distance où elle est dessinée.
+            let rayonType = geante ? 20.0 : (naineB ? 0.01 : (sousNaine ? 0.8 : 1.0))
+            let MC = geante ? 0.5 : (naineB ? 11.5 : (sousNaine ? 6.0 : 4.8))
+            let posC = P + Cc                                            // repère caméra, en r_s
+            let distC = max(length(posC) * rs, 1e-30)                     // pc
+            let xC = distC / vueSeule(rc * rs, 1.0)
+            let TC = lisse01(log10(30 / xC) / log10(12))
+            let coeurC = partCoeur(xC), halosC = partHalos(xC)              // 0.16 : comme les étoiles visitées
+            let morphC = morphRoman(distC / max(1, rayonType / 18))
+            let mAppC = MC + 5 * log10(distC / 10)
+            let satC = max(lisse01((r.aigrettesMagnitude - mAppC - 4) / 6), morphC)
+            let sf = surface(bv: d.bv, rayon: rayonType, graine: (Double(i) * 0.37).truncatingRemainder(dividingBy: 1),
+                             temps: temps)
+            let forceS = max(r.saturationHalos, 0)
+            // point de loin : lumière d'une tache (même pinceau que les étoiles), cœur et premier halo, en px².
+            // 0.16 : cœur effacé tôt ; halo (sursaturé) agrandi avec le disque comme celui d'une étoile visitée (sa
+            // partie vive, à 0,35, juste au bord du globe) et effacé tard
+            var fP = fluxTache(MC, distC, ph)
+            if fP > 400 { fP = 400 * (1 + 0.25 * log(fP / 400)) }
+            fP = min(fP, 3e4)
+            let gP = min(max(exp2(1.3287712 * (ph.hlRef - MC) * ph.hl), 1), ph.hlMax)
+            let vaT = ph.var0 + ph.h1v * gP.squareRoot()                    // variance totale du halo (px²)
+            let eH = fP * ph.h1p * gP, eC = fP * max(1 - ph.h1p * gP, 0)
+            let paC = eH / (2 * Double.pi * vaT)
+            let saC = vaT.squareRoot() * (paC > 0.5 ? (2 * log(paC / 0.35)).squareRoot() : 0.845)
+            let rdC = focale * rc / max(length(posC), 1e-9)                   // rayon du disque (px de calcul)
+            let k1C = posC.z > 0 ? 1 + pow(1.05 * rdC / saC, 2) : 1
+            c.cs = [SIMD4<Float>(),
+                    SIMD4<Float>(sf.col.x, sf.col.y, sf.col.z, eclat),
+                    sf.p,
+                    SIMD4<Float>(Float(eC * (1 - coeurC)), Float(ph.var0), Float(eH * k1C * (1 - halosC)), Float(vaT * k1C)),
+                    sf.r, sf.m,
+                    SIMD4<Float>(Float(min(satC * forceS, 1)), Float(d.bv), Float(forceS), Float(TC))]
+            if q.effets, let pc = ecran(posC) {
+                let rpxC = focale * rc / max(length(posC), 1e-9) / ech
+                let bC = lisse01((7.5 - mAppC) / 3.5)                     // éclat : une étoile faible a de petites aigrettes
+                c.fm = reflet(ecran: pc, rpx: rpxC, bv: d.bv, bleu: sf.bleu, col: sf.col, F: max(morphC, TC), T: TC,
+                              sat: satC, wA: (1 - morphC) * (1 - halosC) * bC, wC: morphC * (1 - halosC) * bC,
+                              rot: rotRoman(distC / max(1, rayonType / 18)), W: W, H: H, ech: ech)
+            }
             // étoiles du catalogue autour du trou (dont son compagnon, placé à l'UA près) : masquées
             c.p10 = SIMD4<Float>(Float(d.centre.x), Float(d.centre.y), Float(d.centre.z), 0.3)
             c.p11 = SIMD4<Float>(0, 100, 0, 0)
@@ -628,6 +765,10 @@ final class Rendu: NSObject, MTKViewDelegate {
                     c.fl[0] = SIMD4<Float>(Float(pe.x), Float(pe.y), Float(I * r.trousNoirsEclat), Float(tf))
                     c.fl[1] = actif ? SIMD4<Float>(1.0, 0.85, 0.6, 0.4) : SIMD4<Float>(1.0, 0.8, 0.75, 0.4)
                     c.fl[2] = actif ? SIMD4<Float>(0.7, 0.8, 1, 2.5) : SIMD4<Float>(0.25, 0.3, 0.8, 1.5)  // calme : rayons -50 % (0.9)
+                    // 0.16 (demande d'Alex) : traînée doré cuivré orangé sursaturé pour un trou noir actif (il se
+                    // nourrit : disque vif) ; bleu sursaturé pour un calme (disque bleuté)
+                    let ct = actif ? traineeCuivre : traineeBleue
+                    c.fl[6] = SIMD4<Float>(ct.x, ct.y, ct.z, 0)
                 }
                 // carré où le GPU cherche le point chaud : le cœur du disque (9 rayons) autour du trou, en pixels
                 if let pt = ecran(P) {
@@ -638,66 +779,250 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             return c
         }
-        // ---- étoile visée
+        // ---- étoiles principales : l'étoile visée et ses compagnons (0.15 : jusqu'à 3)
+        // 0.12 : elle prend le relais de son point du catalogue dès que sa lumière approche du plafond de l'étoile
+        // visée (100, plafond 400), au plus tard à 0,5 AL ; posée sur ce point et avec son mot (Rendu.surCatalogue),
+        // le relais ne se voit pas. Étoile absente du catalogue (le Soleil) : elle est dessinée dès qu'elle est à
+        // peine visible, au lieu d'apparaître d'un coup. Système : le point du catalogue porte la lumière de toutes.
         guard r.etoilesResolues > 0 else { return c }
         var et: (i: Int, dist: Double)? = nil
         for i in candidats where v.dest[i].type == "etoile" && v.dest[i].rayon > 0 && v.dest[i].mv < 50 {
-            let dd = length(v.dest[i].centre - cam.pos)
-            if dd < 0.5 * PC_PAR_AL && (et == nil || dd < et!.dist) { et = (i, dd) }
+            let di = v.dest[i]
+            let dd = length(di.centre - cam.pos)
+            let seuilRelais = di.motCatalogue != 0 ? 100 : 0.01
+            let proche = dd < 0.5 * PC_PAR_AL || fluxTache(di.motCatalogue != 0 ? di.mCatalogue : di.mvEnsemble, dd, ph) > seuilRelais
+            if proche && (et == nil || dd < et!.dist) { et = (i, dd) }
         }
         guard let e = et else { return c }
         let d = v.dest[e.i]
-        let R = d.rayon * RSOL_PC
-        let rpx = focale * R / max(e.dist, 1e-30) / ech          // rayon apparent (px, à 1080 lignes)
-        let a = lisse01((rpx - 1.5) / 8.5)                       // disque : de 1,5 à 10 px
-        let bh = lisse01((rpx - 6) / 34)                         // halos de l'étoile ponctuelle : de 6 à 40 px
-        c.p10 = SIMD4<Float>(Float(d.centre.x), Float(d.centre.y), Float(d.centre.z), 0.05)
-        c.p11 = SIMD4<Float>(Float(d.mv), 1.3, 0, Float(a))      // 1,3 mag : Deneb (écart 1,26) masquée, Alpha Cen B gardée
-        if bh < 0.999 {                                          // en point, à sa position exacte (relative)
-            let rel = d.centre - cam.pos
-            c.p9 = SIMD4<Float>(Float(rel.x), Float(rel.y), Float(rel.z), Float(2 + bh))
-            c.motVise = motEtoile(d.mv, d.bv, d.rayon)
+        // points du catalogue masqués : celui de l'étoile (même endroit, même mot) ; pas retrouvée : masque large ;
+        // 0.15 : système : tous les points à moins de 0,05 pc (le catalogue en a un, ou un par étoile lointaine)
+        if d.estSysteme {
+            c.p10 = SIMD4<Float>(Float(d.centre.x), Float(d.centre.y), Float(d.centre.z), 0.05)
+            c.p11 = SIMD4<Float>(0, 100, 0, 0)
+        } else if d.motCatalogue != 0 {
+            c.p10 = SIMD4<Float>(Float(d.centre.x), Float(d.centre.y), Float(d.centre.z), 0.003)
+            c.p11 = SIMD4<Float>(Float(d.mCatalogue), 0.05, 0, 0)
+        } else {
+            c.p10 = SIMD4<Float>(Float(d.centre.x), Float(d.centre.y), Float(d.centre.z), 0.05)
+            c.p11 = SIMD4<Float>(Float(d.mv), 1.3, 0, 0)        // 1,3 mag : Deneb (écart 1,26) masquée
         }
-        guard a > 0 else { return c }
-        let cc = cadre(d.centre - cam.pos) / R                   // centre, en rayons de l'étoile
-        let dn = length(cc)
-        guard cc.z > -4.5 else { return c }                      // derrière la caméra
-        var carre = SIMD4<Float>(Float(W) / 2, Float(H) / 2, Float(max(W, H)), Float(a))
-        if cc.z > 0.3 * dn, let pc = ecran(cc) {
-            let th = asin(min(4.4 / dn, 1.0))                    // couronne et éjections : jusqu'à 4,3 rayons
-            let demi = focale * tan(min(th, 1.3)) * 1.25 + 300 * ech
-            carre = SIMD4<Float>(Float(pc.x), Float(pc.y), Float(demi), Float(a))
+        struct Principale { var R, bv, mv, masse, vue: Double; var pos: SIMD3<Double>; var mot: UInt32 }
+        let pos = v.positionsEtoiles(e.i, temps: temps)
+        // mot de l'étoile principale : celui du catalogue (étoile seule retrouvée), sinon le sien
+        let mot0 = (!d.estSysteme && d.motCatalogue != 0) ? d.motCatalogue : motEtoile(d.mv, d.bv, d.rayon)
+        var ps = [Principale(R: d.rayon, bv: d.bv, mv: d.mv, masse: d.masse, vue: d.vuePropre, pos: pos[0], mot: mot0)]
+        for (k, cp) in d.composantes.enumerated() where k + 1 < pos.count {
+            ps.append(Principale(R: cp.rayon, bv: cp.bv, mv: cp.mv, masse: cp.masse, vue: cp.vuePropre, pos: pos[k + 1],
+                                 mot: motEtoile(cp.mv, cp.bv, cp.rayon)))
         }
-        let col = couleurSurface(d.bv)
-        let bleu = lisse01((0.55 - d.bv) / 0.55)
-        let taches = (d.bv > 0.45 && d.bv < 1.05 && d.rayon < 2.5) ? 1.0 : 0.0     // comme le Soleil
-        let rouge = lisse01((d.bv - 1.25) / 0.45)
-        let teinte = taches > 0 ? 0.85 : rouge
-        // éclat : les étoiles froides moins poussées, sinon le rouge sature et la surface vire au jaune
-        let eclat: Float = d.bv < 0.3 ? 2.0 : (d.bv > 1.6 ? 0.9 : (d.bv > 1.3 ? 1.0 : (taches > 0 ? 1.15 : 1.6)))
-        let supergeante = d.rayon > 300
-        let cellules: Float = supergeante ? 1.8 : (d.rayon > 15 ? 4 : 12)   // quelques cellules géantes (Bételgeuse)
-        let irreg: Float = supergeante ? 0.07 : (d.rayon > 15 ? 0.02 : 0)
-        let horloge = temps * (supergeante ? 2.5 : 1)                          // les supergéantes bouillonnent
-        let couronne = taches > 0 ? 1.0 : (rouge > 0 ? 0.8 : (bleu > 0.5 ? 0.4 : 0.7))
-        let graine = Double(e.i) * 0.618 - floor(Double(e.i) * 0.618)
-        c.disque = DisqueU(c: SIMD4<Float>(Float(cc.x), Float(cc.y), Float(cc.z), 0),
-                           col: SIMD4<Float>(col.x, col.y, col.z, eclat),
-                           p: SIMD4<Float>(cellules, Float(horloge.truncatingRemainder(dividingBy: 3600)),
-                                           d.bv > 1.0 ? 0.62 : 0.45, irreg),
-                           e: carre,
-                           r: SIMD4<Float>(Float((temps * 0.01).truncatingRemainder(dividingBy: 2 * Double.pi)),
-                                           Float(taches), Float(teinte), Float(couronne)),
-                           m: SIMD4<Float>(Float(graine), Float(q.detailEtoile), Float(1 + 0.6 * bleu), taches > 0 ? 1 : 0))
-        // reflet d'objectif sur l'étoile : plus fort pour les étoiles bleues
-        if q.effets, cc.z > 0, let pc = ecran(cc) {
-            let I = (0.25 + 0.6 * bleu) * a
-            c.fl[0] = SIMD4<Float>(Float(pc.x), Float(pc.y), Float(I), Float(0.012 * Double(W)))
-            let cf = 0.7 * col + 0.3 * SIMD3<Float>(0.8, 0.9, 1.0)
-            c.fl[1] = SIMD4<Float>(cf.x, cf.y, cf.z, Float(r.aigrettesAngle * Double.pi / 180))
-            c.fl[2] = SIMD4<Float>(Float(0.35 + 0.8 * bleu), 0.6, 1, Float(1 + 0.8 * bleu))
+        // marque dans la couleur (2 bits faibles à 1, jamais dans le catalogue ni le complément) ; mots tous
+        // différents : le shader reconnaît chaque étoile principale au sien (au besoin 0,001 magnitude de plus)
+        for j in ps.indices {
+            var m = (ps[j].mot & ~(UInt32(3) << 16)) | (UInt32(3) << 16)
+            while ps[..<j].contains(where: { $0.mot == m }) { m = (m & ~UInt32(0xFFFF)) | ((m &+ 1) & 0xFFFF) }
+            ps[j].mot = m
+        }
+        // 0.15 (demandes d'Alex) : tout se décide selon la distance, pour chaque étoile :
+        //  - croix A dès 50 AL, qui grandit ; de 0,5 AL à 500 UA (× rayon / 18 pour les géantes), elle devient
+        //    Roman C qui tourne (passe des taches, comme toute étoile) ;
+        //  - halo de plus en plus saturé avec Roman, gardé jusqu'à la transition ;
+        //  - transition T, de 30 à 2,5 distances d'arrivée (x = d / sa distance d'arrivée, qui ne dépend que de son
+        //    rayon et de sa masse) : la tache (cœur, puis halos, aigrettes) s'efface pendant que le disque animé,
+        //    les rayons divins ou la couronne d'éclipse apparaissent. Plus de relève surexposée (le « flash » de la
+        //    0.14) : le disque n'est qu'un peu plus lumineux au début (× 2 - T), sa lumière croît toujours ;
+        //  - reflet d'objectif (cœur, traînée, fantômes) avec Roman.
+        // 0.16 (demandes d'Alex) : le point central (cœur de la tache) s'efface plus tôt (partCoeur) ; le halo
+        // sursaturé et les aigrettes Roman restent jusqu'à 2,5 x et grandissent avec le disque (le shader les agrandit
+        // selon le rayon du disque, p17, et les cache devant le globe à mesure qu'il apparaît, p18), puis s'effacent
+        // de 2,5 à 1,25 x (partHalos) ; le globe cache ce qui est derrière lui (opacité selon le type).
+        let forceS = max(r.saturationHalos, 0)
+        for (j, s) in ps.enumerated() {
+            let Rpc = s.R * RSOL_PC
+            let rel = s.pos - cam.pos
+            let dist = max(length(rel), 1e-30)
+            let x = dist / max(s.vue, 1e-30)
+            let fR = max(1, s.R / 18)
+            let morph = morphRoman(dist / fR)
+            let T = lisse01(log10(30 / x) / log10(12))
+            let mApp = s.mv + 5 * log10(dist / 10)
+            let sat = max(lisse01((r.aigrettesMagnitude - mApp - 4) / 6), morph)
+            let coeur = partCoeur(x), halos = partHalos(x)
+            let cc = cadre(rel) / Rpc                            // centre, en rayons de l'étoile
+            let dn = length(cc)
+            let rpx = focale * Rpc / dist / ech                  // rayon apparent du disque (px, à 1080 lignes)
+            if halos < 0.999 {                                   // en tache, à sa position exacte (relative)
+                let pv = SIMD4<Float>(Float(rel.x), Float(rel.y), Float(rel.z), Float(2 + halos))
+                let rd = cc.z > 0 ? Float(rpx * ech) : 0         // rayon du disque en pixels de calcul
+                switch j {
+                case 0: c.p9 = pv; c.motVise = s.mot; c.p11.w = Float(coeur); c.p13.z = Float(sat)
+                        c.p17.x = rd; c.p18.x = Float(T)
+                case 1: c.p14 = pv; c.n2.x = s.mot; c.p16.x = Float(coeur); c.p16.z = Float(sat)
+                        c.p17.y = rd; c.p18.y = Float(T)
+                default: c.p15 = pv; c.n2.y = s.mot; c.p16.y = Float(coeur); c.p16.w = Float(sat)
+                        c.p17.z = rd; c.p18.z = Float(T)
+                }
+            }
+            let graine = (Double(e.i) * 0.618 + Double(j) * 0.29).truncatingRemainder(dividingBy: 1)
+            let sf = surface(bv: s.bv, rayon: s.R, graine: graine, temps: temps)
+            // reflet d'objectif : avec Roman (étoile très brillante) ; rayons divins ou couronne avec la transition
+            if q.effets, cc.z > 0, let pc = ecran(cc) {
+                let f = reflet(ecran: pc, rpx: rpx, bv: s.bv, bleu: sf.bleu, col: sf.col, F: morph, T: T, sat: sat,
+                               wA: 0, wC: 0, rot: rotRoman(dist / fR), W: W, H: H, ech: ech)
+                switch j {
+                case 0: c.fl = f
+                case 1: c.fm = f
+                default: c.fn = f
+                }
+            }
+            guard T > 0.001, cc.z > -4.5 else { continue }
+            var carre = SIMD4<Float>(Float(W) / 2, Float(H) / 2, Float(max(W, H)), Float(T))
+            if cc.z > 0.3 * dn, let pc = ecran(cc) {
+                let th = asin(min(4.4 / dn, 1.0))                // couronne et éjections : jusqu'à 4,3 rayons
+                let demi = focale * tan(min(th, 1.3)) * 1.25 + 450 * ech   // 0.12 : 450 (300) : halos éteints avant le bord
+                carre = SIMD4<Float>(Float(pc.x), Float(pc.y), Float(demi), Float(T))
+            }
+            let kS = min(sat * forceS, 1)
+            // 0.16 (demande d'Alex) : globe moins transparent pour les étoiles jaunes, blanches et bleues (et les
+            // autres) ; les supergéantes rouges restent comme avant (transparentes : atmosphère immense et diffuse)
+            let rougeSG = lisse01((s.bv - 1.0) / 0.4) * lisse01((s.R - 150) / 250)
+            let opa = min(max(r.opaciteGlobe, 0), 1) * (1 - rougeSG)
+            var dq = DisqueU(c: SIMD4<Float>(Float(cc.x), Float(cc.y), Float(cc.z), 0),
+                             col: SIMD4<Float>(sf.col.x, sf.col.y, sf.col.z, sf.eclat * Float(2 - T)),
+                             p: sf.p, e: carre, r: sf.r, m: sf.m,
+                             s: SIMD4<Float>(Float(kS), Float(s.bv), Float(forceS), Float(opa)))
+            // les autres étoiles du système (en rayons de celle-ci) : celle qui passe devant cache celle-ci
+            var autres: [SIMD4<Float>] = []
+            for (k, o) in ps.enumerated() where k != j {
+                let oc = cadre(o.pos - cam.pos) / Rpc
+                autres.append(SIMD4<Float>(Float(oc.x), Float(oc.y), Float(oc.z), Float(o.R / s.R)))
+            }
+            if autres.count > 0 { dq.o1 = autres[0] }
+            if autres.count > 1 { dq.o2 = autres[1] }
+            c.disques.append(dq)
         }
         return c
+    }
+
+    // 0.15 : paramètres de surface d'une étoile vue de près (struct Disque du shader : col, p, r, m), communs aux
+    // étoiles visitées, à leurs compagnons et au compagnon d'un trou noir
+    private struct Surface { var col: SIMD3<Float>; var eclat: Float; var p, r, m: SIMD4<Float>; var bleu: Double }
+    private func surface(bv: Double, rayon: Double, graine: Double, temps: Double) -> Surface {
+        let col = couleurSurface(bv)
+        let bleu = lisse01((0.55 - bv) / 0.55)
+        let taches = (bv > 0.45 && bv < 1.05 && rayon < 2.5) ? 1.0 : 0.0     // comme le Soleil
+        let rouge = lisse01((bv - 1.25) / 0.45)
+        let teinte = taches > 0 ? 0.85 : rouge
+        // éclat : les étoiles froides moins poussées, sinon le rouge sature et la surface vire au jaune
+        let eclat: Float = bv < 0.3 ? 2.0 : (bv > 1.6 ? 0.9 : (bv > 1.3 ? 1.0 : (taches > 0 ? 1.15 : 1.6)))
+        let supergeante = rayon > 300
+        // 0.14 (demande d'Alex) : la surface s'anime selon le type : bleues et blanches vite et nerveusement, en
+        // motifs serrés ; jaunes et rouges lentement. Et l'étoile tourne sur elle-même (vite pour les chaudes, comme
+        // dans la réalité ; lentement pour les géantes)
+        let kBV = interpole(bv, [-0.1, 0.3, 0.65, 1.0, 1.5], [22, 18, 12, 11, 10])
+        let cellules: Float = supergeante ? 1.8 : (rayon > 15 ? Float(4 + 5 * bleu) : Float(kBV))   // Bételgeuse : géantes
+        let irreg: Float = supergeante ? 0.07 : (rayon > 15 ? 0.02 : 0)
+        let vivacite = interpole(bv, [0.0, 0.3, 0.65, 1.0, 1.5], [3.0, 2.2, 1.0, 0.6, 0.4]) * (supergeante ? 1.5 : 1)
+        let horloge = temps.truncatingRemainder(dividingBy: 7200) * vivacite
+        let spin = interpole(bv, [0.0, 0.3, 0.65, 1.0, 1.5], [0.05, 0.04, 0.025, 0.015, 0.008])
+                   * (supergeante ? 0.3 : (rayon > 15 ? 0.5 : 1))          // radians par seconde
+        let couronne = taches > 0 ? 1.0 : (rouge > 0 ? 0.8 : (bleu > 0.5 ? 0.4 : 0.7))
+        return Surface(col: col, eclat: eclat,
+                       p: SIMD4<Float>(cellules, Float(horloge), bv > 1.0 ? 0.62 : 0.45, irreg),
+                       r: SIMD4<Float>(Float((temps * spin).truncatingRemainder(dividingBy: 2 * Double.pi)),
+                                       Float(taches), Float(teinte), Float(couronne)),
+                       m: SIMD4<Float>(Float(graine), Float(qualite.detailEtoile), Float(1 + 0.6 * bleu), taches > 0 ? 1 : 0),
+                       bleu: bleu)
+    }
+
+    // 0.15 : reflet d'objectif d'une étoile principale (passe finale, 8 vecteurs : même sens que fl0 à fl7) : cœur,
+    // fantômes, traînée anamorphique (force F) ; rayons divins ou couronne d'éclipse (transition T) ; aigrettes
+    // effilées wA (croix) et wC (Roman) : seulement pour le compagnon d'un trou noir (les étoiles ont les leurs
+    // dans la passe des taches). Positions et tailles en pixels calculés (mises à l'échelle de l'écran ensuite).
+    private func reflet(ecran pc: SIMD2<Double>, rpx: Double, bv: Double, bleu: Double, col: SIMD3<Float>, F: Double,
+                        T: Double, sat: Double, wA: Double, wC: Double, rot: Double, W: Int, H: Int, ech: Double)
+                        -> [SIMD4<Float>] {
+        let r = reglages
+        var f = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 8)
+        let I = (0.25 + 0.6 * bleu) * F                  // plus fort pour les étoiles bleues
+        f[0] = SIMD4<Float>(Float(pc.x), Float(pc.y), Float(I), Float(0.012 * Double(W)))
+        let cf = 0.7 * col + 0.3 * SIMD3<Float>(0.8, 0.9, 1.0)
+        f[1] = SIMD4<Float>(cf.x, cf.y, cf.z, Float(r.aigrettesAngle * Double.pi / 180))
+        f[2] = SIMD4<Float>(Float(0.8 + 0.3 * bleu), 0.6, 1, Float(rot))     // aigrettes, -, fantômes, rotation de Roman
+        let forceS = max(r.saturationHalos, 0)
+        let kS = Float(min(sat * forceS, 1))
+        let cs = (0.9 * col + SIMD3<Float>(repeating: 0.1)) * (1 - kS) + teinteVive(bv, forceS) * kS
+        let versCouronne = lisse01((bv - 0.2) / 1.0)
+        let w0 = min(max(1.3, 0.22 * rpx), 18) * ech                     // demi-largeur à la base (px calculés)
+        let L = min((170 + 1.7 * rpx) * ech, 0.95 * Double(H))
+        // 0.16 (demande d'Alex) : bleu sursaturé, sauf pour les étoiles orange et rouges (B-V de 0,80 et plus :
+        // types K et M) : doré cuivré orangé sursaturé
+        let ctr = bv >= 0.80 ? traineeCuivre : traineeBleue
+        let It = (0.10 + 0.25 * sat) * F * max(r.trainee, 0)
+        let Rd = rpx * ech                                               // rayon du disque (px calculés)
+        f[4] = SIMD4<Float>(Float(wA), Float(wC), Float(T * (1 - versCouronne)), Float(T * versCouronne))
+        f[5] = SIMD4<Float>(cs.x, cs.y, cs.z, Float(w0))
+        f[6] = SIMD4<Float>(ctr.x, ctr.y, ctr.z, Float(Rd))
+        f[7] = SIMD4<Float>(Float(L), Float(It), Float(Rd), 1)
+        return f
+    }
+
+    // 0.16 (demandes d'Alex) : phases d'une étoile principale selon x = distance / sa distance d'arrivée.
+    // Cœur (le point central) : effacé de 20 à 4 x, en magnitudes (8 magnitudes, puis zéro) : il pâlit et rétrécit
+    // régulièrement ; en 0.15 (part T, linéaire) il restait blanc jusqu'au bout de la transition puis disparaissait
+    // d'un coup. Il a disparu vers x = 9 (milieu de la transition du disque, qui va de 30 à 2,5 x).
+    private func partCoeur(_ x: Double) -> Double {
+        let c = lisse01(log10(20 / max(x, 1e-9)) / log10(5))
+        return 1 - (1 - c) * pow(10, -3.2 * c)
+    }
+    // Halos et aigrettes (Roman) : entiers jusqu'à 2,5 x, effacés de 2,5 à 1,25 x (aussi en magnitudes, 2 de plus)
+    private func partHalos(_ x: Double) -> Double {
+        let h = lisse01(log10(2.5 / max(x, 1e-9)) / log10(2))
+        return 1 - (1 - h) * pow(10, -0.8 * h)
+    }
+
+    // 0.16 : couleurs de la traînée horizontale (lumière linéaire, luminance 1)
+    private var traineeBleue: SIMD3<Float> { couleurSaturee(SIMD3<Float>(0.10, 0.30, 1.0), 1.6) }
+    private var traineeCuivre: SIMD3<Float> { couleurSaturee(SIMD3<Float>(1.0, 0.47, 0.10), 1.5) }
+
+    // 0.14 (demande d'Alex) : croix A -> Roman C de 0,5 AL à 500 UA (fondu en distance logarithmique, fini à 500 UA) ;
+    // rotation de Roman C : 0,22 rad par décade de distance au loin, de plus en plus lente sous 500 UA. Comme
+    // morph_roman et rot_roman du shader (distances en parsecs). 0.15 : appelées avec d / max(1, rayon / 18) : pour
+    // une géante, tout se passe d'autant plus loin (Bételgeuse : Roman fini à 21 000 UA, avant sa transition).
+    private func morphRoman(_ d: Double) -> Double { lisse01(log10(0.15330 / max(d, 1e-12)) / 1.80103) }
+    private func rotRoman(_ d: Double) -> Double { 0.22 * log10(1 + d * 206264.8 / 500) }
+
+    // 0.14 : interpolation linéaire par morceaux (x croissants), bornée aux extrémités
+    private func interpole(_ x: Double, _ xs: [Double], _ ys: [Double]) -> Double {
+        if x <= xs[0] { return ys[0] }
+        for k in 1..<xs.count where x <= xs[k] {
+            return ys[k - 1] + (ys[k] - ys[k - 1]) * (x - xs[k - 1]) / (xs[k] - xs[k - 1])
+        }
+        return ys[ys.count - 1]
+    }
+
+    // 0.13 : teinte vive selon B-V, comme teinte_vive du shader (bleu profond, bleu, blanc pur, jaune doré, orangé,
+    // rouge orangé, rouge profond), luminance 1
+    private func teinteVive(_ bv: Double, _ force: Double) -> SIMD3<Float> {
+        let b: [Double] = [-0.30, 0.00, 0.36, 0.65, 1.00, 1.40, 1.90]
+        let c: [SIMD3<Float>] = [SIMD3(0.08, 0.25, 1.0), SIMD3(0.30, 0.55, 1.0), SIMD3(1, 1, 1), SIMD3(1.0, 0.64, 0.16),
+                                 SIMD3(1.0, 0.52, 0.10), SIMD3(1.0, 0.30, 0.05), SIMD3(1.0, 0.10, 0.02)]
+        var t = c[0]
+        for k in 0..<6 where bv > b[k] {
+            let f = Float(min(max((bv - b[k]) / (b[k + 1] - b[k]), 0), 1))
+            t = c[k] * (1 - f) + c[k + 1] * f
+        }
+        let lum = SIMD3<Float>(0.2126, 0.7152, 0.0722)
+        t /= dot(t, lum)
+        let chroma = max(lisse01((0.32 - bv) / 0.57), lisse01((bv - 0.40) / 0.30))
+        return couleurSaturee(t, Float((1 + (bv < 0.36 ? 0.5 : 0.35) * chroma) * max(force, 1)))
+    }
+
+    // 0.13 : couleur saturée, luminance gardée à 1 (S = 0 : blanc pur ; 1 : la couleur ; plus : plus franche)
+    private func couleurSaturee(_ c: SIMD3<Float>, _ S: Float) -> SIMD3<Float> {
+        let lum = SIMD3<Float>(0.2126, 0.7152, 0.0722), l = dot(c, lum)
+        let d = simd_max(SIMD3<Float>(repeating: l) + S * (c - SIMD3<Float>(repeating: l)), SIMD3<Float>(repeating: 0))
+        return d / max(dot(d, lum), 1e-4)
     }
 
     // ---------- filet de sécurité (qualité automatique) : une fois par seconde.
@@ -751,7 +1076,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             journal = try? FileHandle(forWritingTo: u)
             journal?.seekToEndOfFile()
-            let entete = "\n# GaiaVoyage 0.11 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
+            let entete = "\n# GaiaVoyage 0.16 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
                 + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
                 + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; étape\n"
             journal?.write(entete.data(using: .utf8)!)
@@ -864,7 +1189,11 @@ final class Rendu: NSObject, MTKViewDelegate {
                                                        gainDiffus: r.gainDiffus, budget: budget, vue: vueC,
                                                        dans: sel, lueurs: lu)
         verrou.lock(); nLues = lues; verrou.unlock()
-        let objet = cibles(cam, W: W, H: H, focale: focale, temps: temps)
+        let pinceau = Pinceau(expo: expo, seuilLin: seuilLin, var0: var0, ech: ech,
+                              h1p: r.halo1Poids, h1v: pow(r.halo1Sigma * ech, 2), h2p: r.halo2Poids,
+                              h2v: pow(r.halo2Sigma * ech, 2), hl: r.haloLum, hlRef: r.haloLumRef, hlMax: r.haloLumMax,
+                              contraste: r.contraste, tailleRef: r.tailleRefAL * PC_PAR_AL * ech, dMax: r.diametreMax * ech)
+        let objet = cibles(cam, W: W, H: H, focale: focale, temps: temps, pinceau: pinceau)
         let p6 = SIMD4<Float>(q.effets ? Float(r.reflets) : 0, Float(r.refletsMagnitude), Float(k * ech * ech), Float(r.rougeur))
         let p7 = SIMD4<Float>(Float(cellule), Float(rayonC), ciel.densiteLocale * Float(r.complement * q.complement),
                               ciel.catalogueLimite)
@@ -872,6 +1201,7 @@ final class Rendu: NSObject, MTKViewDelegate {
                               ciel.precisionBrillantes)
         let n0 = SIMD4<UInt32>(UInt32(lues), UInt32(capaciteTaches), UInt32(Ciel.maxComplement), UInt32(demiGrille))
         let n1 = SIMD4<UInt32>(UInt32(nSel), UInt32(W), UInt32(H), objet.motVise)
+        let n2 = objet.n2
         var u = Uniformes(
             pos: f4(cam.pos), droite: f4(cam.droite), haut: f4(cam.haut), avant: f4(cam.avant),
             posAv: f4(av.pos), droiteAv: f4(av.droite), hautAv: f4(av.haut), avantAv: f4(av.avant),
@@ -880,7 +1210,9 @@ final class Rendu: NSObject, MTKViewDelegate {
             p11: SIMD4<Float>(objet.p11.x, objet.p11.y, Float(ech), objet.p11.w),
             p12: SIMD4<Float>(Float(cam.pos.x - av.pos.x), Float(cam.pos.y - av.pos.y), Float(cam.pos.z - av.pos.z),
                               Float(neb?.height ?? (H + 1) / 2)),
-            n0: n0, n1: n1)
+            n0: n0, n1: n1,
+            p13: SIMD4<Float>(objet.p13.x, Float(max(r.saturationHalos, 0)), objet.p13.z, 0),
+            p14: objet.p14, p15: objet.p15, p16: objet.p16, n2: n2, p17: objet.p17, p18: objet.p18)
         let tailleU = MemoryLayout<Uniformes>.stride
         let st = stats[Int(image % 3)]
 
@@ -905,8 +1237,9 @@ final class Rendu: NSObject, MTKViewDelegate {
                 c.dispatchThreads(MTLSize(width: cote * cote * cote, height: 1, depth: 1),
                                   threadsPerThreadgroup: MTLSize(width: 64, height: 1, depth: 1))
             }
-            // un fil par étoile lue, un par place du complément (ceux de trop s'arrêtent aussitôt), un pour l'étoile visée
-            let fils = lues + Ciel.maxComplement + 1
+            // un fil par étoile lue, un par place du complément (ceux de trop s'arrêtent aussitôt), 3 pour les étoiles
+            // principales (0.15 : l'étoile visée et ses compagnons)
+            let fils = lues + Ciel.maxComplement + 3
             if fils > 0 {
                 c.setComputePipelineState(calcTri)
                 c.setBuffer(ciel.etoiles, offset: 0, index: 0)
@@ -961,12 +1294,14 @@ final class Rendu: NSObject, MTKViewDelegate {
             enc.setRenderPipelineState(pipeReflets)                      // reflets d'objectif
             enc.setVertexBuffer(listeReflets, offset: 0, index: 3)
             enc.drawPrimitives(type: .triangleStrip, indirectBuffer: args, indirectBufferOffset: 48)
-            if var dq = objet.disque {                                   // étoile résolue (0.7)
+            if !objet.disques.isEmpty {                                  // étoiles résolues (0.7 ; 0.15 : jusqu'à 3)
                 enc.setRenderPipelineState(pipeDisque)
-                enc.setVertexBytes(&dq, length: MemoryLayout<DisqueU>.stride, index: 4)
                 enc.setFragmentBytes(&u, length: tailleU, index: 1)
-                enc.setFragmentBytes(&dq, length: MemoryLayout<DisqueU>.stride, index: 4)
-                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                for var dq in objet.disques {
+                    enc.setVertexBytes(&dq, length: MemoryLayout<DisqueU>.stride, index: 4)
+                    enc.setFragmentBytes(&dq, length: MemoryLayout<DisqueU>.stride, index: 4)
+                    enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
+                }
             }
             enc.endEncoding()
         }
@@ -1057,7 +1392,26 @@ final class Rendu: NSObject, MTKViewDelegate {
             fl0: q.effets ? objet.fl[0] : SIMD4<Float>(), fl1: objet.fl[1], fl2: objet.fl[2],   // niveau 1 : pas de reflet
             fl3: q.effets && objet.fl[0].z > 0 ? objet.fl[3] : SIMD4<Float>(),
             cg0: SIMD4<Float>(centre?.h1 ?? SIMD3<Float>(), lodCentre), cg1: SIMD4<Float>(centre?.h2 ?? SIMD3<Float>(), Float(r.centreGalactique)),
-            cg2: SIMD4<Float>(centre?.c ?? SIMD3<Float>(), centre != nil && r.centreGalactique > 0 ? 1 : 0))
+            cg2: SIMD4<Float>(centre?.c ?? SIMD3<Float>(), centre != nil && r.centreGalactique > 0 ? 1 : 0),
+            fl4: q.effets ? objet.fl[4] : SIMD4<Float>(), fl5: objet.fl[5], fl6: objet.fl[6],
+            fl7: q.effets ? objet.fl[7] : SIMD4<Float>(),
+            fm0: q.effets ? objet.fm[0] : SIMD4<Float>(), fm1: objet.fm[1], fm2: objet.fm[2], fm3: SIMD4<Float>(),
+            fm4: objet.fm[4], fm5: objet.fm[5], fm6: objet.fm[6], fm7: objet.fm[7],
+            fn0: q.effets ? objet.fn[0] : SIMD4<Float>(), fn1: objet.fn[1], fn2: objet.fn[2], fn3: SIMD4<Float>(),
+            fn4: objet.fn[4], fn5: objet.fn[5], fn6: objet.fn[6], fn7: objet.fn[7],
+            cs0: objet.cs[0], cs1: objet.cs[1], cs2: objet.cs[2], cs3: objet.cs[3], cs4: objet.cs[4], cs5: objet.cs[5],
+            cs6: objet.cs[6])
+        // 0.13 : étoiles principales : pixels calculés -> pixels de l'écran (0.15 : les trois reflets)
+        let kE = Float(We) / Float(W)
+        if uf.fl7.w > 0.5 {
+            uf.fl0.x *= kE; uf.fl0.y *= kE; uf.fl0.w *= kE; uf.fl5.w *= kE; uf.fl6.w *= kE; uf.fl7.x *= kE; uf.fl7.z *= kE
+        }
+        if uf.fm7.w > 0.5 {
+            uf.fm0.x *= kE; uf.fm0.y *= kE; uf.fm0.w *= kE; uf.fm5.w *= kE; uf.fm6.w *= kE; uf.fm7.x *= kE; uf.fm7.z *= kE
+        }
+        if uf.fn7.w > 0.5 {
+            uf.fn0.x *= kE; uf.fn0.y *= kE; uf.fn0.w *= kE; uf.fn5.w *= kE; uf.fn6.w *= kE; uf.fn7.x *= kE; uf.fn7.z *= kE
+        }
         image &+= 1
 
         // ---------- passe 2 : lumière -> valeurs d'écran

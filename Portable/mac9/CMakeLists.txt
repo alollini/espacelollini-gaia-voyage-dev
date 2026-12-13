@@ -1,0 +1,66 @@
+# GaiaVoyage — banc d'essai et sonde pour Mac OS 9 (PowerPC), chaîne Retro68 :
+#   mkdir construction && cd construction
+#   cmake .. -DCMAKE_TOOLCHAIN_FILE=<Retro68-build>/toolchain/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
+#            -DGAIAPETIT=<GaiaPetit.bin fait par Outils/preparer_petit.py>
+#   make        -> GaiaBanc.bin, GaiaSonde.bin (MacBinary), .dsk (images disque), .APPL
+#   la sonde contient aussi du code 68k (m68k-apple-macos-gcc, à côté du compilateur PowerPC dans la chaîne)
+cmake_minimum_required(VERSION 3.10)
+project(GaiaBanc C)
+
+# 0.13 : le catalogue réduit va dans l'application (ressource 'GVdt' 128, lue par banc.r dans ce dossier)
+set(GAIAPETIT "${CMAKE_CURRENT_SOURCE_DIR}/../GaiaPetit.bin" CACHE FILEPATH "catalogue réduit (Outils/preparer_petit.py)")
+configure_file(${GAIAPETIT} ${CMAKE_CURRENT_BINARY_DIR}/GaiaPetit.dat COPYONLY)
+
+add_application(GaiaBanc
+    main_mac9.c
+    commun_mac9.c
+    ../maths.c
+    ../noyau.c
+    ../banc.c
+    banc.r
+    CREATOR "GVyg")
+target_compile_options(GaiaBanc PRIVATE -O2 -ffunction-sections -Wno-multichar)
+set_target_properties(GaiaBanc PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
+
+# AltiVec : mesuré seulement si le processeur l'a ; ALTIVEC=OFF si le compilateur le refuse
+option(ALTIVEC "mesure du calcul vectoriel AltiVec" ON)
+if(ALTIVEC)
+    target_sources(GaiaBanc PRIVATE vecteurs_altivec.c)
+    set_source_files_properties(vecteurs_altivec.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec")
+    target_compile_definitions(GaiaBanc PRIVATE AVEC_ALTIVEC)
+endif()
+
+# ---- 0.13 : la sonde (plein écran, essais pendant l'animation, journal). Code 68k : deux petites fonctions compilées
+# pour le 68020 et rangées telles quelles (ressources 'GV68' 128 et 129), appelées par le Mixed Mode.
+get_filename_component(R68BIN "${CMAKE_C_COMPILER}" DIRECTORY)
+set(M68K_GCC "${R68BIN}/m68k-apple-macos-gcc")
+set(M68K_OBJCOPY "${R68BIN}/m68k-apple-macos-objcopy")
+foreach(f crc68k inc68k mm68k trap68k auto68k)
+    add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${f}.bin
+        COMMAND ${M68K_GCC} -O2 -m68020 -fomit-frame-pointer -ffreestanding -fno-builtin -c ${CMAKE_CURRENT_SOURCE_DIR}/${f}.c -o ${f}.o
+        COMMAND ${M68K_OBJCOPY} -O binary -j .text ${f}.o ${f}.bin
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f}.c
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+endforeach()
+add_custom_target(code68k DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/crc68k.bin ${CMAKE_CURRENT_BINARY_DIR}/inc68k.bin
+    ${CMAKE_CURRENT_BINARY_DIR}/mm68k.bin ${CMAKE_CURRENT_BINARY_DIR}/trap68k.bin ${CMAKE_CURRENT_BINARY_DIR}/auto68k.bin)
+
+add_application(GaiaSonde
+    main_sonde_mac9.c
+    commun_mac9.c
+    essais_altivec.c
+    banc_sss.c
+    instructions.c
+    ../image_ps.c
+    ../maths.c
+    ../noyau.c
+    ../sonde.c
+    sonde.r
+    CREATOR "GVsn")
+add_dependencies(GaiaSonde code68k)
+target_link_libraries(GaiaSonde MenusLib ThreadsLib)
+target_compile_options(GaiaSonde PRIVATE -O2 -ffunction-sections -Wno-multichar)
+set_target_properties(GaiaSonde PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
+set_source_files_properties(essais_altivec.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec")
+# 0.15 : banc pour ShapeShiftShaver ; pas de vectorisation automatique (des tâches tournent sous interruption)
+set_source_files_properties(banc_sss.c instructions.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec;-fno-tree-vectorize")

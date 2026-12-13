@@ -1,0 +1,38 @@
+/* GaiaVoyage — Mac OS 9 : ce que le banc d'essai et la sonde partagent (0.13) : conversions de texte (UTF-8 vers
+   MacRoman pour l'écran, vers l'ASCII pur pour les fichiers), fichiers à côté de l'application, horloge, catalogue
+   rangé dans l'application, description de la machine. Pour Retro68 (PowerPC), en-têtes libres « multiversal ». */
+#ifndef GV_COMMUN_MAC9_H
+#define GV_COMMUN_MAC9_H
+#include <Quickdraw.h>
+#include <Windows.h>
+#include <Menus.h>
+#include <Fonts.h>
+#include <TextEdit.h>
+#include <Dialogs.h>
+#include <Events.h>
+#include <Files.h>
+#include <Gestalt.h>
+#include <Timer.h>
+#include <Processes.h>
+#include <Memory.h>
+#include <ToolUtils.h>
+#include <TextUtils.h>
+#include <Resources.h>
+#if defined(__has_include)
+#if __has_include(<QDOffscreen.h>)
+#include <QDOffscreen.h>
+#endif
+#endif
+#include "../noyau.h"
+#include "../plateforme.h"
+
+extern short volApp;                /* le dossier de l'application : le journal et l'état vont à côté */
+extern long dirApp;
+extern int altivec;                 /* 1 si le processeur a AltiVec (Gestalt 'ppcf') */
+extern long typeProcesseur;         /* Gestalt 'cput' (0x101 : 601, 0x10C : 7400, 0x112 : 7447…) */
+
+void mac9_demarrer(void);           /* Toolbox, emplacement de l'application, AltiVec */
+void pascal_mac(const char *s, Str255 p);   /* UTF-8 -> chaîne Pascal MacRoman (écran) */
+void mac9_infos(Texte *t);          /* la machine, au journal */
+
+#endif

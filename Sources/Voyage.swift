@@ -16,6 +16,9 @@
 // étoile) ; la suite de la rampe et l'arrivée en douceur ne changent pas.
 // Touches S, N, T (0.9) : étoiles nommées, nébuleuses et amas, trous noirs, chacun à son tour (ordre de
 // destinations.txt). Touche R : nouveau parcours au hasard, à partir d'ici.
+// 0.15 (demandes d'Alex) : S et T partent de 25 AL et font tout le voyage d'approche (croix, Roman, couronne) ;
+// l'arrivée vers une étoile est ralentie sur ses trois dernières décades de distance (ralenti_etoiles, 0,25 :
+// quatre fois moins vite au bout), pour que chaque phase dure quelques secondes ; systèmes doubles et triples.
 import Foundation
 import simd
 
@@ -61,6 +64,7 @@ final class Voyage {
     private var depart = SIMD3<Double>(), dir = SIMD3<Double>(), longueur = 0.0, s = 0.0
     private(set) var vitesse = 0.0                // pc/s
     private var v0a = 0.0, v0b = 0.0              // vitesses de départ et d'arrivée (pc/s)
+    private var arretVoyage = 0.0                 // 0.12 : distance d'arrêt devant la destination (pc)
     private var dureeIci = 20.0                   // durée de la contemplation en cours
     // traversée (touche V)
     private(set) var traverseeActive = false
@@ -68,6 +72,10 @@ final class Voyage {
     private var etapeT = 0
     private var pointSoleil = SIMD3<Double>()     // on passe à 0,5 AL du Soleil, sans le traverser
     private var sansArret = false                 // arrivée sans s'arrêter (traversée : passage près du Soleil)
+    // 0.15 : touches S et T : voyage depuis 25 AL (enSaut), puis contemplation de la durée demandée
+    private var enSaut = false, dureeArrivee: Double? = nil
+    // 0.15 : systèmes : plan des orbites et direction des compagnons lointains, fixés à l'approche
+    private var plansOrbite: [Int: (e1: SIMD3<Double>, e2: SIMD3<Double>, loin: SIMD3<Double>, loin2: SIMD3<Double>)] = [:]
 
     init(destinations: [Destination], reglages: Reglages) {
         dest = destinations.isEmpty
@@ -90,7 +98,8 @@ final class Voyage {
     }
 
     private func commencerContemplation(_ i: Int, duree: Double? = nil) {
-        ici = i; phase = .contemplation; t = 0; orbiteAngle = 0
+        if plansOrbite[i] == nil { fixerPlanOrbite(i) }
+        ici = i; phase = .contemplation; t = 0; orbiteAngle = 0; enSaut = false; dureeArrivee = nil
         dureeIci = duree ?? r.dureeContemplation
         orbiteDepart = cam.pos - dest[i].centre
         let o = normalize(orbiteDepart)
@@ -122,11 +131,72 @@ final class Voyage {
         return n
     }
 
+    // 0.15 : plan des orbites d'un système, vu à 20° de la tranche depuis le côté d'arrivée : les étoiles serrées
+    // passent l'une devant l'autre (éclipses partielles, comme celles d'Algol). Compagnons lointains (Alpha du
+    // Centaure B, Sirius B, Algol C) : immobiles, derrière l'étoile, à 12° de la ligne de visée, du côté que la
+    // rotation de la contemplation amène vers le centre de l'image : on les voit passer derrière elle.
+    private func fixerPlanOrbite(_ i: Int) {
+        guard dest[i].estSysteme else { return }
+        var o = cam.pos - dest[i].centre
+        if length(o) < 1e-12 { o = SIMD3(0.3, -0.5, 0.2) }
+        o = normalize(o)
+        var w = NORD - dot(NORD, o) * o
+        if length(w) < 1e-3 { w = SIMD3(1, 0, 0) - o.x * o }
+        w = normalize(w)
+        let n = normalize(0.342 * o + 0.940 * w)                          // sin 20°, cos 20°
+        let e2 = normalize(-o + 0.342 * n)                                // vers l'arrière, dans le plan
+        let e1 = cross(e2, n)
+        let cote = normalize(cross(w, o))                                 // sens où la contemplation fait tourner
+        let loin = normalize(-o * cos(0.21) - cote * sin(0.21))           // 12°
+        let loin2 = normalize(-o * cos(0.21) - cote * sin(0.21) + w * 0.12)   // un second : un peu au-dessus
+        plansOrbite[i] = (e1, e2, loin, loin2)
+    }
+
+    // 0.15 : positions (pc) de l'étoile principale puis de ses compagnons, à l'instant temps (s). Orbites serrées
+    // accélérées : un tour en 60 + 40 log10(période en jours) secondes (Spica 84 s, Algol 78 s, Capella 141 s).
+    func positionsEtoiles(_ i: Int, temps: Double) -> [SIMD3<Double>] {
+        let d = dest[i]
+        guard d.estSysteme else { return [d.centre] }
+        if plansOrbite[i] == nil { fixerPlanOrbite(i) }
+        guard let pl = plansOrbite[i] else { return [d.centre] }
+        var dirs: [SIMD3<Double>] = []
+        var nLoin = 0
+        for (k, c) in d.composantes.enumerated() {
+            if c.serree {
+                let g = (Double(i) * 0.618 + Double(k) * 0.37).truncatingRemainder(dividingBy: 1)
+                let tour = 60 + 40 * log10(max(c.periode, 1))
+                let a = 2 * Double.pi * (g + temps / tour)
+                dirs.append(cos(a) * pl.e1 + sin(a) * pl.e2)
+            } else {
+                dirs.append(nLoin == 0 ? pl.loin : pl.loin2)
+                nLoin += 1
+            }
+        }
+        return positionsSysteme(d, directions: dirs).map { d.centre + $0 * RSOL_PC }
+    }
+
     private func viser(_ p: SIMD3<Double>) {
         let a = p - cam.pos
         guard length(a) > 1e-12 else { return }
         cam.avant = normalize(a)
         (cam.droite, cam.haut) = base(cam.avant, cam.droite)
+    }
+
+    // 0.13 (demande d'Alex) : tirage par séries (un « sac ») : sur une série, poids_etoiles étoiles, poids_ciel_profond
+    // nébuleuses ou amas, poids_trous_noirs trous noirs, poids_systemes étoiles doubles ou systèmes triples, dans un
+    // ordre au hasard ; la série épuisée, on en refait une. Les trous noirs reviennent ainsi moins souvent et jamais
+    // en rafale. Dans un genre, la destination est tirée comme avant (ni trop près, ni récente ; au-delà de 6 000 AL,
+    // moins souvent). Un genre sans destination possible passe son tour (une étoile à la place). 0.15 : systèmes =
+    // étoiles qui ont des compagnons (lignes « + » de destinations.txt).
+    private var sac: [Int] = []
+    private func genre(_ d: Destination) -> Int {
+        if d.estSysteme { return 3 }                         // 0.15 : étoiles doubles et triples
+        switch d.type {
+        case "etoile": return 0
+        case "trou_noir": return 2
+        case "double", "triple", "systeme": return 3
+        default: return 1                                    // nébuleuses, amas, restes de supernova
+        }
     }
 
     private func choisirSuivante() -> Int {
@@ -135,8 +205,24 @@ final class Voyage {
             let dAL = length(dest[i].centre - cam.pos) / PC_PAR_AL
             if dAL < 20 { continue }                         // trop près : même région
             poids[i] = dAL > 6000 ? (r.lointains > 0 ? 0.25 : 0) : 1   // au-delà : hors de la zone bien connue
-            if dest[i].type == "trou_noir" { poids[i] *= max(r.trousNoirs, 0) * 0.2 }   // 26 trous noirs : un voyage sur dix
+            if dest[i].type == "trou_noir" && r.trousNoirs <= 0 { poids[i] = 0 }
         }
+        var parGenre = [Double](repeating: 0, count: 4)
+        for i in poids.indices { parGenre[genre(dest[i])] += poids[i] }
+        let quotas = [r.poidsEtoiles, r.poidsCielProfond, r.poidsTrousNoirs, r.poidsSystemes]
+            .map { max(Int($0.rounded()), 0) }
+        var g = -1
+        for _ in 0..<2 {                                     // la série en cours, puis au plus une neuve
+            while !sac.isEmpty {
+                var k = sac.removeFirst()
+                if k == 3 && parGenre[3] <= 0 { k = 0 }      // pas encore de systèmes : une étoile à la place
+                if parGenre[k] > 0 { g = k; break }
+            }
+            if g >= 0 { break }
+            sac = quotas.enumerated().flatMap { Array(repeating: $0.offset, count: $0.element) }.shuffled()
+            if sac.isEmpty { break }
+        }
+        if g >= 0 { for i in poids.indices where genre(dest[i]) != g { poids[i] = 0 } }
         let total = poids.reduce(0, +)
         guard total > 0 else { return (ici + 1) % dest.count }
         var x = Double.random(in: 0..<total)
@@ -173,7 +259,8 @@ final class Voyage {
         default:  liste = dest.indices.filter { dest[$0].type == "trou_noir" }
         }
         guard !liste.isEmpty else { return nil }
-        let k = liste.firstIndex(of: ici).map { ($0 + 1) % liste.count } ?? (((curseurs[famille] ?? -1) + 1) % liste.count)
+        let ref = enSaut ? suivante : ici                    // 0.15 : pendant l'approche d'un saut, depuis sa cible
+        let k = liste.firstIndex(of: ref).map { ($0 + 1) % liste.count } ?? (((curseurs[famille] ?? -1) + 1) % liste.count)
         curseurs[famille] = k
         sauterVers(liste[k], duree: famille == "n" ? 12 : 20)
         return dest[liste[k]].nom
@@ -184,8 +271,18 @@ final class Voyage {
         let d = dest[i]
         var cote = cam.pos - d.centre
         if length(cote) < 1e-12 { cote = SIMD3(0.3, -0.5, 0.2) }
+        // 0.15 (demande d'Alex) : étoiles (S) et trous noirs (T) : on part de 25 AL et on y va ; l'approche complète
+        // se voit (croix, Roman, couronne). Nébuleuses et amas (N) : saut direct, comme avant.
+        if d.type == "etoile" || d.type == "trou_noir" {
+            cam.pos = d.centre + normalize(cote) * max(25 * PC_PAR_AL, 3 * d.vue)
+            saut = true; vitesse = 0
+            if d.type == "trou_noir" { normalesDisque[i] = nil }
+            plansOrbite[i] = nil
+            suivante = i; enSaut = true; dureeArrivee = duree
+            commencerVoyage()                                    // regard tourné vers elle d'emblée
+            return
+        }
         cam.pos = d.centre + normalize(cote) * d.vue
-        if d.type == "trou_noir" { normalesDisque[i] = nil }     // disque vu presque par la tranche d'ici
         saut = true; vitesse = 0
         commencerContemplation(i, duree: duree)
     }
@@ -238,14 +335,24 @@ final class Voyage {
             }
             let rampe = 1.0                                   // 0.9 : vitesse de départ prise tout de suite
             let rf = 0.75 * v0b                               // dernier tronçon : arrêt en douceur (≈ 1,5 s)
+            // 0.15 : vers une étoile, approche ralentie sur les 3 dernières décades de distance (en distances
+            // d'arrivée) : × ralenti_etoiles au bout ; chaque phase (Roman, transition, couronne) dure ainsi 4 à 9 s
+            let lent = (dest[suivante].type == "etoile" && !traverseeActive && arretVoyage > 0)
+                       ? min(max(r.ralentiEtoiles, 0.05), 1) : 1
             for _ in 0..<4 {                                  // 4 sous-pas : intégration stable
                 let h = dt / 4, reste = longueur - s
                 let arret = sansArret ? 1 : sqrt(min(reste / max(rf, 1e-9), 1))
-                vitesse = min(profil(s, v0a), profil(reste, v0b)) * arret * rampe
+                var fa = 1.0
+                if lent < 1 { fa = lent + (1 - lent) * lisse(log10((reste + arretVoyage) / arretVoyage) / 3) }
+                vitesse = min(profil(s, v0a), profil(reste, v0b) * fa) * arret * rampe
                 s = min(s + vitesse * h, longueur)
             }
             cam.pos = depart + dir * s
-            if longueur - s < max(1e-7 * longueur, 1e-6) {
+            // 0.12 : on s'arrête à un millième de la distance de vue près. Avant : à 1e-7 de la longueur du voyage
+            // (6 UA pour 1 000 AL) : devant une étoile, le voyage finissait plusieurs fois trop loin, d'où une étoile
+            // minuscule à l'arrivée, alors que la touche S la montrait à la bonne taille.
+            let tolerance = arretVoyage > 0 ? min(max(1e-7 * longueur, 1e-6), 1e-3 * arretVoyage) : max(1e-7 * longueur, 1e-6)
+            if longueur - s < tolerance {
                 vitesse = 0
                 if traverseeActive {
                     etapeSuivante()
@@ -254,7 +361,8 @@ final class Voyage {
                     ici = suivante; suivante = choisirSuivante()
                     commencerVirage(vers: dest[suivante].centre)
                 } else {
-                    commencerContemplation(suivante)
+                    let duree = dureeArrivee; dureeArrivee = nil
+                    commencerContemplation(suivante, duree: duree)
                 }
             }
         }
@@ -273,9 +381,11 @@ final class Voyage {
             if length(w) < 1e-3 { w = SIMD3(1, 0, 0) - o.x * o }
             normalesDisque[suivante] = normalize(0.1736 * o + 0.9848 * normalize(w))
         }
+        if !traverseeActive && d.estSysteme { fixerPlanOrbite(suivante) }   // 0.15 : vu d'ici en arrivant
         depart = cam.pos
         dir = normalize(cible - depart)
         longueur = max(length(cible - depart) - arret, 0)
+        arretVoyage = arret
         s = 0
         let v0 = r.vitesseDepartAL * PC_PAR_AL
         v0a = v0; v0b = min(v0, 0.5 * d.vue)          // 0.9 : départ à 0,7 AL/s d'emblée ; arrivée douce près d'une étoile
@@ -347,6 +457,11 @@ final class Voyage {
             }
             var l = [Langue.t(d.nom), genre]
             if d.type == "etoile" && d.rayon > 1.5 { l.append(Langue.t("%1 fois le rayon du Soleil", Voyage.nombre(d.rayon))) }
+            for k in d.composantes {                             // 0.15 : systèmes doubles et triples
+                l.append(k.serree && k.periode > 0
+                         ? Langue.t("Compagnon : %1, un tour en %2 (accéléré ici)", Langue.t(k.nom), Voyage.duree(k.periode))
+                         : Langue.t("Compagnon : %1, à %2", Langue.t(k.nom), Voyage.al(k.a / 63241.077)))
+            }
             if d.type == "trou_noir" {
                 l.append(d.periode > 0 ? Langue.t("Compagnon : %1, un tour en %2", Langue.t(d.compagnon), Voyage.duree(d.periode))
                                        : Langue.t("Compagnon : %1", Langue.t(d.compagnon)))

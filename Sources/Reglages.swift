@@ -31,6 +31,12 @@ struct Reglages {
     var aigrettesLongueur = 14.0    // longueur de base (px)
     var aigrettesMagnitude = 0.0    // apparaissent pour les étoiles plus brillantes que cette magnitude
     var aigrettesAngle = 45.0       // orientation (degrés)
+    var saturationHalos = 1.0       // 0.13 : couleurs franches des halos des étoiles brillantes (0 = comme avant)
+    var trainee = 1.0               // 0.13 : traînée anamorphique du reflet de l'étoile visitée (0 = aucune)
+    var poidsEtoiles = 3.0          // 0.13 : tirage des destinations, sur une série : étoiles,
+    var poidsCielProfond = 2.0      //        nébuleuses et amas,
+    var poidsTrousNoirs = 1.0       //        trous noirs,
+    var poidsSystemes = 1.0         //        étoiles doubles et systèmes triples (0.14)
     var reflets = 0.012             // intensité des reflets d'objectif (0 = aucun)
     var refletsMagnitude = -1.5     // apparaissent pour les étoiles plus brillantes que cette magnitude
     // Complément d'étoiles faibles (surtout naines rouges) autour de la caméra
@@ -47,6 +53,9 @@ struct Reglages {
     var halpha = 0.10               // 0.7 : voile rouge de l'hydrogène (H-alpha), en part de l'éclat de la lueur
     // Étoiles résolues et trous noirs (0.7)
     var etoilesResolues = 1.0       // 1 = les étoiles visitées deviennent des disques (granulation, bord assombri)
+    var tailleEtoiles = 1.0         // 0.12 : taille des étoiles visitées à l'arrivée (1 = Soleil à 12 % de la largeur)
+    var opaciteGlobe = 0.9          // 0.16 : le globe d'une étoile visitée cache ce qui est derrière (0 = transparent,
+                                    //        comme avant ; les supergéantes rouges le restent toujours)
     var trousNoirs = 1.0            // 1 = les 26 trous noirs de Gaia sont des destinations (0 = jamais)
     var trousNoirsStyle = 0.0       // 0 = selon la masse ; 1 = actif (disque vif) ; 2 = calme ; 3 = dormant (sans disque)
     var trousNoirsEclat = 1.0       // éclat du disque d'accrétion
@@ -63,6 +72,7 @@ struct Reglages {
     var acceleration = 0.46         // vitesse ≈ 0,7 + 0,46 × distance parcourue, freinée en approchant du maximum
     var dureeContemplation = 20.0   // secondes passées à tourner autour de chaque destination
     var dureeVirage = 6.0           // secondes pour se tourner vers la destination suivante
+    var ralentiEtoiles = 0.25       // 0.15 : vitesse au bout de l'approche d'une étoile (× ; 1 = sans ralenti)
     var lointains = 1.0             // 1 = autorise les voyages au-delà de la zone bien connue
     // Texte
     var texte = 1.0                 // 1 = annonces en bas à gauche
@@ -70,6 +80,7 @@ struct Reglages {
 
     static let noms: [String: WritableKeyPath<Reglages, Double>] = [
         "rougeur": \.rougeur, "qualite": \.qualite, "halpha": \.halpha, "etoiles_resolues": \.etoilesResolues,
+        "taille_etoiles": \.tailleEtoiles, "opacite_globe": \.opaciteGlobe,
         "trous_noirs": \.trousNoirs, "trous_noirs_style": \.trousNoirsStyle, "trous_noirs_eclat": \.trousNoirsEclat,
         "magnitude_limite": \.magnitudeLimite, "gain_diffus": \.gainDiffus, "sigma_coeur": \.sigmaCoeur,
         "halo1_poids": \.halo1Poids, "halo1_sigma": \.halo1Sigma, "halo2_poids": \.halo2Poids,
@@ -80,6 +91,8 @@ struct Reglages {
         "etoiles_max": \.etoilesMax, "taches_max": \.tachesMax,
         "aigrettes": \.aigrettes, "aigrettes_longueur": \.aigrettesLongueur,
         "aigrettes_magnitude": \.aigrettesMagnitude, "aigrettes_angle": \.aigrettesAngle,
+        "saturation_halos": \.saturationHalos, "trainee": \.trainee, "poids_etoiles": \.poidsEtoiles,
+        "poids_ciel_profond": \.poidsCielProfond, "poids_trous_noirs": \.poidsTrousNoirs, "poids_systemes": \.poidsSystemes,
         "reflets": \.reflets, "reflets_magnitude": \.refletsMagnitude,
         "complement": \.complement, "complement_rayon_AL": \.complementRayonAL,
         "complement_cellule_AL": \.complementCelluleAL, "extinction_kpc": \.extinctionKpc,
@@ -88,7 +101,7 @@ struct Reglages {
         "voie_lactee_rayon_AL": \.voieLacteeRayonAL, "voie_lactee_decalage": \.voieLacteeDecalage, "bandeau": \.bandeau, "bandeau_mesures": \.bandeauMesures,
         "obturateur": \.obturateur, "vitesse_depart_AL": \.vitesseDepartAL, "vitesse_max_AL": \.vitesseMaxAL,
         "acceleration": \.acceleration, "duree_contemplation": \.dureeContemplation,
-        "duree_virage": \.dureeVirage, "lointains": \.lointains, "texte": \.texte, "taille_texte": \.tailleTexte]
+        "duree_virage": \.dureeVirage, "ralenti_etoiles": \.ralentiEtoiles, "lointains": \.lointains, "texte": \.texte, "taille_texte": \.tailleTexte]
 
     static func lire(_ url: URL?) -> Reglages {
         var r = Reglages()
