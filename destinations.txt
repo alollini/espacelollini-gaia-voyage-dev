@@ -6,6 +6,9 @@
 # l'écran, 20 masses -> 25 % (× taille_etoiles de reglages.txt). Position : celle du catalogue (0.12 : l'étoile la
 # plus proche de ces coordonnées, de magnitude voisine ; les coordonnées ci-dessous ne servent qu'à la retrouver). Trou noir : 6 masses -> ombre de 2 % (petit), 25 -> 10 %, 37 -> 15 % (voir PLAN.txt).
 # Les lignes commençant par # sont ignorées. On peut en ajouter : le programme les lit au démarrage.
+# 0.17 : nébuleuse : distance de vue au-delà de 95 % de sa lumière (mesurée sur la photo, autour du centre), pour
+#   tourner autour sans la traverser : Tête de Cheval 25 AL (au lieu de 9 : IC 434, la Flamme et NGC 2023
+#   s'étendent jusqu'à 22 AL de la tête) ; Amérique du Nord 125 AL (au lieu de 100 : lumière jusqu'à 114 AL).
 # 0.15 : systèmes doubles et triples. Sous la ligne d'une étoile, une ligne par compagnon (deux au plus) :
 #   + nom ; rayon (rayons du Soleil) ; B-V ; magnitude absolue V ; masse (masses solaires) ; demi-grand axe (UA) ;
 #     période (jours)
@@ -45,9 +48,9 @@ Amas de la Chevelure de Bérénice ; amas_ouvert ; 12:25:00 ; +26:00:00 ; 280 ; 
 Amas de Ptolémée (M7) ; amas_ouvert ; 17:53:51 ; -34:47:36 ; 980 ; 30
 Double amas de Persée ; amas_ouvert ; 02:20:00 ; +57:08:00 ; 7500 ; 60
 Nébuleuse d'Orion (M42) ; nebuleuse_emission ; 05:35:16.5 ; -05:23:23 ; 1344 ; 40
-Tête de Cheval (B33) ; nebuleuse_sombre ; 05:40:59 ; -02:27:30 ; 1375 ; 9
+Tête de Cheval (B33) ; nebuleuse_sombre ; 05:40:59 ; -02:27:30 ; 1375 ; 25
 Nébuleuse de la Californie ; nebuleuse_emission ; 04:03:18.0 ; +36:25:18 ; 1000 ; 60
-Nébuleuse de l'Amérique du Nord ; nebuleuse_emission ; 20:59:17.0 ; +44:31:44 ; 2590 ; 100
+Nébuleuse de l'Amérique du Nord ; nebuleuse_emission ; 20:59:17.0 ; +44:31:44 ; 2590 ; 125
 Nébuleuse de la Lagune (M8) ; nebuleuse_emission ; 18:03:40.3 ; -24:22:43 ; 4100 ; 80
 Nébuleuse Trifide (M20) ; nebuleuse_emission ; 18:02:23.6 ; -23:01:51 ; 4100 ; 50
 Nébuleuse de l'Aigle (M16) ; nebuleuse_emission ; 18:18:48.0 ; -13:49:00 ; 5700 ; 60

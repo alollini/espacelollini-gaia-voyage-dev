@@ -33,6 +33,7 @@ extern long typeProcesseur;         /* Gestalt 'cput' (0x101 : 601, 0x10C : 7400
 
 void mac9_demarrer(void);           /* Toolbox, emplacement de l'application, AltiVec */
 void pascal_mac(const char *s, Str255 p);   /* UTF-8 -> chaîne Pascal MacRoman (écran) */
+long pf_ascii(const char *s, long n, char *d);   /* 0.17 : UTF-8 -> ASCII pur, '\n' -> '\r' (d : 3 n octets) */
 void mac9_infos(Texte *t);          /* la machine, au journal */
 
 #endif

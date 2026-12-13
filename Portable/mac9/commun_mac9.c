@@ -120,6 +120,7 @@ static long vers_ascii(const char *s, long n, char *d, int cr) {
     }
     return k;
 }
+long pf_ascii(const char *s, long n, char *d) { return vers_ascii(s, n, d, 1); }   /* 0.17 : pour le banc */
 void pascal_mac(const char *s, Str255 p) {              /* UTF-8 -> chaîne Pascal MacRoman */
     long n = 0;
     while (s[n] && n < 250) n++;

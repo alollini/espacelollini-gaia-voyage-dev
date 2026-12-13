@@ -44,8 +44,11 @@ extern pascal void Microseconds(Micro64 *t);
 #define INFO_RIEN 0x00000031u     /* C, aucun paramètre, résultat de 4 octets */
 #define INFO_TRAP 0x00003FF1u     /* C, 4 paramètres de 4 octets, résultat de 4 octets */
 
-#define JOURNAL "GaiaVoyage banc.txt"
-#define JOURNAL_AVANT "GaiaVoyage banc precedent.txt"
+/* 0.17 : un journal par passage, numéroté (« GaiaVoyage banc 1.txt », « 2 »...) : rien à renommer entre deux
+   passages. Le fichier d'état reste le même : laissé en place, il fait sauter au passage suivant l'essai qui a
+   planté ou gelé (en 0.15, renommé avec les journaux, il ne servait plus). */
+static char journal_nom[40] = "GaiaVoyage banc 1.txt";
+static int journal_numero = 1;
 #define RESULTATS "GaiaVoyage banc resultats.txt"
 #define ETAT "GaiaVoyage banc etat.txt"
 
@@ -100,21 +103,26 @@ static void forcer(short ref) {
 }
 static int spec(const char *nom, FSSpec *s) { Str255 p; pascal_mac(nom, p); return FSMakeFSSpec(volApp, dirApp, p, s); }
 static void j_ouvrir(void) {
-    FSSpec s, a;
-    Str255 p;
-    if (spec(JOURNAL, &s) == noErr) {             /* l'ancien journal devient « précédent » */
-        if (spec(JOURNAL_AVANT, &a) == noErr) FSpDelete(&a);
-        pascal_mac(JOURNAL_AVANT, p);
-        FSpRename(&s, p);
+    FSSpec s;
+    int k;
+    for (k = 1; k < 1000; k++) {                  /* le premier numéro libre */
+        char *q = journal_nom + 16;                  /* après « GaiaVoyage banc » */
+        if (k >= 100) *q++ = (char)('0' + k / 100);
+        if (k >= 10) *q++ = (char)('0' + (k / 10) % 10);
+        *q++ = (char)('0' + k % 10);
+        q[0] = '.'; q[1] = 't'; q[2] = 'x'; q[3] = 't'; q[4] = 0;
+        if (spec(journal_nom, &s) == fnfErr) break;
     }
-    if (spec(JOURNAL, &s) == fnfErr) FSpCreate(&s, 'ttxt', 'TEXT', -1);
+    journal_numero = k;
+    if (spec(journal_nom, &s) == fnfErr) FSpCreate(&s, 'ttxt', 'TEXT', -1);
     if (FSpOpenDF(&s, fsRdWrPerm, &jref) != noErr) { jref = 0; return; }
     SetEOF(jref, 0);
 }
-static void j_ligne(const char *texte) {          /* une ligne (ASCII), écrite et forcée sur le disque */
-    char b[512];
+static void j_ligne(const char *texte) {          /* une ligne, écrite et forcée sur le disque */
+    char b[1600];                                  /* 0.17 : en ASCII pur (en 0.15 : l'UTF-8 passait tel quel) */
     long n = 0;
-    while (texte[n] && n < 510) { b[n] = (texte[n] == '\n') ? '\r' : texte[n]; n++; }
+    while (texte[n] && n < 510) n++;
+    n = pf_ascii(texte, n, b);
     b[n++] = '\r';
     if (!jref) return;
     SetFPos(jref, fsFromLEOF, 0);
@@ -274,7 +282,10 @@ static void essai_instr(const Instr *t) {
     ns = (meilleur - vide) / ((double)n * t->k) * 1.0e9;
     if (ns < 0.001) ns = 0.001;
     resultat(t->nom, 1000.0 / ns, egal(t->unite, "seq") ? "Mseq/s" : "Minstr/s", crc, ns);
-    if (egal(t->nom, "int.add")) mhz = 1000.0 / ns;              /* une addition dépendante par cycle sur un G4 */
+    /* fréquence : une addition dépendante par cycle sur un G4. 0.17 : temps de la boucle entière (8 additions et
+       un bdnz, que le G4 replie : il ne coûte rien), sans retrancher la boucle vide (2 cycles par tour sur un
+       7447A, quand le bdnz est seul) : la 0.15 annonçait 1 990 MHz pour un G4 à 1 499 MHz */
+    if (egal(t->nom, "int.add")) mhz = (double)n * t->k / meilleur * 1.0e-6;
     finir(t->nom);
 }
 
@@ -284,7 +295,9 @@ static MenuHandle menu = 0;
 static unsigned char *bloc_a = 0, *bloc_b = 0;
 static long dossier_cent = 0;
 static short vol_cent = 0;
-static ul32 s_bmd16(long n) { long i; for (i = 0; i < n; i++) BlockMoveData(bloc_a, bloc_b + (i & 7), 16); return ps_crc(bloc_b, 64, 0); }
+/* 0.17 : empreinte sur les 23 octets écrits seulement (en 0.15 : 64, dont 41 jamais écrits ni effacés : elle
+   changeait d'un passage à l'autre, sur l'émulateur comme ailleurs) */
+static ul32 s_bmd16(long n) { long i; for (i = 0; i < n; i++) BlockMoveData(bloc_a, bloc_b + (i & 7), 16); return ps_crc(bloc_b, 23, 0); }
 static ul32 s_bmd1k(long n) { long i; for (i = 0; i < n; i++) BlockMoveData(bloc_a, bloc_b, 1024); return ps_crc(bloc_b, 1024, 0); }
 static ul32 s_bmd64k(long n) { long i; for (i = 0; i < n; i++) BlockMoveData(bloc_a, bloc_b, 65536); return ps_crc(bloc_b, 65536, 0); }
 static ul32 s_handle(long n) {
@@ -339,7 +352,25 @@ static void essai_sys(const char *nom, ul32 (*f)(long)) {
     finir(nom);
 }
 
-/* dossier de 100 fichiers pour PBGetCatInfoSync (effacé ensuite) */
+/* dossier de 100 fichiers pour PBGetCatInfoSync (effacé ensuite). 0.17 : noms de 6 caractères « fic 00 » ; en
+   0.15, la longueur annoncée était 7, avec un caractère nul en plus : Classic (HFS+, sur le G4) le retirait,
+   l'émulateur (HFS) le gardait, d'où une empreinte différente (+ 64 sur 64 appels), sans rapport avec le processeur */
+/* 0.17 : vide un dossier de ses fichiers, quels que soient leurs noms (énumération : le premier, tant qu'il y en a) */
+static void vider_dossier(short vol, long dir) {
+    CInfoPBRec c;
+    HParamBlockRec h;
+    Str255 nom;
+    int garde = 0;
+    while (garde++ < 400) {
+        c.hFileInfo.ioCompletion = 0; c.hFileInfo.ioNamePtr = nom; c.hFileInfo.ioVRefNum = vol;
+        c.hFileInfo.ioDirID = dir; c.hFileInfo.ioFDirIndex = 1;
+        if (PBGetCatInfoSync(&c) != noErr) break;
+        if (c.hFileInfo.ioFlAttrib & 0x10) break;                 /* un dossier : on n'y touche pas */
+        h.fileParam.ioCompletion = 0; h.fileParam.ioNamePtr = nom; h.fileParam.ioVRefNum = vol;
+        h.fileParam.ioDirID = dir; h.fileParam.ioFVersNum = 0;
+        if (PBHDeleteSync(&h) != noErr) break;
+    }
+}
 static int cent_creer(void) {
     HParamBlockRec pb;
     Str255 nom;
@@ -347,11 +378,18 @@ static int cent_creer(void) {
     pascal_mac("banc tmp 100", nom);
     pb.fileParam.ioCompletion = 0; pb.fileParam.ioNamePtr = nom; pb.fileParam.ioVRefNum = volApp;
     pb.fileParam.ioDirID = dirApp;
-    if (PBDirCreateSync(&pb) != noErr) return 0;
-    dossier_cent = pb.fileParam.ioDirID; vol_cent = volApp;
+    if (PBDirCreateSync(&pb) == noErr) { dossier_cent = pb.fileParam.ioDirID; vol_cent = volApp; }
+    else {                                    /* 0.17 : laissé par la 0.15 (ses fichiers ne s'effaçaient pas) */
+        CInfoPBRec c;
+        c.dirInfo.ioCompletion = 0; c.dirInfo.ioNamePtr = nom; c.dirInfo.ioVRefNum = volApp;
+        c.dirInfo.ioDrDirID = dirApp; c.dirInfo.ioFDirIndex = 0;
+        if (PBGetCatInfoSync(&c) != noErr || !(c.dirInfo.ioFlAttrib & 0x10)) return 0;
+        dossier_cent = c.dirInfo.ioDrDirID; vol_cent = volApp;
+        vider_dossier(vol_cent, dossier_cent);
+    }
     for (i = 0; i < 100; i++) {
         FSSpec s; unsigned char f[16]; short ref; long k = i + 1;
-        f[0] = 7; f[1] = 'f'; f[2] = 'i'; f[3] = 'c'; f[4] = ' '; f[5] = (unsigned char)('0' + i / 10); f[6] = (unsigned char)('0' + i % 10);
+        f[0] = 6; f[1] = 'f'; f[2] = 'i'; f[3] = 'c'; f[4] = ' '; f[5] = (unsigned char)('0' + i / 10); f[6] = (unsigned char)('0' + i % 10);
         f[7] = 0;
         FSMakeFSSpec(vol_cent, dossier_cent, f, &s);
         if (FSpCreate(&s, 'GVsn', 'TEMP', -1) == noErr && FSpOpenDF(&s, fsRdWrPerm, &ref) == noErr) {
@@ -361,14 +399,9 @@ static int cent_creer(void) {
     return 1;
 }
 static void cent_effacer(void) {
-    int i;
     Str255 nom;
     if (!dossier_cent) return;
-    for (i = 0; i < 100; i++) {
-        FSSpec s; unsigned char f[8];
-        f[0] = 7; f[1] = 'f'; f[2] = 'i'; f[3] = 'c'; f[4] = ' '; f[5] = (unsigned char)('0' + i / 10); f[6] = (unsigned char)('0' + i % 10);
-        if (FSMakeFSSpec(vol_cent, dossier_cent, f, &s) == noErr) FSpDelete(&s);
-    }
+    vider_dossier(vol_cent, dossier_cent);
     pascal_mac("banc tmp 100", nom);
     { FSSpec s; if (FSMakeFSSpec(volApp, dirApp, nom, &s) == noErr) FSpDelete(&s); }
     dossier_cent = 0;
@@ -377,10 +410,15 @@ static void cent_effacer(void) {
 /* ------------------------------------------------------------------ 3a. code PowerPC qui se modifie */
 typedef struct { void *code; ul32 toc; } TVecteur;
 static ul32 toc_actuel(void) { ul32 r; __asm__ volatile ("mr %0,2" : "=r"(r)); return r; }
+/* 0.17 : en 0.15, ce vecteur était une variable locale : l'optimiseur ne voit pas qu'un appel par pointeur de
+   fonction le lit (c'est une convention de Mac OS, pas du C), il avait supprimé ses deux écritures, et l'appel
+   sautait à une adresse au hasard (plantage au premier essai de robustesse, sur le vrai G4 comme dans
+   l'émulateur). Maintenant : variable globale volatile, et une barrière qui la montre lue avant chaque appel. */
+static volatile TVecteur tv_ppc;
+#define APPEL_TV(f) ({ __asm__ volatile ("" : : "r"(&tv_ppc) : "memory"); (f)(); })
 static void r_auto_ppc(void) {
     const char *nom = "rob.code_ppc_modifie";
     ul32 *b, *c, *p;
-    TVecteur tv;
     long (*f)(void);
     long i, erreurs = 0, n = complet ? 20000 : 2000;
     ul32 crc = 0;
@@ -391,14 +429,14 @@ static void r_auto_ppc(void) {
     /* 1. li r3,k ; blr : k changé à chaque appel, MakeDataExecutable à chaque fois */
     c = (ul32 *)(((ul32)b + 31) & ~31u);
     c[0] = 0x38600000u; c[1] = 0x4E800020u;
-    tv.code = c; tv.toc = toc_actuel();
-    f = (long (*)(void))(void *)&tv;
+    tv_ppc.code = c; tv_ppc.toc = toc_actuel();
+    f = (long (*)(void))(void *)&tv_ppc;
     t0 = sec();
     for (i = 0; i < n && !abandon; i++) {
         long k = (long)((i * 7919) & 0x7FFF);
         c[0] = 0x38600000u | (ul32)k;
         MakeDataExecutable(c, 8);
-        if (f() != k) erreurs++;
+        if (APPEL_TV(f) != k) erreurs++;
         crc = crc_mot(crc, (ul32)k);
     }
     resultat("rob.code_ppc_modifie.li_blr", (double)n / (sec() - t0) * 1e-3, "kappels/s", crc ^ (ul32)erreurs,
@@ -420,12 +458,12 @@ static void r_auto_ppc(void) {
         p[m++] = 0x38630000u;                             /* addi r3,r3,K */
         p[m] = 0x42000000u | ((ul32)((L - (p + m)) * 4) & 0xFFFCu); m++;   /* bdnz L */
         p[m++] = 0x4E800020u;                             /* blr */
-        tv.code = p;
+        tv_ppc.code = p;
         for (i = 0; i < (complet ? 2000 : 200) && !abandon; i++) {
             long K = (long)(i % 50);
             p[9] = 0x38630000u | (ul32)K;
             MakeDataExecutable(p, (ul32)(m * 4));
-            if (f() != N * (6 + K)) erreurs2++;
+            if (APPEL_TV(f) != N * (6 + K)) erreurs2++;
         }
         resultat("rob.code_ppc_modifie.frontiere_4K", (double)i, "appels", crc_mot(0x4B, (ul32)erreurs2), 0);
         if (erreurs2) rate("rob.code_ppc_modifie.frontiere_4K", "boucle a cheval sur 4 Ko : resultats faux apres modification");
@@ -1359,13 +1397,17 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     j_ouvrir();
     etalonner();
     t_init(&t, 4096);
-    t_ligne(&t, "GaiaVoyage sonde " GV_VERSION " - banc demande par le fil ShapeShiftShaver");
+    t_ajout(&t, "GaiaVoyage sonde " GV_VERSION " - banc demande par le fil ShapeShiftShaver - passage ");
+    t_entier(&t, journal_numero); t_ligne(&t, "");
     t_ajout(&t, "mode : "); t_ligne(&t, complet ? "complet (une dizaine de minutes)" : "rapide (une minute environ)");
     mac9_infos(&t);
     t_ajout(&t, "base de temps : "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, etalonnee sur Microseconds)");
     t_ligne(&t, "Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par operation");
     t_ligne(&t, "Avant chaque essai : « en cours : nom » ; apres : « fini : nom duree ». Un essai qui plante ou gele");
-    t_ligne(&t, "est saute au lancement suivant (GaiaVoyage banc etat.txt).");
+    t_ligne(&t, "est saute au lancement suivant (GaiaVoyage banc etat.txt : le laisser en place).");
+    t_ligne(&t, "NB : ns par instruction = boucle vide retranchee. Sur un vrai G4, le bdnz de la boucle d'essai est");
+    t_ligne(&t, "replie (gratuit), pas celui de la boucle vide : les instructions d'un cycle y paraissent ~25 % plus");
+    t_ligne(&t, "rapides. La frequence equivalente compte la boucle entiere, sans rien retrancher (0.17).");
     if (nsauter) { t_ajout(&t, "Sautes cette fois (plantes avant) : "); t_entier(&t, nsauter); t_ligne(&t, ""); }
     t_ligne(&t, "");
     j_texte(&t);
@@ -1374,6 +1416,7 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     total = ni + 12 + 25 + 18;
     bloc_a = (unsigned char *)NewPtr(65536 + 64); bloc_b = (unsigned char *)NewPtr(65536 + 64);
     if (bloc_a) for (i = 0; i < 65536; i++) bloc_a[i] = (unsigned char)(i * 7);
+    if (bloc_b) for (i = 0; i < 65536; i++) bloc_b[i] = 0;                /* 0.17 : rien de non écrit */
     /* 2. instructions */
     j_ligne("--- banc d'instructions (ns par instruction : meilleur de 5, boucle vide retranchee ; CRC sur 4096 tours)");
     for (i = 0; i < ni && !pf_interrompu(); i++) {

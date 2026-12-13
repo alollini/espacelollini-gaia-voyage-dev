@@ -1,4 +1,4 @@
-GAIAVOYAGE 0.16 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
+GAIAVOYAGE 0.17 — brouillon d'économiseur d'écran (Mac Apple Silicon et Intel, Metal)
 ==============================================================================
 
 AVANT DE DÉZIPPER
@@ -41,6 +41,14 @@ LE BANDEAU DU BAS
   Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
   L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
   de quoi comparer les machines.
+
+NOUVEAU EN 0.17
+  - Tête de Cheval vue de 25 AL au lieu de 9 : sa lumière (IC 434, la
+    Flamme, NGC 2023) s'étend jusqu'à 22 AL de la tête ; à 9 AL, on tournait
+    dedans. Même correction pour l'Amérique du Nord : 125 AL au lieu de 100.
+    Les autres nébuleuses étaient déjà vues de plus loin que leur lumière.
+  - Sonde Mac OS 9 0.17 (dossier Portable) : le banc de robustesse ne plante
+    plus au premier essai.
 
 NOUVEAU EN 0.16
   - Le point central de l'étoile s'efface plus tôt : il pâlit et rétrécit

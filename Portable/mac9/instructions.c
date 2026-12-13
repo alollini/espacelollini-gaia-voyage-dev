@@ -297,10 +297,15 @@ MEMF(m_stfd, "stfd %[f],0(%[m])", 520)
 MEMF(m_stfd_lfd, "stfd %[f],0(%[m])\n\tlfd %[f],0(%[m])", 528)
 MEMF(m_lfd_1, "lfd %[f],0(%[m])", 1537)          /* lecture flottante à cheval : + 1, + 2 */
 MEMF(m_lfd_2, "lfd %[f],0(%[m])", 1538)
-static u32 m_lmw_stmw(long n) {                /* stmw r29 puis lmw r29 : r29 à r31 (sauvés dans la zone rouge) */
-    __asm__ volatile (BOUCLE(X8("stmw 29,0(%[m])\n\tlmw 29,0(%[m])")) : : [m] "b"(tampon + 80), [n] "r"(n)
-                      : "ctr", "r29", "r30", "r31", "memory");
-    return crc_mot(crc_mot(0, tampon[80] - tampon[81]), tampon[81] - tampon[82]);
+/* stmw r29 puis lmw r29 : r29 à r31. 0.17 : valeurs connues au départ, et rangées à part à la fin (lmw les a-t-il
+   bien rendues ?). En 0.15, r29 à r31 gardaient ce que l'appelant y avait mis (des adresses) : l'empreinte
+   changeait d'une machine et d'un passage à l'autre, sans erreur de personne. */
+static u32 m_lmw_stmw(long n) {
+    __asm__ volatile ("lis 29,0x1357\n\tori 29,29,0x2468\n\tlis 30,0x2bdf\n\tori 30,30,0x0246\n\t"
+                      "lis 31,0x7531\n\tori 31,31,0x8642\n\t"
+                      BOUCLE(X8("stmw 29,0(%[m])\n\tlmw 29,0(%[m])")) "\n\tstmw 29,16(%[m])"
+                      : : [m] "b"(tampon + 80), [n] "r"(n) : "ctr", "r29", "r30", "r31", "memory");
+    return crc_mot(crc_mot(crc_mot(0, tampon[84]), tampon[85]), tampon[86]);
 }
 static u32 m_lswi_stswi(long n) {              /* chaînes : 16 octets dans r5 à r8, puis rangés */
     __asm__ volatile (BOUCLE(X8("lswi 5,%[m],16\n\tstswi 5,%[m],16")) : : [m] "b"(tampon + 88), [n] "r"(n)
@@ -314,9 +319,15 @@ static u32 m_lwarx_stwcx(long n) {             /* réservation, + 1, rangement c
                       : [a] "=&b"(a) : [m] "b"(tampon + 96), [n] "r"(n) : "ctr", "cr0", "memory");
     return crc_mot(0, tampon[96]);             /* 8 n si chaque rangement a fini par réussir */
 }
+/* dcbz : met à zéro la ligne de cache (32 octets sur G3 et G4) qui contient l'adresse. 0.17 : ligne alignée
+   calculée ici (le chargeur de Mac OS n'aligne pas forcément le tampon sur 32 octets : en 0.15, la ligne mise à
+   zéro dépendait de l'adresse du tampon, et l'empreinte du passage) ; les mots voisins, témoins, doivent rester */
 static u32 m_dcbz(long n) {
-    __asm__ volatile (BOUCLE(X8("dcbz 0,%[m]")) : : [m] "b"(tampon + 104), [n] "r"(n) : "ctr", "memory");
-    return crc_mot(0, tampon[104] | tampon[111]);
+    u32 *z = (u32 *)(((u32)(tampon + 1536) + 31) & ~31u);
+    int i;
+    for (i = -1; i <= 8; i++) z[i] = 0xA5A5A5A5u ^ (u32)(i + 2);
+    __asm__ volatile (BOUCLE(X8("dcbz 0,%[m]")) : : [m] "b"(z), [n] "r"(n) : "ctr", "memory");
+    return crc_mot(crc_mot(crc_mot(0, z[-1]), z[0] | z[1] | z[2] | z[3] | z[4] | z[5] | z[6] | z[7]), z[8]);
 }
 static u32 m_dcbst_icbi(long n) {              /* ce qu'on fait après avoir écrit du code : dcbst, sync, icbi, isync */
     __asm__ volatile (BOUCLE(X8("dcbst 0,%[m]\n\tsync\n\ticbi 0,%[m]\n\tisync")) : : [m] "b"(tampon + 112), [n] "r"(n)

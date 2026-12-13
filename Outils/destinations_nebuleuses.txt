@@ -5,13 +5,13 @@ Nébuleuse de l'Aigle (M16) ; nebuleuse_emission ; 18:18:48.0 ; -13:49:00 ; 5700
 Nébuleuse Oméga (M17) ; nebuleuse_emission ; 18:20:29.9 ; -16:10:44 ; 5500 ; 50
 Nébuleuse de la Rosette ; nebuleuse_emission ; 06:31:55.0 ; +04:56:30 ; 5200 ; 130
 Nébuleuse de la Carène ; nebuleuse_emission ; 10:45:03.6 ; -59:41:04 ; 7500 ; 200
-Nébuleuse de l'Amérique du Nord ; nebuleuse_emission ; 20:59:17.0 ; +44:31:44 ; 2590 ; 100
+Nébuleuse de l'Amérique du Nord ; nebuleuse_emission ; 20:59:17.0 ; +44:31:44 ; 2590 ; 125
 Nébuleuse de la Californie ; nebuleuse_emission ; 04:03:18.0 ; +36:25:18 ; 1000 ; 60
 Nébuleuse de l'Hélice ; nebuleuse_planetaire ; 22:29:38.6 ; -20:50:14 ; 650 ; 6
 Nébuleuse de l'Haltère (M27) ; nebuleuse_planetaire ; 19:59:36.3 ; +22:43:16 ; 1360 ; 6
 Nébuleuse de l'Anneau (M57) ; nebuleuse_planetaire ; 18:53:35.1 ; +33:01:45 ; 2570 ; 3.5
 Nébuleuse du Hibou (M97) ; nebuleuse_planetaire ; 11:14:47.7 ; +55:01:08 ; 2030 ; 5
-Tête de Cheval (B33) ; nebuleuse_sombre ; 05:40:59.0 ; -02:27:30 ; 1375 ; 9
+Tête de Cheval (B33) ; nebuleuse_sombre ; 05:40:59.0 ; -02:27:30 ; 1375 ; 25
 Nuage de Rho Ophiuchi ; nebuleuse_sombre ; 16:25:35.0 ; -23:26:50 ; 460 ; 50
 Sac à Charbon ; nebuleuse_sombre ; 12:50:00.0 ; -62:30:00 ; 600 ; 60
 Dentelles du Cygne ; reste_supernova ; 20:51:00.0 ; +30:40:00 ; 2400 ; 150

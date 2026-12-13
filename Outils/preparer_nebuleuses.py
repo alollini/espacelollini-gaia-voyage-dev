@@ -74,7 +74,7 @@ NEBULEUSES = [
          forme=dict(CUVETTE, z0=3.0, rho=20.0, zmin=-10.0, tau0=0.8, tau1=0.0, taumax=0.8, relief=1.5)),
     # Grande région HII derrière le nuage sombre qui dessine le « golfe du Mexique » : couche plane. 25 %.
     dict(nom="Nébuleuse de l'Amérique du Nord", genre='nebuleuse_emission', image='n7000',
-         centre=(hms(20, 59, 17), dms(44, 31, 44)), al=2590, vue=100, v=3.5, rcal=25, protege=0.0, nettoyage=2, ouverture=3,
+         centre=(hms(20, 59, 17), dms(44, 31, 44)), al=2590, vue=125, v=3.5, rcal=25, protege=0.0, nettoyage=2, ouverture=3,
          forme=dict(CUVETTE, z0=0.0, rho=1e6, zmin=-1e3, tau0=0.3, tau1=0.0, taumax=0.3, relief=0.8)),
     # Nuage ionisé par Xi Persei : couche plane. 25 %.
     dict(nom='Nébuleuse de la Californie', genre='nebuleuse_emission', image='n1499',
@@ -99,7 +99,7 @@ NEBULEUSES = [
     # 0.7 — Tête de Cheval : IC 434, front ionisé (par Sigma Orionis) du nuage L1630 ; la Tête (B33) est un doigt
     # de ce nuage, en ombre chinoise devant lui. Couche presque plane, légèrement creusée. Éclat choisi à l'oeil. 40 %.
     dict(nom='Tête de Cheval (B33)', genre='nebuleuse_sombre', image='ic434',
-         centre=(hms(5, 40, 59), dms(-2, 27, 30)), al=1375, vue=9, v=5.5, rcal=None, protege=0.03, nettoyage=2,
+         centre=(hms(5, 40, 59), dms(-2, 27, 30)), al=1375, vue=25, v=5.5, rcal=None, protege=0.03, nettoyage=2,
          forme=dict(CUVETTE, z0=0.3, rho=12.0, zmin=-1.5, tau0=0.15, tau1=0.0, taumax=0.15, relief=0.2)),
     # 0.7 — Nuage de Rho Ophiuchi (mosaïque ESO/S. Guisard, 4 photos) : poussière éclairée par Antarès (jaune),
     # Rho Oph (bleu) et Sigma Sco (rouge, H-alpha). Couche plane épaisse. Éclat choisi à l'oeil. 30 %.

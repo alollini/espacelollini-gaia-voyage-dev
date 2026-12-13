@@ -1,4 +1,4 @@
-/* GaiaVoyage — sonde 0.15, Mac OS 9 : mémoire demandée (animation : catalogue 6 Mo, images 960 × 540 et tampons,
+/* GaiaVoyage — sonde 0.17, Mac OS 9 : mémoire demandée (animation : catalogue 6 Mo, images 960 × 540 et tampons,
    ~25 Mo ; banc complet : images de 1 000 × 1 000 façon Photoshop, ~40 Mo) ;
    le catalogue réduit (GaiaPetit.dat) et le code 68k (crc68k.bin, inc68k.bin), faits dans le dossier de
    construction par CMake */
@@ -26,9 +26,9 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x00, 0x15, release, 0x00, 1,
-	"0.15",
-	"GaiaVoyage sonde 0.15 - Espace Lollini, 2026"
+	0x00, 0x17, release, 0x00, 1,
+	"0.17",
+	"GaiaVoyage sonde 0.17 - Espace Lollini, 2026"
 };
 
 data 'GVdt' (128, "GaiaPetit") { $$read("GaiaPetit.dat") };

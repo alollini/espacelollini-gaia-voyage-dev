@@ -64,9 +64,12 @@ GAIAVOYAGE — PLAN DE TRAVAIL
   horizontale plus courte, plus épaisse, bleu sursaturé ou doré cuivré ;
   compagnon des trous noirs sans voile ; 0.16 poussée dans le dépôt privé
   (§ 20). Sonde inchangée (0.15).
-- Prochaine étape : retours d'Alex sur la 0.16 ; premiers journaux de la
-  sonde 0.15 (G4, ShapeShiftShaver) ; puis GitHub Actions (Mac universel avec
-  Catalina, Windows en Direct3D 11, Linux ensuite).
+- 0.17 (13 déc.) : Tête de Cheval vue de 25 AL (au lieu de 9) et Amérique du
+  Nord de 125 AL (au lieu de 100), pour tourner autour sans les traverser ;
+  sonde 0.17 après les premiers journaux du G4 et de ShapeShiftShaver (§ 21).
+- Prochaine étape : journaux de la sonde 0.17 (banc de robustesse) ; GitHub
+  Actions (Mac universel avec Catalina, Windows en Direct3D 11, Linux
+  ensuite), une fois ciel.bin réglé (§ 20.8).
 
 
 2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
@@ -1465,6 +1468,59 @@ la distance, rien par la taille en pixels.
     le joint lui-même sur le site (une fois), soit ciel.bin est coupé en deux
     morceaux de 64 Mo mis dans le dépôt (qui grossit alors de 129 Mo pour de
     bon, comme en 0.11).
+
+21. VERSION 0.17 : NÉBULEUSES ÉTENDUES, SONDE APRÈS LES PREMIERS JOURNAUX
+------------------------------------------------------------------------------
+21.1 Distance de vue des nébuleuses (demande d'Alex : « se tenir un peu plus
+    loin pour orbiter autour » de la Tête de Cheval)
+    Mesure : rayon, autour du centre de la destination, qui contient 50, 80,
+    90 et 95 % de la lumière de la photo de chaque nébuleuse (nebuleuses.bin).
+    Tête de Cheval : 12,5 / 16,7 / 19,0 / 22,5 AL, pour une vue de 9 AL : on
+    tournait dans IC 434, au milieu de la lumière. C'était la seule dans ce
+    cas ; toutes les autres étaient vues d'au moins 1,45 fois leur rayon à
+    80 %.
+    Règle : vue au-delà du rayon à 95 %, avec 10 % de marge. Tête de Cheval :
+    25 AL (la tête, 3,5 AL, couvre encore 13 % de la largeur de l'écran) ;
+    Amérique du Nord : 125 AL au lieu de 100 (lumière jusqu'à 114 AL). Les
+    autres remplissent déjà la règle (Lagune : juste, 80 pour 73). Valeurs
+    aussi dans Outils/destinations_nebuleuses.txt et preparer_nebuleuses.py.
+21.2 Premiers journaux de la sonde 0.15 (G4 réel en Classic, ShapeShiftShaver)
+    Analyse complète : « SSS - premiers journaux G4 et ShapeShiftShaver.txt ».
+    - Aucune erreur d'émulation trouvée : 151 empreintes du banc sur 155
+      identiques, et les 4 autres venaient de la sonde (ci-dessous) ; toutes
+      les empreintes de l'animation identiques.
+    - Chemins lents de SSS : fmadd et ses cousins (11 fois le G4 ; le
+      compilateur en met partout), dénormaux (jusqu'à 360 fois), AltiVec
+      flottant (13 à 110 fois). TickCount perd 1,5 à 2,5 % sur Microseconds.
+21.3 Sonde 0.17 : corrections
+    - Robustesse : le premier essai plantait sur les deux machines. Le
+      vecteur d'appel (adresse du code, TOC) du code PowerPC fabriqué était
+      une variable locale ; un appel par pointeur de fonction le lit, mais
+      c'est une convention de Mac OS que le C ne voit pas : l'optimiseur
+      avait supprimé ses deux écritures, et l'appel sautait au hasard.
+      Maintenant : variable globale volatile et barrière avant chaque appel
+      (vérifié dans le code produit).
+    - Empreintes fiables : stmw/lmw (r29 à r31 posés au départ, relus à la
+      fin) ; dcbz (ligne de 32 octets alignée dans le code, mots voisins
+      témoins : le chargeur n'aligne pas forcément le tampon sur 32 octets) ;
+      BlockMoveData 16 o (empreinte sur les 23 octets écrits) ; PBGetCatInfo
+      (noms de 6 caractères : en 0.15, un caractère nul en trop, que Classic
+      retirait et HFS gardait). Le dossier « banc tmp 100 » laissé par la
+      0.15 (ses fichiers ne s'effaçaient pas) est vidé puis effacé.
+    - Fréquence équivalente : temps de la boucle entière d'additions
+      dépendantes (le bdnz replié ne coûte rien), sans retrancher la boucle
+      vide (2 cycles par tour sur un 7447A quand le bdnz est seul) : la 0.15
+      annonçait 1 990 MHz pour 1 499. Les ns des autres essais gardent la
+      boucle vide retranchée (comparables d'une version à l'autre) ; le
+      journal prévient que les instructions d'un cycle y paraissent environ
+      25 % plus rapides sur un vrai G4.
+    - Un journal par passage, numéroté (« GaiaVoyage banc 1.txt »...) : plus
+      rien à renommer, et le fichier d'état, laissé en place, fait sauter
+      l'essai qui a planté (en 0.15, renommé avec les journaux, il ne servait
+      plus). Journal du banc en ASCII pur (en 0.15 : 28 octets accentués).
+    Sûr à 90 % que la robustesse passe maintenant son premier essai ; les
+    suivants tournent pour la première fois : un plantage reste possible,
+    il serait sauté au passage suivant.
 
 SOURCES
 ------------------------------------------------------------------------------
