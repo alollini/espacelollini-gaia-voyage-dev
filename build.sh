@@ -7,11 +7,11 @@
 # Pas de projet Xcode : un seul appel au compilateur Swift par produit. Les shaders sont compilés au lancement.
 set -e
 cd "$(dirname "$0")"
-# 0.16 : ciel.bin (129 Mo) dépasse la limite de 100 Mio par fichier de GitHub : il n'est pas dans le dépôt, mais
-# joint à la version (Releases). Il est dans le zip. Sans lui, rien à construire : on le dit tout de suite.
+# 0.16 : ciel.bin (129 Mo) dépasse la limite de 100 Mio par fichier de GitHub : il n'est pas dans le dépôt ; il
+# est dans le zip. Sans lui, rien à construire : on le dit tout de suite.
 if [ ! -f Donnees/ciel.bin ]; then
-  echo "Donnees/ciel.bin manque (129 Mo) : il est dans le zip de GaiaVoyage, et joint à la version 0.16 du dépôt"
-  echo "GitHub (Releases). Le mettre dans le dossier Donnees, puis relancer."
+  echo "Donnees/ciel.bin manque (129 Mo) : il est dans le zip de GaiaVoyage (trop gros pour le dépôt GitHub :"
+  echo "100 Mio au plus par fichier). Le mettre dans le dossier Donnees, puis relancer."
   exit 1
 fi
 

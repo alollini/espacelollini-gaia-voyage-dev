@@ -1,7 +1,6 @@
 # GaiaVoyage — fichiers hors du dépôt
 # 0.16 : Donnees/ciel.bin (129 Mo, format 5 depuis la 0.12) dépasse la limite de 100 Mio par fichier de GitHub :
-# il est joint à la version v0.16 (Releases) et il est dans le zip. (En 0.11, l'ancien format 4, 98,5 Mo, était
-# dans le dépôt.)
+# il n'est pas dans le dépôt ; il est dans le zip. (En 0.11, l'ancien format 4, 98,5 Mo, était dans le dépôt.)
 Donnees/ciel.bin
 # produits de build.sh et de l'app d'essai
 GaiaVoyage.app/

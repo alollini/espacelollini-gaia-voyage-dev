@@ -1458,9 +1458,13 @@ la distance, rien par la taille en pixels.
     0.9 à 0.11 y étaient). 0.16 poussée par-dessus la 0.11 (un seul envoi
     pour 0.12 à 0.16). ciel.bin (129 Mo, format 5 depuis la 0.12) dépasse la
     limite de 100 Mio par fichier : retiré du dépôt (l'ancien, 98,5 Mo, format
-    4, ne servait plus), joint à la version v0.16 (Releases). build.sh dit
-    clairement s'il manque. Le zip, lui, reste complet : rien ne change pour
-    construire sur le Mac.
+    4, ne servait plus) ; build.sh dit clairement s'il manque. Le zip, lui,
+    reste complet : rien ne change pour construire sur le Mac.
+    Le joindre à une version (Releases), comme prévu, n'est pas permis depuis
+    la session de Claude. À décider avec Alex avant GitHub Actions : soit il
+    le joint lui-même sur le site (une fois), soit ciel.bin est coupé en deux
+    morceaux de 64 Mo mis dans le dépôt (qui grossit alors de 129 Mo pour de
+    bon, comme en 0.11).
 
 SOURCES
 ------------------------------------------------------------------------------
