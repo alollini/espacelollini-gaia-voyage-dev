@@ -67,9 +67,13 @@ GAIAVOYAGE — PLAN DE TRAVAIL
 - 0.17 (13 déc.) : Tête de Cheval vue de 25 AL (au lieu de 9) et Amérique du
   Nord de 125 AL (au lieu de 100), pour tourner autour sans les traverser ;
   sonde 0.17 après les premiers journaux du G4 et de ShapeShiftShaver (§ 21).
-- Prochaine étape : journaux de la sonde 0.17 (banc de robustesse) ; GitHub
-  Actions (Mac universel avec Catalina, Windows en Direct3D 11, Linux
-  ensuite), une fois ciel.bin réglé (§ 20.8).
+- Sonde 0.18 (14 déc.) : journaux 0.17 de ShapeShiftShaver sur le M4 lus ;
+  constantes AltiVec lues décalées (code chargé à 12 modulo 16) corrigées ;
+  empreintes de l'animation refaites par le banc ; polices fixées ; codes
+  d'erreur MP (§ 22). L'application Mac reste en 0.17.
+- Prochaine étape : banc complet de la sonde 0.18 sur le G4 et dans
+  ShapeShiftShaver ; GitHub Actions (Mac universel avec Catalina, Windows en
+  Direct3D 11, Linux ensuite), une fois ciel.bin réglé (§ 20.8).
 
 
 2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
@@ -1521,6 +1525,57 @@ la distance, rien par la taille en pixels.
     Sûr à 90 % que la robustesse passe maintenant son premier essai ; les
     suivants tournent pour la première fois : un plantage reste possible,
     il serait sauté au passage suivant.
+
+22. SONDE 0.18 : JOURNAUX 0.17 DE SHAPESHIFTSHAVER SUR LE M4
+------------------------------------------------------------------------------
+22.1 Les journaux (14 déc., banc rapide et animation)
+    Machine : d'après les débits de l'animation, identiques à ceux de la sonde
+    0.13 sur le M4 (entiers 2 353 contre 2 380 M op/s, mémoire, AltiVec,
+    68k...), le Mac mini M4 ; SSS 0.1.56 probablement (TickCount rattrapé
+    après une pause, nouveauté de 0.1.56). Les journaux 0.15 de SSS venaient
+    du Mac Pro 2013 (notes de version de SSS).
+    - Empreintes du banc d'instructions : 141 sur 141 identiques au G4 (les
+      essais que la 0.17 n'a pas changés) ; appels système aussi ; PBGetCatInfo
+      donne maintenant la valeur du G4 (le caractère nul de la 0.15 était
+      bien la cause). TextWidth différait : la police du système du disque.
+    - Robustesse : tout passe, sauf « MPCreateQueue refuse » (code non noté).
+    - Animation : les 9 empreintes de départ identiques ; 21 essais sur 22
+      aussi ; « AltiVec : multiplication-addition » différait (G4 0.15 :
+      CE2204DD ; M4 0.17 : CE220597).
+22.2 La différence AltiVec : une erreur de la sonde, expliquée au bit près
+    GCC range les constantes vectorielles dans le code (alignées sur 16 dans
+    le fichier) et les lit par lvx, qui ignore les 4 bits de poids faible de
+    l'adresse. Mac OS 9 charge le code à 12 modulo 16 : chaque constante
+    arrivait avec les 12 octets qui la précèdent. Recalcul exact (IEEE,
+    multiplication-addition fusionnée) : avec ce décalage, le G4 (binaire
+    0.15) donne exactement CE2204DD, le M4 (binaire 0.17) exactement CE220597 ;
+    seuls les octets qui précèdent les constantes diffèrent entre les deux
+    binaires. Même chose pour « AltiVec entiers » (09B6B3B7, identique partout,
+    retrouvé exactement avec le décalage de 12). La pile et les données sont
+    bien alignées (décalage 0 : vérifié sur l'essai vaddfp du banc).
+    Conclusion : SSS calcule exactement comme le G4 (vmaddfp, vaddfp, vperm,
+    vmsumubm, saturations, et lvx qui masque l'adresse).
+22.3 Sonde 0.18
+    - Plus aucune constante vectorielle dans le code : vecteurs faits dans un
+      tampon aligné à l'exécution ; -fno-tree-vectorize aussi pour
+      essais_altivec.c (la vectorisation automatique en créait). Vérifié dans
+      le code produit : 0 lecture vectorielle de constante du code (25 en
+      0.15) ; le banc d'instructions est inchangé à l'octet près (ses
+      empreintes restent comparables à celles de la 0.17).
+    - Le banc fait aussi les empreintes de l'animation (« emp. ... »). Valeurs
+      attendues, calculées ici : emp.av_fma_1_tour c33be20c, emp.av_entiers
+      acde1bfd ; inchangées : emp.entiers 067f48e3, emp.doubles b1118cd4,
+      emp.fonctions be31952d, emp.ppc_fres_frsqrte_estimations 44d4e4c5.
+    - En tête du banc : alignement du code, des données et de la pile.
+    - TextWidth (« sys.TextWidth_Geneva_9 ») et le texte de l'essai QuickDraw
+      en Geneva 9.
+    - Tâches MP : code d'erreur de MPCreateQueue, puis tâches sans file
+      (MPCreateTask, fin vue par un drapeau, 2 s au plus) ; MPProcessors.
+    - Interruptions : le calcul refait jusqu'à 1 s (4 s en complet).
+    - Noms courts des essais de fichiers ; colonnes du résumé jamais collées ;
+      résultats comparés seulement à un passage de la même version (ligne
+      « version » en tête du fichier de résultats) ; textes périmés corrigés ;
+      vrai nom du journal dans le message de fin.
 
 SOURCES
 ------------------------------------------------------------------------------

@@ -17,6 +17,7 @@ extern pascal OSErr FlushCodeCacheRange(void *adresse, unsigned long n);
 /* 0.15 : banc_sss.c (banc d'instructions et de robustesse demandé par le fil ShapeShiftShaver) */
 int banc_sss_lancer(int complet, int altivec_present);
 void banc_sss_nettoyer(void);
+const char *banc_sss_journal(void);    /* 0.18 : « GaiaVoyage banc 3.txt » */
 
 /* essais_altivec.c (compilé avec -maltivec) */
 int av_preparer(void);
@@ -460,7 +461,7 @@ int pf_essais(const Essai **l) {
 }
 
 /* fres et frsqrte : estimations du processeur (absentes du 601) ; leur précision varie d'un modèle à l'autre */
-static unsigned long emp_fres(void) {
+unsigned long emp_fres(void) {               /* 0.18 : aussi appelée par le banc */
     unsigned long e = 2166136261u;
     int i;
     for (i = 0; i < 64; i++) {
@@ -526,7 +527,7 @@ static int choisir(void) {
         "1 : animation et essais pendant l'animation (comme avant)",
         "2 : banc rapide pour ShapeShiftShaver (une minute environ)",
         "3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)",
-        "Le banc écrit « GaiaVoyage banc.txt » à côté de l'application.",
+        "Le banc écrit « GaiaVoyage banc 1.txt » (puis 2, 3...) à côté de l'application.",
         "Échap ou Cmd-Q : quitter"};
     Str255 t;
     EventRecord ev;
@@ -579,8 +580,14 @@ int main(void) {
     case 2:
     case 3:
         r = banc_sss_lancer(choix == 3 ? 1 : 0, altivec);
-        pf_message(quitter ? "Banc arrêté : « GaiaVoyage banc.txt » à côté de l'application. Un clic pour quitter."
-                           : "Banc fini : « GaiaVoyage banc.txt » à côté de l'application. Un clic pour quitter.");
+        {                                 /* 0.18 : le vrai nom du journal de ce passage */
+            Texte m;
+            t_init(&m, 200);
+            t_ajout(&m, quitter ? "Banc arrêté : « " : "Banc fini : « "); t_ajout(&m, banc_sss_journal());
+            t_ajout(&m, " » à côté de l'application. Un clic pour quitter.");
+            pf_message(m.b);
+            pf_free(m.b);
+        }
         quitter = 0;
         attendre();
         break;

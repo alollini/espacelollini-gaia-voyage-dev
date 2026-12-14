@@ -1,4 +1,4 @@
-GAIAVOYAGE 0.17 — NOYAU PORTABLE, BANC D'ESSAI ET SONDE (Windows, Mac OS 9, Linux)
+GAIAVOYAGE 0.18 — NOYAU PORTABLE, BANC D'ESSAI ET SONDE (Windows, Mac OS 9, Linux)
 ==============================================================================
 
 À QUOI ÇA SERT
@@ -36,8 +36,8 @@ MAC OS 9 (en Classic sur le G4, dans SheepShaver ou ShapeShiftShaver)
   Le .sit est écrit par Outils/fairesit.py (format StuffIt 1.5, sans
   compression : fourches, type, créateur et dates gardés).
 
-LA SONDE (0.17, Mac OS 9 d'abord)
-  « GaiaVoyage sonde 0.17.sit » : l'application GaiaSonde 0.17 et
+LA SONDE (0.18, Mac OS 9 d'abord)
+  « GaiaVoyage sonde 0.18.sit » : l'application GaiaSonde 0.18 et
   LISEZMOI.txt (ASCII pur, CR). Plein écran : un voyage animé au centre
   (960 × 540 au plus, 15 images/s visées, nombre d'étoiles adapté en temps
   réel), et pendant l'animation des essais par tranches : calcul portable,
@@ -72,6 +72,14 @@ LA SONDE (0.17, Mac OS 9 d'abord)
   empreintes rendues fiables (stmw/lmw, dcbz, BlockMoveData 16 o,
   PBGetCatInfo) ; journaux du banc numérotés, en ASCII pur ; fréquence
   équivalente sans retranchement de la boucle vide. Détails : PLAN.txt § 21.
+  0.18 (après les journaux 0.17 de ShapeShiftShaver sur le M4) : plus de
+  constante vectorielle rangée dans le code (Mac OS 9 le charge à 12 modulo
+  16 : lvx les lisait décalées de 12 octets, sur le G4 comme dans
+  l'émulateur) ; le banc refait les empreintes de l'animation ; alignements
+  du code, des données et de la pile au journal ; TextWidth et texte
+  QuickDraw en Geneva 9 ; codes d'erreur des tâches MP ; interruptions
+  comptées au moins 1 s ; résultats comparés à la même version seulement.
+  Détails : PLAN.txt § 22.
   Construction : même CMakeLists que le banc (cible GaiaSonde ; le code 68k
   est compilé par m68k-apple-macos-gcc de la même chaîne Retro68).
   Essai sous Linux, sans fenêtre : ./construire.sh sonde, puis

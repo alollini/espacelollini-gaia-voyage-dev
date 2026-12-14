@@ -269,6 +269,12 @@ static u32 empreinte_fonctions(void) {
     return h;
 }
 
+/* 0.18 : les trois empreintes portables, aussi pour le banc de la sonde Mac OS 9 (0 entiers, 1 doubles, 2 fonctions) */
+unsigned long sonde_empreinte(int k) {
+    return k == 0 ? (unsigned long)empreinte_entiers() : k == 1 ? (unsigned long)empreinte_doubles()
+                  : (unsigned long)empreinte_fonctions();
+}
+
 /* ------------------------------------------------------------------ voyage */
 typedef struct { const char *nom; float cible[3]; float arret; } Etape;
 static const Etape TOUR[] = {
