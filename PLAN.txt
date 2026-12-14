@@ -1593,9 +1593,16 @@ la distance, rien par la taille en pixels.
       sur le vrai G4 : environ 70 ms (le journal note aussi tmCount au retrait).
     - Tâches MP : SSS n'émule pas l'ordonnancement multiprocesseur du nanokernel ;
       si MPCreateQueue refuse, la sonde note le code d'erreur et passe.
-    - Gestalt 'SSSi' (adresse d'une chaîne ASCII : version, hôte, moteur) : SSS
-      l'ajoutera si la sonde le demande ; la 0.19 l'écrit en tête du journal
-      s'il existe (rien sur un vrai Mac).
+    - Gestalt 'SSSi' : fait dans SSS 0.1.59. Adresse d'une chaîne ASCII terminée
+      par un nul, 200 caractères au plus, valable toute la séance ; champs
+      séparés par « ; » : version ; système, modèle, processeur ; système-
+      architecture ; moteur (JIT ou interpreter) ; DR 68k (on ou off). Exemple
+      (mini Intel) : « ShapeShiftShaver 0.1.59 ; macOS 15.8.3, Macmini8,1,
+      Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz ; macOS-x86_64 ; JIT ; DR 68k
+      off ». La 0.19 l'écrit tel quel en tête du journal (rien sur un vrai Mac).
+    - SSS 0.1.59 fait aussi tourner, sous macOS, le fil du Time Manager et celui
+      des tops à 60 Hz en priorité « interactive » (tâches en retard de 1,2 à
+      3,3 ms sur le mini Intel avant) : la 0.19 dira ce qu'il en est sur le M4.
     - Gestalt 100 MHz : SSS garde cette valeur par défaut (un programme qui
       calibre ses boucles pourrait se dérégler) ; réglage « cpuclock » pour qui
       en a besoin.
