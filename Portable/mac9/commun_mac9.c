@@ -248,4 +248,14 @@ void mac9_infos(Texte *t) {
         t_ajout(t, ", "); t_entier(t, (**(**gd).gdPMap).pixelSize); t_ligne(t, " bits");
     }
     t_ligne(t, "3D : non utilisée (Mac OS 9 en Classic ou dans un émulateur : pas d'accélération)");
+    /* 0.19 : un émulateur qui se présente (proposé au fil ShapeShiftShaver : Gestalt 'SSSi' = adresse d'une
+       chaîne ASCII terminée par un nul : version, hôte, moteur). Absent sur un vrai Mac : rien n'est écrit. */
+    if (Gestalt(0x53535369 /* 'SSSi' */, &v) == noErr && v != 0) {
+        const unsigned char *c = (const unsigned char *)v;
+        char e[201];
+        int k;
+        for (k = 0; k < 200 && c[k]; k++) e[k] = (char)(c[k] >= 32 && c[k] < 127 ? c[k] : '?');
+        e[k] = 0;
+        t_ajout(t, "Émulateur (Gestalt 'SSSi') : "); t_ligne(t, e);
+    }
 }

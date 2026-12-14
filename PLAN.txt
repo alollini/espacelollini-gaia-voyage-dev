@@ -71,8 +71,11 @@ GAIAVOYAGE — PLAN DE TRAVAIL
   constantes AltiVec lues décalées (code chargé à 12 modulo 16) corrigées ;
   empreintes de l'animation refaites par le banc ; polices fixées ; codes
   d'erreur MP (§ 22). L'application Mac reste en 0.17.
-- Prochaine étape : banc complet de la sonde 0.18 sur le G4 et dans
-  ShapeShiftShaver ; GitHub Actions (Mac universel avec Catalina, Windows en
+- Sonde 0.19 (14 déc., après la note du fil ShapeShiftShaver) : Time Manager
+  par InsTime et par InsXTime, PrimeTime(0) après RmvTime, MP sans insister,
+  Gestalt 'SSSi' lu s'il existe (§ 22.4).
+- Prochaine étape : banc complet de la sonde 0.19 sur le G4 et dans
+  ShapeShiftShaver (avec le profil de SSS) ; GitHub Actions (Mac universel avec Catalina, Windows en
   Direct3D 11, Linux ensuite), une fois ciel.bin réglé (§ 20.8).
 
 
@@ -1576,6 +1579,30 @@ la distance, rien par la taille en pixels.
       résultats comparés seulement à un passage de la même version (ligne
       « version » en tête du fichier de résultats) ; textes périmés corrigés ;
       vrai nom du journal dans le message de fin.
+22.4 Sonde 0.19 : réponses du fil ShapeShiftShaver (14 déc., SSS 0.1.58)
+    - Time Manager : la sonde réarmait une tâche InsTime ; chaque période y vaut
+      1 ms + le retard de livraison : 1,261 ms = 0,26 ms de retard moyen dans
+      SSS sur le M4. Avec InsXTime (tmWakeUp à 0 avant le premier PrimeTime), le
+      réveil suivant part du réveil prévu : pas de dérive. La 0.19 mesure les
+      deux, chacun la moitié du temps : InsTime (période moyenne et pire),
+      InsXTime (période moyenne, retard moyen et pire sur la grille départ +
+      k ms, nombre de retards de plus de 1 ms).
+    - SSS 0.1.58 corrige PrimeTime(0) sur une tâche arrêtée par RmvTime (tmCount
+      lu sur 16 bits : elle repartait aussitôt). Essai ajouté : 100 ms
+      demandées, RmvTime au bout de 30 ms, InsXTime puis PrimeTime(0) ; attendu
+      sur le vrai G4 : environ 70 ms (le journal note aussi tmCount au retrait).
+    - Tâches MP : SSS n'émule pas l'ordonnancement multiprocesseur du nanokernel ;
+      si MPCreateQueue refuse, la sonde note le code d'erreur et passe.
+    - Gestalt 'SSSi' (adresse d'une chaîne ASCII : version, hôte, moteur) : SSS
+      l'ajoutera si la sonde le demande ; la 0.19 l'écrit en tête du journal
+      s'il existe (rien sur un vrai Mac).
+    - Gestalt 100 MHz : SSS garde cette valeur par défaut (un programme qui
+      calibre ses boucles pourrait se dérégler) ; réglage « cpuclock » pour qui
+      en a besoin.
+    - Vitesse arm64 (subf, sraw, lwbrx, lvx) : notée dans le manuel de SSS ;
+      Alex a arrêté la recherche de vitesse propre à Apple silicon.
+    - Pause de 0,58 s : il faut le profil de SSS de la session où elle se
+      reproduit (dossier UNIX, puis debug).
 
 SOURCES
 ------------------------------------------------------------------------------

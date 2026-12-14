@@ -1,8 +1,8 @@
 GaiaVoyage — économiseur d'écran aux données Gaia (ESA), par Espace Lollini
 ==============================================================================
-Dépôt de travail (privé) : application Mac 0.17, sonde Mac OS 9 0.18. Pour construire
+Dépôt de travail (privé) : application Mac 0.17, sonde Mac OS 9 0.19. Pour construire
 et essayer : LISEZMOI.txt. Plan, choix et raisons : PLAN.txt (§ 21 pour la 0.17,
-§ 22 pour la sonde 0.18).
+§ 22 pour la sonde 0.18 et 0.19).
 
 Données : Donnees/ciel.bin (catalogue de 15,2 millions d'étoiles, 129 Mo,
 format 5 depuis la 0.12) dépasse la limite de 100 Mio par fichier de GitHub :

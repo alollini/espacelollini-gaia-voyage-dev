@@ -1,4 +1,4 @@
-/* GaiaVoyage — sonde 0.18, Mac OS 9 (PowerPC) : le banc demandé par le fil ShapeShiftShaver (13 déc. 2026).
+/* GaiaVoyage — sonde 0.19, Mac OS 9 (PowerPC) : le banc demandé par le fil ShapeShiftShaver (13 déc. 2026).
    Lancé depuis la sonde (touche 2 : rapide, une minute environ ; touche 3 : complet, une dizaine de minutes), sans
    animation : rien d'autre ne tourne pendant les mesures.
    0.18 : les empreintes de calcul de la sonde (choix 1) sont aussi faites ici ; plus de constantes vectorielles
@@ -6,6 +6,9 @@
    QuickDraw en Geneva 9 (avant : la police du système, propre à chaque disque) ; noms des essais de fichiers
    raccourcis ; tâches MP : codes d'erreur ; interruptions mesurées au moins 1 s ; résultats comparés seulement
    à un passage de la même version.
+   0.19 (note du fil ShapeShiftShaver du 14 déc.) : tâche de 1 ms par InsTime puis par InsXTime (sans dérive :
+   période et retard sur la grille) ; PrimeTime(0) après RmvTime ; tâches MP : si MPCreateQueue refuse, le code
+   d'erreur et on passe ; en tête, la chaîne de Gestalt 'SSSi' si un émulateur la donne.
    1. Journal qui survit aux plantages (« GaiaVoyage banc N.txt », à côté de l'application) : avant chaque essai,
       « en cours : nom », écrit et forcé sur le disque (PBFlushFileSync puis FlushVol) ; après, « fini : nom durée ».
       Un essai qui a planté la fois d'avant est sauté (« GaiaVoyage banc etat.txt »). Chien de garde (Time Manager,
@@ -978,7 +981,6 @@ typedef long (*MPCreeTache)(long (*e)(void *), void *p, unsigned long pile, void
 typedef long (*MPAttendFile)(void *q, void **a, void **b, void **c, long delai);
 typedef long (*MPDetruitFile)(void *q);
 typedef unsigned long (*MPNombre)(void);
-typedef long (*MPTermine)(void *t, long statut);
 static long tache_mp(void *param) {
     Morceau *m = (Morceau *)param;
     m->crc = ps_crc(m->p, m->n, 0);
@@ -1030,34 +1032,18 @@ static void r_fils(void) {
         MPAttendFile attend = (MPAttendFile)symbole("MPLibrary", "MPWaitOnQueue");
         MPDetruitFile detruit = (MPDetruitFile)symbole("MPLibrary", "MPDeleteQueue");
         MPNombre nproc = (MPNombre)symbole("MPLibrary", "MPProcessors");
-        MPTermine termine = (MPTermine)symbole("MPLibrary", "MPTerminateTask");
         if (!creefile || !creetache || !attend || !detruit) rate("rob.taches_mp", "MPLibrary absente : taches MP non essayees");
         else {
             void *q = 0, *taches[4];
             long lances = 0, eq;
             t0 = sec();
             eq = creefile(&q);
-            if (eq != 0) {                             /* 0.18 : le code d'erreur, puis des tâches sans file */
-                long et = 0, finies = 0;
+            if (eq != 0) {                             /* 0.19 : le code d'erreur, et on passe (conseil du fil SSS) */
                 Texte t;
-                for (i = 0; i < 4; i++) {
-                    m[i].p = d + i * (taille / 4); m[i].n = taille / 4; m[i].crc = 0; m[i].fini = 0;
-                    et = creetache(tache_mp, &m[i], 65536, 0 /* pas de file */, 0, 0, 0, &taches[i]);
-                    if (et != 0) break;
-                    lances++;
-                }
-                t0 = sec();
-                while (lances && sec() - t0 < 2.0) {
-                    finies = 0;
-                    for (i = 0; i < lances; i++) finies += m[i].fini;
-                    if (finies == lances) break;
-                }
-                if (lances && finies < lances && termine) for (i = 0; i < lances; i++) if (!m[i].fini) termine(taches[i], 0);
                 t_init(&t, 200);
-                t_ajout(&t, "MPCreateQueue refuse (erreur "); t_entier(&t, eq); t_ajout(&t, ") ; MPCreateTask sans file : ");
-                if (et != 0) { t_ajout(&t, "erreur "); t_entier(&t, et); t_ajout(&t, " ; "); }
-                t_entier(&t, finies); t_ajout(&t, " taches finies sur "); t_entier(&t, lances);
+                t_ajout(&t, "Multiprocessing Services indisponibles : MPCreateQueue erreur "); t_entier(&t, eq);
                 t_ajout(&t, " ; MPProcessors = "); t_entier(&t, nproc ? (long)nproc() : -1);
+                t_ajout(&t, " ; essai passe");
                 rate("rob.taches_mp", t.b);
                 pf_free(t.b);
             } else {
@@ -1322,12 +1308,19 @@ fin:
 }
 
 /* ------------------------------------------------------------------ 3l. horloges */
+/* 0.19 (après la note du fil ShapeShiftShaver du 14 déc.) : une tâche de 1 ms de deux façons.
+   - InsTime, réarmée par PrimeTime depuis elle-même : chaque période vaut 1 ms + le retard de livraison
+     (c'était la seule mesure de la 0.18 : 1,261 ms en moyenne dans SSS sur le M4).
+   - InsXTime (tmWakeUp à 0 avant le premier PrimeTime) : le réveil suivant part du réveil précédent, sans
+     dérive ; la période moyenne doit rester à 1,000 ms ; le retard se mesure sur la grille idéale.
+   - PrimeTime(0) après RmvTime : la tâche doit attendre le temps qui lui restait (SSS 0.1.57 et avant la
+     relançaient aussitôt : tmCount lu sur 16 bits). */
 typedef AbsoluteTime (*FonctionUpTime)(void);          /* (structure rendue par adresse : comme UpTime lui-même) */
 static unsigned long long absolu(AbsoluteTime t) { return ((unsigned long long)t.hi << 32) | t.lo; }
 static volatile unsigned long long tm_dernier = 0;
 static volatile double tm_max = 0, tm_somme = 0;
 static volatile long tm_n = 0;
-static void tache_retard(TMTask *t) {
+static void tache_retard(TMTask *t) {                  /* InsTime : écarts entre deux appels */
     unsigned long long x = tb();
     if (tm_dernier) {
         double d = (double)(x - tm_dernier);
@@ -1337,25 +1330,60 @@ static void tache_retard(TMTask *t) {
     tm_dernier = x;
     if (actif) PrimeTime((QElemPtr)t, 1);
 }
+static volatile unsigned long long tx_depart = 0, tx_premier = 0, tx_dernier = 0;
+static volatile double tx_par_ms = 25000.0, tx_somme = 0, tx_max = -1.0e30;
+static volatile long tx_n = 0, tx_plus_1ms = 0;
+static void tache_grille(TMTask *t) {                  /* InsXTime : retard sur la grille départ + k ms */
+    unsigned long long x = tb();
+    double retard;
+    tx_n++;
+    retard = (double)(long long)(x - tx_depart) - (double)tx_n * tx_par_ms;
+    tx_somme += retard; if (retard > tx_max) tx_max = retard;
+    if (retard > tx_par_ms) tx_plus_1ms++;
+    if (tx_n == 1) tx_premier = x;
+    tx_dernier = x;
+    if (actif) PrimeTime((QElemPtr)t, 1);
+}
+static volatile unsigned long long rep_tb = 0;
+static volatile int rep_fait = 0;
+static void tache_reprise(TMTask *t) { rep_tb = tb(); rep_fait = 1; }
+
+static void attendre_ticks(double secondes) {          /* attente sur TickCount (horloge de Mac OS) */
+    long m0 = (long)TickCount(), m1;
+    do { m1 = (long)TickCount(); if (abandon) break; } while ((double)(m1 - m0) / 60.15 < secondes);
+}
+
 static void r_horloges(void) {
     const char *nom = "rob.horloges";
     double duree = complet ? 60.0 : 10.0, u0, u1, k0, k1;
     unsigned long long b0, b1, up0 = 0, up1 = 0;
     FonctionUpTime uptime = (FonctionUpTime)symbole("DriverServicesLib", "UpTime");
-    long m0, m1;
     TMTask tt;
     UniversalProcPtr u;
     if (!commencer(nom)) return;
     u0 = us_micro(); b0 = tb(); k0 = (double)TickCount(); if (uptime) up0 = absolu(uptime());
+    /* 1. InsTime, la moitié du temps */
     u = NewRoutineDescriptor((ProcPtr)tache_retard, INFO_TM, kPowerPCISA);
     tt.tmAddr = u; tt.tmCount = 0; tt.tmWakeUp = 0; tt.tmReserved = 0;
     tm_dernier = 0; tm_max = 0; tm_somme = 0; tm_n = 0; actif = 1;
     InsTime((QElemPtr)&tt); PrimeTime((QElemPtr)&tt, 1);
-    m0 = (long)TickCount();
-    do { m1 = (long)TickCount(); if (abandon) break; } while ((double)(m1 - m0) / 60.15 < duree);
+    attendre_ticks(duree / 2);
     actif = 0; RmvTime((QElemPtr)&tt);
-    u1 = us_micro(); b1 = tb(); k1 = (double)TickCount(); if (uptime) up1 = absolu(uptime());
     DisposeRoutineDescriptor(u);
+    /* 2. InsXTime, l'autre moitié */
+    if (!abandon) {
+        u = NewRoutineDescriptor((ProcPtr)tache_grille, INFO_TM, kPowerPCISA);
+        tt.tmAddr = u; tt.tmCount = 0; tt.tmWakeUp = 0; tt.tmReserved = 0;
+        tx_par_ms = tbHz / 1000.0; tx_somme = 0; tx_max = -1.0e30; tx_n = 0; tx_plus_1ms = 0;
+        tx_premier = tx_dernier = 0; actif = 1;
+        InsXTime((QElemPtr)&tt);
+        tx_depart = tb();
+        PrimeTime((QElemPtr)&tt, 1);
+        attendre_ticks(duree / 2);
+        actif = 0; RmvTime((QElemPtr)&tt);
+        DisposeRoutineDescriptor(u);
+    }
+    u1 = us_micro(); b1 = tb(); k1 = (double)TickCount(); if (uptime) up1 = absolu(uptime());
     {
         double s_us = (u1 - u0) * 1e-6, s_tb = (double)(b1 - b0) / tbHz, s_tk = (k1 - k0) / 60.15;
         resultat("rob.horloges.tickcount_sur_microseconds", s_tk / s_us, "rapport", 0x71C, 0);
@@ -1365,11 +1393,56 @@ static void r_horloges(void) {
             resultat("rob.horloges.uptime_sur_microseconds", s_up / s_us, "rapport", 0x0F, 0);
         } else j_ligne("(UpTime introuvable dans DriverServicesLib)");
         if (tm_n > 0) {
-            resultat("rob.horloges.time_manager_1ms_moyenne", tm_somme / tm_n / tbHz * 1000.0, "ms", 0x1E, 0);
-            resultat("rob.horloges.time_manager_1ms_pire", tm_max / tbHz * 1000.0, "ms", 0x1F, 0);
-        } else rate(nom, "la tache de 1 ms ne s'est jamais declenchee");
+            resultat("rob.horloges.instime_1ms_periode_moyenne", tm_somme / tm_n / tbHz * 1000.0, "ms", 0x1E, 0);
+            resultat("rob.horloges.instime_1ms_periode_pire", tm_max / tbHz * 1000.0, "ms", 0x1F, 0);
+        } else rate(nom, "la tache de 1 ms (InsTime) ne s'est jamais declenchee");
+        if (tx_n > 1) {
+            resultat("rob.horloges.insxtime_1ms_periode_moyenne",
+                     (double)(tx_dernier - tx_premier) / (double)(tx_n - 1) / tbHz * 1000.0, "ms", 0x20, 0);
+            resultat("rob.horloges.insxtime_1ms_retard_moyen", tx_somme / tx_n / tbHz * 1000.0, "ms", 0x21, 0);
+            resultat("rob.horloges.insxtime_1ms_retard_pire", tx_max / tbHz * 1000.0, "ms", 0x22, 0);
+            resultat("rob.horloges.insxtime_1ms_retards_de_plus_de_1ms", (double)tx_plus_1ms, "appels", 0x23, 0);
+        } else if (!abandon) rate(nom, "la tache de 1 ms (InsXTime) ne s'est jamais declenchee");
         { Texte t; t_init(&t, 120); t_ajout(&t, "(base de temps etalonnee : "); t_reel(&t, tbHz / 1e6, 3);
-          t_ajout(&t, " MHz)"); j_ligne(t.b); pf_free(t.b); }
+          t_ajout(&t, " MHz ; InsTime puis InsXTime, "); t_reel(&t, duree / 2, 0); t_ajout(&t, " s chacun)");
+          j_ligne(t.b); pf_free(t.b); }
+    }
+    /* 3. PrimeTime(0) après RmvTime : 100 ms demandées, arrêt au bout de 30 ms, reprise */
+    if (!abandon) {
+        unsigned long long t0, t1;
+        long reste;
+        double attente = -1.0;
+        int classe;
+        u = NewRoutineDescriptor((ProcPtr)tache_reprise, INFO_TM, kPowerPCISA);
+        tt.tmAddr = u; tt.tmCount = 0; tt.tmWakeUp = 0; tt.tmReserved = 0;
+        rep_fait = 0; rep_tb = 0;
+        InsXTime((QElemPtr)&tt);
+        PrimeTime((QElemPtr)&tt, 100);
+        t0 = tb();
+        while (!rep_fait && (double)(tb() - t0) < tbHz * 0.030) {}
+        RmvTime((QElemPtr)&tt);
+        reste = tt.tmCount;                            /* le temps qui restait (négatif : µs ; positif : ms) */
+        if (rep_fait) classe = 5;                      /* partie avant 30 ms : anormal */
+        else {
+            InsXTime((QElemPtr)&tt);
+            t1 = tb();
+            PrimeTime((QElemPtr)&tt, 0);
+            while (!rep_fait && (double)(tb() - t1) < tbHz * 0.5) {}
+            RmvTime((QElemPtr)&tt);
+            if (rep_fait) attente = (double)(rep_tb - t1) / tbHz * 1000.0;
+            classe = !rep_fait ? 3 : attente < 5.0 ? 0 : (attente > 55.0 && attente < 85.0) ? 1
+                   : (attente > 85.0 && attente < 115.0) ? 2 : 4;
+        }
+        DisposeRoutineDescriptor(u);
+        resultat("rob.horloges.primetime_0_apres_rmvtime", attente, "ms", crc_mot(0x50300000u, (ul32)classe), 0);
+        { Texte t; t_init(&t, 200);
+          t_ajout(&t, "(PrimeTime(0) apres RmvTime : tmCount au retrait = "); t_entier(&t, reste);
+          t_ajout(&t, classe == 1 ? " ; reprise avec le reste, environ 70 ms : attendu"
+                    : classe == 0 ? " ; repartie aussitot"
+                    : classe == 2 ? " ; reprise avec les 100 ms entieres"
+                    : classe == 3 ? " ; jamais repartie (0,5 s)"
+                    : classe == 5 ? " ; partie avant 30 ms" : " ; autre delai");
+          t_ajout(&t, ")"); j_ligne(t.b); pf_free(t.b); }
     }
     finir(nom);
 }
