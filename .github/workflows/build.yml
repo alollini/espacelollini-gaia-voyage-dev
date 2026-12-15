@@ -130,29 +130,45 @@ jobs:
       - name: Construction
         run: |
           bash PC/construire.sh windows construit
-          cd construit && zip -q -r -9 "../GaiaVoyage-${VERSION}-Windows.zip" GaiaVoyage
+          cd construit && zip -q -r -9 "../GaiaVoyage-${VERSION}-Windows-sans-cache.zip" GaiaVoyage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-construit
+          path: GaiaVoyage-*-Windows-sans-cache.zip
+          retention-days: 1
+
+  # Le compilateur de shaders de Windows met environ 30 s pour la passe finale : l'essai les compile une fois et
+  # les garde dans shaders_d3d11.bin, qui part dans le zip publié (démarrage immédiat chez l'utilisateur).
+  windows-essai:
+    name: Windows (essai et shaders compilés)
+    needs: windows
+    runs-on: windows-2022
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows-construit }
+      - name: Essai (Direct3D 11, carte de base de Windows ou WARP)
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem GaiaVoyage-*-sans-cache.zip).FullName -DestinationPath essai
+          $d = "essai\GaiaVoyage"
+          $p = Start-Process -FilePath "$d\GaiaVoyage.exe" -ArgumentList '--duree','5' -Wait -PassThru
+          "premier lancement (compilation) : code $($p.ExitCode)"
+          $q = Start-Process -FilePath "$d\GaiaVoyage.exe" -ArgumentList '--duree','30' -Wait -PassThru
+          Get-Content "$d\journal.txt"
+          Get-ChildItem "$d\erreur_shader_*.txt" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -TotalCount 300 }
+          "second lancement (shaders gardes) : code $($q.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          if ($q.ExitCode -ne 0) { exit $q.ExitCode }
+          if (-not (Test-Path "$d\shaders_d3d11.bin")) { "shaders_d3d11.bin absent"; exit 1 }
+          Remove-Item "$d\journal.txt", "$d\niveaux.txt" -ErrorAction SilentlyContinue
+          Push-Location essai
+          7z a -tzip -mx=9 "..\GaiaVoyage-$env:VERSION-Windows.zip" GaiaVoyage | Out-Null
+          Pop-Location
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: GaiaVoyage-*-Windows.zip
           retention-days: 1
-
-  windows-essai:
-    name: Windows (essai)
-    needs: windows
-    runs-on: windows-2022
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: windows }
-      - name: Essai (Direct3D 11, carte de base de Windows ou WARP)
-        shell: pwsh
-        run: |
-          Expand-Archive -Path (Get-ChildItem GaiaVoyage-*-Windows.zip).FullName -DestinationPath essai
-          $p = Start-Process -FilePath essai\GaiaVoyage\GaiaVoyage.exe -ArgumentList '--duree','40' -Wait -PassThru
-          Get-Content essai\GaiaVoyage\journal.txt
-          Get-ChildItem essai\GaiaVoyage\erreur_shader_*.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -TotalCount 300 }
-          "code de sortie : $($p.ExitCode)"
-          exit $p.ExitCode
 
   sonde:
     name: Sonde Mac OS 9
@@ -176,7 +192,7 @@ jobs:
           mkdir construction && cd construction
           cmake ../Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
                 -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release > cmake.log
-          make -j2 GaiaSonde
+          make -j2
           S=$(sed -n 's/.*GV_VERSION *"\([0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
           python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../GaiaVoyage-sonde-$S-MacOS9.sit"
       - uses: actions/upload-artifact@v4
@@ -198,7 +214,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          rm -f fichiers/*.png
+          rm -f fichiers/*.png fichiers/*-sans-cache.zip
           ls -l fichiers
           if gh release view "v${VERSION}" > /dev/null 2>&1; then
             gh release upload "v${VERSION}" fichiers/* --clobber

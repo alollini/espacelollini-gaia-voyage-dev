@@ -20,6 +20,10 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
 int rendu_image(int largeur, int hauteur, const sg_swapchain *ecran);
 /* Une touche (app d'essai) : renvoie 1 s'il faut quitter. */
 int rendu_touche(int t);
+/* Direct3D 11 (windows.c) : compile un shader HLSL en code objet (malloc, taille dans *n), 0 si refusé (le message
+   est au journal). Les codes compilés sont gardés dans shaders_d3d11.bin, à côté du programme : le compilateur de
+   Windows met jusqu'à 30 s pour la passe finale, seulement la première fois. */
+extern void *(*rendu_hlsl)(const char *source, const char *cible, size_t *n);
 /* Intervalle voulu entre deux images (secondes ; 0 = sans plafond) */
 double rendu_intervalle(void);
 void rendu_detruire(void);

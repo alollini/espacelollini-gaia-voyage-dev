@@ -201,6 +201,72 @@ static void garder_source(const char *etape, const char *s) {
     journal("source du shader %s gardee dans %s", etape, c);
 }
 
+/* ---- codes objets des shaders Direct3D 11, gardés d'un lancement à l'autre (shaders_d3d11.bin) :
+   « GVSC », puis des entrées (clé 64 bits : empreinte de la cible et de la source ; taille 32 bits ; octets) */
+void *(*rendu_hlsl)(const char *source, const char *cible, size_t *n) = 0;
+static uint8_t *cache; static size_t tailleCache, placeCache; static int cacheModifie;
+
+static uint64_t empreinte(const char *a, const char *b) {
+    uint64_t h = 1469598103934665603ull;
+    for (const char *p = a; *p; p++) h = (h ^ (uint8_t)*p) * 1099511628211ull;
+    for (const char *p = b; *p; p++) h = (h ^ (uint8_t)*p) * 1099511628211ull;
+    return h;
+}
+
+static void cache_lire(void) {
+    char c[1200];
+    snprintf(c, sizeof c, "%s/shaders_d3d11.bin", S.dossier);
+    FILE *f = fopen(c, "rb");
+    tailleCache = 0;
+    if (!f) return;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (n > 4 && n < (64 << 20)) {
+        cache = malloc((size_t)n); placeCache = (size_t)n;
+        if (cache && fread(cache, 1, (size_t)n, f) == (size_t)n && memcmp(cache, "GVSC", 4) == 0) tailleCache = (size_t)n;
+    }
+    fclose(f);
+}
+
+static const uint8_t *cache_chercher(uint64_t cle, size_t *n) {
+    size_t o = 4;
+    while (o + 12 <= tailleCache) {
+        uint64_t k; uint32_t t;
+        memcpy(&k, cache + o, 8); memcpy(&t, cache + o + 8, 4);
+        if (o + 12 + t > tailleCache) break;
+        if (k == cle) { *n = t; return cache + o + 12; }
+        o += 12 + t;
+    }
+    return 0;
+}
+
+static void cache_ajouter(uint64_t cle, const void *p, size_t n) {
+    if (tailleCache == 0) tailleCache = 4;
+    if (tailleCache + 12 + n > placeCache) {
+        size_t place = 2 * (tailleCache + 12 + n);
+        uint8_t *t = realloc(cache, place);
+        if (!t) return;
+        cache = t; placeCache = place;
+    }
+    memcpy(cache, "GVSC", 4);
+    uint32_t t = (uint32_t)n;
+    memcpy(cache + tailleCache, &cle, 8); memcpy(cache + tailleCache + 8, &t, 4);
+    memcpy(cache + tailleCache + 12, p, n);
+    tailleCache += 12 + n;
+    cacheModifie = 1;
+}
+
+static void cache_ecrire(void) {
+    if (cacheModifie) {
+        char c[1200];
+        snprintf(c, sizeof c, "%s/shaders_d3d11.bin", S.dossier);
+        FILE *f = fopen(c, "wb");
+        if (f) { fwrite(cache, 1, tailleCache, f); fclose(f); }
+    }
+    free(cache); cache = 0; tailleCache = placeCache = 0; cacheModifie = 0;
+}
+
 static sg_shader faire_programme(int k) {
     const DProg *p = &PROGS[k];
     int gl = sg_query_backend() == SG_BACKEND_GLCORE;
@@ -208,6 +274,7 @@ static sg_shader faire_programme(int k) {
     memset(&d, 0, sizeof d);
     d.label = p->nom;
     char *src[3] = { 0, 0, 0 };
+    void *code[3] = { 0, 0, 0 };                     /* codes objets Direct3D 11 (copies, libérées plus bas) */
     const char *etapes[3] = { p->vs, p->fs, p->cs };
     sg_shader_function *fn[3] = { &d.vertex_func, &d.fragment_func, &d.compute_func };
     const char *cibles[3] = { "vs_5_0", "ps_5_0", "cs_5_0" };
@@ -217,7 +284,15 @@ static sg_shader faire_programme(int k) {
         if (!src[i]) { journal("shader %s : assemblage impossible", etapes[i]); return (sg_shader){ 0 }; }
         fn[i]->source = src[i];
         fn[i]->entry = "main";
-        if (!gl) fn[i]->d3d11_target = cibles[i];
+        if (!gl) {
+            fn[i]->d3d11_target = cibles[i];
+            uint64_t cle = empreinte(cibles[i], src[i]);
+            size_t n = 0;
+            const uint8_t *c = cache_chercher(cle, &n);
+            if (c && (code[i] = malloc(n)) != 0) memcpy(code[i], c, n);
+            else if (rendu_hlsl && (code[i] = rendu_hlsl(src[i], cibles[i], &n)) != 0) cache_ajouter(cle, code[i], n);
+            if (code[i]) { fn[i]->bytecode = (sg_range){ code[i], n }; fn[i]->source = 0; }   /* compilé une fois */
+        }
     }
     for (int i = 0; i < 4 && p->blocs[i].nom; i++) {
         sg_shader_uniform_block *b = &d.uniform_blocks[i];
@@ -266,7 +341,7 @@ static sg_shader faire_programme(int k) {
     } else if (pf_secondes() - t0 > 0.5) {
         journal("shader %s compile en %.1f s", p->nom, pf_secondes() - t0);
     }
-    for (int i = 0; i < 3; i++) free(src[i]);
+    for (int i = 0; i < 3; i++) { free(src[i]); free(code[i]); }
     return ok ? s : (sg_shader){ 0 };
 }
 
@@ -540,10 +615,12 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
             GV_VERSION_PC, S.gpu, S.puissance, S.niveauQualite + 1, S.ciel.ne, S.avecNebs ? S.nebs.n : 0);
 
     /* programmes */
+    if (sg_query_backend() == SG_BACKEND_D3D11) cache_lire();
     for (int k = 0; k < N_PROG; k++) {
         S.shd[k] = faire_programme(k);
-        if (!S.shd[k].id) return SORTIE_SHADERS;
+        if (!S.shd[k].id) { cache_ecrire(); return SORTIE_SHADERS; }
     }
+    cache_ecrire();
     sg_pixel_format ecran = env->defaults.color_format ? env->defaults.color_format : SG_PIXELFORMAT_RGBA8;
     for (int k = 0; k < N_PROG; k++) {
         int melange = (k >= P_GAL && k <= P_REFL) || k == P_NEB ? 1 : k == P_DISQUE ? 2 : 0;

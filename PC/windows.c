@@ -15,6 +15,7 @@
 #include <mmsystem.h>
 #include <d3d11.h>
 #include <dxgi.h>
+#include <d3dcompiler.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -269,6 +270,35 @@ static int creer_d3d(int warp) {
     return creer_rtv();
 }
 
+/* ---------------------------------------------------------------- shaders HLSL (d3dcompiler_47.dll de Windows) */
+typedef HRESULT (WINAPI *PFN_D3DCOMPILE)(LPCVOID, SIZE_T, LPCSTR, const D3D_SHADER_MACRO *, ID3DInclude *, LPCSTR,
+                                        LPCSTR, UINT, UINT, ID3DBlob **, ID3DBlob **);
+static void *compiler_hlsl(const char *source, const char *cible, size_t *n) {
+    static PFN_D3DCOMPILE compiler;
+    if (!compiler) {
+        HMODULE m = LoadLibraryA("d3dcompiler_47.dll");
+        if (m) compiler = (PFN_D3DCOMPILE)(void *)GetProcAddress(m, "D3DCompile");
+        if (!compiler) { journal("d3dcompiler_47.dll introuvable"); return 0; }
+    }
+    ID3DBlob *code = 0, *erreurs = 0;
+    HRESULT r = compiler(source, strlen(source), 0, 0, 0, "main", cible,
+                         D3DCOMPILE_PACK_MATRIX_COLUMN_MAJOR | D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &erreurs);
+    if (erreurs) {
+        const char *t = (const char *)erreurs->lpVtbl->GetBufferPointer(erreurs);
+        size_t l = erreurs->lpVtbl->GetBufferSize(erreurs);
+        char m[4096];
+        snprintf(m, sizeof m, "%.*s", (int)(l < sizeof m - 1 ? l : sizeof m - 1), t);
+        if (FAILED(r)) journal("shader %s refuse : %s", cible, m);
+        erreurs->lpVtbl->Release(erreurs);
+    }
+    if (FAILED(r) || !code) return 0;
+    *n = code->lpVtbl->GetBufferSize(code);
+    void *b = malloc(*n);
+    if (b) memcpy(b, code->lpVtbl->GetBufferPointer(code), *n);
+    code->lpVtbl->Release(code);
+    return b;
+}
+
 /* ---------------------------------------------------------------- programme */
 static int termine_par(const wchar_t *s, const wchar_t *fin) {
     size_t a = wcslen(s), b = wcslen(fin);
@@ -366,6 +396,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
     ShowCursor(FALSE);
     timeBeginPeriod(1);
 
+    rendu_hlsl = compiler_hlsl;
     int warp = processeur, code = SORTIE_GRAPHIQUE;
     for (int essai = 0; essai < 2 && code != SORTIE_OK; essai++, warp = 1) {
         if (essai == 1) {
