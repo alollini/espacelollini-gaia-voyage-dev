@@ -397,10 +397,11 @@ final class Tournage {
             if arret { break }
             let debut = Date()
             do {
+                // temps restant de tout le tournage : proportionnel aux pixels × images (mesuré sur les vidéos faites,
+                // ou sur celle en cours au début)
                 let r = try filmer(p, g, numero: k, total: travail.count, prevues: images[k], progres: progres, apercu: apercu,
-                                   reste: { fait in
-                                       guard let s = secondesParCharge else { return nil }
-                                       return s * (charge[k...].reduce(0, +) - fait * charge[k])
+                                   reste: { fait, parPixel in
+                                       (secondesParCharge ?? parPixel) * (charge[k...].reduce(0, +) - fait * charge[k])
                                    })
                 let secondes = Date().timeIntervalSince(debut)
                 if charge[k] > 0 { secondesParCharge = secondes / charge[k] }
@@ -427,7 +428,7 @@ final class Tournage {
     private static func angle(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double { acos(min(max(dot(a, b), -1), 1)) }
 
     private func filmer(_ p: Parcours, _ g: GroupeVideo, numero: Int, total: Int, prevues: Int,
-                        progres: (String) -> Void, apercu: (CGImage) -> Void, reste: (Double) -> Double?) throws -> String {
+                        progres: (String) -> Void, apercu: (CGImage) -> Void, reste: (Double, Double) -> Double) throws -> String {
         let W = g.largeur, H = g.hauteur, fps = plan.imagesParSeconde
         // dossier : un disque externe doit être branché (sinon on écrirait dans /Volumes sur le disque interne)
         let comps = g.dossier.pathComponents
@@ -462,6 +463,7 @@ final class Tournage {
         var N = nBase, f = 0, n: UInt32 = 0
         var sommeN = 0, maxN = 0, avertissements: Set<String> = []
         var tApercu = Date.distantPast, tEtat = Date.distantPast
+        var finPrecedente: Rendu.SousImage? = nil     // dernière sous-image de l'image d'avant (mouvement)
         let debut = Date()
         let maxImages = fps * 1200
         while !v.fini && f < maxImages {
@@ -469,8 +471,9 @@ final class Tournage {
             let tDebut = Double(f) / Double(fps)
             var camPrec: Camera? = v.saut ? nil : rendu.cameraVue(v.camera(), temps: tDebut)
             v.saut = false
+            let sautImage = camPrec == nil
             var gi = 0
-            var premier: Rendu.SousImage? = nil, dernier: Rendu.SousImage? = nil
+            var dernier: Rendu.SousImage? = nil
             for k in 0..<N {
                 let gk = max(Int((Double(k + 1) * plan.obturateur * Double(sim) / Double(N)).rounded()), gi)
                 while gi < gk { v.avance(h); gi += 1 }
@@ -483,7 +486,6 @@ final class Tournage {
                 }
                 n &+= 1
                 camPrec = si.cam
-                if premier == nil { premier = si }
                 dernier = si
             }
             while gi < sim { v.avance(h); gi += 1 }      // reste de l'intervalle (obturateur < 1)
@@ -495,8 +497,9 @@ final class Tournage {
             let (nt, cap) = rendu.taches()
             if nt > cap { avertissements.insert("liste des taches pleine (\(nt) > \(cap))") }
             sommeN += N; maxN = max(maxN, N)
-            // sous-images de l'image suivante : selon ce qui a bougé pendant celle-ci (2 px au plus d'une à l'autre)
-            if let a = premier, let b = dernier, !plan.essai {
+            // sous-images de l'image suivante : selon ce qui a bougé d'une image à l'autre (2 px au plus entre deux
+            // sous-images) : rotation de la caméra, reflet de l'étoile principale, trou noir
+            if let a = finPrecedente, let b = dernier, !plan.essai, !sautImage {
                 var d = max(Tournage.angle(a.cam.avant, b.cam.avant), Tournage.angle(a.cam.haut, b.cam.haut)) * b.focale
                 if let r0 = a.reflet, let r1 = b.reflet { d = max(d, 2.4 * length(r1 - r0)) }
                 if let t0 = a.trou, let t1 = b.trou { d = max(d, length(t1 - t0)) }
@@ -504,6 +507,7 @@ final class Tournage {
                 while m < 128 && Double(m) < d / 2 { m *= 2 }
                 N = m
             }
+            finPrecedente = dernier
             f += 1
             let maintenant = Date()
             if maintenant.timeIntervalSince(tEtat) > 0.5 {
@@ -511,7 +515,7 @@ final class Tournage {
                 let parImage = maintenant.timeIntervalSince(debut) / Double(f)
                 let fait = min(Double(f) / Double(max(prevues, 1)), 1)
                 let resteVideo = Double(max(prevues - f, 0)) * parImage
-                let tout = reste(fait).map { " ; tout : ~" + Tournage.duree($0) } ?? ""
+                let tout = " ; tout : ~" + Tournage.duree(reste(fait, parImage / Double(W * H)))
                 progres("Vidéo \(numero + 1)/\(total) : \(p.nom) — \(g.nom) \(W) x \(H)\n"
                         + "image \(f) sur ~\(prevues) (\(Int(100 * fait)) %) ; \(N) sous-images ; "
                         + String(format: "%.1f", parImage) + " s par image ; reste ~" + Tournage.duree(resteVideo) + tout)
