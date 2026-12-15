@@ -1,0 +1,494 @@
+/* GaiaVoyage — enveloppe Linux : X11 et OpenGL 4.3 (GLX, libGL ouverte au lancement), sokol_gfx.
+   Modes :
+     GaiaVoyage                       app d'essai en plein écran (touches, aide H ou ?, Échap pour quitter)
+     GaiaVoyage -root                 économiseur (xscreensaver : fenêtre donnée par XSCREENSAVER_WINDOW)
+     GaiaVoyage -window-id <id>       économiseur dans la fenêtre donnée (TDE, MATE, Xfce) ; petite fenêtre
+                                      (aperçu des réglages) : image fixe, sans calcul
+     GaiaVoyage -setup                ouvre reglages.txt (bouton « Réglages » des centres de configuration)
+     --duree <s> (ou GAIAVOYAGE_DUREE=<s>) : s'arrête seul au bout de s secondes, code 0 si tout va bien
+     --processeur                     rendu par le processeur (Mesa llvmpipe), sans carte graphique
+   Rendu par le processeur en secours : si OpenGL 4.3 manque ou si les shaders ne passent pas, le programme se
+   relance avec LIBGL_ALWAYS_SOFTWARE=1 (noté au journal).
+   Journal : journal.txt à côté du programme (et sortie d'erreur) : pilote du noyau, GL_RENDERER, GL_VERSION,
+   mesures, code de sortie. Codes de sortie : voir rendu.h. */
+#define _GNU_SOURCE
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+#include <X11/Xatom.h>
+#include <X11/keysym.h>
+#include <dirent.h>
+#include <dlfcn.h>
+#include <errno.h>
+#include <limits.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "GL/glcorearb.h"
+#include "gl_fonctions.h"
+#define X(nom, type) type nom;
+GV_GL_FONCTIONS
+#undef X
+#include "gv.h"
+#include "images.h"
+#include "rendu.h"
+#define SOKOL_IMPL
+#define SOKOL_GLCORE
+#define SOKOL_EXTERNAL_GL_LOADER
+#include "sokol_gfx.h"
+
+/* ---------------------------------------------------------------- GLX (déclarations à la main : pas d'en-têtes) */
+typedef struct __GLXcontextRec *GLXContext;
+typedef struct __GLXFBConfigRec *GLXFBConfig;
+typedef XID GLXDrawable;
+#define GLX_DOUBLEBUFFER 5
+#define GLX_RED_SIZE 8
+#define GLX_GREEN_SIZE 9
+#define GLX_BLUE_SIZE 10
+#define GLX_X_VISUAL_TYPE 0x22
+#define GLX_TRUE_COLOR 0x8002
+#define GLX_DRAWABLE_TYPE 0x8010
+#define GLX_RENDER_TYPE 0x8011
+#define GLX_X_RENDERABLE 0x8012
+#define GLX_WINDOW_BIT 0x1
+#define GLX_RGBA_BIT 0x1
+#define GLX_CONTEXT_MAJOR_VERSION_ARB 0x2091
+#define GLX_CONTEXT_MINOR_VERSION_ARB 0x2092
+#define GLX_CONTEXT_PROFILE_MASK_ARB 0x9126
+#define GLX_CONTEXT_CORE_PROFILE_BIT_ARB 0x1
+static struct {
+    void *lib;
+    void *(*getProcAddress)(const GLubyte *);
+    GLXFBConfig *(*chooseFBConfig)(Display *, int, const int *, int *);
+    XVisualInfo *(*getVisualFromFBConfig)(Display *, GLXFBConfig);
+    int (*makeCurrent)(Display *, GLXDrawable, GLXContext);
+    void (*swapBuffers)(Display *, GLXDrawable);
+    void (*destroyContext)(Display *, GLXContext);
+    const char *(*queryExtensionsString)(Display *, int);
+    GLXContext (*createContextAttribs)(Display *, GLXFBConfig, GLXContext, Bool, const int *);
+    void (*swapIntervalEXT)(Display *, GLXDrawable, int);
+    int (*swapIntervalMESA)(unsigned);
+} glx;
+
+/* ---------------------------------------------------------------- plateforme (gv.h) */
+static char dossier[PATH_MAX];
+static FILE *fjournal;
+
+const char *pf_dossier(void) { return dossier; }
+
+double pf_secondes(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+long pf_date_fichier(const char *chemin) {
+    struct stat s;
+    return stat(chemin, &s) == 0 ? (long)s.st_mtime : -1;
+}
+
+void pf_journal(const char *ligne) {
+    fprintf(stderr, "GaiaVoyage : %s\n", ligne);
+    if (fjournal) { fprintf(fjournal, "%s\n", ligne); fflush(fjournal); }
+}
+
+const char *pf_langue_systeme(void) {
+    static char l[3];
+    const char *v = getenv("LC_ALL");
+    if (!v || !*v) v = getenv("LC_MESSAGES");
+    if (!v || !*v) v = getenv("LANG");
+    if (!v || strlen(v) < 2) return "en";
+    l[0] = v[0]; l[1] = v[1]; l[2] = 0;
+    return l;
+}
+
+/* ---------------------------------------------------------------- journal */
+static void ouvrir_journal(void) {
+    char c[PATH_MAX + 32], v[PATH_MAX + 40];
+    snprintf(c, sizeof c, "%s/journal.txt", dossier);
+    struct stat s;
+    if (stat(c, &s) == 0 && s.st_size > (1 << 20)) {         /* plus de 1 Mo : l'ancien est gardé à part */
+        snprintf(v, sizeof v, "%s/journal.ancien.txt", dossier);
+        rename(c, v);
+    }
+    fjournal = fopen(c, "a");
+}
+
+static void journal(const char *format, ...) __attribute__((format(printf, 1, 2)));
+#include <stdarg.h>
+static void journal(const char *format, ...) {
+    char l[2048];
+    va_list a;
+    va_start(a, format);
+    vsnprintf(l, sizeof l, format, a);
+    va_end(a);
+    pf_journal(l);
+}
+
+/* pilote du noyau de chaque carte (/sys/class/drm/cardN/device/driver -> radeon, amdgpu, i915, nvidia…) */
+static void journal_pilotes(void) {
+    DIR *d = opendir("/sys/class/drm");
+    if (!d) { journal("pilote du noyau : /sys/class/drm absent"); return; }
+    struct dirent *e;
+    int n = 0;
+    while ((e = readdir(d)) != 0) {
+        if (strncmp(e->d_name, "card", 4) != 0 || strchr(e->d_name, '-')) continue;
+        char c[600], cible[PATH_MAX];
+        snprintf(c, sizeof c, "/sys/class/drm/%s/device/driver", e->d_name);
+        ssize_t l = readlink(c, cible, sizeof cible - 1);
+        if (l <= 0) continue;
+        cible[l] = 0;
+        const char *nom = strrchr(cible, '/');
+        journal("pilote du noyau : %s = %s", e->d_name, nom ? nom + 1 : cible);
+        n++;
+    }
+    closedir(d);
+    if (!n) journal("pilote du noyau : aucune carte dans /sys/class/drm");
+}
+
+/* ---------------------------------------------------------------- arrêt propre (SIGTERM, SIGINT, SIGHUP) */
+static volatile sig_atomic_t arreter;
+static void signal_arret(int s) { (void)s; arreter = 1; }
+
+static int erreur_x(Display *d, XErrorEvent *e) {
+    char t[256];
+    XGetErrorText(d, e->error_code, t, sizeof t);
+    journal("erreur X : %s (requete %d)", t, e->request_code);
+    return 0;
+}
+static int erreur_x_io(Display *d) {
+    (void)d;
+    journal("connexion a l'affichage perdue : arret");
+    _exit(SORTIE_OK);
+}
+
+/* ---------------------------------------------------------------- image fixe (aperçu des centres de réglages) */
+static void apercu(Display *dpy, Window parent) {
+    char c[PATH_MAX + 32];
+    snprintf(c, sizeof c, "%s/Donnees/apercu.jpg", dossier);
+    int iw = 0, ih = 0;
+    uint8_t *px = image_lire(c, &iw, &ih);
+    XWindowAttributes wa;
+    XGetWindowAttributes(dpy, parent, &wa);
+    Window w = XCreateSimpleWindow(dpy, parent, 0, 0, (unsigned)wa.width, (unsigned)wa.height, 0, 0, 0);
+    XSelectInput(dpy, w, ExposureMask | StructureNotifyMask);
+    XSelectInput(dpy, parent, StructureNotifyMask);
+    XMapWindow(dpy, w);
+    GC gc = XCreateGC(dpy, w, 0, 0);
+    int W = wa.width, H = wa.height, redessiner = 1;
+    while (!arreter) {
+        while (XPending(dpy)) {
+            XEvent e;
+            XNextEvent(dpy, &e);
+            if (e.type == Expose) redessiner = 1;
+            if (e.type == ConfigureNotify && e.xconfigure.window == parent) {
+                W = e.xconfigure.width; H = e.xconfigure.height;
+                XResizeWindow(dpy, w, (unsigned)W, (unsigned)H);
+                redessiner = 1;
+            }
+            if (e.type == DestroyNotify) arreter = 1;
+        }
+        if (redessiner && px && W > 0 && H > 0 && wa.depth >= 24) {
+            redessiner = 0;
+            uint32_t *b = malloc((size_t)W * (size_t)H * 4);
+            if (b) {
+                double k = fmax((double)W / iw, (double)H / ih);          /* remplit la fenêtre (comme le Mac) */
+                double ox = (iw * k - W) / 2, oy = (ih * k - H) / 2;
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++) {
+                        int sx = (int)borne((x + ox) / k, 0, iw - 1), sy = (int)borne((y + oy) / k, 0, ih - 1);
+                        const uint8_t *p = px + 4 * ((size_t)sy * (size_t)iw + (size_t)sx);
+                        b[(size_t)y * (size_t)W + (size_t)x] = (uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2];
+                    }
+                XImage *im = XCreateImage(dpy, wa.visual, (unsigned)wa.depth, ZPixmap, 0, (char *)b, (unsigned)W, (unsigned)H, 32, 0);
+                if (im) { XPutImage(dpy, w, gc, im, 0, 0, 0, 0, (unsigned)W, (unsigned)H); XDestroyImage(im); }
+                else free(b);
+                XFlush(dpy);
+            }
+        }
+        usleep(50000);
+    }
+    free(px);
+}
+
+/* ---------------------------------------------------------------- OpenGL */
+static int charger_glx(void) {
+    glx.lib = dlopen("libGL.so.1", RTLD_NOW | RTLD_GLOBAL);
+    if (!glx.lib) glx.lib = dlopen("libGL.so", RTLD_NOW | RTLD_GLOBAL);
+    if (!glx.lib) { journal("libGL.so.1 introuvable : %s", dlerror()); return 0; }
+#define F(membre, nom) *(void **)&glx.membre = dlsym(glx.lib, nom)
+    F(getProcAddress, "glXGetProcAddressARB"); F(chooseFBConfig, "glXChooseFBConfig");
+    F(getVisualFromFBConfig, "glXGetVisualFromFBConfig"); F(makeCurrent, "glXMakeCurrent");
+    F(swapBuffers, "glXSwapBuffers"); F(destroyContext, "glXDestroyContext");
+    F(queryExtensionsString, "glXQueryExtensionsString");
+#undef F
+    if (!glx.getProcAddress || !glx.chooseFBConfig || !glx.getVisualFromFBConfig || !glx.makeCurrent || !glx.swapBuffers) {
+        journal("libGL.so.1 incomplete (GLX 1.3 requis)");
+        return 0;
+    }
+    *(void **)&glx.createContextAttribs = glx.getProcAddress((const GLubyte *)"glXCreateContextAttribsARB");
+    *(void **)&glx.swapIntervalEXT = glx.getProcAddress((const GLubyte *)"glXSwapIntervalEXT");
+    *(void **)&glx.swapIntervalMESA = glx.getProcAddress((const GLubyte *)"glXSwapIntervalMESA");
+    return glx.createContextAttribs != 0;
+}
+
+static int version_gl(const char *v) {                    /* « 4.5 (Core Profile) Mesa… » -> 45 */
+    int a = 0, b = 0;
+    return v && sscanf(v, "%d.%d", &a, &b) == 2 ? a * 10 + b : 0;
+}
+
+/* relance en rendu par le processeur (une seule fois) */
+static void relancer_logiciel(char **argv, const char *raison) {
+    if (getenv("GAIAVOYAGE_LOGICIEL")) return;
+    journal("%s : relance avec le rendu par le processeur (LIBGL_ALWAYS_SOFTWARE=1)", raison);
+    setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1);
+    setenv("GAIAVOYAGE_LOGICIEL", "1", 1);
+    if (fjournal) fclose(fjournal);
+    execv("/proc/self/exe", argv);
+    ouvrir_journal();
+    journal("relance impossible : %s", strerror(errno));
+}
+
+/* ---------------------------------------------------------------- touches de l'app d'essai */
+static int touche(XKeyEvent *e) {
+    char t[8] = { 0 };
+    KeySym k = 0;
+    XLookupString(e, t, sizeof t - 1, &k, 0);
+    switch (k) {
+    case XK_Right: return T_DROITE;
+    case XK_Up: return T_HAUT;
+    case XK_Down: return T_BAS;
+    case XK_Escape: return T_ECHAP;
+    case XK_space: return T_ESPACE;
+    default: break;
+    }
+    unsigned char c = (unsigned char)t[0];
+    if (c >= 'A' && c <= 'Z') c = (unsigned char)(c - 'A' + 'a');
+    return c >= 32 && c < 127 ? c : 0;
+}
+
+/* ---------------------------------------------------------------- programme */
+int main(int argc, char **argv) {
+    /* dossier du programme : réglages, données, journal */
+    ssize_t l = readlink("/proc/self/exe", dossier, sizeof dossier - 1);
+    if (l > 0) { dossier[l] = 0; char *b = strrchr(dossier, '/'); if (b) *b = 0; }
+    else snprintf(dossier, sizeof dossier, ".");
+    ouvrir_journal();
+
+    int app = 1, racine = 0, reglages = 0, processeur = 0;
+    Window cible = 0;
+    double duree = 0;
+    const char *ed = getenv("GAIAVOYAGE_DUREE");
+    if (ed && *ed) duree = atof(ed);
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i];
+        if (!strcmp(a, "-root") || !strcmp(a, "--root")) { racine = 1; app = 0; }
+        else if ((!strcmp(a, "-window-id") || !strcmp(a, "--window-id")) && i + 1 < argc) {
+            char *fin;
+            cible = (Window)strtoul(argv[++i], &fin, 0);
+            if (*fin || !cible) { journal("-window-id : identifiant de fenetre illisible (%s)", argv[i]); return SORTIE_ARGUMENTS; }
+            app = 0;
+        } else if (!strcmp(a, "-setup") || !strcmp(a, "--setup") || !strcmp(a, "-config")) reglages = 1;
+        else if ((!strcmp(a, "--duree") || !strcmp(a, "-duree")) && i + 1 < argc) {
+            char *fin;
+            duree = strtod(argv[++i], &fin);
+            if (*fin || duree < 0) { journal("--duree : nombre de secondes illisible (%s)", argv[i]); return SORTIE_ARGUMENTS; }
+        } else if (!strcmp(a, "--processeur")) processeur = 1;
+        else if (!strcmp(a, "--version")) { printf("GaiaVoyage %s\n", GV_VERSION_PC); return SORTIE_OK; }
+        else journal("option inconnue, ignoree : %s", a);
+    }
+    if (racine) {                                    /* xscreensaver : sa fenêtre est dans XSCREENSAVER_WINDOW */
+        const char *x = getenv("XSCREENSAVER_WINDOW");
+        if (x && *x) cible = (Window)strtoul(x, 0, 0);
+    }
+    if (reglages) {                                   /* bouton « Réglages » : reglages.txt dans l'éditeur */
+        char c[PATH_MAX + 32];
+        snprintf(c, sizeof c, "%s/reglages.txt", dossier);
+        execlp("xdg-open", "xdg-open", c, (char *)0);
+        journal("xdg-open introuvable : ouvrir %s a la main", c);
+        return SORTIE_OK;
+    }
+    if (processeur) { setenv("LIBGL_ALWAYS_SOFTWARE", "1", 1); setenv("GAIAVOYAGE_LOGICIEL", "1", 1); }
+
+    struct sigaction sa;
+    memset(&sa, 0, sizeof sa);
+    sa.sa_handler = signal_arret;
+    sigaction(SIGTERM, &sa, 0); sigaction(SIGINT, &sa, 0); sigaction(SIGHUP, &sa, 0);
+
+    time_t t0 = time(0);
+    char h[32];
+    strftime(h, sizeof h, "%Y-%m-%d %H:%M:%S", localtime(&t0));
+    journal("---- %s GaiaVoyage %s (Linux) : %s%s%s", h, GV_VERSION_PC, app ? "app d'essai" : "economiseur",
+            duree > 0 ? ", duree limitee" : "", getenv("GAIAVOYAGE_LOGICIEL") ? ", rendu par le processeur" : "");
+
+    Display *dpy = XOpenDisplay(0);
+    if (!dpy) { journal("affichage X introuvable (DISPLAY=%s)", getenv("DISPLAY") ? getenv("DISPLAY") : ""); return SORTIE_GRAPHIQUE; }
+    XSetErrorHandler(erreur_x);
+    XSetIOErrorHandler(erreur_x_io);
+    int ecran = DefaultScreen(dpy);
+    Window racineX = RootWindow(dpy, ecran);
+    if (racine && !cible) cible = racineX;
+
+    /* aperçu des réglages (petite fenêtre) : une image fixe, rien d'autre */
+    if (cible) {
+        XWindowAttributes wa;
+        if (!XGetWindowAttributes(dpy, cible, &wa)) { journal("fenetre 0x%lx introuvable", (unsigned long)cible); return SORTIE_ARGUMENTS; }
+        if (wa.width < 400 && cible != racineX) {
+            journal("apercu (%dx%d) : image fixe", wa.width, wa.height);
+            apercu(dpy, cible);
+            XCloseDisplay(dpy);
+            return SORTIE_OK;
+        }
+    }
+    journal_pilotes();
+    if (!charger_glx()) { relancer_logiciel(argv, "GLX indisponible"); return SORTIE_GRAPHIQUE; }
+    int attr[] = { GLX_X_RENDERABLE, True, GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT, GLX_RENDER_TYPE, GLX_RGBA_BIT,
+                   GLX_X_VISUAL_TYPE, GLX_TRUE_COLOR, GLX_RED_SIZE, 8, GLX_GREEN_SIZE, 8, GLX_BLUE_SIZE, 8,
+                   GLX_DOUBLEBUFFER, True, None };
+    int n = 0;
+    GLXFBConfig *configs = glx.chooseFBConfig(dpy, ecran, attr, &n);
+    if (!configs || n == 0) { journal("aucune configuration GLX en couleurs 24 bits"); relancer_logiciel(argv, "GLX"); return SORTIE_GRAPHIQUE; }
+    GLXFBConfig fb = configs[0];
+    XVisualInfo *vi = glx.getVisualFromFBConfig(dpy, fb);
+    if (!vi) { journal("visuel GLX introuvable"); return SORTIE_GRAPHIQUE; }
+
+    /* fenêtre : la nôtre en plein écran (app), ou une fenêtre fille de celle de l'économiseur */
+    Window parent = cible ? cible : racineX;
+    XWindowAttributes pa;
+    XGetWindowAttributes(dpy, parent, &pa);
+    int W = cible ? pa.width : DisplayWidth(dpy, ecran), H = cible ? pa.height : DisplayHeight(dpy, ecran);
+    XSetWindowAttributes swa;
+    memset(&swa, 0, sizeof swa);
+    swa.colormap = XCreateColormap(dpy, racineX, vi->visual, AllocNone);
+    swa.background_pixel = BlackPixel(dpy, ecran);
+    swa.border_pixel = 0;
+    swa.event_mask = StructureNotifyMask | KeyPressMask | ExposureMask;
+    swa.override_redirect = cible == racineX;
+    Window win = XCreateWindow(dpy, parent, 0, 0, (unsigned)W, (unsigned)H, 0, vi->depth, InputOutput, vi->visual,
+                               CWColormap | CWBackPixel | CWBorderPixel | CWEventMask | CWOverrideRedirect, &swa);
+    Atom fermer = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
+    if (!cible) {
+        XStoreName(dpy, win, "GaiaVoyage");
+        XSetWMProtocols(dpy, win, &fermer, 1);
+        Atom etat = XInternAtom(dpy, "_NET_WM_STATE", False), plein = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
+        XChangeProperty(dpy, win, etat, XA_ATOM, 32, PropModeReplace, (unsigned char *)&plein, 1);
+        static char vide[1] = { 0 };                 /* curseur invisible */
+        XColor noir;
+        memset(&noir, 0, sizeof noir);
+        Pixmap p = XCreateBitmapFromData(dpy, win, vide, 1, 1);
+        Cursor cu = XCreatePixmapCursor(dpy, p, p, &noir, &noir, 0, 0);
+        XDefineCursor(dpy, win, cu);
+    } else {
+        XSelectInput(dpy, parent, StructureNotifyMask);
+    }
+    XMapRaised(dpy, win);
+    XFlush(dpy);
+
+    int ctxAttr[] = { GLX_CONTEXT_MAJOR_VERSION_ARB, 4, GLX_CONTEXT_MINOR_VERSION_ARB, 3,
+                      GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB, None };
+    GLXContext ctx = glx.createContextAttribs(dpy, fb, 0, True, ctxAttr);
+    XSync(dpy, False);
+    if (!ctx || !glx.makeCurrent(dpy, win, ctx)) {
+        journal("contexte OpenGL 4.3 (profil coeur) refuse par le pilote");
+        XDestroyWindow(dpy, win); XCloseDisplay(dpy);
+        relancer_logiciel(argv, "OpenGL 4.3 indisponible");
+        return SORTIE_GRAPHIQUE;
+    }
+#define X(nom, type) nom = (type)glx.getProcAddress((const GLubyte *)#nom);
+    GV_GL_FONCTIONS
+#undef X
+    const char *rend = (const char *)glGetString(GL_RENDERER), *ver = (const char *)glGetString(GL_VERSION);
+    const char *ven = (const char *)glGetString(GL_VENDOR);
+    journal("GL_RENDERER = %s", rend ? rend : "?");
+    journal("GL_VERSION = %s", ver ? ver : "?");
+    journal("GL_VENDOR = %s", ven ? ven : "?");
+    if (version_gl(ver) < 43) {
+        glx.makeCurrent(dpy, None, 0); glx.destroyContext(dpy, ctx);
+        XDestroyWindow(dpy, win); XCloseDisplay(dpy);
+        relancer_logiciel(argv, "OpenGL inferieur a 4.3");
+        return SORTIE_GRAPHIQUE;
+    }
+    if (glx.swapIntervalEXT) glx.swapIntervalEXT(dpy, win, 1);
+    else if (glx.swapIntervalMESA) glx.swapIntervalMESA(1);
+
+    sg_environment env;
+    memset(&env, 0, sizeof env);
+    env.defaults.color_format = SG_PIXELFORMAT_RGBA8;
+    env.defaults.depth_format = SG_PIXELFORMAT_NONE;
+    env.defaults.sample_count = 1;
+    double tCreer = pf_secondes();
+    int r = rendu_creer(&env, rend ? rend : "?", app, app || duree > 0);
+    if (r != SORTIE_OK) {
+        rendu_detruire();
+        glx.makeCurrent(dpy, None, 0); glx.destroyContext(dpy, ctx);
+        XDestroyWindow(dpy, win); XCloseDisplay(dpy);
+        if (r == SORTIE_GRAPHIQUE || r == SORTIE_SHADERS || r == SORTIE_GPU) relancer_logiciel(argv, "demarrage du rendu impossible");
+        journal("fin : code %d", r);
+        return r;
+    }
+    journal("rendu pret en %.1f s ; fenetre %dx%d", pf_secondes() - tCreer, W, H);
+
+    /* ---------- boucle */
+    double debut = pf_secondes(), prochaine = debut, tErreurs = debut;
+    long images = 0;
+    int code = SORTIE_OK, erreursGL = 0;
+    while (!arreter) {
+        while (XPending(dpy)) {
+            XEvent e;
+            XNextEvent(dpy, &e);
+            if (e.type == ConfigureNotify && e.xconfigure.window == parent && cible) {
+                W = e.xconfigure.width; H = e.xconfigure.height;
+                XResizeWindow(dpy, win, (unsigned)W, (unsigned)H);
+            } else if (e.type == ConfigureNotify && e.xconfigure.window == win) {
+                W = e.xconfigure.width; H = e.xconfigure.height;
+            } else if (e.type == DestroyNotify && e.xdestroywindow.window == parent && cible) {
+                arreter = 1;
+            } else if (e.type == ClientMessage && (Atom)e.xclient.data.l[0] == fermer) {
+                arreter = 1;
+            } else if (e.type == KeyPress && app) {
+                int t = touche(&e.xkey);
+                if (t && rendu_touche(t)) arreter = 1;
+            }
+        }
+        if (arreter) break;
+        sg_swapchain sw;
+        memset(&sw, 0, sizeof sw);
+        sw.width = W; sw.height = H; sw.sample_count = 1;
+        sw.color_format = SG_PIXELFORMAT_RGBA8; sw.depth_format = SG_PIXELFORMAT_NONE;
+        sw.gl.framebuffer = 0;
+        r = rendu_image(W, H, &sw);
+        if (r != SORTIE_OK) { code = r; break; }
+        glx.swapBuffers(dpy, win);
+        images++;
+        double t = pf_secondes();
+        if (t - tErreurs >= 1) {                     /* erreurs d'OpenGL : notées ; mémoire ou contexte perdus : arrêt */
+            tErreurs = t;
+            GLenum e;
+            while ((e = glGetError()) != GL_NO_ERROR) {
+                if (erreursGL++ < 20) journal("erreur OpenGL 0x%04x", e);
+                if (e == GL_OUT_OF_MEMORY || e == GL_CONTEXT_LOST) { code = SORTIE_GPU; arreter = 1; break; }
+            }
+        }
+        if (duree > 0 && t - debut >= duree) break;
+        double iv = rendu_intervalle();               /* plafond d'images par seconde (réglage, 30 par défaut) */
+        if (iv > 0) {
+            prochaine += iv;
+            if (prochaine < t - iv) prochaine = t;
+            double attente = prochaine - t - 0.002;
+            if (attente > 0) { struct timespec s = { (time_t)attente, (long)((attente - (time_t)attente) * 1e9) }; nanosleep(&s, 0); }
+        }
+    }
+    double tt = pf_secondes() - debut;
+    journal("fin : %ld images en %.0f s (%.1f i/s), code %d", images, tt, tt > 0 ? images / tt : 0.0, code);
+    rendu_detruire();
+    glx.makeCurrent(dpy, None, 0);
+    glx.destroyContext(dpy, ctx);
+    XDestroyWindow(dpy, win);
+    XCloseDisplay(dpy);
+    if (fjournal) fclose(fjournal);
+    return code;
+}

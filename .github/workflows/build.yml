@@ -1,0 +1,208 @@
+# GaiaVoyage — construction de toutes les versions sur les machines de GitHub, et publication (Releases).
+# Actions > build > Run workflow > cocher « Publish Release » > Run workflow : une version vX.YY avec, pour chaque
+# plateforme, un fichier à télécharger :
+#   GaiaVoyage-<v>-Mac-universel.zip      Metal, Apple Silicon et Intel, macOS 12 et plus récent
+#   GaiaVoyage-<v>-Mac-Catalina.zip       Metal, Intel seul, macOS 10.15 et plus récent (Mac mini 2012)
+#   GaiaVoyage-<v>-Windows.zip            Direct3D 11, Windows 10 et 11 (x86-64)
+#   GaiaVoyage-<v>-Linux-x86_64.tar.gz    OpenGL 4.3, X11 (Q4OS/TDE, Debian, Ubuntu, Xfce, MATE)
+#   GaiaVoyage-sonde-<s>-MacOS9.sit       la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC)
+# Sans la case : tout est construit et essayé (Linux sous Xvfb, Windows avec le rendu par le processeur), rien
+# n'est publié. Une poussée sur la branche « essai-ci » fait de même (essais du workflow lui-même).
+# ciel.bin (129 Mo) vient de la branche « donnees » (deux morceaux de 64 Mo, contrôlés par SHA256SUMS).
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish Release"
+        type: boolean
+        default: false
+  push:
+    branches: [essai-ci]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  VERSION: "0.20"
+
+jobs:
+  mac:
+    name: Mac (${{ matrix.variante }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variante: universel
+            machine: macos-26
+            xcode: ""
+          - variante: Catalina
+            machine: macos-15
+            xcode: /Applications/Xcode_16.4.app
+    runs-on: ${{ matrix.machine }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: donnees, path: _donnees }
+      - name: ciel.bin
+        run: |
+          cat _donnees/ciel.bin.morceau0 _donnees/ciel.bin.morceau1 > Donnees/ciel.bin
+          test "$(shasum -a 256 Donnees/ciel.bin | cut -d' ' -f1)" = "$(tail -n 1 _donnees/SHA256SUMS | cut -d' ' -f1)"
+      - name: Xcode
+        if: matrix.xcode != ''
+        run: sudo xcode-select -s "${{ matrix.xcode }}"
+      - name: Construction
+        run: |
+          xcrun swiftc --version
+          GV_MAC=$(echo "${{ matrix.variante }}" | tr 'A-Z' 'a-z') bash build.sh
+          lipo -info GaiaVoyage.app/Contents/MacOS/GaiaVoyage GaiaVoyage.saver/Contents/MacOS/GaiaVoyage
+      - name: Paquet
+        run: |
+          mkdir -p paquet/GaiaVoyage
+          cp -R GaiaVoyage.app GaiaVoyage.saver Marque paquet/GaiaVoyage/
+          cp build.sh LISEZMOI.txt reglages.txt destinations.txt langues.txt paquet/GaiaVoyage/
+          cd paquet && ditto -c -k --keepParent GaiaVoyage "../GaiaVoyage-${VERSION}-Mac-${{ matrix.variante }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.variante }}
+          path: GaiaVoyage-*-Mac-*.zip
+          retention-days: 1
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-22.04        # glibc 2.35 : marche aussi sur les Debian et Ubuntu plus récentes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: donnees, path: _donnees }
+      - name: ciel.bin
+        run: |
+          cat _donnees/ciel.bin.morceau0 _donnees/ciel.bin.morceau1 > Donnees/ciel.bin
+          test "$(sha256sum Donnees/ciel.bin | cut -d' ' -f1)" = "$(tail -n 1 _donnees/SHA256SUMS | cut -d' ' -f1)"
+      - name: Outils
+        run: sudo apt-get update -q && sudo apt-get install -y -q libx11-dev xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+      - name: Construction
+        run: bash PC/construire.sh linux construit
+      - name: Essai (Xvfb, rendu par le processeur)
+        run: |
+          cd construit/GaiaVoyage
+          Xvfb :91 -screen 0 1280x720x24 > /dev/null 2>&1 &
+          sleep 2
+          (sleep 40; DISPLAY=:91 import -window root ../../essai-linux.png || true) &
+          DISPLAY=:91 ./GaiaVoyage --duree 45 && code=0 || code=$?
+          cat journal.txt
+          for f in erreur_shader_*.txt; do [ -f "$f" ] && head -n 300 "$f"; done
+          rm -f journal.txt niveaux.txt erreur_shader_*.txt
+          exit $code
+      - name: Paquet
+        run: tar -C construit -czf "GaiaVoyage-${VERSION}-Linux-x86_64.tar.gz" GaiaVoyage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: GaiaVoyage-*-Linux-x86_64.tar.gz
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-linux
+          path: essai-linux.png
+          retention-days: 3
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows (MinGW-w64)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: donnees, path: _donnees }
+      - name: ciel.bin
+        run: |
+          cat _donnees/ciel.bin.morceau0 _donnees/ciel.bin.morceau1 > Donnees/ciel.bin
+          test "$(sha256sum Donnees/ciel.bin | cut -d' ' -f1)" = "$(tail -n 1 _donnees/SHA256SUMS | cut -d' ' -f1)"
+      - name: Outils
+        run: sudo apt-get update -q && sudo apt-get install -y -q mingw-w64
+      - name: Construction
+        run: |
+          bash PC/construire.sh windows construit
+          cd construit && zip -q -r -9 "../GaiaVoyage-${VERSION}-Windows.zip" GaiaVoyage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: GaiaVoyage-*-Windows.zip
+          retention-days: 1
+
+  windows-essai:
+    name: Windows (essai)
+    needs: windows
+    runs-on: windows-2022
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - name: Essai (Direct3D 11, carte de base de Windows ou WARP)
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem GaiaVoyage-*-Windows.zip).FullName -DestinationPath essai
+          $p = Start-Process -FilePath essai\GaiaVoyage\GaiaVoyage.exe -ArgumentList '--duree','40' -Wait -PassThru
+          Get-Content essai\GaiaVoyage\journal.txt
+          Get-ChildItem essai\GaiaVoyage\erreur_shader_*.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -TotalCount 300 }
+          "code de sortie : $($p.ExitCode)"
+          exit $p.ExitCode
+
+  sonde:
+    name: Sonde Mac OS 9
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Retro68, couches de l'image du 12 décembre 2026 (même compilateur que la sonde envoyée)"
+        run: |
+          T=$(curl -sf "https://ghcr.io/token?scope=repository:autc04/retro68:pull" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          mkdir -p r68/libs
+          curl -sfL -H "Authorization: Bearer $T" \
+            https://ghcr.io/v2/autc04/retro68/blobs/sha256:82902ee45540342b020bd230e70dd82869659b315c83648ad214fc7f004d9e0d \
+            | tar -xz -C r68 Retro68-build/toolchain
+          curl -sfL -H "Authorization: Bearer $T" \
+            https://ghcr.io/v2/autc04/retro68/blobs/sha256:982facc3d996d867c4a70be60ef4c25a07c3351b317f7a8d700a3ce9ff3a007b \
+            | tar -xz -C r68/libs --wildcards 'usr/lib/x86_64-linux-gnu/libboost*' 'usr/lib/x86_64-linux-gnu/libicu*'
+      - name: Construction
+        run: |
+          export LD_LIBRARY_PATH=$PWD/r68/libs/usr/lib/x86_64-linux-gnu
+          R=$PWD/r68/Retro68-build/toolchain
+          mkdir construction && cd construction
+          cmake ../Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
+                -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release > cmake.log
+          make -j2 GaiaSonde
+          S=$(sed -n 's/.*GV_VERSION *"\([0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
+          python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../GaiaVoyage-sonde-$S-MacOS9.sit"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonde
+          path: GaiaVoyage-sonde-*-MacOS9.sit
+          retention-days: 1
+
+  publier:
+    name: Publication
+    needs: [mac, linux, windows, windows-essai, sonde]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: fichiers, merge-multiple: true }
+      - name: Version v${{ env.VERSION }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -f fichiers/*.png
+          ls -l fichiers
+          if gh release view "v${VERSION}" > /dev/null 2>&1; then
+            gh release upload "v${VERSION}" fichiers/* --clobber
+          else
+            gh release create "v${VERSION}" fichiers/* --target "${GITHUB_SHA}" --title "GaiaVoyage ${VERSION}" \
+              --notes-file .github/notes_version.md
+          fi

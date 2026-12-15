@@ -69,6 +69,7 @@ Pause | Pause | Pausa | Pause | Pausa
 now showing %1 stars from %2 | %1 d'étoiles affichées sur %2 | mostrando %1 estrellas de %2 | zeigt %1 Sterne von %2 | mostra %1 stelle su %2
 %1M | %1 M | %1 M | %1 Mio. | %1 M
 %1 fps · GPU %2 ms · %3 lines · level %4 | %1 i/s · GPU %2 ms · %3 lignes · niveau %4 | %1 fps · GPU %2 ms · %3 líneas · nivel %4 | %1 fps · GPU %2 ms · %3 Zeilen · Stufe %4 | %1 fps · GPU %2 ms · %3 linee · livello %4
+%1 fps · %2 lines · level %3 | %1 i/s · %2 lignes · niveau %3 | %1 fps · %2 líneas · nivel %3 | %1 fps · %2 Zeilen · Stufe %3 | %1 fps · %2 linee · livello %3
 
 # --- Aide (touches H ou ?)
 brighter | plus lumineux | más brillo | heller | più luminoso

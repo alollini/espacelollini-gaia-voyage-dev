@@ -1,0 +1,231 @@
+/* GaiaVoyage — version Windows et Linux : déclarations communes.
+   Portage en C de l'app Mac (fichiers .swift de Sources) : mêmes réglages, mêmes données, mêmes calculs ; le rendu passe par
+   sokol_gfx (Direct3D 11 sous Windows, OpenGL 4.3 sous Linux) au lieu de Metal. Les shaders (PC/shaders) sont la
+   traduction de Sources/GaiaVoyage.metal, compilés au lancement comme sur le Mac. */
+#ifndef GV_H
+#define GV_H
+
+#include <stdint.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <math.h>
+#ifdef _WIN32
+/* chemins en UTF-8 partout : sous Windows, fopen passe par _wfopen (windows.c), sinon un dossier au nom accentué
+   (C:\Users\Hélène\…) serait illisible */
+FILE *pf_fopen(const char *chemin, const char *mode);
+#define fopen pf_fopen
+#endif
+
+#define GV_VERSION_PC "0.20"
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
+
+/* ---------------------------------------------------------------- vecteurs (double précision, comme SIMD3<Double>) */
+typedef struct { double x, y, z; } V3;
+static inline V3 v3(double x, double y, double z) { V3 v = { x, y, z }; return v; }
+static inline V3 v3_add(V3 a, V3 b) { return v3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline V3 v3_sub(V3 a, V3 b) { return v3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline V3 v3_mul(V3 a, double k) { return v3(a.x * k, a.y * k, a.z * k); }
+static inline double v3_dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline V3 v3_cross(V3 a, V3 b) { return v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static inline double v3_len(V3 a) { return sqrt(v3_dot(a, a)); }
+static inline V3 v3_norm(V3 a) { double l = v3_len(a); return l > 0 ? v3_mul(a, 1.0 / l) : a; }
+/* rotation de v d'un angle a (rad) autour de l'axe unité k (formule de Rodrigues ; comme simd_quatd(angle:axis:).act) */
+static inline V3 v3_tourner(V3 v, V3 k, double a) {
+    double c = cos(a), s = sin(a);
+    return v3_add(v3_add(v3_mul(v, c), v3_mul(v3_cross(k, v), s)), v3_mul(k, v3_dot(k, v) * (1 - c)));
+}
+static inline double lisse01(double x) { double t = x < 0 ? 0 : (x > 1 ? 1 : x); return t * t * (3 - 2 * t); }
+static inline double borne(double x, double a, double b) { return x < a ? a : (x > b ? b : x); }
+
+typedef struct { float x, y, z, w; } F4;
+typedef struct { uint32_t x, y, z, w; } U4;
+static inline F4 f4(double x, double y, double z, double w) { F4 v = { (float)x, (float)y, (float)z, (float)w }; return v; }
+
+#define PC_PAR_AL (1.0 / 3.26156)
+#define RSOL_PC 2.2546e-8
+#define MAX_COMPLEMENT 600000
+
+/* ---------------------------------------------------------------- aléatoire (graine posée au lancement) */
+void alea_graine(uint64_t g);
+double alea01(void);                              /* [0, 1[ */
+
+/* ---------------------------------------------------------------- réglages (reglages.txt ; voir Reglages.swift) */
+typedef struct {
+    double magnitudeLimite, gainDiffus, sigmaCoeur, halo1Poids, halo1Sigma, halo2Poids, halo2Sigma;
+    double haloLum, haloLumRef, haloLumMax, contraste, saturation, rougeur, diametreMax, tailleRefAL, seuil, champ;
+    double luminosite;
+    char langue[8];
+    double imagesParSeconde, qualite, definitionMax, etoilesMax, tachesMax;
+    double aigrettes, aigrettesLongueur, aigrettesMagnitude, aigrettesAngle, saturationHalos, trainee;
+    double poidsEtoiles, poidsCielProfond, poidsTrousNoirs, poidsSystemes, reflets, refletsMagnitude;
+    double complement, complementRayonAL, complementCelluleAL, extinctionKpc;
+    double voieLactee, centreGalactique, voieLacteeCouleur, voieLacteeDecalage, voieLacteeRayonAL, halpha;
+    double etoilesResolues, tailleEtoiles, opaciteGlobe, trousNoirs, trousNoirsStyle, trousNoirsEclat;
+    double bandeau, bandeauMesures, nebuleuses, nebuleusesPas;
+    double obturateur, vitesseDepartAL, vitesseMaxAL, acceleration, dureeContemplation, dureeVirage;
+    double ralentiEtoiles, lointains, texte, tailleTexte;
+} Reglages;
+void reglages_defaut(Reglages *r);
+void reglages_lire(Reglages *r, const char *chemin);          /* garde les valeurs par défaut si absent */
+/* inscrit « cle = valeur  # commentaire » dans reglages.txt (touches L et flèches de l'app) */
+void reglages_enregistrer(const char *chemin, const char *cle, const char *valeur, const char *commentaire);
+
+/* ---------------------------------------------------------------- langues (langues.txt ; voir Langue.swift) */
+void langue_charger(const char *chemin);
+void langue_choisir(const char *code);    /* en, fr, es, de, it ; auto = langue du système */
+void langue_suivante(void);
+const char *langue_code(void);
+const char *langue_nom(void);
+const char *L(const char *fr);            /* texte dans la langue courante (clé : le texte français) */
+/* L avec %1, %2, %3 remplacés (0 = absent) ; renvoie out */
+char *Lf(char *out, size_t n, const char *fr, const char *a1, const char *a2, const char *a3);
+char *nombre(char *out, size_t n, double x);           /* 8 839,5 ; 8,839.5 ; 8.839,5 (selon la langue) */
+char *nombre1(char *out, size_t n, double x);          /* un chiffre après la virgule */
+char *texte_al(char *out, size_t n, double al);        /* AL, UA ou km */
+char *texte_grand(char *out, size_t n, double x);      /* 5,7 milliards de… */
+char *texte_duree(char *out, size_t n, double jours);  /* 172,8 jours ; 3,6 ans */
+
+/* ---------------------------------------------------------------- destinations (destinations.txt ; voir Ciel.swift) */
+typedef struct {
+    char nom[64];
+    double rayon, bv, mv, masse, a, periode, vuePropre;
+    int serree;
+} Composante;
+
+typedef struct {
+    char nom[96], type[32], compagnon[96];
+    V3 centre;
+    double distanceAL, vue, rayon, bv, mv, masse, periode;
+    uint32_t motCatalogue;
+    double mCatalogue;
+    Composante comp[2];
+    int ncomp;
+    double vuePropre;
+    int vueAuto;
+} Destination;
+
+int destinations_lire(const char *chemin, double champ, double taille, Destination **out);   /* nombre lu */
+double mv_ensemble(const Destination *d);
+int est_systeme(const Destination *d);
+const char *libelle(const Destination *d);
+void positions_systeme(const Destination *d, const V3 *dirs, int ndirs, V3 *out);   /* 1 + ncomp positions */
+double etendue_systeme(const Destination *d);
+double fraction_etoile(double masse, double taille);
+double fraction_ombre(double masse);
+double rayon_trou_noir(double masse);
+int style_trou_noir(double masse, double reglage);
+
+/* ---------------------------------------------------------------- catalogue (ciel.bin, version 5 ; voir Ciel.swift) */
+typedef struct {
+    uint8_t *bloc;                    /* le fichier entier, en mémoire */
+    size_t taille;
+    int ne, ng, nf;
+    /* blocs lus tels quels par le GPU (adresses dans le bloc) */
+    const uint8_t *lut, *fdl, *etoiles, *feuillesGPU, *rayons, *tablesGPU, *galaxiesFichier;
+    float *galaxies;                  /* 12 flottants par galaxie (n, a, b en float4 ; f, c, x dans les w) */
+    /* côté processeur */
+    V3 *centres, *centresEtoiles;
+    double *rayonsFeuilles, *dispersions;
+    uint32_t *nombres, *debuts;
+    uint8_t *diffuses;
+    uint16_t *tables;                 /* 32 par feuille */
+    float *lumieres;                  /* 32 par feuille */
+    uint8_t *couleursLueur;           /* 32 par feuille */
+    float *centresF;                  /* 3 par feuille (flottants 32 bits, comme le GPU) */
+    float *demiCotes;
+    float couleurs[256][3];           /* table des couleurs (côté processeur) */
+    float densiteLocale, partNainesBlanches, catalogueLimite, precisionBrillantes, precisionFaibles;
+} Ciel;
+int ciel_ouvrir(Ciel *c, const char *chemin);              /* 0 si tout va bien */
+void ciel_liberer_fichier(Ciel *c);                        /* après l'envoi au GPU : seuls restent les tableaux */
+int ciel_jumeau(const Ciel *c, V3 p, double M, double rayon, double tol, V3 *pOut, uint32_t *motOut, double *Mout);
+
+/* ---------------------------------------------------------------- nébuleuses (nebuleuses.bin, version 3) */
+typedef struct { F4 v[12]; } ParamNebuleuse;   /* centre, est, nord, visee, bmin, bmax, forme, epaisseur, ell0-2, rendu */
+typedef struct {
+    char nom[64];
+    ParamNebuleuse p;
+    int w, h, nmips;
+    uint8_t *pixels;                  /* RGBA8 sRGB, tous les niveaux à la suite */
+    size_t taille;
+    V3 sphereCentre;
+    double sphereRayon;
+} Nebuleuse;
+typedef struct {
+    Nebuleuse *l;
+    int n, nb, nmipsBruit;
+    uint8_t *bruit;                   /* nb³ octets, puis les niveaux réduits */
+    size_t tailleBruit;
+} Nebuleuses;
+int nebuleuses_lire(Nebuleuses *n, const char *chemin);     /* 0 si tout va bien */
+
+/* ---------------------------------------------------------------- caméra et voyage (voir Voyage.swift) */
+typedef struct { V3 pos, droite, haut, avant; } Camera;
+int nebuleuse_visible(V3 c, double R, const Camera *cam, double tanX, double tanY);
+
+enum { PH_CONTEMPLATION, PH_VIRAGE, PH_VOYAGE };
+typedef struct {
+    Destination *dest;
+    int ndest;
+    Reglages r;
+    int phase, ici, suivante;
+    double t;
+    Camera cam;
+    int recents[6], nrecents;
+    int saut;
+    V3 orbiteDepart, orbiteAxe;
+    double orbiteAngle;
+    V3 *normales; uint8_t *aNormale;          /* normale du disque de chaque trou noir (fixée à l'approche) */
+    V3 avant0, avant1, axeVirage;
+    V3 depart, dir;
+    double longueur, s, vitesse, v0a, v0b, arretVoyage, dureeIci;
+    int traverseeActive, etapesT[4], etapeT, sansArret;
+    V3 pointSoleil;
+    int enSaut;
+    double dureeArrivee;                     /* < 0 : aucune */
+    V3 (*plans)[4]; uint8_t *aPlan;          /* plan des orbites des systèmes : e1, e2, loin, loin2 */
+    int sac[64], nsac;
+    int curseurs[3];
+} Voyage;
+void voyage_creer(Voyage *v, Destination *d, int n, const Reglages *r);
+void voyage_liberer(Voyage *v);
+void voyage_avance(Voyage *v, double dt);
+void voyage_passer(Voyage *v);
+const char *voyage_aller_suivant(Voyage *v, char famille);   /* 's', 'n', 't' ; 0 si aucune */
+void voyage_recommencer(Voyage *v);
+int voyage_basculer_traversee(Voyage *v);
+V3 voyage_normale_disque(Voyage *v, int i);
+int voyage_positions_etoiles(Voyage *v, int i, double temps, V3 *out);   /* nombre de positions */
+double voyage_opacite_texte(const Voyage *v);
+/* annonces : complet = app d'essai (comme le Mac) ; sinon (économiseur) : le nom, et la distance restante en route */
+int voyage_lignes(const Voyage *v, int complet, char lignes[][160], int max);
+void voyage_etape(const Voyage *v, char *out, size_t n);
+
+/* ---------------------------------------------------------------- qualité (voir Materiel.swift) */
+typedef struct {
+    int n;
+    double etoiles;
+    int lignes;
+    double complement;
+    int nebLignes;
+    double nebPas;
+    int halpha, effets, lentillePas, detailEtoile;
+} Niveau;
+extern const Niveau NIVEAUX[10];
+double puissance_estimee(const char *nomGPU);     /* 1 = Apple M4 à 10 cœurs graphiques */
+int niveau_depart(double puissance);
+
+/* ---------------------------------------------------------------- plateforme (linux.c, windows.c) */
+const char *pf_dossier(void);                     /* dossier du programme (réglages, données) */
+double pf_secondes(void);                         /* horloge monotone */
+long pf_date_fichier(const char *chemin);         /* date de modification (secondes), -1 si absent */
+void pf_journal(const char *ligne);               /* une ligne au journal (et sur la sortie d'erreur) */
+const char *pf_langue_systeme(void);              /* « fr », « en »… */
+/* dernier niveau de qualité retenu pour ce GPU (niveaux.txt, à côté du programme ; commun.c), -1 sinon */
+int pf_lire_niveau(const char *gpu);
+void pf_ecrire_niveau(const char *gpu, int n);
+
+#endif

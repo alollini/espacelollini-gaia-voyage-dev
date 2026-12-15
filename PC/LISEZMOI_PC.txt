@@ -1,0 +1,50 @@
+GaiaVoyage 0.20 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+==============================================================================
+
+Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes
+destinations, mêmes images), dessiné par Direct3D 11 sous Windows et par OpenGL 4.3 sous Linux.
+
+WINDOWS (10 et 11)
+  1. Extraire le zip (clic droit > Extraire tout).
+  2. Double-cliquer sur Installer.cmd : GaiaVoyage est copié dans %LOCALAPPDATA%\Programs\GaiaVoyage, l'app
+     d'essai est ajoutée au menu Démarrer, et les paramètres de l'économiseur de Windows s'ouvrent, GaiaVoyage
+     choisi (bouton « Aperçu » pour l'essayer). Pas besoin de droits d'administrateur.
+  Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires » > « Exécuter quand
+  même » (le programme n'est pas signé par un éditeur reconnu de Microsoft).
+
+LINUX (Q4OS et TDE, Debian, Ubuntu, Xfce, MATE, xscreensaver)
+  1. Extraire l'archive dans Téléchargements (dossier GaiaVoyage).
+  2. bash ~/Téléchargements/GaiaVoyage/build.sh installer
+     GaiaVoyage est copié dans ~/.local/share/espacelollini-gaiavoyage, ajouté au menu des applications et aux
+     économiseurs présents (TDE, MATE, Xfce, xscreensaver) ; une seule question : en faire l'économiseur actif.
+  GNOME, KDE Plasma, Cinnamon et Wayland n'acceptent pas d'économiseurs extérieurs : GaiaVoyage y reste une
+  application (menu).
+  Ligne de commande : GaiaVoyage (app d'essai), -root ou -window-id <fenêtre> (économiseur), -setup (réglages),
+  --duree <secondes> (arrêt seul, code 0), --processeur (sans carte graphique).
+
+L'APP D'ESSAI (plein écran)
+  H ou ? : l'aide (toutes les touches) ; flèches haut et bas : luminosité ; flèche droite : étape suivante ;
+  S, N, T : étoile, nébuleuse ou amas, trou noir suivant ; L : langue ; I : textes ; espace : pause ;
+  R : nouveau parcours ; V : traversée du catalogue ; Échap ou Q : quitter.
+  L'économiseur, lui, ne montre que le nom de l'objet contemplé, ou celui de la destination et la distance qui
+  reste ; il s'arrête à la première touche ou au premier mouvement de la souris.
+
+RÉGLAGES ET JOURNAL
+  reglages.txt (dans le dossier installé) : les mêmes réglages que sur le Mac ; le bouton « Paramètres » (Windows)
+  ou « Configurer » (TDE) l'ouvre. journal.txt : carte graphique, pilote, version d'OpenGL ou de Direct3D,
+  mesures toutes les 10 secondes (app d'essai), code de sortie.
+  Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (30 par seconde),
+  comme sur le Mac ; niveaux.txt garde le dernier niveau qui a tenu.
+  Sans carte graphique capable (OpenGL 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur
+  (Mesa llvmpipe ou WARP) : lent, mais il marche.
+
+CODES DE SORTIE
+  0 tout va bien (arrêt demandé, ou fin de --duree) ; 1 option illisible ; 2 données absentes ou illisibles
+  (Donnees/ciel.bin) ; 3 affichage ou carte graphique indisponible ; 4 shaders refusés (le texte du shader est
+  gardé à côté du journal : erreur_shader_….txt) ; 5 carte graphique perdue en route (mémoire, pilote).
+
+CRÉDITS
+  Données : ESA/Gaia/DPAC (Gaia DR4), Planck et autres (voir LISEZMOI.txt du projet). Logo de l'ESA : police
+  Marque/ESA.otf (droits d'Espace Lollini, éditeur philatélique officiel de l'ESA).
+  Police Inter (Rasmus Andersson, licence SIL OFL 1.1 : polices/OFL.txt). sokol_gfx (Andre Weissflog, licence
+  zlib), stb_image et stb_truetype (Sean Barrett, domaine public / MIT).

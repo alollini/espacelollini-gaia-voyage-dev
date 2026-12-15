@@ -5,8 +5,34 @@
 #   ./build.sh            -> GaiaVoyage.app (essai, plein écran) et GaiaVoyage.saver, dans ce dossier
 #   ./build.sh installer  -> idem, puis installe l'économiseur dans ~/Library/Screen Savers
 # Pas de projet Xcode : un seul appel au compilateur Swift par produit. Les shaders sont compilés au lancement.
+# 0.20 : les versions publiées (GitHub, Releases) contiennent l'app et l'économiseur déjà construits (pas de dossier
+# Sources) : ce script ne fait alors que les préparer (quarantaine du téléchargement retirée, signature locale) et,
+# avec « installer », installer l'économiseur. Mêmes commandes qu'avant.
+# Sur les machines de GitHub (workflow « build ») : GV_MAC=universel (Apple Silicon et Intel, macOS 12 et plus
+# récent) ou GV_MAC=catalina (Intel seul, macOS 10.15 et plus récent : Mac mini 2012).
 set -e
 cd "$(dirname "$0")"
+
+installer_economiseur() {
+  mkdir -p "$HOME/Library/Screen Savers"
+  rm -rf "$HOME/Library/Screen Savers/GaiaVoyage.saver"
+  cp -R GaiaVoyage.saver "$HOME/Library/Screen Savers/"
+  # macOS garde l'ancienne version en mémoire : on arrête les deux processus qui la retiennent
+  killall legacyScreenSaver 2>/dev/null || true
+  killall WallpaperAgent 2>/dev/null || true
+  echo "Installé. Réglages Système > Économiseur d'écran : GaiaVoyage (rubrique « Autres »)."
+}
+
+if [ ! -d Sources ]; then                       # version publiée : déjà construite
+  for p in GaiaVoyage.app GaiaVoyage.saver; do
+    if [ ! -d "$p" ]; then echo "$p manque dans ce dossier : télécharger à nouveau le zip de la version."; exit 1; fi
+    xattr -cr "$p" 2>/dev/null || true         # retire la « quarantaine » héritée du zip téléchargé
+    codesign --force --sign - "$p" 2>/dev/null || echo "   (signature locale impossible : sans gravité ici)"
+  done
+  if [ "$1" = "installer" ]; then installer_economiseur; fi
+  echo "Prêt. Pour essayer : double-cliquer sur GaiaVoyage.app (plein écran ; H ou ? : l'aide ; Q pour quitter)."
+  exit 0
+fi
 # 0.16 : ciel.bin (129 Mo) dépasse la limite de 100 Mio par fichier de GitHub : il n'est pas dans le dépôt ; il
 # est dans le zip. Sans lui, rien à construire : on le dit tout de suite.
 if [ ! -f Donnees/ciel.bin ]; then
@@ -18,6 +44,7 @@ fi
 OPTIONS="-O -swift-version 5 -module-name GaiaVoyage"
 MIN="12.0"            # Apple Silicon
 MIN_INTEL="10.15"     # Intel : 10.15 si les outils l'acceptent, sinon 12.0 (décidé au premier produit)
+if [ "$GV_MAC" = "universel" ]; then MIN_INTEL="12.0"; fi
 
 # compile $1 (fichiers) en $2 (sortie), options en plus dans $3 : une fois pour Apple Silicon, une fois pour Intel,
 # puis réunit les deux (lipo). Si la partie Intel échoue, on garde la seule partie Apple Silicon (message affiché).
@@ -29,6 +56,11 @@ intel() {   # $1 fichiers, $2 sortie, $3 options, $4 version de macOS visée
     -o "$2.x86_64" 2>/tmp/gaiavoyage_intel.txt
 }
 universel() {
+  if [ "$GV_MAC" = "catalina" ]; then          # Intel seul, macOS 10.15
+    if ! intel "$1" "$2" "$3" "10.15"; then head -n 40 /tmp/gaiavoyage_intel.txt; exit 1; fi
+    mv "$2.x86_64" "$2"
+    return
+  fi
   xcrun swiftc $OPTIONS $3 -target arm64-apple-macos$MIN $1 -o "$2.arm64"
   ok=0
   if intel "$1" "$2" "$3" "$MIN_INTEL"; then ok=1
@@ -62,8 +94,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>0.17</string>
-  <key>CFBundleVersion</key><string>17</string>
+  <key>CFBundleShortVersionString</key><string>0.20</string>
+  <key>CFBundleVersion</key><string>20</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -93,13 +125,5 @@ plist BNDL com.espacelollini.GaiaVoyage GaiaVoyageView > GaiaVoyage.saver/Conten
 xattr -cr GaiaVoyage.saver 2>/dev/null || true
 codesign --force --sign - GaiaVoyage.saver 2>/dev/null || echo "   (signature locale impossible)"
 
-if [ "$1" = "installer" ]; then
-  mkdir -p "$HOME/Library/Screen Savers"
-  rm -rf "$HOME/Library/Screen Savers/GaiaVoyage.saver"
-  cp -R GaiaVoyage.saver "$HOME/Library/Screen Savers/"
-  # macOS garde l'ancienne version en mémoire : on arrête les deux processus qui la retiennent
-  killall legacyScreenSaver 2>/dev/null || true
-  killall WallpaperAgent 2>/dev/null || true
-  echo "Installé. Réglages Système > Économiseur d'écran : GaiaVoyage (rubrique « Autres »)."
-fi
+if [ "$1" = "installer" ]; then installer_economiseur; fi
 echo "Terminé. Pour essayer : double-cliquer sur GaiaVoyage.app (plein écran ; H ou ? : l'aide ; Q pour quitter)."

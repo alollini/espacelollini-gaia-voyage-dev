@@ -93,8 +93,8 @@ final class VueGaia: MTKView {
         bandeau?.hauteurEcran = bounds.height
     }
 
-    // Une fois par seconde. Économiseur : seulement « now showing 4.0M stars from 15.2M » après by EspaceLollini.com
-    // (le plaisir des yeux d'abord). App de test : avec l'aide (H ou ?), les mesures au bout de la ligne (images par
+    // Une fois par seconde. Économiseur (0.20) : rien après by EspaceLollini.com (le plaisir des yeux d'abord).
+    // App de test : « now showing 4.0M stars from 15.2M » ; : avec l'aide (H ou ?), les mesures au bout de la ligne (images par
     // seconde, temps du GPU, lignes calculées, niveau de qualité) ; bandeau_mesures = 1 : toujours.
     private func majBandeau() {
         guard let b = bandeau, let rd = rendu, !b.isHidden else { return }
@@ -105,7 +105,8 @@ final class VueGaia: MTKView {
             return nf.string(from: NSNumber(value: x)) ?? String(format: "%.1f", x)
         }
         func m(_ x: Int) -> String { Langue.t("%1 M", un(Double(x) / 1e6)) }
-        b.etoiles = lues > 0 ? Langue.t("%1 d'étoiles affichées sur %2", m(lues), m(rd.etoilesCatalogue)) : ""
+        // 0.20 (demande d'Alex) : économiseur : logo, GAIA DR4, by EspaceLollini.com, rien d'autre
+        b.etoiles = lues > 0 && rd.estApp ? Langue.t("%1 d'étoiles affichées sur %2", m(lues), m(rd.etoilesCatalogue)) : ""
         guard rd.estApp, aideVisible || rd.reglages.bandeauMesures > 0 else { b.mesures = ""; return }
         b.mesures = Langue.t("%1 i/s · GPU %2 ms · %3 lignes · niveau %4", "\(Int(rd.imagesParSeconde.rounded()))",
                              un(e + n + f), "\(rd.lignesCalculees)", "\(rd.niveauQualite + 1)")

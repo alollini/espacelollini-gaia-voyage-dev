@@ -444,7 +444,19 @@ final class Voyage {
     var opaciteTexte: Double { min(t / 1.0, 1.0) }
 
     // 0.10 : dans la langue choisie (Langue.t : la clé est le texte français, traductions dans langues.txt)
-    func lignes() -> [String] {
+    // 0.20 (demande d'Alex) : complet = app d'essai ; l'économiseur n'affiche que le nom de l'objet contemplé, ou
+    // celui de la destination et la distance qui reste (le plaisir des yeux d'abord)
+    func lignes(complet: Bool = true) -> [String] {
+        if !complet {
+            switch phase {
+            case .contemplation: return [Langue.t(dest[ici].nom)]
+            case .virage:
+                return [Langue.t(dest[suivante].nom),
+                        Langue.t("Reste : %1", Voyage.al(length(dest[suivante].centre - cam.pos) / PC_PAR_AL))]
+            case .voyage:
+                return [Langue.t(dest[suivante].nom), Langue.t("Reste : %1", Voyage.al((longueur - s) / PC_PAR_AL))]
+            }
+        }
         switch phase {
         case .contemplation:
             let d = dest[ici]

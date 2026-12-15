@@ -1,0 +1,27 @@
+/* GaiaVoyage (Windows, Linux) — moteur de rendu (rendu.c), appelé par l'enveloppe de chaque système (linux.c,
+   windows.c), qui crée la fenêtre et le contexte graphique puis appelle rendu_image à chaque image. */
+#ifndef GV_RENDU_H
+#define GV_RENDU_H
+#include "sokol_gfx.h"
+
+/* touches (les lettres : leur minuscule ASCII) */
+enum { T_DROITE = 1000, T_HAUT, T_BAS, T_ECHAP, T_ESPACE };
+
+/* codes de sortie du programme (les mêmes sous Windows et sous Linux ; voir LISEZMOI) */
+enum { SORTIE_OK = 0, SORTIE_ARGUMENTS = 1, SORTIE_DONNEES = 2, SORTIE_GRAPHIQUE = 3, SORTIE_SHADERS = 4,
+       SORTIE_GPU = 5 };
+
+/* Crée sokol_gfx (env : appareil Direct3D 11, ou rien pour OpenGL), lit les données et compile les shaders.
+   gpu : nom du processeur graphique (GL_RENDERER, ou adaptateur DXGI) ; app : 1 = app d'essai (touches, aide,
+   annonces complètes), 0 = économiseur ; journal_suivi : une ligne de mesures toutes les 10 s au journal.
+   Renvoie SORTIE_OK, ou le code de sortie (le message est déjà au journal). */
+int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal_suivi);
+/* Une image : la définition de l'écran (pixels) et sa chaîne d'échange (sokol) ; renvoie SORTIE_OK. */
+int rendu_image(int largeur, int hauteur, const sg_swapchain *ecran);
+/* Une touche (app d'essai) : renvoie 1 s'il faut quitter. */
+int rendu_touche(int t);
+/* Intervalle voulu entre deux images (secondes ; 0 = sans plafond) */
+double rendu_intervalle(void);
+void rendu_detruire(void);
+
+#endif

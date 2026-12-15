@@ -1,0 +1,10 @@
+Bibliothèques reprises telles quelles (non modifiées) — GaiaVoyage, version Windows et Linux
+============================================================================================
+sokol_gfx.h     floooh/sokol, commit 6658226 (13 déc. 2026). Licence zlib/libpng (en fin de fichier).
+stb_image.h     nothings/stb v2.34, commit 2186693 (11 déc. 2026). Domaine public ou MIT (en fin de fichier).
+stb_truetype.h  nothings/stb v1.28, même commit. Domaine public ou MIT (en fin de fichier).
+GL/glcorearb.h  KhronosGroup/OpenGL-Registry (déc. 2026). MIT (en tête du fichier).
+KHR/khrplatform.h  KhronosGroup/EGL-Registry (déc. 2026). MIT (en tête du fichier).
+
+Police (dossier PC/polices) : Inter Regular, The Inter Project Authors, SIL Open Font License 1.1 (OFL.txt),
+reprise du paquet Debian fonts-inter. Le logo de l'ESA vient de Marque/ESA.otf (jamais redessiné dans le code).

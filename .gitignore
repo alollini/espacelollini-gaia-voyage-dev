@@ -12,3 +12,5 @@ __pycache__/
 # essais des shaders sur processeur (Outils/essais_shaders)
 Outils/essais_shaders/gv_exec.cpp
 *.ppm
+construit/
+PC/shaders_gen.h
