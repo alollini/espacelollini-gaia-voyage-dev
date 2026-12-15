@@ -16,7 +16,7 @@
 [en-tête]
 # Un groupe par ligne : nom = largeur x hauteur ; dossier (chemin entier) [; champ <degrés>] [; marge <%>]
 #   champ : champ horizontal (60 par défaut ; 40 pour une vidéo verticale : le sujet plus grand sur un téléphone)
-#   marge : place laissée sous le bandeau (20 % par défaut en vertical : au-dessus des boutons de YouTube Shorts)
+#   marge : place laissée sous le bandeau (25 % par défaut en vertical : au-dessus du titre et des boutons des Shorts)
 horizontal = 3840 x 2160 ; /Volumes/MonDisque/GaiaVoyage rushes/Horizontal 4K
 vertical   = 1080 x 1920 ; /Volumes/MonDisque/GaiaVoyage rushes/Vertical Short
 

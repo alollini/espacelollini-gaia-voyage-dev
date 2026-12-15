@@ -133,7 +133,7 @@ struct PlanTournage {
                         p.erreurs.append("ligne \(k + 1) : dossier à donner en entier (/Volumes/…)"); continue
                     }
                     var g = GroupeVideo(nom: cle, largeur: W, hauteur: H, dossier: URL(fileURLWithPath: chemin),
-                                        champ: H > W ? 40 : champ, marge: H > W ? 0.20 : 0)
+                                        champ: H > W ? 40 : champ, marge: H > W ? 0.25 : 0)
                     for o in parts.dropFirst(2) {
                         let x = plier(o)
                         if x.hasPrefix("champ"), let v = premierNombre(x) { g.champ = min(max(v, 10), 120) }

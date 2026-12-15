@@ -48,6 +48,31 @@ L'APP D'ESSAI
   seules dans reglages.txt ; l'économiseur les prendra à la prochaine
   installation (commande 3).
 
+TOURNAGE DE VIDÉOS POUR FINAL CUT PRO (0.20, Mac)
+  1. Copier videos_modele.txt sous le nom videos.txt, dans ce dossier.
+  2. Dans videos.txt, remplacer /Volumes/MonDisque/… par le dossier voulu sur
+     le disque externe (lignes « horizontal » et « vertical »).
+  3. Lancer l'app comme d'habitude : open ~/Downloads/GaiaVoyage/GaiaVoyage.app
+     Une fenêtre montre l'image en cours et le temps restant ; le Mac ne se met
+     pas en veille. La première fois, macOS demande si GaiaVoyage peut écrire
+     sur le disque externe : Autoriser.
+  Ce qui sort : un fichier .mov (ProRes 422 HQ, 60 images/s) par parcours et
+  par groupe : 3840 x 2160 dans un dossier, 1080 x 1920 (Shorts) dans l'autre.
+  Chaque image est la moyenne de 8 sous-images au moins (davantage quand
+  l'image bouge vite) : flou de bougé de tout, reflets d'objectif compris ;
+  tout le catalogue à chaque image ; bandeau et texte de l'économiseur.
+  Parcours prévus (bas de videos.txt, modifiables) : arrivées depuis 50 AL
+  vers le Soleil, Spica (étoile double), Gaia BH18 (trou noir calme), Gaia
+  BH15 (le plus gros trou noir actif), la nébuleuse d'Orion ; orbites autour
+  d'Orion, de la Rosette, des Dentelles du Cygne, du Crabe et de l'Anneau
+  (formes en relief les mieux établies) ; voyage vers le centre (lumineux,
+  Deneb frôlée) et vers l'extérieur (sombre, Antarès frôlée).
+  Reprise : une vidéo faite n'est jamais refaite ; relancer l'app reprend où
+  le calcul s'était arrêté. Journal : videos_journal.txt. Brouillon rapide de
+  tout (quart de définition) : essai = 1 dans videos.txt.
+  Place : jusqu'à 13 Go par minute en 4K, 3,3 Go en vertical. Pour revenir à
+  l'app habituelle : retirer ou renommer videos.txt.
+
 LE BANDEAU DU BAS
   Logo de l'ESA et GAIA DR4 dans la police de l'ESA (Marque/ESA.otf, ton
   fichier), puis : by EspaceLollini.com. L'économiseur s'arrête là (0.20), et
@@ -68,6 +93,12 @@ NOUVEAU EN 0.20
     distance qui reste. L'app d'essai garde tout.
   - Toutes les versions construites et publiées par GitHub (workflow
     « build ») : plus rien à compiler sur le Mac.
+  - Trajectoires en arc (ta demande du 15 déc.) : un seul arc par voyage,
+    jamais de S ; la caméra regarde dans l'axe et s'incline dans le virage
+    comme un avion, d'autant plus qu'elle va vite (rien au départ ni à
+    l'arrivée). On arrive toujours face à la destination. Réglages arc_max
+    (12° ; 0 = ligne droite) et inclinaison (0,8). Mac, Windows et Linux.
+  - Tournage de rushes vidéo pour Final Cut Pro (Mac) : voir plus bas.
 
 NOUVEAU EN 0.17
   - Tête de Cheval vue de 25 AL au lieu de 9 : sa lumière (IC 434, la

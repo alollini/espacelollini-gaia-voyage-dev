@@ -2,7 +2,7 @@ GaiaVoyage — économiseur d'écran aux données Gaia (ESA), par Espace Lollini
 ==============================================================================
 Dépôt de travail (privé) : application 0.20 (Mac, Windows, Linux), sonde Mac OS 9
 0.19. Pour construire et essayer : LISEZMOI.txt. Plan, choix et raisons : PLAN.txt
-(§ 22 pour la sonde 0.18 et 0.19, § 23 pour la 0.20). Versions prêtes à
+(§ 22 pour la sonde 0.18 et 0.19, § 23 et 24 pour la 0.20). Versions prêtes à
 télécharger : page Releases, faites par le workflow « build » (Actions > build >
 Run workflow > Publish Release). Boîte aux lettres entre fils : FILS.txt.
 
@@ -14,6 +14,10 @@ Tout le reste est dans le dépôt.
 
 PC/ : versions Windows et Linux (sokol_gfx ; shaders traduits de
 GaiaVoyage.metal) ; PC/construire.sh linux|windows fait le paquet.
+
+Tournage de rushes vidéo (Mac, 0.20) : Sources/Tournage.swift, déclenché par
+videos.txt (modèle : videos_modele.txt). Essai sur les Mac de GitHub :
+workflow « essai-mac » (shaders, construction, formats ProRes, petit tournage).
 
 Portable/ : noyau de rendu en C (sans Metal), banc d'essai pour Windows et
 Linux, sonde et banc pour Mac OS 9 (Retro68). Voir Portable/LISEZMOI.txt.

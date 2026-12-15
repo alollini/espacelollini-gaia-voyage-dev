@@ -123,7 +123,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     // 0.20 : sans vue (tournage des vidéos : aucune fenêtre n'affiche ce rendu)
     init(device: MTLDevice?, format: MTLPixelFormat, ressources res: Ressources, apercu: Bool) throws {
         guard let dev = device, let q = dev.makeCommandQueue() else { throw Erreur.donnees("Metal indisponible") }
-        device = dev; file = q; ressources = res; self.apercu = apercu
+        self.device = dev; file = q; ressources = res; self.apercu = apercu
         let m = Materiel.detecter(dev)                        // (locale : self n'est pas encore prêt)
         materiel = m
         guard let uS = res.url("GaiaVoyage.metal") else { throw Erreur.donnees("GaiaVoyage.metal introuvable") }
