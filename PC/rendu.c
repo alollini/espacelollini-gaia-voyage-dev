@@ -875,7 +875,7 @@ static F3 couleur_saturee(F3 c, float Sx) {
 
 static F3 teinte_vive(double bv, double force) {
     static const double b[7] = { -0.30, 0.00, 0.36, 0.65, 1.00, 1.40, 1.90 };
-    static const float c[7][3] = { { 0.08f, 0.25f, 1.0f }, { 0.30f, 0.55f, 1.0f }, { 1, 1, 1 }, { 1.0f, 0.64f, 0.16f },
+    static const float c[7][3] = { { 0.05f, 0.17f, 1.0f }, { 0.18f, 0.40f, 1.0f }, { 1, 1, 1 }, { 1.0f, 0.64f, 0.16f },
                                    { 1.0f, 0.52f, 0.10f }, { 1.0f, 0.30f, 0.05f }, { 1.0f, 0.10f, 0.02f } };
     F3 t = f3(c[0][0], c[0][1], c[0][2]);
     for (int k = 0; k < 6; k++) {
@@ -1005,14 +1005,14 @@ static Surface surface(double bv, double rayon, double graine, double temps) {
 }
 
 static void reflet(F4 f[8], double px, double py, double rpx, double bv, double bleu, F3 col, double F, double T,
-                   double sat, double wA, double wC, double rot, int W, int H, double ech) {
+                   double sat, double wA, double wC, double halo, double croix, double rot, int W, int H, double ech) {
     const Reglages *r = &S.r;
     memset(f, 0, 8 * sizeof(F4));
     double I = (0.25 + 0.6 * bleu) * F;
     f[0] = f4(px, py, I, 0.012 * W);
     F3 cf = f3(0.7 * col.x + 0.3 * 0.8, 0.7 * col.y + 0.3 * 0.9, 0.7 * col.z + 0.3 * 1.0);
     f[1] = f4(cf.x, cf.y, cf.z, r->aigrettesAngle * M_PI / 180);
-    f[2] = f4(0.8 + 0.3 * bleu, 0.6, 1, rot);
+    f[2] = f4(0.8 + 0.3 * bleu, halo, 1, rot);
     double forceS = fmax(r->saturationHalos, 0);
     float kS = (float)fmin(sat * forceS, 1);
     F3 tv = teinte_vive(bv, forceS);
@@ -1027,7 +1027,7 @@ static void reflet(F4 f[8], double px, double py, double rpx, double bv, double 
     f[4] = f4(wA, wC, T * (1 - versCouronne), T * versCouronne);
     f[5] = f4(cs.x, cs.y, cs.z, w0);
     f[6] = f4(ctr.x, ctr.y, ctr.z, Rd);
-    f[7] = f4(Lg, It, Rd, 1);
+    f[7] = f4(Lg, It, croix, 1);                      /* 0.20 : z = longueur de la croix (part de Lg) */
 }
 
 typedef struct {
@@ -1115,8 +1115,14 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
         if (q->effets && ecran(posC, W, H, focale, &px, &py)) {
             double rpxC = focale * rc / fmax(v3_len(posC), 1e-9) / ech;
             double bC = lisse01((7.5 - mAppC) / 3.5);
-            reflet(c->fm, px, py, rpxC, d->bv, sf.bleu, sf.col, fmax(morphC, TC), TC, satC, (1 - morphC) * (1 - halosC) * bC,
-                   morphC * (1 - halosC) * bC, rot_roman(distC / fRC), W, H, ech);
+            /* 0.20 (demande d'Alex : comportement unifié) : sa croix grandit de 50 AL au début de Roman comme celle
+               des autres étoiles (plus pâle, donc plus courte, de loin) ; halo sursaturé avec Roman */
+            double p50 = 50 * PC_PAR_AL;
+            double gC = lisse01(log10(p50 / distC) / fmax(log10(p50 / (0.15330 * fRC)), 0.3));
+            double dC = lisse01((p50 - distC) / (0.12 * p50));
+            reflet(c->fm, px, py, rpxC, d->bv, sf.bleu, sf.col, fmax(morphC, TC), TC, satC,
+                   (1 - morphC) * (1 - halosC) * bC * dC * (0.25 + 0.75 * gC), morphC * (1 - halosC) * bC,
+                   fmin(satC * forceS, 1) * morphC * (1 - halosC), 0.15 + 0.85 * gC, rot_roman(distC / fRC), W, H, ech);
         }
         c->p10 = f4(d->centre.x, d->centre.y, d->centre.z, 0.3);
         c->p11 = f4(0, 100, 0, 0);
@@ -1217,7 +1223,11 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
         Surface sf = surface(s->bv, s->R, graine, temps);
         if (q->effets && cc.z > 0 && ecran(cc, W, H, focale, &px, &py)) {
             F4 *f = j == 0 ? c->fl : (j == 1 ? c->fm : c->fn);
-            reflet(f, px, py, rpx, s->bv, sf.bleu, sf.col, morph, T, sat, 0, 0, rot_roman(dist / fR), W, H, ech);
+            /* 0.20 (demande d'Alex) : comme le compagnon d'un trou noir : Roman effilé et halo sursaturé dans la
+               passe finale (la croix reste dans la passe des taches) */
+            double b = lisse01((7.5 - mApp) / 3.5);
+            reflet(f, px, py, rpx, s->bv, sf.bleu, sf.col, morph, T, sat, 0, morph * (1 - halos) * b,
+                   fmin(sat * forceS, 1) * morph * (1 - halos), 1, rot_roman(dist / fR), W, H, ech);
         }
         if (!(T > 0.001) || !(cc.z > -4.5) || c->nd >= 3) continue;
         F4 carre = f4(W / 2.0, H / 2.0, W > H ? W : H, T);

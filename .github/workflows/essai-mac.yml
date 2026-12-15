@@ -9,7 +9,7 @@ on:
 jobs:
   essai:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -48,15 +48,26 @@ jobs:
           time GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/essai/videos.txt || echo "code de sortie $?"
           cat /tmp/essai/videos_journal.txt || true
           ls -la /tmp/essai/horizontal /tmp/essai/vertical || true
-      - name: 4K, 8 et 16 bits
+      - name: Phase Roman (Rigel, compagnon de Gaia BH6) et 1080p ProRes 422
         run: |
-          for f in 0 1; do
-            mkdir -p /tmp/essai4k$f
-            printf '[en-tête]\nk4 = 3840 x 2160 ; /tmp/essai4k%s/k4\nsous_images = 1\n[parcours]\nOrion = orbite Nébuleuse d'"'"'Orion (M42) ; 1 s ; 3 °/s\n' $f > /tmp/essai4k$f/videos.txt
-            printf 'ralenti_etoiles = 1\nlangue = fr\n' > /tmp/essai4k$f/reglages.txt
-            time GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/essai4k$f/videos.txt --format $f | tail -3 || true
-            cat /tmp/essai4k$f/videos_journal.txt || true
-          done
+          mkdir -p /tmp/roman
+          cat > /tmp/roman/videos.txt <<'FIN'
+          [en-tête]
+          hd = 960 x 540 ; /tmp/roman/hd
+          sous_images = 1
+          [parcours]
+          Rigel = arrivée Rigel ; 3 AL ; puis 1 s
+          BH6   = arrivée Gaia BH6 ; 1 AL ; puis 1 s
+          FIN
+          printf 'langue = fr\n' > /tmp/roman/reglages.txt
+          time GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/roman/videos.txt | tail -3 || true
+          cat /tmp/roman/videos_journal.txt || true
+          mkdir -p /tmp/essai1080
+          printf '[en-tête]\nhd = 1920 x 1080 ; /tmp/essai1080/hd\nsous_images = 1\n[parcours]\nOrion = orbite Nébuleuse d'"'"'Orion (M42) ; 1 s ; 3 °/s\n' > /tmp/essai1080/videos.txt
+          printf 'ralenti_etoiles = 1\nlangue = fr\n' > /tmp/essai1080/reglages.txt
+          time GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/essai1080/videos.txt | tail -3 || true
+          cat /tmp/essai1080/videos_journal.txt || true
+          ls -la /tmp/roman/hd /tmp/essai1080/hd || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,7 +75,6 @@ jobs:
           path: |
             /tmp/essai
             /tmp/essai_*.mov
-            /tmp/essai4k0/videos_journal.txt
-            /tmp/essai4k1/videos_journal.txt
-            /tmp/essai4k1/k4/Orion.mov
+            /tmp/roman
+            /tmp/essai1080
           retention-days: 3

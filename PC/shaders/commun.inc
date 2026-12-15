@@ -84,7 +84,7 @@ float tv_b(int k) {
     return k == 0 ? -0.30f : (k == 1 ? 0.00f : (k == 2 ? 0.36f : (k == 3 ? 0.65f : (k == 4 ? 1.00f : (k == 5 ? 1.40f : 1.90f)))));
 }
 float3 tv_c(int k) {
-    return k == 0 ? float3(0.08f, 0.25f, 1.0f) : (k == 1 ? float3(0.30f, 0.55f, 1.0f) : (k == 2 ? V3(1.0f) :
+    return k == 0 ? float3(0.05f, 0.17f, 1.0f) : (k == 1 ? float3(0.18f, 0.40f, 1.0f) : (k == 2 ? V3(1.0f) :
            (k == 3 ? float3(1.0f, 0.64f, 0.16f) : (k == 4 ? float3(1.0f, 0.52f, 0.10f) :
            (k == 5 ? float3(1.0f, 0.30f, 0.05f) : float3(1.0f, 0.10f, 0.02f))))));
 }
@@ -255,7 +255,7 @@ float3 couleur_etoile(uint i, Uniformes u) {
 void cs_raz() {
     ecrire_args(0u, 0u); ecrire_args(1u, 0u); ecrire_args(2u, 0u); ecrire_args(3u, 0u);
     ecrire_args(4u, 4u); ecrire_args(5u, 0u); ecrire_args(6u, 0u); ecrire_args(7u, 0u);
-    ecrire_args(8u, 4u); ecrire_args(9u, 0u); ecrire_args(10u, 0u); ecrire_args(11u, 0u);
+    ecrire_args(8u, 4u); ecrire_args(9u, 24u); ecrire_args(10u, 0u); ecrire_args(11u, 0u);
     ecrire_args(12u, 4u); ecrire_args(13u, 0u); ecrire_args(14u, 0u); ecrire_args(15u, 0u);
     ecrire_args(16u, 0u); ecrire_args(17u, 0u); ecrire_args(18u, 0u); ecrire_args(19u, 0u);
 }
@@ -402,6 +402,11 @@ void cs_trier(uint i, Uniformes u) {
     Etoile e;
     e.p = u.pos.xyz; e.k = 0u;
     bool existe = false;
+    // 0.20 : les 3 étoiles principales ont leurs places réservées dans la liste des aigrettes (0, 1, 2 : jamais
+    // perdues quand la liste est pleine) ; vides d'abord (une étoile sur la caméra n'est jamais dessinée)
+    uint p0 = u.n0.x + u.n0.z;
+    bool principale = i >= p0 && i < p0 + 3u;
+    if (principale) ecrire_aigrette(i - p0, e);
     if (i < u.n0.x && u.n1.x > 0u) {
         uint lo = 0u, hi = u.n1.x - 1u;
         while (lo < hi) {
@@ -444,8 +449,11 @@ void cs_trier(uint i, Uniformes u) {
     else deposer3(u.n1.y, u.n1.z, v.q1, v.flux * couleur_etoile(v.couleur, u), v.var0);
     if (v.diffus) return;
     if ((v.mapp < u.p5.z || v.dist < PC_50AL) && u.p5.x > 0.0f) {
-        uint a = ajouter_args(9u, 8u) / 8u;
-        if (a < MAX_AIGRETTES) ecrire_aigrette(a, e);
+        if (principale) ecrire_aigrette(i - p0, e);    // 0.20 : places 0 à 2 gardées aux étoiles principales
+        else {
+            uint a = ajouter_args(9u, 8u) / 8u;
+            if (a < MAX_AIGRETTES) ecrire_aigrette(a, e);
+        }
     }
     if (v.mapp < u.p6.y && u.p6.x > 0.0f) {
         uint c = ajouter_args(13u, 6u) / 6u;
@@ -521,6 +529,7 @@ Tache vs_aigrette(uint vid, uint iid, Uniformes u) {
     Etoile et = lire_liste(j);
     Eval v = evaluer(et, u);
     if (!v.visible || v.diffus) return vide();
+    if (v.visee && k >= 2u) return vide();             // 0.20 : étoile principale : Roman dans la passe finale
     float exces = u.p5.z - v.mapp;
     float forceM = doux(exces / 2.0f);
     float forceD = doux((PC_50AL - v.dist) / (0.12f * PC_50AL));
@@ -1329,7 +1338,7 @@ float g_graine(int i) { return i == 0 ? 0.13f : (i == 1 ? 0.47f : 0.81f); }
 
 float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, UniformesFinal u) {
     float I = R8.f0.z;
-    if (I <= 0.0f) return V3(0.0f);
+    if (I <= 0.0f && R8.f4.x <= 0.002f && R8.f4.y <= 0.002f) return V3(0.0f);   // 0.20 : ou aigrettes seules
     float2 d = p - centre;
     float r = length(d), sz = R8.f0.w;
     float g = exp(-r * r / (2.0f * sz * sz)) + 0.25f * exp(-r / (2.5f * sz));
@@ -1353,17 +1362,26 @@ float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, UniformesFinal u) {
     float R = R8.f6.w;
     float dehors = R > 0.5f ? doux((r - R + 0.7f) / 1.4f) : 1.0f;
     float3 x = R8.f1.xyz * (I * g * dehors);
-    float sa = 0.0f, R0 = R8.f7.z, w0 = R8.f5.w, L = R8.f7.x;
+    float sa = 0.0f, R0 = R8.f6.w, w0 = R8.f5.w, L = R8.f7.x;      // 0.20 : départ au bord du disque (f6.w)
     if (R8.f4.x > 0.002f)
-        for (int k = 0; k < 4; k++) sa += R8.f4.x * effilee(d, R8.f1.w + float(k) * 0.5f * PI, R0, w0, L, e);
+        for (int k = 0; k < 4; k++) sa += R8.f4.x * effilee(d, R8.f1.w + float(k) * 0.5f * PI, R0, w0, L * R8.f7.z, e);   // 0.20 : f7.z
     if (R8.f4.y > 0.002f) {
         for (int k = 0; k < 6; k++) {
             float an = R8.f1.w - 0.25f * PI + (axe_r(k / 2) + ((k & 1) != 0 ? 12.5f : -12.5f)) * (PI / 180.0f) + R8.f2.w;
             float lg = (k & 1) != 0 ? 1.0f : 0.9f;
-            sa += R8.f4.y * 0.85f * (effilee(d, an, R0, 0.8f * w0, 1.2f * L * lg, e) + effilee(d, an + PI, R0, 0.8f * w0, 1.2f * L * lg, e));
+            sa += R8.f4.y * 0.85f * (effilee(d, an, R0, 0.8f * w0, 1.6f * L * lg, e) + effilee(d, an + PI, R0, 0.8f * w0, 1.6f * L * lg, e));
         }
     }
     x += R8.f5.xyz * (R8.f2.x * 1.1f * sa);
+    // 0.20 (demande d'Alex) : halo sursaturé de la phase Roman (f2.y), le même pour toutes les étoiles principales :
+    // teinte des aigrettes poussée (bleu plus profond : moins de vert), large lueur autour du cœur blanc
+    if (R8.f2.y > 0.002f) {
+        float3 c = R8.f5.xyz / max(max(R8.f5.x, max(R8.f5.y, R8.f5.z)), 1e-4f);
+        c = pow(c, V3(1.0f + 1.4f * clamp(c.z - c.x, 0.0f, 1.0f)));
+        float sg = sqrt(1.96f * sz * sz + 1.69f * R * R);
+        float pr = exp(-0.5f * r * r / (sg * sg)) + 0.22f * exp(-r / (1.6f * sg));
+        x += c * (2.2f * R8.f2.y * pr * dehors);
+    }
     float xb = r - R;
     if (R > 0.5f && xb > -e && (R8.f4.z > 0.002f || R8.f4.w > 0.002f)) {
         float t = u.avant.w;
@@ -1436,7 +1454,7 @@ float4 fs_final(float2 pos, UniformesFinal u) {
     x += reflet_objectif(pos, cf, reflet8(u.fl0, u.fl1, u.fl2, u.fl4, u.fl5, u.fl6, u.fl7), u);
     if (u.fm0.z > 0.0f || u.fm4.z > 0.0f || u.fm4.w > 0.0f || u.fm4.x > 0.0f || u.fm4.y > 0.0f)
         x += reflet_objectif(pos, u.fm0.xy, reflet8(u.fm0, u.fm1, u.fm2, u.fm4, u.fm5, u.fm6, u.fm7), u);
-    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f)
+    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f || u.fn4.x > 0.0f || u.fn4.y > 0.0f)
         x += reflet_objectif(pos, u.fn0.xy, reflet8(u.fn0, u.fn1, u.fn2, u.fn4, u.fn5, u.fn6, u.fn7), u);
     float3 c = V3(1.0f) - exp(-x);
     float3 e3 = float3(vers_srgb(c.x), vers_srgb(c.y), vers_srgb(c.z));

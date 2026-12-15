@@ -715,7 +715,8 @@ final class Rendu: NSObject, MTKViewDelegate {
             let xC = distC / vueSeule(rc * rs, 1.0)
             let TC = lisse01(log10(30 / xC) / log10(12))
             let coeurC = partCoeur(xC), halosC = partHalos(xC)              // 0.16 : comme les étoiles visitées
-            let morphC = morphRoman(distC / max(1, rayonType / 18))
+            let fRC = max(1, rayonType / 18)
+            let morphC = morphRoman(distC / fRC)
             let mAppC = MC + 5 * log10(distC / 10)
             let satC = max(lisse01((r.aigrettesMagnitude - mAppC - 4) / 6), morphC)
             let sf = surface(bv: d.bv, rayon: rayonType, graine: (Double(i) * 0.37).truncatingRemainder(dividingBy: 1),
@@ -743,9 +744,15 @@ final class Rendu: NSObject, MTKViewDelegate {
             if q.effets, let pc = ecran(posC) {
                 let rpxC = focale * rc / max(length(posC), 1e-9) / ech
                 let bC = lisse01((7.5 - mAppC) / 3.5)                     // éclat : une étoile faible a de petites aigrettes
+                // 0.20 (demande d'Alex : comportement unifié) : sa croix grandit de 50 AL au début de Roman comme
+                // celle des autres étoiles (plus pâle, donc plus courte, de loin) ; halo sursaturé avec Roman
+                let p50 = 50 * PC_PAR_AL                                  // 50 AL (pc) ; 0,15330 pc = 0,5 AL
+                let gC = lisse01(log10(p50 / distC) / max(log10(p50 / (0.15330 * fRC)), 0.3))
+                let dC = lisse01((p50 - distC) / (0.12 * p50))
                 c.fm = reflet(ecran: pc, rpx: rpxC, bv: d.bv, bleu: sf.bleu, col: sf.col, F: max(morphC, TC), T: TC,
-                              sat: satC, wA: (1 - morphC) * (1 - halosC) * bC, wC: morphC * (1 - halosC) * bC,
-                              rot: rotRoman(distC / max(1, rayonType / 18)), W: W, H: H, ech: ech)
+                              sat: satC, wA: (1 - morphC) * (1 - halosC) * bC * dC * (0.25 + 0.75 * gC),
+                              wC: morphC * (1 - halosC) * bC, halo: min(satC * forceS, 1) * morphC * (1 - halosC),
+                              croix: 0.15 + 0.85 * gC, rot: rotRoman(distC / fRC), W: W, H: H, ech: ech)
             }
             // étoiles du catalogue autour du trou (dont son compagnon, placé à l'UA près) : masquées
             c.p10 = SIMD4<Float>(Float(d.centre.x), Float(d.centre.y), Float(d.centre.z), 0.3)
@@ -875,9 +882,13 @@ final class Rendu: NSObject, MTKViewDelegate {
             let graine = (Double(e.i) * 0.618 + Double(j) * 0.29).truncatingRemainder(dividingBy: 1)
             let sf = surface(bv: s.bv, rayon: s.R, graine: graine, temps: temps)
             // reflet d'objectif : avec Roman (étoile très brillante) ; rayons divins ou couronne avec la transition
+            // 0.20 (demande d'Alex) : comme le compagnon d'un trou noir : aigrettes Roman effilées et halo sursaturé
+            // dans la passe finale (la croix reste dans la passe des taches, qui ne dessine plus leur Roman)
             if q.effets, cc.z > 0, let pc = ecran(cc) {
+                let b = lisse01((7.5 - mApp) / 3.5)
                 let f = reflet(ecran: pc, rpx: rpx, bv: s.bv, bleu: sf.bleu, col: sf.col, F: morph, T: T, sat: sat,
-                               wA: 0, wC: 0, rot: rotRoman(dist / fR), W: W, H: H, ech: ech)
+                               wA: 0, wC: morph * (1 - halos) * b, halo: min(sat * forceS, 1) * morph * (1 - halos),
+                               rot: rotRoman(dist / fR), W: W, H: H, ech: ech)
                 switch j {
                 case 0: c.fl = f
                 case 1: c.fm = f
@@ -949,15 +960,16 @@ final class Rendu: NSObject, MTKViewDelegate {
     // effilées wA (croix) et wC (Roman) : seulement pour le compagnon d'un trou noir (les étoiles ont les leurs
     // dans la passe des taches). Positions et tailles en pixels calculés (mises à l'échelle de l'écran ensuite).
     private func reflet(ecran pc: SIMD2<Double>, rpx: Double, bv: Double, bleu: Double, col: SIMD3<Float>, F: Double,
-                        T: Double, sat: Double, wA: Double, wC: Double, rot: Double, W: Int, H: Int, ech: Double)
-                        -> [SIMD4<Float>] {
+                        T: Double, sat: Double, wA: Double, wC: Double, halo: Double, croix: Double = 1, rot: Double,
+                        W: Int, H: Int, ech: Double) -> [SIMD4<Float>] {
         let r = reglages
         var f = [SIMD4<Float>](repeating: SIMD4<Float>(), count: 8)
         let I = (0.25 + 0.6 * bleu) * F                  // plus fort pour les étoiles bleues
         f[0] = SIMD4<Float>(Float(pc.x), Float(pc.y), Float(I), Float(0.012 * Double(W)))
         let cf = 0.7 * col + 0.3 * SIMD3<Float>(0.8, 0.9, 1.0)
         f[1] = SIMD4<Float>(cf.x, cf.y, cf.z, Float(r.aigrettesAngle * Double.pi / 180))
-        f[2] = SIMD4<Float>(Float(0.8 + 0.3 * bleu), 0.6, 1, Float(rot))     // aigrettes, -, fantômes, rotation de Roman
+        f[2] = SIMD4<Float>(Float(0.8 + 0.3 * bleu), Float(halo), 1, Float(rot))   // aigrettes, halo sursaturé (0.20),
+                                                                                   // fantômes, rotation de Roman
         let forceS = max(r.saturationHalos, 0)
         let kS = Float(min(sat * forceS, 1))
         let cs = (0.9 * col + SIMD3<Float>(repeating: 0.1)) * (1 - kS) + teinteVive(bv, forceS) * kS
@@ -972,7 +984,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         f[4] = SIMD4<Float>(Float(wA), Float(wC), Float(T * (1 - versCouronne)), Float(T * versCouronne))
         f[5] = SIMD4<Float>(cs.x, cs.y, cs.z, Float(w0))
         f[6] = SIMD4<Float>(ctr.x, ctr.y, ctr.z, Float(Rd))
-        f[7] = SIMD4<Float>(Float(L), Float(It), Float(Rd), 1)
+        f[7] = SIMD4<Float>(Float(L), Float(It), Float(croix), 1)          // 0.20 : z = longueur de la croix (part de L)
         return f
     }
 
@@ -1014,7 +1026,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     // rouge orangé, rouge profond), luminance 1
     private func teinteVive(_ bv: Double, _ force: Double) -> SIMD3<Float> {
         let b: [Double] = [-0.30, 0.00, 0.36, 0.65, 1.00, 1.40, 1.90]
-        let c: [SIMD3<Float>] = [SIMD3(0.08, 0.25, 1.0), SIMD3(0.30, 0.55, 1.0), SIMD3(1, 1, 1), SIMD3(1.0, 0.64, 0.16),
+        let c: [SIMD3<Float>] = [SIMD3(0.05, 0.17, 1.0), SIMD3(0.18, 0.40, 1.0), SIMD3(1, 1, 1), SIMD3(1.0, 0.64, 0.16),
                                  SIMD3(1.0, 0.52, 0.10), SIMD3(1.0, 0.30, 0.05), SIMD3(1.0, 0.10, 0.02)]
         var t = c[0]
         for k in 0..<6 where bv > b[k] {

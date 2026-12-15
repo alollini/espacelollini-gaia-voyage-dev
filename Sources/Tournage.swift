@@ -2,14 +2,15 @@
 //
 // Déclenché par videos.txt, posé dans le dossier de GaiaVoyage (à côté de reglages.txt) : l'app calcule les vidéos
 // de la liste au lieu de s'afficher en plein écran. En-tête : les groupes (taille et dossier de destination : par
-// exemple 4K horizontal et 1080 × 1920 vertical) ; en bas : les parcours (un fichier par parcours et par groupe).
+// exemple 1920 × 1080 horizontal et 1080 × 1920 vertical) ; en bas : les parcours (un fichier par parcours et par
+// groupe).
 // Modèle commenté : videos_modele.txt.
 //
 // Vidéo calculée, pas filmée : temps exact (60 images/s par défaut), chaque image est la moyenne de N sous-images
 // (au moins sous_images, davantage quand l'image bouge vite : un écart de 2 px au plus entre deux sous-images) :
 // flou de bougé de tout (reflets d'objectif compris), lissage de la lentille des trous noirs, bruit des nébuleuses
-// moyenné. Tout le catalogue est lu à chaque image (aucun budget), au niveau de qualité le plus haut. ProRes 422 HQ
-// (.mov), couleurs Rec. 709 (mêmes primaires que le sRGB de l'écran ; valeurs telles quelles). Bandeau et texte :
+// moyenné. Tout le catalogue est lu à chaque image (aucun budget), au niveau de qualité le plus haut. ProRes 422
+// (.mov ; 0.20, demande d'Alex : 422 par défaut au lieu de 422 HQ, un tiers de place en moins), couleurs Rec. 709 (mêmes primaires que le sRGB de l'écran ; valeurs telles quelles). Bandeau et texte :
 // ceux de l'économiseur (logo, GAIA DR4, by EspaceLollini.com ; nom et distance qui reste).
 // Reprise : une vidéo déjà faite n'est pas refaite (le fichier existe) ; une vidéo interrompue (.partiel.mov) est
 // refaite. Journal : videos_journal.txt, à côté de videos.txt.
@@ -42,9 +43,9 @@ struct PlanTournage {
     var sousImages = 8
     var obturateur = 1.0
     var imagesParSeconde = 60
-    var codec = AVVideoCodecType.proRes422HQ
-    var codecNom = "ProRes 422 HQ"
-    var octetsParPixel = 0.4425         // ProRes 422 HQ : environ 3,5 bits par pixel et par image (Apple)
+    var codec = AVVideoCodecType.proRes422
+    var codecNom = "ProRes 422"
+    var octetsParPixel = 0.295          // ProRes 422 : environ 2,4 bits par pixel et par image (Apple ; HQ : 3,5)
     var essai = false
     var erreurs: [String] = []
 
@@ -111,10 +112,10 @@ struct PlanTournage {
                     p.essai = (nombre(valeur) ?? 0) > 0
                 case "prores":
                     switch plier(valeur).replacingOccurrences(of: " ", with: "") {
-                    case "422", "422standard": p.codec = .proRes422; p.codecNom = "ProRes 422"; p.octetsParPixel = 0.295
+                    case "hq", "422hq": p.codec = .proRes422HQ; p.codecNom = "ProRes 422 HQ"; p.octetsParPixel = 0.4425
                     case "lt", "422lt": p.codec = .proRes422LT; p.codecNom = "ProRes 422 LT"; p.octetsParPixel = 0.205
                     case "4444": p.codec = .proRes4444; p.codecNom = "ProRes 4444"; p.octetsParPixel = 0.66
-                    default: p.codec = .proRes422HQ; p.codecNom = "ProRes 422 HQ"; p.octetsParPixel = 0.4425
+                    default: p.codec = .proRes422; p.codecNom = "ProRes 422"; p.octetsParPixel = 0.295
                     }
                 default:
                     // groupe : « nom = largeur x hauteur ; dossier [; champ 40] [; marge 20] »

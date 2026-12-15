@@ -39,7 +39,9 @@ jobs:
       matrix:
         include:
           - variante: universel
-            machine: macos-26
+            # 0.20 : macos-15 (et non macos-26) : le 15 déc., la publication a échoué parce qu'aucune machine macos-26
+            # (arm64) n'était libre (« capacity constraints ») ; macos-15 construit la même app universelle
+            machine: macos-15
             xcode: ""
           - variante: Catalina
             machine: macos-15

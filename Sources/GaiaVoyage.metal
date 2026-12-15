@@ -116,7 +116,7 @@ static float chroma_bv(float bv) { return max(doux((0.32f - bv) / 0.57f), doux((
 // rouge orangé, rouge profond. Luminance 1.
 static float3 teinte_vive(float bv, float force) {
     const float b[7] = {-0.30f, 0.00f, 0.36f, 0.65f, 1.00f, 1.40f, 1.90f};
-    const float3 c[7] = {float3(0.08f, 0.25f, 1.0f), float3(0.30f, 0.55f, 1.0f), float3(1.0f), float3(1.0f, 0.64f, 0.16f),
+    const float3 c[7] = {float3(0.05f, 0.17f, 1.0f), float3(0.18f, 0.40f, 1.0f), float3(1.0f), float3(1.0f, 0.64f, 0.16f),
                          float3(1.0f, 0.52f, 0.10f), float3(1.0f, 0.30f, 0.05f), float3(1.0f, 0.10f, 0.02f)};
     const float3 L = float3(0.2126f, 0.7152f, 0.0722f);
     float3 r = c[0];
@@ -307,7 +307,7 @@ static Eval evaluer(Etoile e, constant Uniformes& u) {
 kernel void raz(device uint* a [[buffer(0)]], constant Uniformes& u [[buffer(1)]]) {
     a[0] = 0u; a[1] = 0u; a[2] = 0u; a[3] = 0u;          // étoiles du complément
     a[4] = 4u; a[5] = 0u; a[6] = 0u; a[7] = 0u;          // brillantes : 4 sommets, n instances
-    a[8] = 4u; a[9] = 0u; a[10] = 0u; a[11] = 0u;        // aigrettes
+    a[8] = 4u; a[9] = 24u; a[10] = 0u; a[11] = 0u;       // aigrettes (0.20 : 3 places gardées, 8 droites chacune)
     a[12] = 4u; a[13] = 0u; a[14] = 0u; a[15] = 0u;      // reflets
     a[16] = 0u; a[17] = 0u; a[18] = 0u; a[19] = 0u;      // étoiles faibles déposées
 }
@@ -484,6 +484,11 @@ kernel void trier(uint i [[thread_position_in_grid]],
     Etoile e;                                                // par défaut : sur la caméra, donc écartée aussitôt
     e.p = packed_float3(u.pos.x, u.pos.y, u.pos.z); e.k = 0u;
     bool existe = false;
+    // 0.20 : les 3 étoiles principales ont leurs places dans la liste des aigrettes (0, 1, 2 : jamais perdues quand
+    // la liste est pleine) ; vides d'abord (une étoile posée sur la caméra n'est jamais dessinée)
+    uint p0 = u.n0.x + u.n0.z;
+    bool principale = i >= p0 && i < p0 + 3u;
+    if (principale) aigrettes[i - p0] = e;
     if (i < u.n0.x && u.n1.x > 0u) {
         uint lo = 0u, hi = u.n1.x - 1u;                      // plage qui contient i (recherche dichotomique)
         while (lo < hi) {
@@ -543,8 +548,11 @@ kernel void trier(uint i [[thread_position_in_grid]],
                                           // l'étoile reste, en coeur gaussien (le processeur relève aussitôt le seuil)
     if (v.diffus) return;
     if ((v.mapp < u.p5.z || v.dist < PC_50AL) && u.p5.x > 0.0f) {     // 0.14 : aussi toute étoile proche (0.15 : 50 AL)
-        uint a = atomic_fetch_add_explicit(&args[9], 8u, memory_order_relaxed) / 8u;   // 0.13 : 8 droites par étoile
-        if (a < MAX_AIGRETTES) aigrettes[a] = e;
+        if (principale) aigrettes[i - p0] = e;                        // 0.20 : sa place réservée
+        else {
+            uint a = atomic_fetch_add_explicit(&args[9], 8u, memory_order_relaxed) / 8u;   // 0.13 : 8 droites par étoile
+            if (a < MAX_AIGRETTES) aigrettes[a] = e;
+        }
     }
     if (v.mapp < u.p6.y && u.p6.x > 0.0f) {
         uint c = atomic_fetch_add_explicit(&args[13], 6u, memory_order_relaxed) / 6u;
@@ -643,6 +651,7 @@ vertex Tache vsAigrette(uint vid [[vertex_id]], uint iid [[instance_id]],
     if (j >= MAX_AIGRETTES) return vide();
     Eval v = evaluer(liste[j], u);
     if (!v.visible || v.diffus) return vide();
+    if (v.visee && k >= 2u) return vide();                     // 0.20 : étoile principale : Roman dans la passe finale
     float exces = u.p5.z - v.mapp;                             // magnitudes au-delà du seuil d'apparition
     float forceM = doux(exces / 2.0f);                         // selon l'éclat (comme avant)
     float forceD = doux((PC_50AL - v.dist) / (0.12f * PC_50AL));  // 0.15 : à moins de 50 AL (fondu de 50 à 44 AL)
@@ -1185,7 +1194,7 @@ struct UniformesFinal {
     float4 fl4;     // 0.13 : étoile visée : poids de la croix A, de Roman C, des rayons divins, de la couronne d'éclipse
     float4 fl5;     // couleur des aigrettes, des rayons et de la couronne (saturée) ; w = demi-largeur des aigrettes à la base (px)
     float4 fl6;     // couleur de la traînée anamorphique (bleue ou dorée) ; w = rayon du disque (px, 0 = pas de disque)
-    float4 fl7;     // longueur des aigrettes (px) ; force de la traînée ; départ des aigrettes (px du centre) ;
+    float4 fl7;     // longueur des aigrettes (px) ; force de la traînée ; longueur de la croix (part de la longueur, 0.20) ;
                     // w = 1 : reflet 0.13 de l'étoile visée (0 : reflet d'avant, point chaud d'un trou noir)
     // 0.15 : reflets des compagnons (étoiles principales 1 et 2 ; même sens que fl0 à fl7 ; fm3, fn3 : -)
     float4 fm0, fm1, fm2, fm3, fm4, fm5, fm6, fm7;
@@ -1670,7 +1679,7 @@ static Reflet8 reflet8(float4 a0, float4 a1, float4 a2, float4 a4, float4 a5, fl
 
 static float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, constant UniformesFinal& u) {
     float I = R8.f0.z;
-    if (I <= 0.0f) return float3(0.0f);
+    if (I <= 0.0f && R8.f4.x <= 0.002f && R8.f4.y <= 0.002f) return float3(0.0f);   // 0.20 : ou aigrettes seules
     float2 d = p - centre;
     float r = length(d), sz = R8.f0.w;
     float g = exp(-r * r / (2.0f * sz * sz)) + 0.25f * exp(-r / (2.5f * sz));
@@ -1701,20 +1710,30 @@ static float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, constant Unif
     float dehors = R > 0.5f ? doux((r - R + 0.7f) / 1.4f) : 1.0f;
     float3 x = R8.f1.xyz * (I * g * dehors);
     // aigrettes : croix A de loin, Roman C en approchant (jusqu'à un disque de 64 px)
-    float sa = 0.0f, R0 = R8.f7.z, w0 = R8.f5.w, L = R8.f7.x;
+    float sa = 0.0f, R0 = R8.f6.w, w0 = R8.f5.w, L = R8.f7.x;      // 0.20 : départ au bord du disque (f6.w)
     if (R8.f4.x > 0.002f)
-        for (int k = 0; k < 4; k++) sa += R8.f4.x * effilee(d, R8.f1.w + float(k) * 0.5f * M_PI_F, R0, w0, L, e);
+        for (int k = 0; k < 4; k++) sa += R8.f4.x * effilee(d, R8.f1.w + float(k) * 0.5f * M_PI_F, R0, w0, L * R8.f7.z, e);   // 0.20 : f7.z
     if (R8.f4.y > 0.002f) {
         const float axe[3] = {90.0f, 30.0f, 150.0f};
         for (int k = 0; k < 6; k++) {
             float an = R8.f1.w - 0.25f * M_PI_F + (axe[k / 2] + ((k & 1) ? 12.5f : -12.5f)) * (M_PI_F / 180.0f)
                        + R8.f2.w;                    // 0.14 : rotation selon la distance (rot_roman)
             float lg = (k & 1) ? 1.0f : 0.9f;
-            sa += R8.f4.y * 0.85f * (effilee(d, an, R0, 0.8f * w0, 1.2f * L * lg, e)
-                                     + effilee(d, an + M_PI_F, R0, 0.8f * w0, 1.2f * L * lg, e));
+            sa += R8.f4.y * 0.85f * (effilee(d, an, R0, 0.8f * w0, 1.6f * L * lg, e)        // 0.20 : 1,6 (1,2)
+                                     + effilee(d, an + M_PI_F, R0, 0.8f * w0, 1.6f * L * lg, e));
         }
     }
     x += R8.f5.xyz * (R8.f2.x * 1.1f * sa);
+    // 0.20 (demande d'Alex) : halo sursaturé de la phase Roman (f2.y), le même pour toutes les étoiles principales
+    // (étoiles visitées, leurs compagnons, compagnon d'un trou noir) : teinte des aigrettes poussée (bleu plus profond :
+    // moins de vert), large lueur autour du cœur blanc, qui grandit un peu avec le disque
+    if (R8.f2.y > 0.002f) {
+        float3 c = R8.f5.xyz / max(max(R8.f5.x, max(R8.f5.y, R8.f5.z)), 1e-4f);
+        c = powr(c, float3(1.0f + 1.4f * clamp(c.z - c.x, 0.0f, 1.0f)));
+        float sg = sqrt(1.96f * sz * sz + 1.69f * R * R);
+        float pr = exp(-0.5f * r * r / (sg * sg)) + 0.22f * exp(-r / (1.6f * sg));
+        x += c * (2.2f * R8.f2.y * pr * dehors);
+    }
     // tout près (disque de plus de 64 px) : rayons divins (bleues), couronne d'éclipse (rouges), mélange entre les
     // deux ; trois graines enchaînées en fondu (2,5 s toutes les 9 s) et un tour très lent : ça vit sans s'agiter
     float xb = r - R;
@@ -1847,7 +1866,7 @@ static void lumiere_pixel(float2 pe, float2 gigue, texture2d<float> hdr, texture
     // 0.15 : les compagnons (étoiles doubles et triples, compagnon d'un trou noir) ont aussi leur reflet
     if (u.fm0.z > 0.0f || u.fm4.z > 0.0f || u.fm4.w > 0.0f || u.fm4.x > 0.0f || u.fm4.y > 0.0f)
         B += reflet_objectif(pe, u.fm0.xy, reflet8(u.fm0, u.fm1, u.fm2, u.fm4, u.fm5, u.fm6, u.fm7), u);
-    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f)
+    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f || u.fn4.x > 0.0f || u.fn4.y > 0.0f)
         B += reflet_objectif(pe, u.fn0.xy, reflet8(u.fn0, u.fn1, u.fn2, u.fn4, u.fn5, u.fn6, u.fn7), u);
 }
 
