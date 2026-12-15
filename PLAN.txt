@@ -1798,9 +1798,11 @@ montage : Alex.
   bits 4:2:2 ; 4K à 60 i/s : environ 13 Go par minute, d'après les débits
   d'Apple) ; 422, LT ou 4444 au choix. Couleurs : Rec. 709 (mêmes primaires
   que le sRGB de l'écran), valeurs écrites telles que l'économiseur les
-  affiche. Valeurs 8 bits tramées (±1 niveau), comme à l'écran ; formats
-  16 bits possibles (sortie 1 ou 2), retenus si AVFoundation les accepte
-  (essai-mac).
+  affiche. Valeurs données à AVFoundation en 16 bits (RGBA petit-boutiste),
+  tramées d'un niveau de 10 bits : les 10 bits de ProRes sont gardés (essai
+  sur un Mac de GitHub : 8 bits -> 97 niveaux sur un dégradé, 16 bits -> 256)
+  et le fichier est un peu plus petit qu'avec des valeurs 8 bits tramées
+  (Orion en 4K : 11,3 Go par minute au lieu de 12).
   Bandeau et texte : ceux de l'économiseur ; le bandeau est dessiné par
   AppKit dans une image (comme à l'écran) puis posé sur la vidéo. Vertical :
   champ horizontal de 40° (le sujet plus grand sur un téléphone ; 66° en
@@ -1828,9 +1830,16 @@ montage : Alex.
 24.4 Vérifications
   - Arcs : douze voyages simulés en C (voir 24.1) ; versions Linux et Windows
     construites ; Linux lancée sous Xvfb (contemplation, virage, voyage).
-  - Tournage : shaders compilés par le compilateur Metal hors ligne ; app et
-    économiseur construits ; formats ProRes et petit tournage essayés sur un
-    Mac de GitHub (workflow essai-mac).
+  - Tournage, sur un Mac de GitHub (workflow essai-mac ; processeur graphique
+    « Apple Paravirtual device ») : shaders compilés hors ligne ; app et
+    économiseur construits ; modèle lu sans erreur (12 parcours, 8 min 43 s de
+    vidéo par groupe ; étoiles frôlées à 0,300 et 0,500 AL, comme demandé) ;
+    petit tournage sans fenêtre en 320 x 180 et 180 x 320 (arrivées, orbite,
+    voyage avec frôlement : jusqu'à 128 sous-images au passage) ; images
+    relues ici : ProRes 422 HQ (apch), 10 bits 4:2:2, Rec. 709, 60 i/s ;
+    bandeau, texte, Soleil devant le centre galactique, trou noir et sa
+    lentille ; 4K : une seconde d'orbite d'Orion en 3 s de calcul avec une
+    sous-image (environ 50 ms par image : 8 sous-images, environ 0,4 s).
 
 SOURCES
 ------------------------------------------------------------------------------
