@@ -1,0 +1,56 @@
+# GaiaVoyage 0.20 — tournage de rushes vidéo pour Final Cut Pro
+#
+# Pour lancer le tournage : enregistrer une copie de ce fichier sous le nom videos.txt, dans le dossier de GaiaVoyage
+# (à côté de reglages.txt), y écrire le chemin du disque externe (lignes « horizontal » et « vertical » plus bas), puis
+# ouvrir GaiaVoyage.app comme d'habitude. Une fenêtre suit le calcul (image en cours, temps restant) ; le Mac ne se
+# met pas en veille tant qu'elle travaille. À la fin, retirer ou renommer videos.txt pour retrouver l'app habituelle.
+# Reprise : une vidéo déjà faite n'est jamais refaite ; si le Mac s'arrête en route, relancer l'app reprend à la vidéo
+# interrompue. Journal : videos_journal.txt, à côté de videos.txt.
+# Vidéos : ProRes 422 HQ (.mov), 60 images/s, couleurs Rec. 709 ; bandeau et texte de l'économiseur (logo, GAIA DR4,
+# by EspaceLollini.com ; nom de la destination et distance qui reste). Langue et luminosité : celles de reglages.txt.
+# Place : jusqu'à 13 Go par minute en 3840 x 2160, 3,3 Go par minute en 1080 x 1920 (souvent moins : ciel noir).
+# Temps de calcul : bien plus long que le temps réel ; la fenêtre l'estime dès la première vidéo. Conseil : essai = 1
+# d'abord (brouillon rapide de tout), pour vérifier les cadrages.
+# La première fois, macOS demande si GaiaVoyage peut écrire sur le disque externe : répondre Autoriser.
+
+[en-tête]
+# Un groupe par ligne : nom = largeur x hauteur ; dossier (chemin entier) [; champ <degrés>] [; marge <%>]
+#   champ : champ horizontal (60 par défaut ; 40 pour une vidéo verticale : le sujet plus grand sur un téléphone)
+#   marge : place laissée sous le bandeau (20 % par défaut en vertical : au-dessus des boutons de YouTube Shorts)
+horizontal = 3840 x 2160 ; /Volumes/MonDisque/GaiaVoyage rushes/Horizontal 4K
+vertical   = 1080 x 1920 ; /Volumes/MonDisque/GaiaVoyage rushes/Vertical Short
+
+sous_images = 8      # sous-images moyennées par image (flou de bougé, lissage) ; davantage d'office quand ça bouge vite
+obturateur  = 1      # durée de pose / intervalle entre images (1 = flou continu, comme l'économiseur ; 0,5 = 180°)
+prores      = HQ     # HQ, 422, LT ou 4444 (HQ : le plus fidèle ; 422 : un tiers de place en moins)
+essai       = 0      # 1 = brouillon rapide : quart de définition, une sous-image (fichiers « … essai.mov »)
+
+[parcours]
+# Un parcours par ligne : nom du fichier = mouvement ; options. Chaque parcours donne un fichier dans chaque groupe.
+#   arrivée <destination> ; <n> AL ; puis <s> s    départ n AL avant le point d'arrivée, du côté du Soleil (le Soleil
+#                                                  lui-même : depuis l'anticentre, le centre galactique derrière lui)
+#   orbite <destination> ; <s> s ; <v> °/s         tour à vitesse constante ; le milieu du rush : la vue depuis le Soleil
+#   voyage <départ> -> <arrivée> ; frôle <étoile> à <d> AL ; puis <s> s
+#                                                  un seul arc ; la vitesse tombe près de l'étoile frôlée, qui balaie
+#                                                  l'image avec ses aigrettes Roman et ses reflets d'objectif
+# Les noms sont ceux de destinations.txt. Mettre # devant une ligne pour la sauter.
+
+01 Arrivée Soleil                   = arrivée Soleil ; 50 AL ; puis 8 s
+02 Arrivée étoile double Spica      = arrivée Spica ; 50 AL ; puis 12 s
+03 Arrivée trou noir calme BH18     = arrivée Gaia BH18 ; 50 AL ; puis 10 s
+04 Arrivée trou noir actif BH15     = arrivée Gaia BH15 ; 50 AL ; puis 12 s
+05 Arrivée nébuleuse Orion          = arrivée Nébuleuse d'Orion (M42) ; 50 AL ; puis 8 s
+
+# Nébuleuses dont la forme en relief est la mieux établie (PLAN.txt : Orion 70 %, Rosette 60 %, Dentelles 60 %,
+# Crabe 50 %, Anneau 45 %)
+06 Orbite Orion                     = orbite Nébuleuse d'Orion (M42) ; 30 s ; 2,5 °/s
+07 Orbite Rosette                   = orbite Nébuleuse de la Rosette ; 30 s ; 2,5 °/s
+08 Orbite Dentelles du Cygne        = orbite Dentelles du Cygne ; 30 s ; 2,5 °/s
+09 Orbite Crabe                     = orbite Nébuleuse du Crabe (M1) ; 30 s ; 2,5 °/s
+10 Orbite Anneau                    = orbite Nébuleuse de l'Anneau (M57) ; 30 s ; 2,5 °/s
+
+# Vers le centre (lumineux) : regard vers le bulbe galactique, Deneb frôlée (supergéante bleue), arrivée sur un trou
+# noir actif. Vers l'extérieur (sombre) : regard vers l'anticentre, Antarès frôlée (supergéante rouge), arrivée aux
+# Pléiades.
+11 Voyage vers le centre            = voyage Gaia BH6 -> Gaia BH3 ; frôle Deneb à 0,3 AL ; puis 8 s
+12 Voyage vers l'extérieur          = voyage M4 -> Pléiades (M45) ; frôle Antarès à 0,5 AL ; puis 8 s

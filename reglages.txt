@@ -92,6 +92,9 @@ acceleration        = 0.46   # vitesse ≈ 0,7 + 0,46 × distance parcourue, fre
 duree_contemplation = 20     # secondes autour de chaque destination (12 s après la touche N, 20 après S et T)
 duree_virage        = 6      # secondes pour se tourner vers la suivante
 ralenti_etoiles     = 0.25   # 0.15 : approche d'une étoile ralentie à la fin (× 0,25 au bout ; 1 = sans ralenti)
+arc_max             = 12     # 0.20 : trajectoires en arc : écart à la ligne droite au départ et à l'arrivée, tiré
+                             # entre la moitié et ce maximum (degrés ; 0 = en ligne droite, comme avant)
+inclinaison         = 0.8    # 0.20 : roulis dans les virages, comme un avion (en part de cet écart ; 0 = aucun)
 lointains           = 1      # 1 = voyages possibles hors de la zone bien connue (amas globulaires)
 # 0.13 : tirage des destinations par séries : sur 7 voyages, 3 étoiles, 2 nébuleuses ou amas, 1 trou noir, 1 étoile
 # double ou système triple (0.15 : les étoiles qui ont des compagnons dans destinations.txt). 0 = jamais ce genre-là.

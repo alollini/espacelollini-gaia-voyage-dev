@@ -67,6 +67,7 @@ typedef struct {
     double bandeau, bandeauMesures, nebuleuses, nebuleusesPas;
     double obturateur, vitesseDepartAL, vitesseMaxAL, acceleration, dureeContemplation, dureeVirage;
     double ralentiEtoiles, lointains, texte, tailleTexte;
+    double arcMax, inclinaison;          /* 0.20 : trajectoires en arc, roulis dans les virages */
 } Reglages;
 void reglages_defaut(Reglages *r);
 void reglages_lire(Reglages *r, const char *chemin);          /* garde les valeurs par défaut si absent */
@@ -164,6 +165,10 @@ int nebuleuses_lire(Nebuleuses *n, const char *chemin);     /* 0 si tout va bien
 
 /* ---------------------------------------------------------------- caméra et voyage (voir Voyage.swift) */
 typedef struct { V3 pos, droite, haut, avant; } Camera;
+/* 0.20 : arc de Bézier du second degré, écrit depuis l'arrivée E : B(w) = E + w² a + 2 w (1 - w) b, a = S - E,
+   b = C - E (S départ, C point de contrôle) ; w = 1 au départ, 0 à l'arrivée ; table : longueur restante aux
+   nœuds w = k / 64 */
+typedef struct { V3 E, a, b; double longueur, table[65]; } Trajet;   /* (Arc : nom pris par Windows) */
 int nebuleuse_visible(V3 c, double R, const Camera *cam, double tanX, double tanY);
 
 enum { PH_CONTEMPLATION, PH_VIRAGE, PH_VOYAGE };
@@ -180,7 +185,10 @@ typedef struct {
     double orbiteAngle;
     V3 *normales; uint8_t *aNormale;          /* normale du disque de chaque trou noir (fixée à l'approche) */
     V3 avant0, avant1, axeVirage;
-    V3 depart, dir;
+    Trajet arc;                              /* 0.20 : trajectoire du voyage (un seul arc) */
+    int arcPret;                             /* arc préparé au début du virage (on se tourne vers son départ) */
+    double alphaArc, omegaPic, roulisMax;    /* écart à la ligne droite ; vitesse de virage maximale ; roulis */
+    V3 droiteBase;                           /* droite de la caméra sans le roulis */
     double longueur, s, vitesse, v0a, v0b, arretVoyage, dureeIci;
     int traverseeActive, etapesT[4], etapeT, sansArret;
     V3 pointSoleil;

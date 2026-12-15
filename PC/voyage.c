@@ -17,6 +17,64 @@ static void base(Camera *c) {
 
 static double lisse(double x) { double t = borne(x, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10); }
 
+/* ---------------------------------------------------------------- 0.20 : trajectoire en arc (voir Voyage.swift)
+   Courbe de Bézier du second degré (une parabole : un seul arc, jamais de S), écrite depuis l'arrivée pour garder
+   toute la précision tout près d'une étoile. Longueur par Gauss-Legendre à 8 points, table de 64 nœuds, puis Newton :
+   la distance qui reste donne le point. */
+static const double GLX[4] = { 0.1834346424956498, 0.5255324099163290, 0.7966664774136267, 0.9602898564975363 };
+static const double GLW[4] = { 0.3626837833783620, 0.3137066458778873, 0.2223810344533745, 0.1012285362903763 };
+
+static V3 arc_derivee(const Trajet *c, double w) {                     /* dB/dw (dirigée vers le départ) */
+    return v3_add(v3_mul(c->a, 2 * w), v3_mul(c->b, 2 * (1 - 2 * w)));
+}
+static double arc_integrale(const Trajet *c, double w0, double w1) {   /* longueur de l'arc entre w0 et w1 */
+    double m = 0.5 * (w0 + w1), h = 0.5 * (w1 - w0), x = 0;
+    for (int i = 0; i < 4; i++)
+        x += GLW[i] * (v3_len(arc_derivee(c, m - h * GLX[i])) + v3_len(arc_derivee(c, m + h * GLX[i])));
+    return x * h;
+}
+static void arc_creer(Trajet *c, V3 S, V3 C, V3 E) {
+    c->E = E; c->a = v3_sub(S, E); c->b = v3_sub(C, E);
+    c->table[0] = 0;
+    for (int k = 0; k < 64; k++) c->table[k + 1] = c->table[k] + arc_integrale(c, k / 64.0, (k + 1) / 64.0);
+    c->longueur = c->table[64];
+}
+static double arc_w(const Trajet *c, double reste) {                   /* w où il reste « reste » jusqu'à l'arrivée */
+    if (!(reste > 0)) return 0;
+    if (reste >= c->longueur) return 1;
+    int lo = 0, hi = 64;
+    while (hi - lo > 1) { int m = (lo + hi) / 2; if (c->table[m] <= reste) lo = m; else hi = m; }
+    double w0 = lo / 64.0, w1 = (lo + 1) / 64.0, L0 = c->table[lo], dL = c->table[lo + 1] - L0;
+    double w = dL > 0 ? w0 + (reste - L0) / dL / 64.0 : w0;
+    for (int i = 0; i < 3; i++) {
+        double d = v3_len(arc_derivee(c, w));
+        if (!(d > 0)) break;
+        w = borne(w - (L0 + arc_integrale(c, w0, w) - reste) / d, w0, w1);
+    }
+    return w;
+}
+/* point de l'arc, direction du mouvement T et vecteur courbure K (vers le centre du virage, 1/pc) */
+static V3 arc_etat(const Trajet *c, double w, V3 *T, V3 *K) {
+    V3 d = arc_derivee(c, w);
+    double l = v3_len(d);
+    V3 dd = v3_sub(v3_mul(c->a, 2), v3_mul(c->b, 4));                /* d²B/dw² (constante) */
+    if (l > 0) {
+        V3 u = v3_mul(d, 1 / l);
+        *T = v3_mul(u, -1);
+        *K = v3_mul(v3_sub(dd, v3_mul(u, v3_dot(dd, u))), 1 / (l * l));
+    } else { *T = v3(1, 0, 0); *K = v3(0, 0, 0); }
+    return v3_add(c->E, v3_add(v3_mul(c->a, w * w), v3_mul(c->b, 2 * w * (1 - w))));
+}
+
+/* roulis : la caméra penche vers l'intérieur du virage, comme un avion (phi > 0 : vers la droite) */
+static void rouler(Camera *c, double phi) {
+    if (phi == 0) return;
+    double co = cos(phi), si = sin(phi);
+    V3 d = c->droite, h = c->haut;
+    c->droite = v3_sub(v3_mul(d, co), v3_mul(h, si));
+    c->haut = v3_add(v3_mul(h, co), v3_mul(d, si));
+}
+
 static int est(const Destination *d, const char *type) { return strcmp(d->type, type) == 0; }
 
 static void viser(Voyage *v, V3 p) {
@@ -24,6 +82,7 @@ static void viser(Voyage *v, V3 p) {
     if (v3_len(a) <= 1e-12) return;
     v->cam.avant = v3_norm(a);
     base(&v->cam);
+    v->droiteBase = v->cam.droite;
 }
 
 static V3 cote_par_defaut(V3 c) { return v3_len(c) < 1e-12 ? v3(0.3, -0.5, 0.2) : c; }
@@ -38,9 +97,9 @@ V3 voyage_normale_disque(Voyage *v, int i) {
     return n;
 }
 
-static void fixer_plan_orbite(Voyage *v, int i) {
+static void fixer_plan_orbite_depuis(Voyage *v, int i, V3 p) {   /* 0.20 : vu de p (point d'arrivée) */
     if (!est_systeme(&v->dest[i])) return;
-    V3 o = v3_norm(cote_par_defaut(v3_sub(v->cam.pos, v->dest[i].centre)));
+    V3 o = v3_norm(cote_par_defaut(v3_sub(p, v->dest[i].centre)));
     V3 w = v3_sub(NORD, v3_mul(o, v3_dot(NORD, o)));
     if (v3_len(w) < 1e-3) w = v3_sub(v3(1, 0, 0), v3_mul(o, o.x));
     w = v3_norm(w);
@@ -53,6 +112,7 @@ static void fixer_plan_orbite(Voyage *v, int i) {
     v->plans[i][0] = e1; v->plans[i][1] = e2; v->plans[i][2] = loin; v->plans[i][3] = loin2;
     v->aPlan[i] = 1;
 }
+static void fixer_plan_orbite(Voyage *v, int i) { fixer_plan_orbite_depuis(v, i, v->cam.pos); }
 
 int voyage_positions_etoiles(Voyage *v, int i, double temps, V3 *out) {
     const Destination *d = &v->dest[i];
@@ -151,41 +211,101 @@ static int choisir_suivante(Voyage *v) {
     return choix;
 }
 
-static void commencer_voyage(Voyage *v) {
+static double profil(const Voyage *v, double d, double v0);
+
+/* 0.20 (demande d'Alex) : arc du prochain voyage, depuis la position actuelle : écart alpha à la ligne droite au
+   départ et à l'arrivée (tiré entre la moitié et la totalité de arc_max), virage surtout à gauche ou à droite (un peu
+   vers le haut ou le bas). Tangente d'arrivée dirigée vers la destination : on arrive en la regardant, à sa distance
+   de vue. Traversée : ligne droite (on frôle le Soleil). */
+static void preparer_arc(Voyage *v) {
     const Destination *d = &v->dest[v->suivante];
     V3 cible = d->centre;
     double arret = d->vue;
-    if (v->traverseeActive) {                       /* traversée : on frôle le Soleil, on va jusqu'au bord */
-        cible = est(d, "extremite") ? d->centre : v->pointSoleil;
-        arret = 0;
-    } else if (est(d, "trou_noir")) {               /* on le verra presque par la tranche : normale fixée maintenant */
-        v->aNormale[v->suivante] = 0;
-        V3 o = v3_norm(v3_sub(v->cam.pos, d->centre));
+    if (v->traverseeActive) { cible = est(d, "extremite") ? d->centre : v->pointSoleil; arret = 0; }
+    V3 S = v->cam.pos, u = v3_sub(cible, S);
+    double dist = v3_len(u), alpha = 0;
+    if (dist < 1e-12) u = v->cam.avant;
+    u = v3_norm(u);
+    if (dist <= arret) {                      /* déjà à la distance de vue : un arc minuscule, dans l'axe */
+        arc_creer(&v->arc, S, v3_add(S, v3_mul(u, 0.5e-12)), v3_add(S, v3_mul(u, 1e-12)));
+        v->alphaArc = 0; v->arretVoyage = arret; v->arcPret = 1;
+        return;
+    }
+    if (!v->traverseeActive && v->r.arcMax > 0 && dist > 1.5 * arret)
+        alpha = borne(v->r.arcMax, 0, 40) * (0.5 + 0.5 * alea01()) * M_PI / 180;
+    V3 h = v3_cross(u, NORD);
+    if (v3_len(h) < 1e-6) h = v3_cross(u, v3(1, 0, 0));
+    h = v3_norm(h);
+    double beta = (2 * alea01() - 1) * 25 * M_PI / 180, signe = alea01() < 0.5 ? -1 : 1;
+    V3 n = v3_norm(v3_add(v3_mul(h, signe * cos(beta)), v3_mul(v3_cross(h, u), sin(beta))));
+    V3 E = cible;
+    for (int it = 0; it < 4; it++) {          /* l'arrivée dépend de la tangente d'arrivée, et réciproquement */
+        V3 t1 = v3_sub(v3_mul(u, cos(alpha)), v3_mul(n, sin(alpha)));
+        E = v3_sub(cible, v3_mul(t1, arret));
+        V3 corde = v3_sub(E, S);
+        if (v3_len(corde) < 1e-12) break;
+        u = v3_norm(corde);
+        n = v3_norm(v3_sub(n, v3_mul(u, v3_dot(n, u))));
+    }
+    double L = v3_len(v3_sub(E, S));
+    V3 t0 = v3_add(v3_mul(u, cos(alpha)), v3_mul(n, sin(alpha)));
+    arc_creer(&v->arc, S, v3_add(S, v3_mul(t0, 0.5 * L / cos(alpha))), E);
+    v->alphaArc = alpha;
+    v->arretVoyage = arret;
+    v->arcPret = 1;
+}
+
+static void commencer_voyage(Voyage *v) {
+    const Destination *d = &v->dest[v->suivante];
+    if (!v->arcPret) preparer_arc(v);
+    v->arcPret = 0;
+    V3 E = v->arc.E;
+    if (!v->traverseeActive && est(d, "trou_noir")) {   /* vu presque par la tranche, depuis le point d'arrivée */
+        V3 o = v3_norm(cote_par_defaut(v3_sub(E, d->centre)));
         V3 w = v3_sub(NORD, v3_mul(o, v3_dot(NORD, o)));
         if (v3_len(w) < 1e-3) w = v3_sub(v3(1, 0, 0), v3_mul(o, o.x));
         v->normales[v->suivante] = v3_norm(v3_add(v3_mul(o, 0.1736), v3_mul(v3_norm(w), 0.9848)));
         v->aNormale[v->suivante] = 1;
     }
-    if (!v->traverseeActive && est_systeme(d)) fixer_plan_orbite(v, v->suivante);
-    v->depart = v->cam.pos;
-    v->dir = v3_norm(v3_sub(cible, v->depart));
-    v->longueur = v3_len(v3_sub(cible, v->depart)) - arret;
-    if (v->longueur < 0) v->longueur = 0;
-    v->arretVoyage = arret;
+    if (!v->traverseeActive && est_systeme(d)) fixer_plan_orbite_depuis(v, v->suivante, E);
+    v->longueur = v->arc.longueur;
     v->s = 0;
     double v0 = v->r.vitesseDepartAL * PC_PAR_AL;
     v->v0a = v0;
     v->v0b = v0 < 0.5 * d->vue ? v0 : 0.5 * d->vue;
     v->sansArret = 0;
     if (v->traverseeActive) { v->v0a = v0; v->v0b = v0; v->sansArret = !est(d, "extremite"); }
+    /* roulis : proportionnel à la vitesse de virage (vitesse × courbure vers la droite), réglé pour que le plus fort
+       vaille inclinaison × alpha ; nul au repos */
+    v->omegaPic = 0;
+    for (int k = 1; k < 200 && v->alphaArc > 0; k++) {
+        double s = v->longueur * k / 200, reste = v->longueur - s;
+        double a = profil(v, s, v->v0a), b = profil(v, reste, v->v0b);
+        V3 T, K;
+        arc_etat(&v->arc, arc_w(&v->arc, reste), &T, &K);
+        V3 dr = v3_cross(T, NORD);
+        if (v3_len(dr) < 1e-6) continue;
+        double om = fabs((a < b ? a : b) * v3_dot(K, v3_norm(dr)));
+        if (om > v->omegaPic) v->omegaPic = om;
+    }
+    v->roulisMax = borne(v->r.inclinaison, 0, 3) * v->alphaArc;
     v->phase = PH_VOYAGE; v->t = 0;
-    v->cam.avant = v->dir;
+    V3 T, K;
+    arc_etat(&v->arc, 1, &T, &K);
+    v->cam.avant = T;
+    v->cam.droite = v->droiteBase;
     base(&v->cam);
+    v->droiteBase = v->cam.droite;
 }
 
-static void commencer_virage(Voyage *v, V3 cible) {
+/* Virage : le regard pivote vers le départ de l'arc du voyage qui suit, autour d'un axe fixe. Demi-tour (cible juste
+   derrière) : autour de la verticale de l'écran, comme on tourne la tête. */
+static void commencer_virage(Voyage *v) {
+    preparer_arc(v);
+    V3 T, K;
+    arc_etat(&v->arc, 1, &T, &K);
     v->avant0 = v->cam.avant;
-    v->avant1 = v3_norm(v3_sub(cible, v->cam.pos));
+    v->avant1 = T;
     V3 axe = v3_cross(v->avant0, v->avant1);
     v->axeVirage = v3_len(axe) < 1e-4 ? v->cam.haut : v3_norm(axe);
     v->phase = PH_VIRAGE; v->t = 0;
@@ -202,6 +322,7 @@ void voyage_creer(Voyage *v, Destination *d, int n, const Reglages *r) {
     }
     v->dest = d; v->ndest = n; v->r = *r;
     v->cam.pos = v3(0, 0, 0); v->cam.droite = v3(0, -1, 0); v->cam.haut = NORD; v->cam.avant = v3(1, 0, 0);
+    v->droiteBase = v->cam.droite;
     v->normales = calloc((size_t)n, sizeof(V3)); v->aNormale = calloc((size_t)n, 1);
     v->plans = calloc((size_t)n, sizeof *v->plans); v->aPlan = calloc((size_t)n, 1);
     v->dureeArrivee = -1;
@@ -229,7 +350,7 @@ void voyage_passer(Voyage *v) {                       /* flèche droite : étape
     if (v->phase == PH_CONTEMPLATION) { v->t = v->dureeIci; return; }
     const Destination *d = &v->dest[v->suivante];
     v->cam.pos = v3_sub(d->centre, v3_mul(v3_norm(v3_sub(d->centre, v->cam.pos)), d->vue));
-    v->saut = 1; v->vitesse = 0;
+    v->saut = 1; v->vitesse = 0; v->arcPret = 0;
     commencer_contemplation(v, v->suivante, -1);
 }
 
@@ -243,7 +364,7 @@ static void sauter_vers(Voyage *v, int i, double duree) {
         v->saut = 1; v->vitesse = 0;
         if (est(d, "trou_noir")) v->aNormale[i] = 0;
         v->aPlan[i] = 0;
-        v->suivante = i; v->enSaut = 1; v->dureeArrivee = duree;
+        v->suivante = i; v->enSaut = 1; v->dureeArrivee = duree; v->arcPret = 0;
         commencer_voyage(v);
         return;
     }
@@ -281,14 +402,14 @@ void voyage_recommencer(Voyage *v) {
     v->curseurs[0] = v->curseurs[1] = v->curseurs[2] = -1;
     v->recents[v->nrecents++] = v->ici;
     v->suivante = choisir_suivante(v);
-    commencer_virage(v, v->dest[v->suivante].centre);
+    commencer_virage(v);
 }
 
 static void etape_suivante(Voyage *v) {
     v->ici = v->suivante;
     v->etapeT = (v->etapeT + 1) % 4;
     v->suivante = v->etapesT[v->etapeT];
-    if (est(&v->dest[v->ici], "extremite")) commencer_virage(v, v->pointSoleil);   /* au bord : demi-tour */
+    if (est(&v->dest[v->ici], "extremite")) commencer_virage(v);                    /* au bord : demi-tour */
     else commencer_voyage(v);                                                         /* près du Soleil : tout droit */
 }
 
@@ -308,7 +429,7 @@ int voyage_basculer_traversee(Voyage *v) {
     v->pointSoleil = v3_add(v->dest[soleil].centre, v3_mul(v3_norm(cote), 0.5 * PC_PAR_AL));
     v->traverseeActive = 1;
     v->cam.pos = v->dest[a].centre; v->saut = 1; v->vitesse = 0;
-    v->ici = a; v->etapeT = 1; v->suivante = v->etapesT[1];
+    v->ici = a; v->etapeT = 1; v->suivante = v->etapesT[1]; v->arcPret = 0;
     commencer_voyage(v);
     return 1;
 }
@@ -329,13 +450,14 @@ void voyage_avance(Voyage *v, double dt) {
         viser(v, v->dest[v->ici].centre);
         if (v->t >= v->dureeIci) {
             v->suivante = choisir_suivante(v);
-            commencer_virage(v, v->dest[v->suivante].centre);
+            commencer_virage(v);
         }
     } else if (v->phase == PH_VIRAGE) {
         double x = lisse(v->t / (v->r.dureeVirage > 0.1 ? v->r.dureeVirage : 0.1));
         double c = borne(v3_dot(v->avant0, v->avant1), -1, 1), ang = acos(c);
         v->cam.avant = ang < 1e-6 ? v->avant1 : v3_tourner(v->avant0, v->axeVirage, ang * x);
         base(&v->cam);
+        v->droiteBase = v->cam.droite;
         if (v->t >= v->r.dureeVirage) commencer_voyage(v);
     } else {
         const Destination *ds = &v->dest[v->suivante];
@@ -350,7 +472,13 @@ void voyage_avance(Voyage *v, double dt) {
             v->vitesse = (a < b ? a : b) * arret;
             v->s = fmin(v->s + v->vitesse * h, v->longueur);
         }
-        v->cam.pos = v3_add(v->depart, v3_mul(v->dir, v->s));
+        V3 T, K;
+        v->cam.pos = arc_etat(&v->arc, arc_w(&v->arc, v->longueur - v->s), &T, &K);
+        v->cam.avant = T;
+        v->cam.droite = v->droiteBase;
+        base(&v->cam);
+        v->droiteBase = v->cam.droite;
+        if (v->omegaPic > 0) rouler(&v->cam, v->roulisMax * borne(v->vitesse * v3_dot(K, v->cam.droite) / v->omegaPic, -1.2, 1.2));
         double tol = v->arretVoyage > 0 ? fmin(fmax(1e-7 * v->longueur, 1e-6), 1e-3 * v->arretVoyage) : fmax(1e-7 * v->longueur, 1e-6);
         if (v->longueur - v->s < tol) {
             v->vitesse = 0;
@@ -358,7 +486,7 @@ void voyage_avance(Voyage *v, double dt) {
             else if (v3_len(v3_sub(v->cam.pos, ds->centre)) < 0.5 * ds->vue) {
                 /* traversée arrêtée en route vers un bord : rien à contempler là, on repart ailleurs */
                 v->ici = v->suivante; v->suivante = choisir_suivante(v);
-                commencer_virage(v, v->dest[v->suivante].centre);
+                commencer_virage(v);
             } else {
                 double duree = v->dureeArrivee;
                 v->dureeArrivee = -1;

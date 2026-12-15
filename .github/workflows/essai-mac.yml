@@ -1,0 +1,58 @@
+# GaiaVoyage — essai sur Mac (machines de GitHub), à la demande ou à chaque envoi sur la branche essai-mac :
+# shaders Metal compilés hors ligne, app et économiseur construits, formats ProRes acceptés, puis, si la machine a un
+# processeur graphique utilisable, un petit tournage sans fenêtre (fichiers .mov et journal joints au résultat).
+name: essai-mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [essai-mac]
+jobs:
+  essai:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: donnees, path: _donnees }
+      - name: ciel.bin
+        run: cat _donnees/ciel.bin.morceau0 _donnees/ciel.bin.morceau1 > Donnees/ciel.bin
+      - name: Shaders Metal (compilateur hors ligne)
+        continue-on-error: true
+        run: |
+          xcrun -sdk macosx metal -DSANS_SIMD=0 -c Sources/GaiaVoyage.metal -o /tmp/gv.air 2>&1 | grep -v "warning:" | head -60
+          test -f /tmp/gv.air && echo "shaders : compilés"
+      - name: Construction
+        run: |
+          xcrun swiftc --version
+          GV_MAC=universel bash build.sh 2>&1 | tail -20
+          lipo -info GaiaVoyage.app/Contents/MacOS/GaiaVoyage GaiaVoyage.saver/Contents/MacOS/GaiaVoyage
+      - name: Formats ProRes
+        run: swift Outils/essai_prores.swift
+      - name: Plan du modèle (videos_modele.txt)
+        run: GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage "$PWD/videos_modele.txt" --verifier || true
+      - name: Petit tournage sans fenêtre
+        run: |
+          mkdir -p /tmp/essai
+          cat > /tmp/essai/videos.txt <<'FIN'
+          [en-tête]
+          horizontal = 320 x 180 ; /tmp/essai/horizontal
+          vertical   = 180 x 320 ; /tmp/essai/vertical
+          sous_images = 2
+          [parcours]
+          a Soleil  = arrivée Soleil ; 1 AL ; puis 1 s
+          b Orion   = orbite Nébuleuse d'Orion (M42) ; 2 s ; 3 °/s
+          c BH15    = arrivée Gaia BH15 ; 1 AL ; puis 1 s
+          d Voyage  = voyage Alpha du Centaure -> Sirius ; frôle Soleil à 0,2 AL ; puis 1 s
+          FIN
+          printf 'ralenti_etoiles = 1\nlangue = fr\n' > /tmp/essai/reglages.txt
+          time GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/essai/videos.txt || echo "code de sortie $?"
+          cat /tmp/essai/videos_journal.txt || true
+          ls -la /tmp/essai/horizontal /tmp/essai/vertical || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-mac
+          path: |
+            /tmp/essai
+            /tmp/essai_*.mov
+          retention-days: 3

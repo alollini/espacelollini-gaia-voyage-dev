@@ -107,7 +107,7 @@ EOF
 echo "1/2  App de test…"
 rm -rf GaiaVoyage.app
 mkdir -p GaiaVoyage.app/Contents/MacOS GaiaVoyage.app/Contents/Resources
-universel "$COMMUNS Sources/main.swift" GaiaVoyage.app/Contents/MacOS/GaiaVoyage ""
+universel "$COMMUNS Sources/Tournage.swift Sources/main.swift" GaiaVoyage.app/Contents/MacOS/GaiaVoyage ""
 cp $RESSOURCES GaiaVoyage.app/Contents/Resources/
 if [ -d Marque ]; then cp -R Marque GaiaVoyage.app/Contents/Resources/; fi   # logo et police de l'ESA
 plist APPL com.espacelollini.GaiaVoyage.essai NSApplication > GaiaVoyage.app/Contents/Info.plist

@@ -1101,7 +1101,8 @@ fragment float4 fsNebuleuse(Ecran s [[stage_in]],
     int N = int(n.rendu.y);
     bool coquille = n.centre.w > 0.5f;
     float dt = (t1 - t0) / float(N);
-    float j = alea(uint2(s.position.xy), 17u);                  // décalage fixe par pixel : pas de scintillement
+    // décalage fixe par pixel : pas de scintillement (0.20 : tournage : un autre à chaque sous-image, moyennées)
+    float j = alea(uint2(s.position.xy), 17u + uint(u.p17.w));
     float2 taille = n.bmax.xy - n.bmin.xy;
     float tx = n.rendu.w, relief = n.forme.w, kb = n.ell2.y, px = kn / f;
     float pasxy = 0.5f * dt * length(dl.xy);                   // avance dans le plan de la photo à chaque pas
@@ -1194,6 +1195,7 @@ struct UniformesFinal {
     // cs3 : son point de loin : lumière du cœur, variance du cœur (px²), lumière et variance totale du premier
     // halo (0.16 : séparés ; le halo agrandi avec le disque)
     float4 cs0, cs1, cs2, cs3, cs4, cs5, cs6;
+    float4 hors;    // 0.20 : tournage : décalage du pixel (px) pour la lentille d'un trou noir (lissage) ; zw : -
 };
 
 // Fond de ciel : lueur de la Voie lactée (carte de Gaia EDR3 sans les étoiles déjà dessinées, couches codées
@@ -1812,6 +1814,58 @@ kernel void point_chaud_total(constant UniformesFinal& u [[buffer(0)]], device f
     }
 }
 
+// 0.20 : lumière d'un pixel en deux parts : A (étoiles et nébuleuses, avant le gamma de la luminosité) et B (le reste,
+// déjà en lumière finale : Voie lactée, trou noir et sa lentille, reflets d'objectif). L'image : gamma(A) + B.
+// Au tournage (vidéos calculées hors ligne), A et B sont moyennés sur les sous-images avant le gamma : un flou de bougé
+// découpé en N traînées N fois plus courtes garde l'éclat de celui de l'économiseur. gigue : décalage du pixel (px)
+// pour la seule lentille d'un trou noir (les étoiles, gaussiennes intégrées sur le pixel, n'en ont pas besoin).
+static void lumiere_pixel(float2 pe, float2 gigue, texture2d<float> hdr, texture2d<float> neb, texture2d<float> vl,
+                          texture2d<float> ha, texture2d<float> cg, constant UniformesFinal& u,
+                          const device uint* acc, const device float4* chaud, thread float3& A, thread float3& B) {
+    constexpr sampler bil(filter::linear, address::clamp_to_edge);
+    A = float3(0.0f); B = float3(0.0f);
+    if (u.tn0.w > 0.5f) {                                     // un trou noir près d'ici : la lumière est déviée
+        float2 cc = pe + gigue - 0.5f * u.p0.zw;
+        float3 dc = normalize(float3(cc.x / u.p1.y, -cc.y / u.p1.y, 1.0f));
+        Lentille L = lentille(dc, u.avant.w, u);
+        B = L.emis;
+        if (!L.capture) B += L.trans * fond(L.dir, hdr, neb, acc, vl, ha, cg, u);
+    } else {                                                  // étoiles (taches et faibles) + nébuleuses
+        float2 cc = pe - 0.5f * u.p0.zw;
+        float3 dc = normalize(float3(cc.x / u.p1.y, -cc.y / u.p1.y, 1.0f));      // direction du pixel (repère caméra)
+        float4 e = etoiles_ecran(pe, hdr, acc, u);
+        float cache = 1.0f - clamp(e.w, 0.0f, 1.0f);           // 0.16 : derrière un globe d'étoile opaque
+        A = max(e.xyz + neb.sample(bil, pe / u.p0.zw).rgb * cache, 0.0f);
+        // Voie lactée : son propre gamma, puis simple addition de lumière (même effet que le mode « Superposition »)
+        if (u.p1.z > 0.0f) {
+            float3 d = normalize(dc.x * u.droite.xyz + dc.y * u.haut.xyz + dc.z * u.avant.xyz);
+            B = gamma_lum(max(ciel(vl, ha, cg, d, u), 0.0f), u.haut.w) * cache;
+        }
+    }
+    float2 cf = (u.fl3.x > 0.5f && chaud[64].z > 0.5f) ? chaud[64].xy : u.fl0.xy;   // point chaud mesuré (0.9)
+    B += reflet_objectif(pe, cf, reflet8(u.fl0, u.fl1, u.fl2, u.fl4, u.fl5, u.fl6, u.fl7), u);
+    // 0.15 : les compagnons (étoiles doubles et triples, compagnon d'un trou noir) ont aussi leur reflet
+    if (u.fm0.z > 0.0f || u.fm4.z > 0.0f || u.fm4.w > 0.0f || u.fm4.x > 0.0f || u.fm4.y > 0.0f)
+        B += reflet_objectif(pe, u.fm0.xy, reflet8(u.fm0, u.fm1, u.fm2, u.fm4, u.fm5, u.fm6, u.fm7), u);
+    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f)
+        B += reflet_objectif(pe, u.fn0.xy, reflet8(u.fn0, u.fn1, u.fn2, u.fn4, u.fn5, u.fn6, u.fn7), u);
+}
+
+// Texte des annonces, composé en lumière linéaire (avant le sRGB) : halo sombre (5 × 5), puis les lettres
+static float3 avec_texte(float3 c, float2 q, float4 cadre, float opacite, texture2d<float> txt) {
+    if (opacite > 0.0f && q.x >= 0.0f && q.y >= 0.0f && q.x < cadre.z && q.y < cadre.w) {
+        int2 t = int2(q);
+        int2 m = int2(cadre.zw) - 1;
+        float ombre = 0.0f;
+        for (int j = -2; j <= 2; j++)
+            for (int i = -2; i <= 2; i++)
+                ombre = max(ombre, txt.read(uint2(clamp(t + int2(i, j), int2(0), m))).r);
+        c *= 1.0f - 0.6f * ombre * opacite;                    // halo sombre : lisible sur une étoile brillante
+        c = mix(c, float3(0.9f), txt.read(uint2(t)).r * opacite);
+    }
+    return c;
+}
+
 fragment float4 fsFinal(Ecran s [[stage_in]],
                         texture2d<float> hdr [[texture(0)]],
                         texture2d<float> txt [[texture(1)]],
@@ -1822,48 +1876,96 @@ fragment float4 fsFinal(Ecran s [[stage_in]],
                         constant UniformesFinal& u [[buffer(0)]],
                         const device uint* acc [[buffer(1)]],
                         const device float4* chaud [[buffer(2)]]) {
-    constexpr sampler bil(filter::linear, address::clamp_to_edge);
     uint2 px = uint2(s.position.xy);
-    float2 cc = s.position.xy - 0.5f * u.p0.zw;
-    float3 dc = normalize(float3(cc.x / u.p1.y, -cc.y / u.p1.y, 1.0f));      // direction du pixel (repère caméra)
-    float3 x;
-    if (u.tn0.w > 0.5f) {                                     // un trou noir près d'ici : la lumière est déviée
-        Lentille L = lentille(dc, u.avant.w, u);
-        x = L.emis;
-        if (!L.capture) x += L.trans * fond(L.dir, hdr, neb, acc, vl, ha, cg, u);
-    } else {                                                  // étoiles (taches et faibles) + nébuleuses
-        float4 e = etoiles_ecran(s.position.xy, hdr, acc, u);
-        float cache = 1.0f - clamp(e.w, 0.0f, 1.0f);           // 0.16 : derrière un globe d'étoile opaque
-        x = max(e.xyz + neb.sample(bil, s.position.xy / u.p0.zw).rgb * cache, 0.0f);
-        x = gamma_lum(x, u.p1.x);
-        // Voie lactée : son propre gamma, puis simple addition de lumière (même effet que le mode « Superposition »)
-        if (u.p1.z > 0.0f) {
-            float3 d = normalize(dc.x * u.droite.xyz + dc.y * u.haut.xyz + dc.z * u.avant.xyz);
-            x += gamma_lum(max(ciel(vl, ha, cg, d, u), 0.0f), u.haut.w) * cache;
-        }
-    }
-    float2 cf = (u.fl3.x > 0.5f && chaud[64].z > 0.5f) ? chaud[64].xy : u.fl0.xy;   // point chaud mesuré (0.9)
-    x += reflet_objectif(s.position.xy, cf, reflet8(u.fl0, u.fl1, u.fl2, u.fl4, u.fl5, u.fl6, u.fl7), u);
-    // 0.15 : les compagnons (étoiles doubles et triples, compagnon d'un trou noir) ont aussi leur reflet
-    if (u.fm0.z > 0.0f || u.fm4.z > 0.0f || u.fm4.w > 0.0f || u.fm4.x > 0.0f || u.fm4.y > 0.0f)
-        x += reflet_objectif(s.position.xy, u.fm0.xy, reflet8(u.fm0, u.fm1, u.fm2, u.fm4, u.fm5, u.fm6, u.fm7), u);
-    if (u.fn0.z > 0.0f || u.fn4.z > 0.0f || u.fn4.w > 0.0f)
-        x += reflet_objectif(s.position.xy, u.fn0.xy, reflet8(u.fn0, u.fn1, u.fn2, u.fn4, u.fn5, u.fn6, u.fn7), u);
+    float3 A, B;
+    lumiere_pixel(s.position.xy, float2(0.0f), hdr, neb, vl, ha, cg, u, acc, chaud, A, B);
+    float3 x = gamma_lum(A, u.p1.x) + B;
     float3 c = 1.0f - exp(-x);                                // courbe « film » : linéaire en bas, sature en douceur
-
-    float2 q = s.position.xy - u.texte.xy;                     // texte : composé en lumière linéaire aussi
-    if (u.p0.y > 0.0f && q.x >= 0.0f && q.y >= 0.0f && q.x < u.texte.z && q.y < u.texte.w) {
-        int2 t = int2(q);
-        int2 m = int2(u.texte.zw) - 1;
-        float ombre = 0.0f;
-        for (int j = -2; j <= 2; j++)
-            for (int i = -2; i <= 2; i++)
-                ombre = max(ombre, txt.read(uint2(clamp(t + int2(i, j), int2(0), m))).r);
-        c *= 1.0f - 0.6f * ombre * u.p0.y;                     // halo sombre : lisible sur une étoile brillante
-        c = mix(c, float3(0.9f), txt.read(uint2(t)).r * u.p0.y);
-    }
+    c = avec_texte(c, s.position.xy - u.texte.xy, u.texte, u.p0.y, txt);   // texte : en lumière linéaire aussi
     float3 e = float3(vers_srgb(c.r), vers_srgb(c.g), vers_srgb(c.b));
     uint n = uint(u.p0.x);
     e += (alea(px, n) - alea(px + 7919u, n)) / 255.0f;         // tramage triangulaire ±1 niveau : pas de marches
     return float4(e, 1.0f);
+}
+
+// ------------------------------------------------------------------ 0.20 : tournage (vidéos calculées hors ligne)
+// Chaque image de la vidéo est la moyenne de N sous-images (instants répartis sur la pose : flou de bougé de tout, reflets
+// d'objectif compris ; décalages du pixel : lissage). Sous-image : les deux parts A et B (lumiere_pixel) dans deux images
+// flottantes, puis ajoutées aux cumuls (noyau cumuler) ; à la fin, developper fait ce que fait fsFinal (gamma de A,
+// courbe « film », texte, sRGB), pose le bandeau et écrit la valeur du pixel pour la vidéo.
+struct SortieHors { float4 a [[color(0)]]; float4 b [[color(1)]]; };
+
+fragment SortieHors fsFinalHors(Ecran s [[stage_in]],
+                                texture2d<float> hdr [[texture(0)]],
+                                texture2d<float> neb [[texture(2)]],
+                                texture2d<float> vl [[texture(3)]],
+                                texture2d<float> ha [[texture(4)]],
+                                texture2d<float> cg [[texture(5)]],
+                                constant UniformesFinal& u [[buffer(0)]],
+                                const device uint* acc [[buffer(1)]],
+                                const device float4* chaud [[buffer(2)]]) {
+    float3 A, B;
+    lumiere_pixel(s.position.xy, u.hors.xy, hdr, neb, vl, ha, cg, u, acc, chaud, A, B);
+    SortieHors o;
+    o.a = float4(A, 0.0f);
+    o.b = float4(B, 0.0f);
+    return o;
+}
+
+// p.x : poids de la sous-image (1/N) ; p.y = 1 : première sous-image de l'image (les cumuls repartent de zéro)
+kernel void cumuler(uint2 g [[thread_position_in_grid]],
+                    texture2d<float> a [[texture(0)]],
+                    texture2d<float> b [[texture(1)]],
+                    device float4* ca [[buffer(0)]],
+                    device float4* cb [[buffer(1)]],
+                    constant float4& p [[buffer(2)]]) {
+    uint W = a.get_width(), H = a.get_height();
+    if (g.x >= W || g.y >= H) return;
+    uint i = g.y * W + g.x;
+    float4 x = p.x * a.read(g), y = p.x * b.read(g);
+    if (p.y > 0.5f) { ca[i] = x; cb[i] = y; }
+    else { ca[i] += x; cb[i] += y; }
+}
+
+struct ParamDev {
+    float4 p0;      // largeur, hauteur (px), gamma de la luminosité, n° d'image (tramage)
+    float4 texte;   // x, y, largeur, hauteur du texte (px)
+    float4 p1;      // opacité du texte ; bandeau : y de son haut (px), sa hauteur (px) ; sortie : 0 = BGRA 8 bits,
+                    // 1 = RGBA 16 bits petit-boutiste, 2 = ARGB 16 bits gros-boutiste
+};
+
+static ushort gros_boutiste(ushort x) { return ushort((x >> 8) | (x << 8)); }
+
+kernel void developper(uint2 g [[thread_position_in_grid]],
+                       const device float4* ca [[buffer(0)]],
+                       const device float4* cb [[buffer(1)]],
+                       constant ParamDev& p [[buffer(2)]],
+                       device uchar4* s8 [[buffer(3)]],
+                       device ushort4* s16 [[buffer(4)]],
+                       texture2d<float> txt [[texture(0)]],
+                       texture2d<float> ban [[texture(1)]]) {
+    uint W = uint(p.p0.x), H = uint(p.p0.y);
+    if (g.x >= W || g.y >= H) return;
+    uint i = g.y * W + g.x;
+    float3 x = gamma_lum(max(ca[i].xyz, 0.0f), p.p0.z) + max(cb[i].xyz, 0.0f);
+    float3 c = 1.0f - exp(-x);
+    c = avec_texte(c, float2(g) + 0.5f - p.texte.xy, p.texte, p.p1.x, txt);
+    float3 e = float3(vers_srgb(c.r), vers_srgb(c.g), vers_srgb(c.b));
+    // bandeau : image sRGB prémultipliée (dessinée par AppKit, comme à l'écran), posée par-dessus
+    int yb = int(g.y) - int(p.p1.y);
+    if (yb >= 0 && yb < int(p.p1.z) && g.x < ban.get_width() && uint(yb) < ban.get_height()) {
+        float4 b = ban.read(uint2(g.x, uint(yb)));
+        e = e * (1.0f - b.a) + b.rgb;
+    }
+    // tramage triangulaire : ±1 niveau de 8 bits ; sortie 16 bits : ±1 niveau de 10 bits (celui de ProRes 422)
+    uint n = uint(p.p0.w);
+    float pas = p.p1.w > 0.5f ? 1.0f / 1023.0f : 1.0f / 255.0f;
+    e = clamp(e + (alea(g, n) - alea(g + 7919u, n)) * pas, 0.0f, 1.0f);
+    if (p.p1.w < 0.5f) {
+        s8[i] = uchar4(uint4(round(float4(e.b, e.g, e.r, 1.0f) * 255.0f)));
+    } else {
+        ushort4 v = ushort4(uint4(round(float4(e, 1.0f) * 65535.0f)));
+        if (p.p1.w > 1.5f) v = ushort4(gros_boutiste(v.w), gros_boutiste(v.x), gros_boutiste(v.y), gros_boutiste(v.z));
+        s16[i] = v;
+    }
 }

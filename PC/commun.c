@@ -67,6 +67,7 @@ void reglages_defaut(Reglages *r) {
     r->obturateur = 1; r->vitesseDepartAL = 0.7; r->vitesseMaxAL = 275; r->acceleration = 0.46;
     r->dureeContemplation = 20; r->dureeVirage = 6; r->ralentiEtoiles = 0.25; r->lointains = 1;
     r->texte = 1; r->tailleTexte = 17;
+    r->arcMax = 12; r->inclinaison = 0.8;
 }
 
 #define CHAMP(nom, membre) { nom, offsetof(Reglages, membre) }
@@ -95,7 +96,8 @@ static const struct { const char *nom; size_t o; } NOMS_REGLAGES[] = {
     CHAMP("obturateur", obturateur), CHAMP("vitesse_depart_AL", vitesseDepartAL), CHAMP("vitesse_max_AL", vitesseMaxAL),
     CHAMP("acceleration", acceleration), CHAMP("duree_contemplation", dureeContemplation),
     CHAMP("duree_virage", dureeVirage), CHAMP("ralenti_etoiles", ralentiEtoiles), CHAMP("lointains", lointains),
-    CHAMP("texte", texte), CHAMP("taille_texte", tailleTexte) };
+    CHAMP("texte", texte), CHAMP("taille_texte", tailleTexte), CHAMP("arc_max", arcMax),
+    CHAMP("inclinaison", inclinaison) };
 
 void reglages_lire(Reglages *r, const char *chemin) {
     reglages_defaut(r);

@@ -35,6 +35,7 @@ private struct UniformesFinal {
     var fm0, fm1, fm2, fm3, fm4, fm5, fm6, fm7: SIMD4<Float>
     var fn0, fn1, fn2, fn3, fn4, fn5, fn6, fn7: SIMD4<Float>
     var cs0, cs1, cs2, cs3, cs4, cs5, cs6: SIMD4<Float>
+    var hors = SIMD4<Float>()                  // 0.20 : tournage : décalage du pixel pour la lentille d'un trou noir
 }
 // Carte de la Voie lactée : brillance (étoiles de magnitude 0 par degré carré) = ECHELLE_VL × e^4, e lu dans
 // voie_lactee.webp (voir Outils/preparer_voie_lactee.py ; 0.8-0.10 : PNG sans perte de 7,8 Mo ; 0.11 : WebP
@@ -52,10 +53,12 @@ final class Rendu: NSObject, MTKViewDelegate {
     private let pipeDisque: MTLRenderPipelineState      // étoile résolue (0.7)
     private let calcRaz, calcComplement, calcTri, calcBorner: MTLComputePipelineState
     private let calcChaud, calcChaudTotal: MTLComputePipelineState     // point chaud d'un disque (0.9)
-    private let args, brillantes, listeAigrettes, listeReflets, comp: MTLBuffer
+    private let args, listeAigrettes, listeReflets, comp: MTLBuffer
+    private var brillantes: MTLBuffer                   // 0.20 : agrandie pour le tournage (tout le catalogue)
     private let chaud: MTLBuffer                        // 64 parts + le point chaud lissé (0.9)
     private var dernierTrou = -1                        // trou noir de l'image précédente (point chaud à refaire)
-    private let capaciteTaches: Int
+    private var capaciteTaches: Int
+    private let bib: MTLLibrary                         // 0.20 : pour les programmes du tournage, créés à la demande
     private let stats: [MTLBuffer]                      // copies des compteurs, lues par le processeur (3 images)
     private let selections: [MTLBuffer]                 // feuilles lues à chaque image (3 images en cours au plus)
     private let lueurs: [MTLBuffer]                     // lueurs des étoiles non lues, une par feuille (idem)
@@ -113,8 +116,13 @@ final class Rendu: NSObject, MTKViewDelegate {
 
     enum Erreur: Error { case donnees(String) }
 
-    init(vue: MTKView, ressources res: Ressources, apercu: Bool) throws {
-        guard let dev = vue.device, let q = dev.makeCommandQueue() else { throw Erreur.donnees("Metal indisponible") }
+    convenience init(vue: MTKView, ressources res: Ressources, apercu: Bool) throws {
+        try self.init(device: vue.device, format: vue.colorPixelFormat, ressources: res, apercu: apercu)
+    }
+
+    // 0.20 : sans vue (tournage des vidéos : aucune fenêtre n'affiche ce rendu)
+    init(device: MTLDevice?, format: MTLPixelFormat, ressources res: Ressources, apercu: Bool) throws {
+        guard let dev = device, let q = dev.makeCommandQueue() else { throw Erreur.donnees("Metal indisponible") }
         device = dev; file = q; ressources = res; self.apercu = apercu
         let m = Materiel.detecter(dev)                        // (locale : self n'est pas encore prêt)
         materiel = m
@@ -132,6 +140,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         let options = MTLCompileOptions()
         options.preprocessorMacros = ["SANS_SIMD": NSNumber(value: dev.supportsFamily(.mac2) ? 0 : 1)]
         let bib = try dev.makeLibrary(source: String(contentsOf: uS, encoding: .utf8), options: options)
+        self.bib = bib
 
         func pipeline(_ vs: String, _ fs: String, _ format: MTLPixelFormat, additif: Bool,
                       devant: Bool = false) throws -> MTLRenderPipelineState {
@@ -163,7 +172,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         pipeAigrettes = try pipeline("vsAigrette", "fsTache", .rgba16Float, additif: true)
         pipeReflets = try pipeline("vsReflet", "fsReflet", .rgba16Float, additif: true)
         pipeNebuleuse = try pipeline("vsEcran", "fsNebuleuse", .rgba16Float, additif: true)
-        pipeFinal = try pipeline("vsEcran", "fsFinal", vue.colorPixelFormat, additif: false)
+        pipeFinal = try pipeline("vsEcran", "fsFinal", format, additif: false)
         calcRaz = try calcul("raz")
         calcComplement = try calcul("complement")
         calcTri = try calcul("trier")
@@ -658,7 +667,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         var c = Cible()
         let r = reglages, v = voyage, q = qualite
         let ech = Double(H) / 1080
-        let candidats = [v.ici, v.suivante].filter { $0 >= 0 && $0 < v.dest.count }
+        let candidats = [v.ici, v.suivante, v.survol].filter { $0 >= 0 && $0 < v.dest.count }   // 0.20 : étoile frôlée
         func cadre(_ w: SIMD3<Double>) -> SIMD3<Double> { SIMD3(dot(w, cam.droite), dot(w, cam.haut), dot(w, cam.avant)) }
         func ecran(_ p: SIMD3<Double>) -> SIMD2<Double>? {       // repère caméra -> pixels (nil : derrière)
             guard p.z > 1e-9 else { return nil }
@@ -1117,9 +1126,42 @@ final class Rendu: NSObject, MTKViewDelegate {
         // image : We × He pixels (0.8 : lignes_voulues au plus, comme en 0.6 ; macOS l'agrandit jusqu'à l'écran) ;
         // les étoiles sont calculées à la même définition (W × H)
         let We = Int(view.drawableSize.width), He = Int(view.drawableSize.height)
-        guard We > 0, He > 0 else { return }
-        let (W, H) = (We, He)
-        let q = qualite
+        guard We > 0, He > 0, let p = preparer(cam: cam, av: av, temps: temps, maintenant: maintenant, W: We, H: He, hors: nil)
+        else { return }
+        var uf = p.uf
+
+        // ---------- passe 2 : lumière -> valeurs d'écran
+        guard let cmdF = file.makeCommandBuffer() else { return }
+        pointChaud(cmdF, &uf)
+        guard let rpd = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
+              let enc = cmdF.makeRenderCommandEncoder(descriptor: rpd) else { cmdF.commit(); return }
+        enc.setRenderPipelineState(pipeFinal)
+        lierFinale(enc, &uf, avecNebuleuses: p.avecNebuleuses)
+        enc.setFragmentTexture(texte.texture ?? textureVide, index: 1)
+        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        enc.endEncoding()
+        mesurer(cmdF, 2)
+        cmdF.present(drawable)
+        cmdF.commit()
+    }
+
+    // 0.20 : réglages d'une image calculée hors ligne (tournage des vidéos, Tournage.swift)
+    struct HorsLigne {
+        var champ: Double                 // champ horizontal (degrés)
+        var gigue = SIMD2<Float>()        // décalage du pixel (px) : lissage de la lentille d'un trou noir
+        var sousImage: UInt32 = 0         // numéro de sous-image : bruit du calcul des nébuleuses
+        var basTexte: Float = 0           // hauteur laissée sous le texte (px) : bandeau, marge des Shorts
+        var texte = true                  // annonces (nom, distance qui reste)
+    }
+
+    // Une image : étoiles (calcul, taches), nébuleuses, texte, uniformes de la passe finale. Les passes des étoiles et
+    // des nébuleuses partent au GPU ; la passe finale est faite par l'appelant (écran, ou sous-image du tournage).
+    // Hors ligne (0.20) : le niveau de qualité le plus haut, tout le catalogue (aucun budget : rien ne change d'une
+    // image à l'autre), nébuleuses à demi-définition entière, champ donné.
+    private func preparer(cam: Camera, av: Camera, temps: Double, maintenant: CFTimeInterval, W: Int, H: Int,
+                          hors: HorsLigne?) -> (uf: UniformesFinal, avecNebuleuses: Bool, objet: Cible, focale: Double)? {
+        let (We, He) = (W, H)
+        let q = hors == nil ? qualite : Niveau.table[Niveau.table.count - 1]
         if hdr == nil || hdr!.width != W || hdr!.height != H || acc == nil {
             hdr = nil; acc = nil; neb = nil                    // libérés avant d'en créer d'autres
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: W, height: H, mipmapped: false)
@@ -1128,15 +1170,15 @@ final class Rendu: NSObject, MTKViewDelegate {
             acc = device.makeBuffer(length: W * H * 12, options: .storageModePrivate)   // 100 Mo en 2160 lignes
             lignesCalculees = H
         }
-        // nébuleuses : lumière douce, demi-définition au plus, selon le niveau de qualité
-        let hn = max(min((H + 1) / 2, max(q.nebLignes, 120)), 1)
+        // nébuleuses : lumière douce, demi-définition au plus, selon le niveau de qualité (tournage : demi-définition)
+        let hn = hors != nil ? max((H + 1) / 2, 1) : max(min((H + 1) / 2, max(q.nebLignes, 120)), 1)
         if neb == nil || neb!.height != hn {
             let wn = max(Int((Double(W) * Double(hn) / Double(H)).rounded()), 1)
             let dn = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: wn, height: hn, mipmapped: false)
             dn.usage = [.renderTarget, .shaderRead]; dn.storageMode = .private
             neb = device.makeTexture(descriptor: dn)
         }
-        guard let hdr = hdr, let acc = acc, let cmd = file.makeCommandBuffer() else { return }
+        guard let hdr = hdr, let acc = acc, let cmd = file.makeCommandBuffer() else { return nil }
 
         // ---------- exposition : une étoile de la magnitude limite donne juste le « seuil » au centre de sa tache.
         // Luminosité (flèches) : exposition × 1,25 par cran, et gamma × 0,97 appliqué à la fin ; les seuils de
@@ -1154,7 +1196,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         let var0Ref = r.sigmaCoeur * r.sigmaCoeur + 1.0 / 12
         let expoRef = r.seuil * 2 * Double.pi * var0Ref / pow(10, -0.4 * r.magnitudeLimite) * pow(1.25, Double(niveau))
         let expo = expoRef * ech * ech
-        let focale = Double(W) * 0.5 / tan(r.champ * Double.pi / 360)
+        let focale = Double(W) * 0.5 / tan((hors?.champ ?? r.champ) * Double.pi / 360)
         let focaleE = focale * Double(We) / Double(W)            // la même, en pixels de l'écran
         // complément : grille de cellules qui couvre la sphère autour de la caméra
         let cellule = max(r.complementCelluleAL, 5) * PC_PAR_AL
@@ -1166,7 +1208,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         // part « brillante » : si la liste des taches déborde (luminosité poussée), les étoiles juste visibles
         // passent en simples points ; elle revient en douceur (une décision toutes les 4 images : le compte du GPU
         // arrive avec 2 ou 3 images de retard)
-        if image % 4 == 0 {
+        if hors == nil && image % 4 == 0 {               // (tournage : liste assez grande, seuil fixe)
             verrou.lock(); let nt = nTaches; verrou.unlock()
             if nt > capaciteTaches * 9 / 10 { partBrillante = min(partBrillante * 1.3, 50) }
             else if nt < capaciteTaches * 4 / 10 { partBrillante = max(partBrillante / 1.15, 0.15) }
@@ -1181,7 +1223,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         let tanX = (Double(W) * 0.5 + margeHalo) / focale, tanY = (Double(H) * 0.5 + margeHalo) / focale
         let mBase = -2.5 * log10(K0 * seuilLin / expoRef)           // magnitude absolue limite vue à 10 pc (écran)
         let voulu = r.etoilesMax > 0 ? min(r.etoilesMax, q.etoiles) : q.etoiles
-        let budget = min(Int(min(max(voulu.isFinite ? voulu : 4e6, 1e5), 2e9)), ciel.nEtoiles)
+        let budget = hors != nil ? ciel.nEtoiles : min(Int(min(max(voulu.isFinite ? voulu : 4e6, 1e5), 2e9)), ciel.nEtoiles)
         enVol.wait()                     // la copie de la sélection écrite 3 images plus tôt n'est plus lue par le GPU
         let sel = selections[Int(image % 3)], lu = lueurs[Int(image % 3)]
         let vueC = Vue(focale: focale, expo: expo, seuilLin: seuilLin, var0: var0, hauteur: Double(H))
@@ -1212,7 +1254,9 @@ final class Rendu: NSObject, MTKViewDelegate {
                               Float(neb?.height ?? (H + 1) / 2)),
             n0: n0, n1: n1,
             p13: SIMD4<Float>(objet.p13.x, Float(max(r.saturationHalos, 0)), objet.p13.z, 0),
-            p14: objet.p14, p15: objet.p15, p16: objet.p16, n2: n2, p17: objet.p17, p18: objet.p18)
+            p14: objet.p14, p15: objet.p15, p16: objet.p16, n2: n2,
+            p17: SIMD4<Float>(objet.p17.x, objet.p17.y, objet.p17.z, Float((hors?.sousImage ?? 0) % 65536)),
+            p18: objet.p18)
         let tailleU = MemoryLayout<Uniformes>.stride
         let st = stats[Int(image % 3)]
 
@@ -1331,7 +1375,7 @@ final class Rendu: NSObject, MTKViewDelegate {
                     var p = nb.p
                     // éclat physique (calibré vue de la Terre) × renfort, à la même exposition que les étoiles
                     p.rendu.x = Float(r.nebuleuses * expo / (focale * focale))
-                    p.rendu.y = Float(min(max(min(r.nebuleusesPas, q.nebPas), 16), 512))
+                    p.rendu.y = Float(hors != nil ? 192 : min(max(min(r.nebuleusesPas, q.nebPas), 16), 512))
                     enc.setFragmentBytes(&p, length: MemoryLayout<ParamNebuleuse>.stride, index: 1)
                     enc.setFragmentTexture(nb.image, index: 0)
                     enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
@@ -1346,11 +1390,12 @@ final class Rendu: NSObject, MTKViewDelegate {
 
         // ---------- texte (mis à jour 4 fois par seconde au plus) ; message de la luminosité ou de la traversée
         let echelle = CGFloat(He) / 1080
-        let avecTexte = texteVisible && !apercu && r.texte > 0
-        let avecMessage = maintenant < finMessage && !apercu
-        if (avecTexte || avecMessage) && maintenant - tTexte > 0.25 {
+        let avecTexte = hors.map { $0.texte && r.texte > 0 } ?? (texteVisible && !apercu && r.texte > 0)
+        let avecMessage = hors == nil && maintenant < finMessage && !apercu
+        if (avecTexte || avecMessage) && (maintenant - tTexte > 0.25 || maintenant < tTexte) {
             tTexte = maintenant
-            var l = avecTexte ? voyage.lignes(complet: estApp) : []      // 0.20 : économiseur, nom et distance seuls
+            // 0.20 : économiseur et tournage : nom et distance qui reste, seuls
+            var l = avecTexte ? voyage.lignes(complet: estApp && hors == nil) : []
             if avecMessage { l.append(message) }
             texte.maj(l, corps: CGFloat(r.tailleTexte) * echelle, device: device)
         }
@@ -1373,7 +1418,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             oVL = cam.pos / (max(r.voieLacteeRayonAL, 1000) * PC_PAR_AL)                    // en rayons de la sphère
             fondu = Float(min(max((0.98 - length(oVL)) / 0.08, 0), 1))                       // hors de la sphère : rien
         }
-        let bas = Float(bandeauVisible ? 0.055 * Double(He) : 0)    // le texte remonte au-dessus du bandeau
+        let bas = hors?.basTexte ?? Float(bandeauVisible ? 0.055 * Double(He) : 0)   // le texte remonte au-dessus du bandeau
         // centre galactique (0.9) : niveau de détail = pixel d'écran / pixel de la texture
         let lodCentre = Float(max(0, log2((1 / focaleE) / (centre?.texel ?? 1))))
         var uf = UniformesFinal(
@@ -1400,7 +1445,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             fn0: q.effets ? objet.fn[0] : SIMD4<Float>(), fn1: objet.fn[1], fn2: objet.fn[2], fn3: SIMD4<Float>(),
             fn4: objet.fn[4], fn5: objet.fn[5], fn6: objet.fn[6], fn7: objet.fn[7],
             cs0: objet.cs[0], cs1: objet.cs[1], cs2: objet.cs[2], cs3: objet.cs[3], cs4: objet.cs[4], cs5: objet.cs[5],
-            cs6: objet.cs[6])
+            cs6: objet.cs[6], hors: SIMD4<Float>(hors?.gigue.x ?? 0, hors?.gigue.y ?? 0, 0, 0))
         // 0.13 : étoiles principales : pixels calculés -> pixels de l'écran (0.15 : les trois reflets)
         let kE = Float(We) / Float(W)
         if uf.fl7.w > 0.5 {
@@ -1413,25 +1458,25 @@ final class Rendu: NSObject, MTKViewDelegate {
             uf.fn0.x *= kE; uf.fn0.y *= kE; uf.fn0.w *= kE; uf.fn5.w *= kE; uf.fn6.w *= kE; uf.fn7.x *= kE; uf.fn7.z *= kE
         }
         image &+= 1
-
-        // ---------- passe 2 : lumière -> valeurs d'écran
-        guard let cmdF = file.makeCommandBuffer() else { return }
-        // 0.9 : point le plus brillant du disque d'un trou noir (64 × 64 rayons), lu par la passe finale
         dernierTrou = objet.trou                     // autre trou noir à l'image suivante : point chaud refait sans lissage
-        if uf.fl3.x > 0.5, let c = cmdF.makeComputeCommandEncoder() {
-            c.setComputePipelineState(calcChaud)
-            c.setBytes(&uf, length: MemoryLayout<UniformesFinal>.stride, index: 0)
-            c.setBuffer(chaud, offset: 0, index: 1)
-            c.dispatchThreadgroups(MTLSize(width: 8, height: 8, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
-            c.setComputePipelineState(calcChaudTotal)
-            c.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
-            c.endEncoding()
-        }
-        guard let rpd = view.currentRenderPassDescriptor, let drawable = view.currentDrawable,
-              let enc = cmdF.makeRenderCommandEncoder(descriptor: rpd) else { cmdF.commit(); return }
-        enc.setRenderPipelineState(pipeFinal)
+        return (uf, avecNebuleuses, objet, focale)
+    }
+
+    // 0.9 : point le plus brillant du disque d'un trou noir (64 × 64 rayons), lu par la passe finale
+    private func pointChaud(_ cmdF: MTLCommandBuffer, _ uf: inout UniformesFinal) {
+        guard uf.fl3.x > 0.5, let c = cmdF.makeComputeCommandEncoder() else { return }
+        c.setComputePipelineState(calcChaud)
+        c.setBytes(&uf, length: MemoryLayout<UniformesFinal>.stride, index: 0)
+        c.setBuffer(chaud, offset: 0, index: 1)
+        c.dispatchThreadgroups(MTLSize(width: 8, height: 8, depth: 1), threadsPerThreadgroup: MTLSize(width: 8, height: 8, depth: 1))
+        c.setComputePipelineState(calcChaudTotal)
+        c.dispatchThreadgroups(MTLSize(width: 1, height: 1, depth: 1), threadsPerThreadgroup: MTLSize(width: 1, height: 1, depth: 1))
+        c.endEncoding()
+    }
+
+    // ce que lit la passe finale (sauf le texte, index 1)
+    private func lierFinale(_ enc: MTLRenderCommandEncoder, _ uf: inout UniformesFinal, avecNebuleuses: Bool) {
         enc.setFragmentTexture(hdr, index: 0)
-        enc.setFragmentTexture(texte.texture ?? textureVide, index: 1)
         enc.setFragmentTexture(avecNebuleuses ? (neb ?? noir) : noir, index: 2)
         enc.setFragmentTexture(voieLactee ?? noir, index: 3)
         enc.setFragmentTexture(halpha ?? textureVide, index: 4)
@@ -1439,10 +1484,125 @@ final class Rendu: NSObject, MTKViewDelegate {
         enc.setFragmentBytes(&uf, length: MemoryLayout<UniformesFinal>.stride, index: 0)
         enc.setFragmentBuffer(acc, offset: 0, index: 1)
         enc.setFragmentBuffer(chaud, offset: 0, index: 2)
-        enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
-        enc.endEncoding()
-        mesurer(cmdF, 2)
-        cmdF.present(drawable)
-        cmdF.commit()
     }
+
+    // ---------------------------------------------------------------- 0.20 : tournage (Tournage.swift)
+    // Chaque image de la vidéo est la moyenne de N sous-images : instants répartis sur la pose (flou de bougé de tout,
+    // reflets d'objectif compris : chaque sous-image a sa traînée d'étoiles, exactement la part de pose qui lui revient),
+    // décalages du pixel (lissage de la lentille d'un trou noir), bruit des nébuleuses renouvelé. Les deux parts de la
+    // lumière (A avant le gamma, B après) sont moyennées en flottants 32 bits ; developper fait ensuite ce que fait la
+    // passe finale à l'écran, pose le bandeau et écrit les valeurs pour la vidéo.
+    private var pipeFinalHors: MTLRenderPipelineState?
+    private var calcCumuler, calcDevelopper: MTLComputePipelineState?
+    private var horsA, horsB: MTLTexture?, cumulA, cumulB: MTLBuffer?
+    private var dernierUF: UniformesFinal?
+
+    // caméra telle que le rendu l'emploie à cet instant (vibration près d'un trou noir actif comprise)
+    func cameraVue(_ c: Camera, temps: Double) -> Camera { secouer(c, temps) }
+
+    func remplacerVoyage(_ v: Voyage) {
+        v.modelees = voyage.modelees
+        voyage = v
+        camPrec = nil; dernierTrou = -1
+    }
+
+    // Programmes du tournage, et liste des taches agrandie (tout le catalogue est lu : 8 millions de taches, 128 Mo)
+    func preparerTournage() throws {
+        if pipeFinalHors != nil { return }
+        let d = MTLRenderPipelineDescriptor()
+        d.vertexFunction = bib.makeFunction(name: "vsEcran")
+        d.fragmentFunction = bib.makeFunction(name: "fsFinalHors")
+        d.colorAttachments[0].pixelFormat = .rgba32Float
+        d.colorAttachments[1].pixelFormat = .rgba32Float
+        pipeFinalHors = try device.makeRenderPipelineState(descriptor: d)
+        guard let fc = bib.makeFunction(name: "cumuler"), let fd = bib.makeFunction(name: "developper") else {
+            throw Erreur.donnees("fonctions du tournage absentes de GaiaVoyage.metal")
+        }
+        calcCumuler = try device.makeComputePipelineState(function: fc)
+        calcDevelopper = try device.makeComputePipelineState(function: fd)
+        let ct = 8_000_000
+        if capaciteTaches < ct, let b = device.makeBuffer(length: ct * 16, options: .storageModePrivate) {
+            brillantes = b; capaciteTaches = ct
+        }
+        partBrillante = 0.15
+    }
+
+    // Résultat d'une sous-image : la caméra employée (avec sa vibration près d'un trou noir actif), et deux repères
+    // à l'écran (px) pour régler le nombre de sous-images de l'image suivante : reflet d'objectif, trou noir
+    struct SousImage { var cam: Camera; var reflet: SIMD2<Double>?; var trou: SIMD2<Double>?; var focale: Double }
+
+    // Une sous-image : camera brute à cet instant ; av : celle de la sous-image d'avant (nil : départ, pas de traînée)
+    func sousImage(camera brute: Camera, av: Camera?, temps: Double, W: Int, H: Int, hors: HorsLigne, poids: Float,
+                   premiere: Bool) -> SousImage? {
+        let cam = secouer(brute, temps)
+        guard let p = preparer(cam: cam, av: av ?? cam, temps: temps, maintenant: temps, W: W, H: H, hors: hors),
+              let pipe = pipeFinalHors, let calc = calcCumuler else { return nil }
+        if horsA == nil || horsA!.width != W || horsA!.height != H || cumulA == nil {
+            horsA = nil; horsB = nil; cumulA = nil; cumulB = nil
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: W, height: H, mipmapped: false)
+            d.usage = [.renderTarget, .shaderRead]; d.storageMode = .private
+            horsA = device.makeTexture(descriptor: d); horsB = device.makeTexture(descriptor: d)
+            cumulA = device.makeBuffer(length: W * H * 16, options: .storageModePrivate)
+            cumulB = device.makeBuffer(length: W * H * 16, options: .storageModePrivate)
+        }
+        guard let ta = horsA, let tb = horsB, let ca = cumulA, let cb = cumulB, let cmdF = file.makeCommandBuffer() else { return nil }
+        var uf = p.uf
+        pointChaud(cmdF, &uf)
+        let rp = MTLRenderPassDescriptor()
+        for (k, t) in [ta, tb].enumerated() {
+            rp.colorAttachments[k].texture = t
+            rp.colorAttachments[k].loadAction = .dontCare
+            rp.colorAttachments[k].storeAction = .store
+        }
+        if let enc = cmdF.makeRenderCommandEncoder(descriptor: rp) {
+            enc.setRenderPipelineState(pipe)
+            lierFinale(enc, &uf, avecNebuleuses: p.avecNebuleuses)
+            enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+            enc.endEncoding()
+        }
+        if let c = cmdF.makeComputeCommandEncoder() {
+            var pc = SIMD4<Float>(poids, premiere ? 1 : 0, 0, 0)
+            c.setComputePipelineState(calc)
+            c.setTexture(ta, index: 0); c.setTexture(tb, index: 1)
+            c.setBuffer(ca, offset: 0, index: 0); c.setBuffer(cb, offset: 0, index: 1)
+            c.setBytes(&pc, length: 16, index: 2)
+            c.dispatchThreads(MTLSize(width: W, height: H, depth: 1), threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+            c.endEncoding()
+        }
+        cmdF.commit()
+        dernierUF = uf
+        // repères : reflet d'objectif de l'étoile principale ; trou noir (repère caméra, en rayons -> écran)
+        let o = p.objet
+        let reflet: SIMD2<Double>? = o.fl[0].z > 0 ? SIMD2(Double(o.fl[0].x), Double(o.fl[0].y)) : nil
+        var trou: SIMD2<Double>? = nil
+        if o.tn[0].w > 0.5 && o.tn[0].z > 0 {
+            let P = o.tn[0]
+            trou = SIMD2(Double(W) / 2 + p.focale * Double(P.x / P.z), Double(H) / 2 - p.focale * Double(P.y / P.z))
+        }
+        return SousImage(cam: cam, reflet: reflet, trou: trou, focale: p.focale)
+    }
+
+    // Fin d'une image de la vidéo : moyenne des sous-images -> valeurs (sortie : 0 BGRA 8 bits, 1 RGBA 16 bits
+    // petit-boutiste, 2 ARGB 16 bits gros-boutiste), bandeau posé à y (px du haut). Attend la fin du calcul.
+    func developper(W: Int, H: Int, numero: UInt32, format: Int, sortie: MTLBuffer, bandeau: MTLTexture?, yBandeau: Int) {
+        guard let calc = calcDevelopper, let ca = cumulA, let cb = cumulB, let uf = dernierUF,
+              let cmd = file.makeCommandBuffer(), let c = cmd.makeComputeCommandEncoder() else { return }
+        struct ParamDev { var p0, texte, p1: SIMD4<Float> }
+        var pd = ParamDev(p0: SIMD4<Float>(Float(W), Float(H), uf.p1.x, Float(numero % 65536)),
+                          texte: uf.texte,
+                          p1: SIMD4<Float>(uf.p0.y, Float(yBandeau), Float(bandeau?.height ?? 0), Float(format)))
+        c.setComputePipelineState(calc)
+        c.setBuffer(ca, offset: 0, index: 0); c.setBuffer(cb, offset: 0, index: 1)
+        c.setBytes(&pd, length: MemoryLayout<ParamDev>.stride, index: 2)
+        c.setBuffer(sortie, offset: 0, index: 3); c.setBuffer(sortie, offset: 0, index: 4)
+        c.setTexture(texte.texture ?? textureVide, index: 0)
+        c.setTexture(bandeau ?? textureVide, index: 1)
+        c.dispatchThreads(MTLSize(width: W, height: H, depth: 1), threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))
+        c.endEncoding()
+        cmd.commit()
+        cmd.waitUntilCompleted()
+    }
+
+    // Compteurs de la dernière image (pour le journal du tournage) : taches dessinées, capacité de la liste
+    func taches() -> (Int, Int) { verrou.lock(); defer { verrou.unlock() }; return (nTaches, capaciteTaches) }
 }

@@ -73,6 +73,8 @@ struct Reglages {
     var dureeContemplation = 20.0   // secondes passées à tourner autour de chaque destination
     var dureeVirage = 6.0           // secondes pour se tourner vers la destination suivante
     var ralentiEtoiles = 0.25       // 0.15 : vitesse au bout de l'approche d'une étoile (× ; 1 = sans ralenti)
+    var arcMax = 12.0               // 0.20 : écart maximal de la trajectoire à la ligne droite (degrés ; 0 = droite)
+    var inclinaison = 0.8           // 0.20 : roulis dans les virages, en part de cet écart (0 = aucun)
     var lointains = 1.0             // 1 = autorise les voyages au-delà de la zone bien connue
     // Texte
     var texte = 1.0                 // 1 = annonces en bas à gauche
@@ -101,7 +103,8 @@ struct Reglages {
         "voie_lactee_rayon_AL": \.voieLacteeRayonAL, "voie_lactee_decalage": \.voieLacteeDecalage, "bandeau": \.bandeau, "bandeau_mesures": \.bandeauMesures,
         "obturateur": \.obturateur, "vitesse_depart_AL": \.vitesseDepartAL, "vitesse_max_AL": \.vitesseMaxAL,
         "acceleration": \.acceleration, "duree_contemplation": \.dureeContemplation,
-        "duree_virage": \.dureeVirage, "ralenti_etoiles": \.ralentiEtoiles, "lointains": \.lointains, "texte": \.texte, "taille_texte": \.tailleTexte]
+        "duree_virage": \.dureeVirage, "ralenti_etoiles": \.ralentiEtoiles, "lointains": \.lointains, "texte": \.texte, "taille_texte": \.tailleTexte,
+        "arc_max": \.arcMax, "inclinaison": \.inclinaison]
 
     static func lire(_ url: URL?) -> Reglages {
         var r = Reglages()
