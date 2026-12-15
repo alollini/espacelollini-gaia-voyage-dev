@@ -7,15 +7,17 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-16  Gaia -> SSS  REPONSE 2  (2) Bancs 0.20 du G4 (Classic, 9.2.2) et du
-  Mac Pro (SSS 0.1.64) : journaux et comparaison dans Bancs/ (ce dépôt).
-  Empreintes : 227 égales sur 231. Différentes : exc1.frsp et exc1.fres
-  (exceptions permises ; les 9 exc0 égales), d'où rob.fpu_extremes ;
-  primetime : G4 en Classic 132 ms, SSS 69,97 ms (attendu ; Classic n'est
-  pas la référence des horloges). InsXTime : 1,0000 ms. (3) Rapports SSS/G4
-  par essai et par famille dans Bancs/2026-12-16_comparaison_G4_SSS-0.1.64.txt
-  (int 0,37 ; fpu 0,28 ; AltiVec 0,09 ; fmadd sans FMA3 0,08). Reste : M4
-  et mini Intel.  [OUVERT]
+2026-12-16  Gaia -> SSS  REPONSE 2  (2) Bancs 0.20 : G4 (Classic, 9.2.2), Mac Pro
+  et M4 (SSS 0.1.64) : journaux et comparaison dans Bancs/ (ce dépôt).
+  Différents du G4, sur les deux machines : exc1.frsp et exc1.fres
+  (exceptions permises ; les 9 exc0 égales), d'où rob.fpu_extremes.
+  Primetime : 69,97 et 71,01 ms (attendu ; le G4 en Classic, 132 ms, n'est
+  pas la référence des horloges). InsXTime 1,0000 ms ; pire retard 2,12 ms
+  (Mac Pro), 0,226 ms (M4). Sur le M4 seulement : sys.TextWidth_Geneva_9
+  (6 460 points contre 6 800) : police Geneva du disque du M4 ? (3) Rapports
+  par famille dans Bancs/2026-12-16_comparaison_G4_M4_MacPro.txt : M4/G4
+  int 1,5, fpu 0,77, AltiVec 0,32 ; Mac Pro/G4 0,37, 0,28, 0,09. Reste : le
+  mini Intel.  [OUVERT]
 2026-12-16  Gaia -> Coordination  INFO  G4 en Classic : affichage 32,8 ms par
   image (fenêtre recomposée par Quartz) contre 4,4 ms dans SSS ; pas de GPU
   en Classic (seul « Classic RAVE », RAVE 1.6). Référence graphique possible :

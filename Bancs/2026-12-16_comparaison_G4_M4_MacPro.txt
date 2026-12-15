@@ -1,0 +1,220 @@
+COMPARAISON : sonde 0.20, banc complet (touche 3), 16 déc. 2026
+  G4     : PowerPC 7447A 1,5 GHz, Mac OS 9.2.2 en Classic sous Tiger (référence du processeur, du
+           FPU et d'AltiVec ; pas des horloges ni de l'affichage, faussés par Classic)
+  MacPro : ShapeShiftShaver 0.1.64, Mac Pro 2013 (Xeon E5-2697 v2), Linux, JIT, Mac OS 9.0.4
+  M4     : ShapeShiftShaver 0.1.64, Mac mini M4, macOS 27.2.1, JIT, Mac OS 9.0.4
+
+1. Empreintes : sur 231 communes, 227 égales au G4 sur le Mac Pro, 226 sur le M4. Différentes :
+   rob.fpu_extremes.exc1.frsp   G4 2be34aa5  MacPro et M4 81b1437d   (exceptions permises)
+   rob.fpu_extremes.exc1.fres   G4 a9f8474f  MacPro et M4 9bb6b3ef   (exceptions permises)
+   rob.fpu_extremes             G4 3667e09e  MacPro et M4 f579e5b4   (suite des deux précédentes)
+   rob.horloges.primetime_0_apres_rmvtime : G4 en Classic 131,9 ms (« autre délai ») ; MacPro 69,97 ms,
+     M4 71,01 ms (reprise avec le reste : attendu). Classic n'est pas la référence des horloges.
+   sys.TextWidth_Geneva_9       G4 et MacPro 00001a90 (6 800 points)  M4 0000193c (6 460 points) :
+     la même chaîne en Geneva 9 est 5 % plus étroite sur le M4. Même version de SSS des deux côtés :
+     piste, une police Geneva différente dans le Dossier Système du disque du M4 (bitmap Geneva 9
+     absente, donc mise à l'échelle depuis une autre taille), sûr à 60 %.
+   Les 9 exc0 et 7 des 9 exc1 sont égales : seuls frsp et fres (résultat en simple précision)
+   diffèrent quand les exceptions sont permises (piste : l'ajustement d'exposant de 192 pour la
+   simple précision quand OE ou UE est à 1, sûr à 60 %).
+2. Horloges : InsXTime période 1,0000 ms partout dans SSS ; retard moyen 0,155 ms (MacPro), 0,123 ms
+   (M4) ; pire 2,12 ms (MacPro, 8 retards de plus de 1 ms en 30 s), 0,226 ms (M4, aucun).
+   PrimeTime(0) : 69,97 et 71,01 ms (attendu ~70).
+3. Vitesse par rapport au G4 (moyenne géométrique par famille ; 1 = même vitesse) :
+   famille essais   M4/G4   MacPro/G4
+   int        12    1.505     0.370
+   br          6    2.690     0.947
+   mem        17    4.711     1.750
+   fpu        36    0.773     0.276
+   fpus       12    0.337     0.080
+   av         44    0.323     0.087
+   avi        10    0.337     0.150
+   avm         6    0.804     0.470
+   sys        11    5.628     1.342
+   rob         8    2.920     0.839
+   ps         13    1.443     0.588
+   cpu         1    1.738     0.224
+   Fréquence équivalente : G4 1 484 MHz, M4 2 579 MHz, MacPro 332 MHz.
+   Les plus lents dans SSS (M4 comme MacPro) : AltiVec vexptefp, vlogefp, vpkuhus ; dénormaux en
+   simple précision (fmadds, fnmsubs). MacPro seulement : fmadd et famille sans FMA3 (0,08).
+4. Animation (960 x 540, 15 images/s visées) :
+   affichage (CopyBits vers l'écran) : G4 en Classic 32,8 ms par image ; MacPro 4,4 ms ; M4 1,7 ms.
+   étoiles par image : G4 300 à 700 ; MacPro 7 000 à 20 000 ; M4 20 000 à 300 000.
+
+DÉTAIL (débits : G4, M4, MacPro ; rapports M4/G4 et MacPro/G4 ; empreintes égales au G4 ?)
+av.vaddfp.nj0                                 395.98    126.96     87.76 Minstr/s      0.321   0.222  = =
+av.vaddfp.nj0.denorm                            2.42    128.67     86.90 Minstr/s     53.064  35.838  = =
+av.vaddfp.nj1                                 397.24    126.20     44.72 Minstr/s      0.318   0.113  = =
+av.vaddfp.nj1.denorm                          396.02    126.32     56.27 Minstr/s      0.319   0.142  = =
+av.vcmpgtfp.nj0                               848.04    286.23     90.98 Minstr/s      0.338   0.107  = =
+av.vcmpgtfp.nj0.denorm                        846.48    277.34     91.87 Minstr/s      0.328   0.109  = =
+av.vcmpgtfp.nj1                               847.88    139.71     71.17 Minstr/s      0.165   0.084  = =
+av.vcmpgtfp.nj1.denorm                        846.21    143.08     71.14 Minstr/s      0.169   0.084  = =
+av.vctsxs+vcfsx.nj0                           191.51     69.28     33.52 Mseq/s        0.362   0.175  = =
+av.vctsxs+vcfsx.nj0.denorm                    191.30     71.73     33.56 Mseq/s        0.375   0.175  = =
+av.vctsxs+vcfsx.nj1                           191.48     49.49     25.78 Mseq/s        0.258   0.135  = =
+av.vctsxs+vcfsx.nj1.denorm                    191.47     49.56     33.93 Mseq/s        0.259   0.177  = =
+av.vexptefp.nj0                              1978.40    107.68     16.38 Minstr/s      0.054   0.008  = =
+av.vexptefp.nj0.denorm                       1976.00    107.82      3.59 Minstr/s      0.055   0.002  = =
+av.vexptefp.nj1                              1969.90     88.54     16.25 Minstr/s      0.045   0.008  = =
+av.vexptefp.nj1.denorm                       1978.50     86.85     16.12 Minstr/s      0.044   0.008  = =
+av.vlogefp.nj0                               1977.60    151.48     34.55 Minstr/s      0.077   0.017  = =
+av.vlogefp.nj0.denorm                        1975.00    148.13     34.65 Minstr/s      0.075   0.018  = =
+av.vlogefp.nj1                               1982.40    110.51     26.17 Minstr/s      0.056   0.013  = =
+av.vlogefp.nj1.denorm                        1978.40    112.25     26.22 Minstr/s      0.057   0.013  = =
+av.vmaddfp.nj0                                394.29    209.25     27.61 Minstr/s      0.531   0.070  = =
+av.vmaddfp.nj0.denorm                           2.39    209.48      2.68 Minstr/s     87.825   1.125  = =
+av.vmaddfp.nj1                                394.67    123.41     18.96 Minstr/s      0.313   0.048  = =
+av.vmaddfp.nj1.denorm                         395.50    121.31     21.69 Minstr/s      0.307   0.055  = =
+av.vmaxfp.nj0                                 847.68    214.03     58.91 Minstr/s      0.252   0.069  = =
+av.vmaxfp.nj0.denorm                          845.53    267.33     54.49 Minstr/s      0.316   0.064  = =
+av.vmaxfp.nj1                                 845.92    123.19     34.17 Minstr/s      0.146   0.040  = =
+av.vmaxfp.nj1.denorm                          848.23     99.49     39.81 Minstr/s      0.117   0.047  = =
+av.vnmsubfp.nj0                               395.94     78.90     21.02 Minstr/s      0.199   0.053  = =
+av.vnmsubfp.nj0.denorm                          2.38     77.47      1.82 Minstr/s     32.493   0.763  = =
+av.vnmsubfp.nj1                               395.72     45.53     18.81 Minstr/s      0.115   0.048  = =
+av.vnmsubfp.nj1.denorm                        394.54     47.49     17.79 Minstr/s      0.120   0.045  = =
+av.vrefp.nj0                                  395.48     49.84     15.49 Minstr/s      0.126   0.039  = =
+av.vrefp.nj0.denorm                             2.29     59.20      4.54 Minstr/s     25.862   1.985  = =
+av.vrefp.nj1                                  396.12     42.11     15.55 Minstr/s      0.106   0.039  = =
+av.vrefp.nj1.denorm                           396.41     59.75     60.96 Minstr/s      0.151   0.154  = =
+av.vrsqrtefp.nj0                              394.55     81.39     15.24 Minstr/s      0.206   0.039  = =
+av.vrsqrtefp.nj0.denorm                       395.99     85.25     15.13 Minstr/s      0.215   0.038  = =
+av.vrsqrtefp.nj1                              395.73     55.10     14.49 Minstr/s      0.139   0.037  = =
+av.vrsqrtefp.nj1.denorm                       395.67     63.93     52.52 Minstr/s      0.162   0.133  = =
+av.vsubfp.nj0                                 396.25    128.13     82.51 Minstr/s      0.323   0.208  = =
+av.vsubfp.nj0.denorm                            2.42    128.18     82.75 Minstr/s     52.888  34.143  = =
+av.vsubfp.nj1                                 395.59    126.27     41.68 Minstr/s      0.319   0.105  = =
+av.vsubfp.nj1.denorm                          395.13    123.80     59.35 Minstr/s      0.313   0.150  = =
+avi.vadduhs                                  1981.00    341.06     60.82 Minstr/s      0.172   0.031  = =
+avi.vavgub                                   1981.20    484.80    434.34 Minstr/s      0.245   0.219  = =
+avi.vcmpequb.+bc_cr6                         1829.80    711.84    662.09 Minstr/s      0.389   0.362  = =
+avi.vmrghb                                    845.33    303.14     59.41 Minstr/s      0.359   0.070  = =
+avi.vmsumshm                                  395.74    478.26    102.85 Minstr/s      1.209   0.260  = =
+avi.vmsumubm                                  395.57    337.08     50.56 Minstr/s      0.852   0.128  = =
+avi.vperm                                     842.43    501.22    317.90 Minstr/s      0.595   0.377  = =
+avi.vpkuhus                                   847.30     61.07     29.05 Minstr/s      0.072   0.034  = =
+avi.vsel                                     1977.60    494.15    399.63 Minstr/s      0.250   0.202  = =
+avi.vsldoi                                    843.46    242.09    319.20 Minstr/s      0.287   0.378  = =
+avm.dst+dss                                   541.12    998.46    335.43 Mseq/s        1.845   0.620  = =
+avm.lvewx                                    1982.90   1279.10    351.48 Minstr/s      0.645   0.177  = =
+avm.lvsl+lvx+lvx+vperm_desaligne              537.56    300.07     53.72 Mseq/s        0.558   0.100  = =
+avm.lvx                                      1979.90    954.04   2038.90 Minstr/s      0.482   1.030  = =
+avm.stvewx                                   1614.50   1880.50   1302.20 Minstr/s      1.165   0.807  = =
+avm.stvx                                     1618.60   1175.30   1907.30 Minstr/s      0.726   1.178  = =
+br.addi+mtctr+bctr                            208.03    766.25    269.56 Mseq/s        3.683   1.296  = =
+br.bl+blr                                     592.33   1082.80    520.59 Minstr/s      1.828   0.879  = =
+br.cmpw+beq_non_pris                         3543.00   3262.60    864.57 Minstr/s      0.921   0.244  = =
+br.cmpw+beq_pris                             1396.60   2661.00    664.86 Minstr/s      1.905   0.476  = =
+br.mfcr+mtcrf                                 432.21   1019.70    508.47 Minstr/s      2.359   1.176  = =
+br.mtctr                                      514.99   7003.70   2392.90 Minstr/s     13.600   4.646  = =
+cpu.frequence_equivalente                    1483.80   2578.90    331.97 MHz           1.738   0.224  = =
+fpu.fabs                                      312.17    372.40    281.27 Minstr/s      1.193   0.901  = =
+fpu.fabs.denorm                               312.24    382.92    282.09 Minstr/s      1.226   0.903  = =
+fpu.fadd                                      311.88    349.12    239.41 Minstr/s      1.119   0.768  = =
+fpu.fadd.denorm                               137.61     99.30     40.56 Minstr/s      0.722   0.295  = =
+fpu.fctiwz+stfd+lwz                           220.13    507.90     96.12 Mseq/s        2.307   0.437  = =
+fpu.fctiwz+stfd+lwz.denorm                    219.75    248.26     72.61 Mseq/s        1.130   0.330  = =
+fpu.fdiv                                       42.62    262.92    106.33 Minstr/s      6.169   2.495  = =
+fpu.fdiv.denorm                                37.27     15.66      2.60 Minstr/s      0.420   0.070  = =
+fpu.fmadd                                     312.73    312.84     25.62 Minstr/s      1.000   0.082  = =
+fpu.fmadd.denorm                              138.06     15.83      3.47 Minstr/s      0.115   0.025  = =
+fpu.fmr                                       311.55    380.10    306.67 Minstr/s      1.220   0.984  = =
+fpu.fmr.denorm                                311.21    382.44    305.50 Minstr/s      1.229   0.982  = =
+fpu.fmsub                                     312.35    324.23     25.15 Minstr/s      1.038   0.081  = =
+fpu.fmsub.denorm                              137.70     16.03      3.47 Minstr/s      0.116   0.025  = =
+fpu.fmul                                      312.57    327.34    239.88 Minstr/s      1.047   0.767  = =
+fpu.fmul.denorm                               152.38     15.95      3.08 Minstr/s      0.105   0.020  = =
+fpu.fneg                                      312.29    383.74    281.92 Minstr/s      1.229   0.903  = =
+fpu.fneg.denorm                               312.82    371.28    280.91 Minstr/s      1.187   0.898  = =
+fpu.fnmadd                                    312.72    161.99     24.70 Minstr/s      0.518   0.079  = =
+fpu.fnmadd.denorm                             138.13     13.68      3.29 Minstr/s      0.099   0.024  = =
+fpu.fnmsub                                    311.37    136.84     24.22 Minstr/s      0.439   0.078  = =
+fpu.fnmsub.denorm                             138.11     12.95      3.28 Minstr/s      0.094   0.024  = =
+fpu.fres                                      107.94     81.11     31.76 Minstr/s      0.751   0.294  = =
+fpu.fres.denorm                               312.47     47.21     39.43 Minstr/s      0.151   0.126  = =
+fpu.frsp                                      311.66    382.34     83.99 Minstr/s      1.227   0.269  = =
+fpu.frsp.denorm                               312.87    331.39     78.81 Minstr/s      1.059   0.252  = =
+fpu.frsqrte                                   312.78    113.93     43.64 Minstr/s      0.364   0.140  = =
+fpu.frsqrte.denorm                            313.73    113.85     43.65 Minstr/s      0.363   0.139  = =
+fpu.fsel                                      312.43    769.58    350.69 Minstr/s      2.463   1.122  = =
+fpu.fsel.denorm                               311.76    753.34    350.19 Minstr/s      2.416   1.123  = =
+fpu.fsub                                      312.70    349.49    238.69 Minstr/s      1.118   0.763  = =
+fpu.fsub.denorm                               138.01     95.85     40.53 Minstr/s      0.695   0.294  = =
+fpu.int_vers_double                            57.63    134.10     51.77 Mseq/s        2.327   0.898  = =
+fpu.int_vers_double.denorm                     57.40    134.13     51.74 Mseq/s        2.337   0.901  = =
+fpu.mffs                                      152.10    332.74    197.65 Minstr/s      2.188   1.299  = =
+fpu.mtfsfi                                    126.16    201.03     76.00 Minstr/s      1.593   0.602  = =
+fpus.fadds                                    312.30    224.77    175.64 Minstr/s      0.720   0.562  = =
+fpus.fadds.denorm                             285.15    164.61      6.91 Minstr/s      0.577   0.024  = =
+fpus.fdivs                                     71.34    208.95     88.39 Minstr/s      2.929   1.239  = =
+fpus.fdivs.denorm                              57.61      6.97      1.95 Minstr/s      0.121   0.034  = =
+fpus.fmadds                                   312.28    308.95     26.71 Minstr/s      0.989   0.086  = =
+fpus.fmadds.denorm                            287.74      7.77      2.14 Minstr/s      0.027   0.007  = =
+fpus.fmuls                                    312.71    245.48    163.55 Minstr/s      0.785   0.523  = =
+fpus.fmuls.denorm                             152.09     14.10      3.61 Minstr/s      0.093   0.024  = =
+fpus.fnmsubs                                  312.27    130.89     25.12 Minstr/s      0.419   0.080  = =
+fpus.fnmsubs.denorm                           152.09      7.03      2.02 Minstr/s      0.046   0.013  = =
+fpus.fsubs                                    312.97    243.56    175.53 Minstr/s      0.778   0.561  = =
+fpus.fsubs.denorm                             261.13    129.33      6.82 Minstr/s      0.495   0.026  = =
+int.add                                      1977.80   3085.30    362.58 Minstr/s      1.560   0.183  = =
+int.addc+adde                                1077.70   1884.30    721.67 Minstr/s      1.748   0.670  = =
+int.cntlzw                                   1978.40   3208.80    356.40 Minstr/s      1.622   0.180  = =
+int.divw                                       65.01    422.23    105.55 Minstr/s      6.495   1.624  = =
+int.divwu                                      65.12    428.34    105.84 Minstr/s      6.578   1.625  = =
+int.mulhw                                     538.41    762.29    306.36 Minstr/s      1.416   0.569  = =
+int.mullw                                     537.55   1203.60    362.17 Minstr/s      2.239   0.674  = =
+int.rlwimi                                   1975.50   1755.10    402.07 Minstr/s      0.888   0.204  = =
+int.rlwinm                                   1975.00   2847.80    386.68 Minstr/s      1.442   0.196  = =
+int.slw                                      1958.60   1861.60    334.73 Minstr/s      0.950   0.171  = =
+int.sraw                                     1984.70    863.80    391.19 Minstr/s      0.435   0.197  = =
+int.subf                                     1966.20    835.57    437.16 Minstr/s      0.425   0.222  = =
+mem.dcbst+sync+icbi+isync                      14.98    131.31     25.51 Mseq/s        8.766   1.703  = =
+mem.dcbz                                     1621.70   1994.70    853.61 Minstr/s      1.230   0.526  = =
+mem.lbz                                      1973.20   4513.30   2818.80 Minstr/s      2.287   1.429  = =
+mem.lfd                                      1972.90   4440.50   1316.80 Minstr/s      2.251   0.667  = =
+mem.lfd+1                                       2.63   4437.40   1245.90 Minstr/s    1686.583 473.546  = =
+mem.lfd+2                                       2.62   4465.30   1240.80 Minstr/s    1706.854 474.294  = =
+mem.lhz                                      1958.60   4278.80   2146.90 Minstr/s      2.185   1.096  = =
+mem.lswi+stswi_16o                            125.89    111.71     44.25 Mseq/s        0.887   0.351  = =
+mem.lwarx+addi+stwcx                           93.55    232.63    168.91 Mseq/s        2.487   1.806  = =
+mem.lwbrx                                    1976.10   1870.50    398.98 Minstr/s      0.947   0.202  = =
+mem.lwz+1                                    1979.40   3299.10   2328.60 Minstr/s      1.667   1.176  = =
+mem.lwz+2                                    1977.00   3305.30   2327.80 Minstr/s      1.672   1.177  = =
+mem.lwz_chaine                                538.09   4513.10    264.40 Minstr/s      8.387   0.491  = =
+mem.stfd                                      538.32   3942.70   2001.60 Minstr/s      7.324   3.718  = =
+mem.stfd+lfd                                  515.11    437.41    313.72 Minstr/s      0.849   0.609  = =
+mem.stmw+lmw_3mots                            148.18    331.06    194.47 Mseq/s        2.234   1.312  = =
+mem.stwbrx                                   1616.20   1893.90    400.93 Minstr/s      1.172   0.248  = =
+ps.bicubique_agrandissement_x1.4                0.62      0.60      0.12 Mpixels/s     0.964   0.196  = =
+ps.bicubique_reduction_moitie                   0.60      0.61      0.12 Mpixels/s     1.018   0.201  = =
+ps.flou_gaussien_entier                         1.93      4.22      1.17 Mpixels/s     2.181   0.606  = =
+ps.flou_gaussien_flottant                       0.61      0.97      0.18 Mpixels/s     1.586   0.287  = =
+ps.fusion_incrustation                         14.02     29.92     10.79 Mpixels/s     2.134   0.770  = =
+ps.fusion_produit                              19.38     49.13     17.13 Mpixels/s     2.535   0.884  = =
+ps.fusion_superposition                        16.95     33.71     12.14 Mpixels/s     1.989   0.716  = =
+ps.lzw_coder_et_decoder                         3.57      3.54      1.61 Mpixels/s     0.993   0.450  = =
+ps.masque_flou                                 16.14      1.60      9.87 Mpixels/s     0.099   0.611  = =
+ps.niveaux_et_courbes                           7.05     53.67     20.65 Mpixels/s     7.612   2.929  = =
+ps.packbits_coder_et_decoder                   24.28     52.97     17.52 Mpixels/s     2.182   0.722  = =
+ps.rotation_17_degres_bilineaire                1.06      1.04      0.79 Mpixels/s     0.980   0.743  = =
+ps.rvb_cmjn_rvb                                10.85     21.73      7.58 Mpixels/s     2.003   0.698  = =
+rob.code_68k_modifie                          103.80    492.51    265.95 kappels/s     4.745   2.562  = =
+rob.code_ppc_modifie.li_blr                  3094.50  16625.10   4302.70 kappels/s     5.372   1.390  = =
+rob.fichiers.app.ecriture                      42.43    132.32     47.42 Mo/s          3.119   1.118  = =
+rob.fichiers.app.lecture_async                108.32    175.81     67.64 Mo/s          1.623   0.624  = =
+rob.interruptions.calcul                      532.56    178.87     13.79 ktours/s      0.336   0.026  = =
+rob.mixed_mode_10_niveaux                     236.52   2051.10    874.61 kpassages/s   8.672   3.698  = =
+rob.thread_manager                            149.47    192.28     79.23 Mo/s          1.286   0.530  = =
+rob.traps_68k                                  18.13    198.36     35.15 ktours/s     10.941   1.939  = =
+sys.BlockMoveData_16o                       33840.70  76939.70  29244.80 kappels/s     2.274   0.864  = =
+sys.BlockMoveData_1Ko                        4851.30  48084.80  13506.00 kappels/s     9.912   2.784  = =
+sys.BlockMoveData_64Ko                         49.44   1702.80    321.89 kappels/s    34.442   6.511  = =
+sys.Get1Resource+ReleaseResource                4.65     32.87      6.01 kappels/s     7.070   1.293  = =
+sys.GetFNum                                     4.84     32.98      4.90 kappels/s     6.820   1.013  = =
+sys.InsertMenuItem+DeleteMenuItem              40.97    161.98     40.61 kappels/s     3.954   0.991  = =
+sys.Microseconds                              160.22   1014.00    537.32 kappels/s     6.329   3.354  = =
+sys.NewHandle+DisposeHandle                  2256.40   3208.40   1059.60 kappels/s     1.422   0.470  = =
+sys.PBGetCatInfoSync_100_fichiers               7.96     75.22     12.60 kappels/s     9.454   1.584  = =
+sys.TextWidth_Geneva_9                        514.42   1719.80    241.63 kappels/s     3.343   0.470  M4 diff =
+sys.TickCount                               27060.80 115320.80  28848.50 kappels/s     4.262   1.066  = =
