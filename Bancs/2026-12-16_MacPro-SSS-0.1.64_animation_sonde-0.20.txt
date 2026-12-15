@@ -1,0 +1,95 @@
+GaiaVoyage 0.20 - sonde (animation plein ecran, essais pendant l'animation)
+Plateforme : Mac OS 9 (PowerPC)
+Systeme : Mac OS 9.0.4
+Machine :   Power Macintosh (type 67)
+Processeur : PowerPC 7400 (G4) (code 0x10C)
+Frequence : 100 MHz
+AltiVec : oui
+Memoire : 256 Mo
+Memoire libre pour l'application : 63 Mo
+Ecran : 960 x 540, 32 bits
+3D : non utilisee (Mac OS 9 en Classic ou dans un emulateur : pas d'acceleration)
+Emulateur (Gestalt 'SSSi') : ShapeShiftShaver 0.1.64 ; Linux 6.12.121+deb13-amd64, MacPro6,1, Intel(R) Xeon(R) CPU E5-2697 v2 @ 2.70GHz ; Linux-x86_64 ; JIT ; DR 68k on
+Plein ecran : barre des menus et curseur caches ; l'image au centre, recopiee par CopyBits
+
+Passage precedent : aucun (premier lancement ici).
+Donnees : GaiaPetit (dans l'application), 411298 etoiles
+
+1. Empreintes de calcul (a comparer entre le vrai G4 et les emulateurs : elles doivent etre identiques)
+  entiers (mul, div signees, rotations)  067F48E3
+  doubles (fmadd, div, denormaux, NaN)   B1118CD4
+  fonctions (exp, racine, atan2)         BE31952D
+  PowerPC fres, frsqrte (estimations)    44D4E4C5  propres au modele de processeur
+  AltiVec vrefp, vrsqrte, vexpte, vloge  36B9F3CF  estimations : propres au modele
+  AltiVec entiers (vperm, vmsum, satur.) ACDE1BFD  exactes : identiques partout
+  AltiVec vmaddfp et denormaux (NJ = 0)  01B517BD  a comparer a NJ egal
+  68k (Mixed Mode) : CRC-32 de 4 Ko      9933B4EA
+  PowerPC : CRC-32 du meme bloc          9933B4EA  identiques
+
+2. Animation : 960 x 540, 15 images/s visees ; nombre d'etoiles adapte en temps reel ; fond calcule par morceaux
+   (pleine qualite et zoom lent en trajet, degrade en rotation) ; pas de halos ; tramage 8 x 8
+   images recopiees vers l'affichage a chaque image
+
+Passe 1 : 136,7 s, 1930 images
+  horloges : Microseconds 136,66 s, seconde horloge (TickCount) 136,66 s ; plus grand ecart sur une image : 34 ms
+  images/s : 14,1 ; etoiles par image : 300 a 20000 ; images lentes (> 100 ms) : 4 ; la plus lente : 152 ms
+  intervalles (ms) <67 : 479, <80 : 1312, <100 : 135, <133 : 3, <200 : 1, <333 : 0, <500 : 0, plus : 0
+  par image (ms) : choix 10,0, etoiles 9,4, tons et tramage 0,5, fond 22,1, affichage 4,4, essais 17,1
+  fond : 3,7 images/s (calcule en 2 a 8 morceaux) ; etat sur le disque : 28 ecritures, 4,9 ms en moyenne, 12 ms au plus
+  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)
+  entiers (32 bits)                         758,2 M op/s       05438EB6    max 10 ms
+  flottants, simple precision                64,8 M flop/s     40819999    max 10 ms
+  flottants, double precision                59,3 M flop/s     6FC807D3    max 10 ms
+  fonctions (exponentielle, racine)          2,47 M appels/s   3FA82546    max 10 ms
+  memoire, copie                           1497,1 Mo/s         96AF9A3D    max 10 ms
+  memoire, lecture                         2253,1 Mo/s         87BA0000    max 10 ms
+  filtre : flou 3 x 3 (entiers)              17,0 M pixels/s   741C848D    max 10 ms
+  filtre : RVB -> Lab (double)               0,42 M pixels/s   C19079B9    max 12 ms
+  filtre : bicubique (simple)                0,57 M pixels/s   3EF15D85    max 17 ms
+  tri par tas (entiers, branches)            3,80 M elements/s FB6DFC8F    max 10 ms
+  AltiVec : multiplication-addition         200,5 M flop/s     C33BE20C    max 10 ms
+  AltiVec : flou 3 x 3 (8 bits)             185,3 M pixels/s   2A99A24E    max 10 ms
+  PowerPC : CRC-32 (pour comparer)           77,5 Mo/s         9933B4EA    max 10 ms
+  68k (emulateur) : CRC-32                   5,22 Mo/s         9933B4EA    max 10 ms
+  Mixed Mode : aller-retour PPC -> 68k     1124,4 k appels/s   00000001    max 10 ms
+  QuickDraw : lignes en couleurs            113,1 k lignes/s   B41C9CDC    max 10 ms
+  QuickDraw : rectangles et ovales           55,2 k formes/s   27CEC33B    max 10 ms
+  QuickDraw : texte (Geneva 9 et 12)        329,9 k car./s     56CB66DC    max 10 ms
+  QuickDraw : regions                        1,85 k regions/s  8280DFFA    max 10 ms
+  QuickDraw : CopyBits etire                 71,6 M pixels/s   C797B9C5    max 9 ms
+  QuickDraw : CopyBits trame vers 8 bits     8,04 M pixels/s   72544472    max 9 ms
+  QuickDraw : image PICT (DrawPicture)       0,14 k images/s   D8BCAD10    max 11 ms
+
+Passe 2 (interrompue) : 6,5 s, 94 images
+  horloges : Microseconds 6,47 s, seconde horloge (TickCount) 6,47 s ; plus grand ecart sur une image : 17 ms
+  images/s : 14,5 ; etoiles par image : 6976 a 11786 ; images lentes (> 100 ms) : 1 ; la plus lente : 105 ms
+  intervalles (ms) <67 : 34, <80 : 59, <100 : 0, <133 : 1, <200 : 0, <333 : 0, <500 : 0, plus : 0
+  par image (ms) : choix 8,0, etoiles 14,4, tons et tramage 0,9, fond 14,5, affichage 4,4, essais 18,0
+  fond : 1,9 images/s (calcule en 8 morceaux) ; etat sur le disque : 2 ecritures, 6,3 ms en moyenne, 10 ms au plus
+  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)
+  entiers (32 bits)                         736,9 M op/s       05438EB6 =  max 10 ms
+  flottants, simple precision                64,4 M flop/s     40819999    max 10 ms
+  flottants, double precision                   (pas fait)
+  fonctions (exponentielle, racine)             (pas fait)
+  memoire, copie                                (pas fait)
+  memoire, lecture                              (pas fait)
+  filtre : flou 3 x 3 (entiers)                 (pas fait)
+  filtre : RVB -> Lab (double)                  (pas fait)
+  filtre : bicubique (simple)                   (pas fait)
+  tri par tas (entiers, branches)               (pas fait)
+  AltiVec : multiplication-addition             (pas fait)
+  AltiVec : flou 3 x 3 (8 bits)                 (pas fait)
+  PowerPC : CRC-32 (pour comparer)              (pas fait)
+  68k (emulateur) : CRC-32                      (pas fait)
+  Mixed Mode : aller-retour PPC -> 68k          (pas fait)
+  QuickDraw : lignes en couleurs                (pas fait)
+  QuickDraw : rectangles et ovales              (pas fait)
+  QuickDraw : texte (Geneva 9 et 12)            (pas fait)
+  QuickDraw : regions                           (pas fait)
+  QuickDraw : CopyBits etire                    (pas fait)
+  QuickDraw : CopyBits trame vers 8 bits        (pas fait)
+  QuickDraw : image PICT (DrawPicture)          (pas fait)
+  empreintes : entiers 067F48E3, doubles B1118CD4, fonctions BE31952D
+
+Arrete par l'utilisateur. Fin normale.
+

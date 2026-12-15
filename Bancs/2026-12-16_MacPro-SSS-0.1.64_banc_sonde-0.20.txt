@@ -1,0 +1,888 @@
+GaiaVoyage sonde 0.20 - banc demande par le fil ShapeShiftShaver - passage 1
+mode : complet (une dizaine de minutes)
+Systeme : Mac OS 9.0.4
+Machine :   Power Macintosh (type 67)
+Processeur : PowerPC 7400 (G4) (code 0x10C)
+Frequence : 100 MHz
+AltiVec : oui
+Memoire : 256 Mo
+Memoire libre pour l'application : 63 Mo
+Ecran : 960 x 540, 32 bits
+3D : non utilisee (Mac OS 9 en Classic ou dans un emulateur : pas d'acceleration)
+Emulateur (Gestalt 'SSSi') : ShapeShiftShaver 0.1.64 ; Linux 6.12.121+deb13-amd64, MacPro6,1, Intel(R) Xeon(R) CPU E5-2697 v2 @ 2.70GHz ; Linux-x86_64 ; JIT ; DR 68k on
+alignement a l'execution (adresse modulo 16) : code 12, donnees 0, donnees a zero 0, pile 0
+base de temps : 25,000 MHz (mftb, etalonnee sur Microseconds)
+Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par operation
+Avant chaque essai : "en cours : nom" ; apres : "fini : nom duree". Un essai qui plante ou gele
+est saute au lancement suivant (GaiaVoyage banc etat.txt : le laisser en place).
+NB : ns par instruction = boucle vide retranchee. Sur un vrai G4, le bdnz de la boucle d'essai est
+replie (gratuit), pas celui de la boucle vide : les instructions d'un cycle y paraissent ~25 % plus
+rapides. La frequence equivalente compte la boucle entiere, sans rien retrancher (0.17).
+Empreintes comparees au passage precedent seulement s'il a ete fait par la meme version de la sonde.
+
+--- empreintes de calcul (les memes que la sonde, choix 1 : identiques partout, sauf les estimations)
+en cours : emp.entiers
+TEST emp.entiers 1,0000 fait CRC=067f48e3 NS=0,000
+fini : emp.entiers 0,002 s
+en cours : emp.doubles
+TEST emp.doubles 1,0000 fait CRC=b1118cd4 NS=0,000
+fini : emp.doubles 0,002 s
+en cours : emp.fonctions
+TEST emp.fonctions 1,0000 fait CRC=be31952d NS=0,000
+fini : emp.fonctions 0,002 s
+en cours : emp.ppc_fres_frsqrte_estimations
+TEST emp.ppc_fres_frsqrte_estimations 1,0000 fait CRC=44d4e4c5 NS=0,000
+fini : emp.ppc_fres_frsqrte_estimations 0,001 s
+en cours : emp.av_estimations
+TEST emp.av_estimations 1,0000 fait CRC=36b9f3cf NS=0,000
+fini : emp.av_estimations 0,001 s
+en cours : emp.av_entiers
+TEST emp.av_entiers 1,0000 fait CRC=acde1bfd NS=0,000
+fini : emp.av_entiers 0,001 s
+en cours : emp.av_denormaux_nj1
+TEST emp.av_denormaux_nj1 1,0000 fait CRC=c9e2b115 NS=0,000
+fini : emp.av_denormaux_nj1 0,001 s
+en cours : emp.av_denormaux_nj0
+TEST emp.av_denormaux_nj0 1,0000 fait CRC=01b517bd NS=0,000
+fini : emp.av_denormaux_nj0 0,001 s
+en cours : emp.av_fma_1_tour
+TEST emp.av_fma_1_tour 1,0000 fait CRC=c33be20c NS=0,000
+fini : emp.av_fma_1_tour 0,001 s
+en cours : emp.av_flou_1_tour
+TEST emp.av_flou_1_tour 1,0000 fait CRC=2a99a24e NS=0,000
+fini : emp.av_flou_1_tour 0,001 s
+--- banc d'instructions (ns par instruction : meilleur de 5, boucle vide retranchee ; CRC sur 4096 tours)
+en cours : int.add
+TEST int.add 362,58 Minstr/s CRC=6dc077c1 NS=2,758
+fini : int.add 0,359 s
+en cours : int.subf
+TEST int.subf 437,16 Minstr/s CRC=f4a4a946 NS=2,288
+fini : int.subf 0,356 s
+en cours : int.mullw
+TEST int.mullw 362,17 Minstr/s CRC=b1f31a9b NS=2,761
+fini : int.mullw 0,356 s
+en cours : int.mulhw
+TEST int.mulhw 306,36 Minstr/s CRC=2144df1c NS=3,264
+fini : int.mulhw 0,356 s
+en cours : int.divw
+TEST int.divw 105,55 Minstr/s CRC=b84d8ea6 NS=9,474
+fini : int.divw 0,338 s
+en cours : int.divwu
+TEST int.divwu 105,84 Minstr/s CRC=b84d8ea6 NS=9,449
+fini : int.divwu 0,332 s
+en cours : int.rlwinm
+TEST int.rlwinm 386,68 Minstr/s CRC=4a090e98 NS=2,586
+fini : int.rlwinm 0,361 s
+en cours : int.rlwimi
+TEST int.rlwimi 402,07 Minstr/s CRC=cbd5d449 NS=2,487
+fini : int.rlwimi 0,357 s
+en cours : int.slw
+TEST int.slw 334,73 Minstr/s CRC=2144df1c NS=2,987
+fini : int.slw 0,361 s
+en cours : int.sraw
+TEST int.sraw 391,19 Minstr/s CRC=ffffffff NS=2,556
+fini : int.sraw 0,360 s
+en cours : int.cntlzw
+TEST int.cntlzw 356,40 Minstr/s CRC=ab2116f0 NS=2,806
+fini : int.cntlzw 0,363 s
+en cours : int.addc+adde
+TEST int.addc+adde 721,67 Minstr/s CRC=2eef7b13 NS=1,386
+fini : int.addc+adde 0,365 s
+en cours : br.cmpw+beq_pris
+TEST br.cmpw+beq_pris 664,86 Minstr/s CRC=00000b0b NS=1,504
+fini : br.cmpw+beq_pris 0,357 s
+en cours : br.cmpw+beq_non_pris
+TEST br.cmpw+beq_non_pris 864,57 Minstr/s CRC=00000b0c NS=1,157
+fini : br.cmpw+beq_non_pris 0,319 s
+en cours : br.mfcr+mtcrf
+TEST br.mfcr+mtcrf 508,47 Minstr/s CRC=00000cc0 NS=1,967
+fini : br.mfcr+mtcrf 0,319 s
+en cours : br.addi+mtctr+bctr
+TEST br.addi+mtctr+bctr 269,56 Mseq/s CRC=00000bc7 NS=3,710
+fini : br.addi+mtctr+bctr 0,333 s
+en cours : br.bl+blr
+TEST br.bl+blr 520,59 Minstr/s CRC=00000b1b NS=1,921
+fini : br.bl+blr 0,336 s
+en cours : br.mtctr
+TEST br.mtctr 2392,9 Minstr/s CRC=00000c7c NS=0,418
+fini : br.mtctr 0,432 s
+en cours : mem.lbz
+TEST mem.lbz 2818,8 Minstr/s CRC=b24d2081 NS=0,355
+fini : mem.lbz 0,444 s
+en cours : mem.lhz
+TEST mem.lhz 2146,9 Minstr/s CRC=ce02c6c9 NS=0,466
+fini : mem.lhz 0,431 s
+en cours : mem.lwz_chaine
+TEST mem.lwz_chaine 264,40 Minstr/s CRC=00001a7b NS=3,782
+fini : mem.lwz_chaine 0,319 s
+en cours : mem.lwz+1
+TEST mem.lwz+1 2328,6 Minstr/s CRC=05568276 NS=0,429
+fini : mem.lwz+1 0,437 s
+en cours : mem.lwz+2
+TEST mem.lwz+2 2327,8 Minstr/s CRC=c4a344a3 NS=0,430
+fini : mem.lwz+2 0,446 s
+en cours : mem.lwbrx
+TEST mem.lwbrx 398,98 Minstr/s CRC=772fa269 NS=2,506
+fini : mem.lwbrx 0,351 s
+en cours : mem.stwbrx
+TEST mem.stwbrx 400,93 Minstr/s CRC=e951a406 NS=2,494
+fini : mem.stwbrx 0,363 s
+en cours : mem.lfd
+TEST mem.lfd 1316,8 Minstr/s CRC=e7491ce0 NS=0,759
+fini : mem.lfd 0,392 s
+en cours : mem.stfd
+TEST mem.stfd 2001,6 Minstr/s CRC=6e5eea06 NS=0,500
+fini : mem.stfd 0,432 s
+en cours : mem.stfd+lfd
+TEST mem.stfd+lfd 313,72 Minstr/s CRC=6e5eea06 NS=3,188
+fini : mem.stfd+lfd 0,323 s
+en cours : mem.lfd+1
+TEST mem.lfd+1 1245,9 Minstr/s CRC=320fe0ed NS=0,803
+fini : mem.lfd+1 0,363 s
+en cours : mem.lfd+2
+TEST mem.lfd+2 1240,8 Minstr/s CRC=74375b50 NS=0,806
+fini : mem.lfd+2 0,369 s
+en cours : mem.stmw+lmw_3mots
+TEST mem.stmw+lmw_3mots 194,47 Mseq/s CRC=1f7470e4 NS=5,142
+fini : mem.stmw+lmw_3mots 0,334 s
+en cours : mem.lswi+stswi_16o
+TEST mem.lswi+stswi_16o 44,25 Mseq/s CRC=dd734f8a NS=22,6
+fini : mem.lswi+stswi_16o 0,308 s
+en cours : mem.lwarx+addi+stwcx
+TEST mem.lwarx+addi+stwcx 168,91 Mseq/s CRC=1ac74757 NS=5,920
+fini : mem.lwarx+addi+stwcx 0,322 s
+en cours : mem.dcbz
+TEST mem.dcbz 853,61 Minstr/s CRC=dd8c8171 NS=1,171
+fini : mem.dcbz 0,361 s
+en cours : mem.dcbst+sync+icbi+isync
+TEST mem.dcbst+sync+icbi+isync 25,51 Mseq/s CRC=0000dcb5 NS=39,2
+fini : mem.dcbst+sync+icbi+isync 0,331 s
+en cours : fpu.fadd
+TEST fpu.fadd 239,41 Minstr/s CRC=608945eb NS=4,177
+fini : fpu.fadd 0,319 s
+en cours : fpu.fadd.denorm
+TEST fpu.fadd.denorm 40,56 Minstr/s CRC=62df965c NS=24,7
+fini : fpu.fadd.denorm 0,304 s
+en cours : fpu.fsub
+TEST fpu.fsub 238,69 Minstr/s CRC=682518dc NS=4,189
+fini : fpu.fsub 0,320 s
+en cours : fpu.fsub.denorm
+TEST fpu.fsub.denorm 40,53 Minstr/s CRC=ad90d0c4 NS=24,7
+fini : fpu.fsub.denorm 0,304 s
+en cours : fpu.fmul
+TEST fpu.fmul 239,88 Minstr/s CRC=bd039c2c NS=4,169
+fini : fpu.fmul 0,321 s
+en cours : fpu.fmul.denorm
+TEST fpu.fmul.denorm 3,0783 Minstr/s CRC=ffece3e9 NS=324,9
+fini : fpu.fmul.denorm 0,328 s
+en cours : fpu.fdiv
+TEST fpu.fdiv 106,33 Minstr/s CRC=f96e8f13 NS=9,405
+fini : fpu.fdiv 0,330 s
+en cours : fpu.fdiv.denorm
+TEST fpu.fdiv.denorm 2,6017 Minstr/s CRC=98bd7122 NS=384,4
+fini : fpu.fdiv.denorm 0,327 s
+en cours : fpu.fmadd
+TEST fpu.fmadd 25,62 Minstr/s CRC=44971928 NS=39,0
+fini : fpu.fmadd 0,333 s
+en cours : fpu.fmadd.denorm
+TEST fpu.fmadd.denorm 3,4667 Minstr/s CRC=a2ff66a6 NS=288,5
+fini : fpu.fmadd.denorm 0,315 s
+en cours : fpu.fmsub
+TEST fpu.fmsub 25,15 Minstr/s CRC=da662ac0 NS=39,8
+fini : fpu.fmsub 0,327 s
+en cours : fpu.fmsub.denorm
+TEST fpu.fmsub.denorm 3,4700 Minstr/s CRC=1571b186 NS=288,2
+fini : fpu.fmsub.denorm 0,310 s
+en cours : fpu.fnmadd
+TEST fpu.fnmadd 24,70 Minstr/s CRC=23b108a5 NS=40,5
+fini : fpu.fnmadd 0,333 s
+en cours : fpu.fnmadd.denorm
+TEST fpu.fnmadd.denorm 3,2909 Minstr/s CRC=72e4ee1c NS=303,9
+fini : fpu.fnmadd.denorm 0,313 s
+en cours : fpu.fnmsub
+TEST fpu.fnmsub 24,22 Minstr/s CRC=79afe8f1 NS=41,3
+fini : fpu.fnmsub 0,330 s
+en cours : fpu.fnmsub.denorm
+TEST fpu.fnmsub.denorm 3,2762 Minstr/s CRC=11e282c5 NS=305,2
+fini : fpu.fnmsub.denorm 0,328 s
+en cours : fpu.fsel
+TEST fpu.fsel 350,69 Minstr/s CRC=d9dd172a NS=2,852
+fini : fpu.fsel 0,355 s
+en cours : fpu.fsel.denorm
+TEST fpu.fsel.denorm 350,19 Minstr/s CRC=f6ea7457 NS=2,856
+fini : fpu.fsel.denorm 0,354 s
+en cours : fpu.fabs
+TEST fpu.fabs 281,27 Minstr/s CRC=62ef05df NS=3,555
+fini : fpu.fabs 0,316 s
+en cours : fpu.fabs.denorm
+TEST fpu.fabs.denorm 282,09 Minstr/s CRC=c35d74b4 NS=3,545
+fini : fpu.fabs.denorm 0,335 s
+en cours : fpu.fneg
+TEST fpu.fneg 281,92 Minstr/s CRC=62ef05df NS=3,547
+fini : fpu.fneg 0,319 s
+en cours : fpu.fneg.denorm
+TEST fpu.fneg.denorm 280,91 Minstr/s CRC=c35d74b4 NS=3,560
+fini : fpu.fneg.denorm 0,335 s
+en cours : fpu.fmr
+TEST fpu.fmr 306,67 Minstr/s CRC=62ef05df NS=3,261
+fini : fpu.fmr 0,358 s
+en cours : fpu.fmr.denorm
+TEST fpu.fmr.denorm 305,50 Minstr/s CRC=c35d74b4 NS=3,273
+fini : fpu.fmr.denorm 0,359 s
+en cours : fpu.frsp
+TEST fpu.frsp 83,99 Minstr/s CRC=62ef05df NS=11,9
+fini : fpu.frsp 0,345 s
+en cours : fpu.frsp.denorm
+TEST fpu.frsp.denorm 78,81 Minstr/s CRC=be78423e NS=12,7
+fini : fpu.frsp.denorm 0,339 s
+en cours : fpu.fres
+TEST fpu.fres 31,76 Minstr/s CRC=62ef05df NS=31,5
+fini : fpu.fres 0,318 s
+en cours : fpu.fres.denorm
+TEST fpu.fres.denorm 39,43 Minstr/s CRC=b16694bd NS=25,4
+fini : fpu.fres.denorm 0,314 s
+en cours : fpu.frsqrte
+TEST fpu.frsqrte 43,64 Minstr/s CRC=56ac4e8e NS=22,9
+fini : fpu.frsqrte 0,313 s
+en cours : fpu.frsqrte.denorm
+TEST fpu.frsqrte.denorm 43,65 Minstr/s CRC=d82ac5b9 NS=22,9
+fini : fpu.frsqrte.denorm 0,325 s
+en cours : fpu.fctiwz+stfd+lwz
+TEST fpu.fctiwz+stfd+lwz 96,12 Mseq/s CRC=72116283 NS=10,4
+fini : fpu.fctiwz+stfd+lwz 0,331 s
+en cours : fpu.fctiwz+stfd+lwz.denorm
+TEST fpu.fctiwz+stfd+lwz.denorm 72,61 Mseq/s CRC=3f1e5d3e NS=13,8
+fini : fpu.fctiwz+stfd+lwz.denorm 0,342 s
+en cours : fpu.int_vers_double
+TEST fpu.int_vers_double 51,77 Mseq/s CRC=7cd24948 NS=19,3
+fini : fpu.int_vers_double 0,310 s
+en cours : fpu.int_vers_double.denorm
+TEST fpu.int_vers_double.denorm 51,74 Mseq/s CRC=7ade3fb6 NS=19,3
+fini : fpu.int_vers_double.denorm 0,307 s
+en cours : fpu.mffs
+TEST fpu.mffs 197,65 Minstr/s CRC=af60735d NS=5,059
+fini : fpu.mffs 0,319 s
+en cours : fpu.mtfsfi
+TEST fpu.mtfsfi 76,00 Minstr/s CRC=62ef05df NS=13,2
+fini : fpu.mtfsfi 0,341 s
+en cours : fpus.fadds
+TEST fpus.fadds 175,64 Minstr/s CRC=1ad08464 NS=5,693
+fini : fpus.fadds 0,323 s
+en cours : fpus.fadds.denorm
+TEST fpus.fadds.denorm 6,9061 Minstr/s CRC=58b02795 NS=144,8
+fini : fpus.fadds.denorm 0,324 s
+en cours : fpus.fsubs
+TEST fpus.fsubs 175,53 Minstr/s CRC=b1328f1a NS=5,697
+fini : fpus.fsubs 0,323 s
+en cours : fpus.fsubs.denorm
+TEST fpus.fsubs.denorm 6,8188 Minstr/s CRC=5dff3110 NS=146,7
+fini : fpus.fsubs.denorm 0,331 s
+en cours : fpus.fmuls
+TEST fpus.fmuls 163,55 Minstr/s CRC=fb5bb9f6 NS=6,114
+fini : fpus.fmuls 0,323 s
+en cours : fpus.fmuls.denorm
+TEST fpus.fmuls.denorm 3,6072 Minstr/s CRC=07ea2238 NS=277,2
+fini : fpus.fmuls.denorm 0,326 s
+en cours : fpus.fdivs
+TEST fpus.fdivs 88,39 Minstr/s CRC=20917618 NS=11,3
+fini : fpus.fdivs 0,337 s
+en cours : fpus.fdivs.denorm
+TEST fpus.fdivs.denorm 1,9450 Minstr/s CRC=f3a5062b NS=514,1
+fini : fpus.fdivs.denorm 0,340 s
+en cours : fpus.fmadds
+TEST fpus.fmadds 26,71 Minstr/s CRC=b1328f1a NS=37,4
+fini : fpus.fmadds 0,331 s
+en cours : fpus.fmadds.denorm
+TEST fpus.fmadds.denorm 2,1405 Minstr/s CRC=3b6012af NS=467,2
+fini : fpus.fmadds.denorm 0,332 s
+en cours : fpus.fnmsubs
+TEST fpus.fnmsubs 25,12 Minstr/s CRC=7ac85854 NS=39,8
+fini : fpus.fnmsubs 0,326 s
+en cours : fpus.fnmsubs.denorm
+TEST fpus.fnmsubs.denorm 2,0208 Minstr/s CRC=07ea2238 NS=494,8
+fini : fpus.fnmsubs.denorm 0,339 s
+en cours : av.vmaddfp.nj1
+TEST av.vmaddfp.nj1 18,96 Minstr/s CRC=730c997e NS=52,8
+fini : av.vmaddfp.nj1 0,338 s
+en cours : av.vmaddfp.nj1.denorm
+TEST av.vmaddfp.nj1.denorm 21,69 Minstr/s CRC=d8371bd5 NS=46,1
+fini : av.vmaddfp.nj1.denorm 0,338 s
+en cours : av.vmaddfp.nj0
+TEST av.vmaddfp.nj0 27,61 Minstr/s CRC=a4ee1926 NS=36,2
+fini : av.vmaddfp.nj0 0,323 s
+en cours : av.vmaddfp.nj0.denorm
+TEST av.vmaddfp.nj0.denorm 2,6844 Minstr/s CRC=4ad9e2b6 NS=372,5
+fini : av.vmaddfp.nj0.denorm 0,331 s
+en cours : av.vnmsubfp.nj1
+TEST av.vnmsubfp.nj1 18,81 Minstr/s CRC=a53c17ee NS=53,2
+fini : av.vnmsubfp.nj1 0,343 s
+en cours : av.vnmsubfp.nj1.denorm
+TEST av.vnmsubfp.nj1.denorm 17,79 Minstr/s CRC=d8371bd5 NS=56,2
+fini : av.vnmsubfp.nj1.denorm 0,293 s
+en cours : av.vnmsubfp.nj0
+TEST av.vnmsubfp.nj0 21,02 Minstr/s CRC=72de97b6 NS=47,6
+fini : av.vnmsubfp.nj0 0,337 s
+en cours : av.vnmsubfp.nj0.denorm
+TEST av.vnmsubfp.nj0.denorm 1,8181 Minstr/s CRC=be91b4eb NS=550,0
+fini : av.vnmsubfp.nj0.denorm 0,342 s
+en cours : av.vaddfp.nj1
+TEST av.vaddfp.nj1 44,72 Minstr/s CRC=9111cf75 NS=22,4
+fini : av.vaddfp.nj1 0,322 s
+en cours : av.vaddfp.nj1.denorm
+TEST av.vaddfp.nj1.denorm 56,27 Minstr/s CRC=d8371bd5 NS=17,8
+fini : av.vaddfp.nj1.denorm 0,303 s
+en cours : av.vaddfp.nj0
+TEST av.vaddfp.nj0 87,76 Minstr/s CRC=46f34f2d NS=11,4
+fini : av.vaddfp.nj0 0,336 s
+en cours : av.vaddfp.nj0.denorm
+TEST av.vaddfp.nj0.denorm 86,90 Minstr/s CRC=b289132d NS=11,5
+fini : av.vaddfp.nj0.denorm 0,350 s
+en cours : av.vsubfp.nj1
+TEST av.vsubfp.nj1 41,68 Minstr/s CRC=ee50fa9c NS=24,0
+fini : av.vsubfp.nj1 0,316 s
+en cours : av.vsubfp.nj1.denorm
+TEST av.vsubfp.nj1.denorm 59,35 Minstr/s CRC=d8371bd5 NS=16,9
+fini : av.vsubfp.nj1.denorm 0,305 s
+en cours : av.vsubfp.nj0
+TEST av.vsubfp.nj0 82,51 Minstr/s CRC=39b27ac4 NS=12,1
+fini : av.vsubfp.nj0 0,338 s
+en cours : av.vsubfp.nj0.denorm
+TEST av.vsubfp.nj0.denorm 82,75 Minstr/s CRC=c6d7edbf NS=12,1
+fini : av.vsubfp.nj0.denorm 0,340 s
+en cours : av.vrefp.nj1
+TEST av.vrefp.nj1 15,55 Minstr/s CRC=71775063 NS=64,3
+fini : av.vrefp.nj1 0,298 s
+en cours : av.vrefp.nj1.denorm
+TEST av.vrefp.nj1.denorm 60,96 Minstr/s CRC=d8371bd5 NS=16,4
+fini : av.vrefp.nj1.denorm 0,303 s
+en cours : av.vrefp.nj0
+TEST av.vrefp.nj0 15,49 Minstr/s CRC=a695d03b NS=64,5
+fini : av.vrefp.nj0 0,315 s
+en cours : av.vrefp.nj0.denorm
+TEST av.vrefp.nj0.denorm 4,5440 Minstr/s CRC=51b0e438 NS=220,1
+fini : av.vrefp.nj0.denorm 0,301 s
+en cours : av.vrsqrtefp.nj1
+TEST av.vrsqrtefp.nj1 14,49 Minstr/s CRC=5a6e30f5 NS=69,0
+fini : av.vrsqrtefp.nj1 0,322 s
+en cours : av.vrsqrtefp.nj1.denorm
+TEST av.vrsqrtefp.nj1.denorm 52,52 Minstr/s CRC=d8371bd5 NS=19,0
+fini : av.vrsqrtefp.nj1.denorm 0,305 s
+en cours : av.vrsqrtefp.nj0
+TEST av.vrsqrtefp.nj0 15,24 Minstr/s CRC=8d8cb0ad NS=65,6
+fini : av.vrsqrtefp.nj0 0,321 s
+en cours : av.vrsqrtefp.nj0.denorm
+TEST av.vrsqrtefp.nj0.denorm 15,13 Minstr/s CRC=414e23e8 NS=66,1
+fini : av.vrsqrtefp.nj0.denorm 0,319 s
+en cours : av.vexptefp.nj1
+TEST av.vexptefp.nj1 16,25 Minstr/s CRC=65980d09 NS=61,5
+fini : av.vexptefp.nj1 0,301 s
+en cours : av.vexptefp.nj1.denorm
+TEST av.vexptefp.nj1.denorm 16,12 Minstr/s CRC=65980d09 NS=62,0
+fini : av.vexptefp.nj1.denorm 0,318 s
+en cours : av.vexptefp.nj0
+TEST av.vexptefp.nj0 16,38 Minstr/s CRC=b27a8d51 NS=61,0
+fini : av.vexptefp.nj0 0,300 s
+en cours : av.vexptefp.nj0.denorm
+TEST av.vexptefp.nj0.denorm 3,5924 Minstr/s CRC=b27a8d51 NS=278,4
+fini : av.vexptefp.nj0.denorm 0,307 s
+en cours : av.vlogefp.nj1
+TEST av.vlogefp.nj1 26,17 Minstr/s CRC=b86826a3 NS=38,2
+fini : av.vlogefp.nj1 0,331 s
+en cours : av.vlogefp.nj1.denorm
+TEST av.vlogefp.nj1.denorm 26,22 Minstr/s CRC=b86826a3 NS=38,1
+fini : av.vlogefp.nj1.denorm 0,326 s
+en cours : av.vlogefp.nj0
+TEST av.vlogefp.nj0 34,55 Minstr/s CRC=6f8aa6fb NS=28,9
+fini : av.vlogefp.nj0 0,319 s
+en cours : av.vlogefp.nj0.denorm
+TEST av.vlogefp.nj0.denorm 34,65 Minstr/s CRC=6f8aa6fb NS=28,9
+fini : av.vlogefp.nj0.denorm 0,319 s
+en cours : av.vctsxs+vcfsx.nj1
+TEST av.vctsxs+vcfsx.nj1 25,78 Mseq/s CRC=4a97cf8d NS=38,8
+fini : av.vctsxs+vcfsx.nj1 0,330 s
+en cours : av.vctsxs+vcfsx.nj1.denorm
+TEST av.vctsxs+vcfsx.nj1.denorm 33,93 Mseq/s CRC=d8371bd5 NS=29,5
+fini : av.vctsxs+vcfsx.nj1.denorm 0,316 s
+en cours : av.vctsxs+vcfsx.nj0
+TEST av.vctsxs+vcfsx.nj0 33,52 Mseq/s CRC=9d754fd5 NS=29,8
+fini : av.vctsxs+vcfsx.nj0 0,325 s
+en cours : av.vctsxs+vcfsx.nj0.denorm
+TEST av.vctsxs+vcfsx.nj0.denorm 33,56 Mseq/s CRC=0fd59b8d NS=29,8
+fini : av.vctsxs+vcfsx.nj0.denorm 0,317 s
+en cours : av.vmaxfp.nj1
+TEST av.vmaxfp.nj1 34,17 Minstr/s CRC=cc9e81b8 NS=29,3
+fini : av.vmaxfp.nj1 0,326 s
+en cours : av.vmaxfp.nj1.denorm
+TEST av.vmaxfp.nj1.denorm 39,81 Minstr/s CRC=e1f18498 NS=25,1
+fini : av.vmaxfp.nj1.denorm 0,317 s
+en cours : av.vmaxfp.nj0
+TEST av.vmaxfp.nj0 58,91 Minstr/s CRC=1b7c01e0 NS=17,0
+fini : av.vmaxfp.nj0 0,313 s
+en cours : av.vmaxfp.nj0.denorm
+TEST av.vmaxfp.nj0.denorm 54,49 Minstr/s CRC=361304c0 NS=18,4
+fini : av.vmaxfp.nj0.denorm 0,320 s
+en cours : av.vcmpgtfp.nj1
+TEST av.vcmpgtfp.nj1 71,17 Minstr/s CRC=d8371bd5 NS=14,1
+fini : av.vcmpgtfp.nj1 0,299 s
+en cours : av.vcmpgtfp.nj1.denorm
+TEST av.vcmpgtfp.nj1.denorm 71,14 Minstr/s CRC=d8371bd5 NS=14,1
+fini : av.vcmpgtfp.nj1.denorm 0,317 s
+en cours : av.vcmpgtfp.nj0
+TEST av.vcmpgtfp.nj0 90,98 Minstr/s CRC=0fd59b8d NS=11,0
+fini : av.vcmpgtfp.nj0 0,336 s
+en cours : av.vcmpgtfp.nj0.denorm
+TEST av.vcmpgtfp.nj0.denorm 91,87 Minstr/s CRC=0fd59b8d NS=10,9
+fini : av.vcmpgtfp.nj0.denorm 0,336 s
+en cours : avi.vperm
+TEST avi.vperm 317,90 Minstr/s CRC=96a120a9 NS=3,146
+fini : avi.vperm 0,312 s
+en cours : avi.vsldoi
+TEST avi.vsldoi 319,20 Minstr/s CRC=3db5934a NS=3,133
+fini : avi.vsldoi 0,307 s
+en cours : avi.vmsumubm
+TEST avi.vmsumubm 50,56 Minstr/s CRC=1bd6625f NS=19,8
+fini : avi.vmsumubm 0,306 s
+en cours : avi.vmsumshm
+TEST avi.vmsumshm 102,85 Minstr/s CRC=3c7ce632 NS=9,723
+fini : avi.vmsumshm 0,333 s
+en cours : avi.vpkuhus
+TEST avi.vpkuhus 29,05 Minstr/s CRC=8c995dd9 NS=34,4
+fini : avi.vpkuhus 0,322 s
+en cours : avi.vmrghb
+TEST avi.vmrghb 59,41 Minstr/s CRC=027d101f NS=16,8
+fini : avi.vmrghb 0,319 s
+en cours : avi.vadduhs
+TEST avi.vadduhs 60,82 Minstr/s CRC=8c995dd9 NS=16,4
+fini : avi.vadduhs 0,304 s
+en cours : avi.vavgub
+TEST avi.vavgub 434,34 Minstr/s CRC=1bc24912 NS=2,302
+fini : avi.vavgub 0,349 s
+en cours : avi.vsel
+TEST avi.vsel 399,63 Minstr/s CRC=78e2b930 NS=2,502
+fini : avi.vsel 0,360 s
+en cours : avi.vcmpequb.+bc_cr6
+TEST avi.vcmpequb.+bc_cr6 662,09 Minstr/s CRC=d8371bd5 NS=1,510
+fini : avi.vcmpequb.+bc_cr6 0,358 s
+en cours : avm.lvx
+TEST avm.lvx 2038,9 Minstr/s CRC=9eaba38d NS=0,490
+fini : avm.lvx 0,434 s
+en cours : avm.stvx
+TEST avm.stvx 1907,3 Minstr/s CRC=655926d4 NS=0,524
+fini : avm.stvx 0,435 s
+en cours : avm.lvsl+lvx+lvx+vperm_desaligne
+TEST avm.lvsl+lvx+lvx+vperm_desaligne 53,72 Mseq/s CRC=f3352b98 NS=18,6
+fini : avm.lvsl+lvx+lvx+vperm_desaligne 0,325 s
+en cours : avm.lvewx
+TEST avm.lvewx 351,48 Minstr/s CRC=d53e72c7 NS=2,845
+fini : avm.lvewx 0,354 s
+en cours : avm.stvewx
+TEST avm.stvewx 1302,2 Minstr/s CRC=d865f39d NS=0,768
+fini : avm.stvewx 0,372 s
+en cours : avm.dst+dss
+TEST avm.dst+dss 335,43 Mseq/s CRC=00000d57 NS=2,981
+fini : avm.dst+dss 0,358 s
+TEST cpu.frequence_equivalente 331,97 MHz CRC=00004d48 NS=3,012
+--- appels systeme
+en cours : sys.BlockMoveData_16o
+TEST sys.BlockMoveData_16o 29244,8 kappels/s CRC=ca0904b3 NS=34,2
+fini : sys.BlockMoveData_16o 0,186 s
+en cours : sys.BlockMoveData_1Ko
+TEST sys.BlockMoveData_1Ko 13506,0 kappels/s CRC=28d29e67 NS=74,0
+fini : sys.BlockMoveData_1Ko 0,206 s
+en cours : sys.BlockMoveData_64Ko
+TEST sys.BlockMoveData_64Ko 321,89 kappels/s CRC=7e711a13 NS=3106,6
+fini : sys.BlockMoveData_64Ko 0,188 s
+en cours : sys.NewHandle+DisposeHandle
+TEST sys.NewHandle+DisposeHandle 1059,6 kappels/s CRC=000017e0 NS=943,7
+fini : sys.NewHandle+DisposeHandle 0,198 s
+en cours : sys.Get1Resource+ReleaseResource
+TEST sys.Get1Resource+ReleaseResource 6,0099 kappels/s CRC=00000e00 NS=166391,7
+fini : sys.Get1Resource+ReleaseResource 0,207 s
+en cours : sys.GetFNum
+TEST sys.GetFNum 4,8981 kappels/s CRC=000000c0 NS=204161,2
+fini : sys.GetFNum 0,212 s
+en cours : sys.TextWidth_Geneva_9
+TEST sys.TextWidth_Geneva_9 241,63 kappels/s CRC=00001a90 NS=4138,6
+fini : sys.TextWidth_Geneva_9 0,199 s
+en cours : sys.PBGetCatInfoSync_100_fichiers
+TEST sys.PBGetCatInfoSync_100_fichiers 12,60 kappels/s CRC=000009a0 NS=79380,8
+fini : sys.PBGetCatInfoSync_100_fichiers 0,214 s
+en cours : sys.InsertMenuItem+DeleteMenuItem
+TEST sys.InsertMenuItem+DeleteMenuItem 40,61 kappels/s CRC=00000040 NS=24626,8
+fini : sys.InsertMenuItem+DeleteMenuItem 0,208 s
+en cours : sys.TickCount
+TEST sys.TickCount 28848,5 kappels/s CRC=00000001 NS=34,7
+fini : sys.TickCount 0,196 s
+en cours : sys.Microseconds
+TEST sys.Microseconds 537,32 kappels/s CRC=00000001 NS=1861,1
+fini : sys.Microseconds 0,193 s
+--- banc de robustesse
+en cours : rob.code_ppc_modifie
+TEST rob.code_ppc_modifie.li_blr 4302,7 kappels/s CRC=ec9293b3 NS=232,5
+TEST rob.code_ppc_modifie.frontiere_4K 2000,0 appels CRC=6d510020 NS=0,000
+fini : rob.code_ppc_modifie 0,094 s
+en cours : rob.code_68k_modifie
+TEST rob.code_68k_modifie 265,95 kappels/s CRC=de7029f6 NS=3760,2
+fini : rob.code_68k_modifie 0,081 s
+en cours : rob.mixed_mode_10_niveaux
+TEST rob.mixed_mode_10_niveaux 874,61 kpassages/s CRC=b4a8f908 NS=1143,4
+fini : rob.mixed_mode_10_niveaux 0,231 s
+en cours : rob.traps_68k
+TEST rob.traps_68k 35,15 ktours/s CRC=6149c7e0 NS=28447,9
+fini : rob.traps_68k 5,700 s
+en cours : rob.interruptions
+TEST rob.interruptions.calcul 13,79 ktours/s CRC=2b92f143 NS=72537,2
+TEST rob.interruptions.time_manager 914,01 par_s CRC=916f8f22 NS=0,000
+TEST rob.interruptions.vbl 59,97 par_s CRC=916f8f22 NS=0,000
+TEST rob.interruptions.differees 114,19 par_s CRC=916f8f22 NS=0,000
+fini : rob.interruptions 8,480 s
+en cours : rob.fichiers.app
+TEST rob.fichiers.app.ecriture 47,42 Mo/s CRC=eb2ebd9e NS=1318116,5
+TEST rob.fichiers.app.lecture_async 67,64 Mo/s CRC=eb2ebd9e NS=0,137
+TEST rob.fichiers.app.seteof_ressources 1,0000 fait CRC=9bccd3ea NS=0,000
+fini : rob.fichiers.app 0,389 s
+en cours : rob.fichiers.unix
+TEST rob.fichiers.unix.ecriture 52,56 Mo/s CRC=eb2ebd9e NS=1189167,8
+TEST rob.fichiers.unix.lecture_async 68,72 Mo/s CRC=eb2ebd9e NS=0,090
+TEST rob.fichiers.unix.seteof_ressources 1,0000 fait CRC=9bccd3ea NS=0,000
+fini : rob.fichiers.unix 0,358 s
+en cours : rob.memoire
+TEST rob.memoire 55,25 Mo_libres_tas CRC=5cb8c0f7 NS=38847,1
+fini : rob.memoire 0,029 s
+en cours : rob.thread_manager
+TEST rob.thread_manager 79,23 Mo/s CRC=c831441a NS=0,000
+fini : rob.thread_manager 0,052 s
+en cours : rob.taches_mp
+fini : rob.taches_mp 0,000 s
+en cours : rob.fpu_extremes
+TEST rob.fpu_extremes 3680,0 operations CRC=f579e5b4 NS=0,000
+TEST rob.fpu_extremes.exc0.fadd 400,00 operations CRC=2347aac0 NS=0,000
+TEST rob.fpu_extremes.exc0.fmul 400,00 operations CRC=c1b7339f NS=0,000
+TEST rob.fpu_extremes.exc0.fdiv 400,00 operations CRC=048f86cf NS=0,000
+TEST rob.fpu_extremes.exc0.fmadd 400,00 operations CRC=75d10f48 NS=0,000
+TEST rob.fpu_extremes.exc0.fctiw 40,00 operations CRC=6ac4a4f2 NS=0,000
+TEST rob.fpu_extremes.exc0.fctiwz 40,00 operations CRC=4491ea23 NS=0,000
+TEST rob.fpu_extremes.exc0.frsp 40,00 operations CRC=e1732811 NS=0,000
+TEST rob.fpu_extremes.exc0.fres 40,00 operations CRC=80e3ddd0 NS=0,000
+TEST rob.fpu_extremes.exc0.frsqrte 40,00 operations CRC=2a43aaca NS=0,000
+TEST rob.fpu_extremes.exc1.fadd 400,00 operations CRC=0b8c4f4e NS=0,000
+TEST rob.fpu_extremes.exc1.fmul 400,00 operations CRC=6ed370f2 NS=0,000
+TEST rob.fpu_extremes.exc1.fdiv 400,00 operations CRC=d976380d NS=0,000
+TEST rob.fpu_extremes.exc1.fmadd 400,00 operations CRC=f9bdc3b2 NS=0,000
+TEST rob.fpu_extremes.exc1.fctiw 40,00 operations CRC=10e57cfe NS=0,000
+TEST rob.fpu_extremes.exc1.fctiwz 40,00 operations CRC=3eb0322f NS=0,000
+TEST rob.fpu_extremes.exc1.frsp 40,00 operations CRC=81b1437d NS=0,000
+TEST rob.fpu_extremes.exc1.fres 40,00 operations CRC=9bb6b3ef NS=0,000
+TEST rob.fpu_extremes.exc1.frsqrte 40,00 operations CRC=6e7ffd0c NS=0,000
+fini : rob.fpu_extremes 0,023 s
+en cours : rob.vscr_saturation
+TEST rob.vscr_saturation 16,00 operations CRC=91938b95 NS=0,000
+fini : rob.vscr_saturation 0,001 s
+en cours : rob.quickdraw
+TEST rob.quickdraw.1_bits 9,0000 operations CRC=b8065ff4 NS=1495440,8
+TEST rob.quickdraw.2_bits 9,0000 operations CRC=d349e47b NS=1008245,7
+TEST rob.quickdraw.4_bits 9,0000 operations CRC=e12c0970 NS=1038683,8
+TEST rob.quickdraw.8_bits 9,0000 operations CRC=a21147ca NS=1140038,2
+TEST rob.quickdraw.16_bits 9,0000 operations CRC=688201d7 NS=932455,1
+TEST rob.quickdraw.32_bits 9,0000 operations CRC=0afe480e NS=1065890,0
+TEST rob.quickdraw.setdepth_8_puis_rendue 150,71 ms CRC=df9ed73b NS=0,000
+fini : rob.quickdraw 0,234 s
+en cours : rob.son
+TEST rob.son 20,00 rappels CRC=4e28f52f NS=99502897,3
+fini : rob.son 2,060 s
+en cours : rob.horloges
+TEST rob.horloges.tickcount_sur_microseconds 1,0000 rapport CRC=0000071c NS=0,000
+TEST rob.horloges.base_de_temps_sur_microseconds 1,0000 rapport CRC=0000007b NS=0,000
+TEST rob.horloges.uptime_sur_microseconds 1,0000 rapport CRC=0000000f NS=0,000
+TEST rob.horloges.instime_1ms_periode_moyenne 1,0938 ms CRC=0000001e NS=0,000
+TEST rob.horloges.instime_1ms_periode_pire 4,8100 ms CRC=0000001f NS=0,000
+TEST rob.horloges.insxtime_1ms_periode_moyenne 1,0000 ms CRC=00000020 NS=0,000
+TEST rob.horloges.insxtime_1ms_retard_moyen 0,1553 ms CRC=00000021 NS=0,000
+TEST rob.horloges.insxtime_1ms_retard_pire 2,1210 ms CRC=00000022 NS=0,000
+TEST rob.horloges.insxtime_1ms_retards_de_plus_de_1ms 8,0000 appels CRC=00000023 NS=0,000
+(base de temps etalonnee : 25,000 MHz ; InsTime puis InsXTime, 30 s chacun)
+TEST rob.horloges.primetime_0_apres_rmvtime 69,97 ms CRC=e26e888d NS=0,000
+(PrimeTime(0) apres RmvTime : tmCount au retrait = -69880 ; reprise avec le reste, environ 70 ms : attendu)
+fini : rob.horloges 60,132 s  (CHIEN DE GARDE : plus de 30 s)
+en cours : ps.flou_gaussien_entier
+TEST ps.flou_gaussien_entier 1,1722 Mpixels/s CRC=1c479de8 NS=853,1
+fini : ps.flou_gaussien_entier 0,855 s
+en cours : ps.flou_gaussien_flottant
+TEST ps.flou_gaussien_flottant 0,1758 Mpixels/s CRC=f96a2917 NS=5689,8
+fini : ps.flou_gaussien_flottant 5,692 s
+en cours : ps.masque_flou
+TEST ps.masque_flou 9,8661 Mpixels/s CRC=583425c3 NS=101,4
+fini : ps.masque_flou 0,103 s
+en cours : ps.bicubique_reduction_moitie
+TEST ps.bicubique_reduction_moitie 0,1210 Mpixels/s CRC=d5af697b NS=8264,3
+fini : ps.bicubique_reduction_moitie 2,068 s
+en cours : ps.bicubique_agrandissement_x1.4
+TEST ps.bicubique_agrandissement_x1.4 0,1219 Mpixels/s CRC=fdd2d953 NS=8201,7
+fini : ps.bicubique_agrandissement_x1.4 4,102 s
+en cours : ps.rotation_17_degres_bilineaire
+TEST ps.rotation_17_degres_bilineaire 0,7859 Mpixels/s CRC=d2d289e4 NS=1272,4
+fini : ps.rotation_17_degres_bilineaire 1,274 s
+en cours : ps.niveaux_et_courbes
+TEST ps.niveaux_et_courbes 20,65 Mpixels/s CRC=6b9d035a NS=48,4
+fini : ps.niveaux_et_courbes 0,050 s
+en cours : ps.fusion_produit
+TEST ps.fusion_produit 17,13 Mpixels/s CRC=489332c3 NS=58,4
+fini : ps.fusion_produit 0,060 s
+en cours : ps.fusion_incrustation
+TEST ps.fusion_incrustation 10,79 Mpixels/s CRC=6162447c NS=92,7
+fini : ps.fusion_incrustation 0,094 s
+en cours : ps.fusion_superposition
+TEST ps.fusion_superposition 12,14 Mpixels/s CRC=baca778f NS=82,4
+fini : ps.fusion_superposition 0,084 s
+en cours : ps.rvb_cmjn_rvb
+TEST ps.rvb_cmjn_rvb 7,5776 Mpixels/s CRC=1e324bef NS=132,0
+fini : ps.rvb_cmjn_rvb 0,134 s
+en cours : ps.lzw
+TEST ps.lzw_coder_et_decoder 1,6060 Mpixels/s CRC=97cb3b7d NS=622,7
+fini : ps.lzw 0,737 s
+en cours : ps.packbits
+TEST ps.packbits_coder_et_decoder 17,52 Mpixels/s CRC=63096b26 NS=57,1
+fini : ps.packbits 0,169 s
+(decodage JPEG par QuickTime : pas encore)
+(Open Transport, TCP et UDP en boucle locale : pas encore)
+
+RESUME (= : meme empreinte qu'au passage precedent ; different ; nouveau)
+nom                                              valeur          unite         CRC       / avant
+emp.entiers                                      1,0000          fait          067f48e3  nouveau
+emp.doubles                                      1,0000          fait          b1118cd4  nouveau
+emp.fonctions                                    1,0000          fait          be31952d  nouveau
+emp.ppc_fres_frsqrte_estimations                 1,0000          fait          44d4e4c5  nouveau
+emp.av_estimations                               1,0000          fait          36b9f3cf  nouveau
+emp.av_entiers                                   1,0000          fait          acde1bfd  nouveau
+emp.av_denormaux_nj1                             1,0000          fait          c9e2b115  nouveau
+emp.av_denormaux_nj0                             1,0000          fait          01b517bd  nouveau
+emp.av_fma_1_tour                                1,0000          fait          c33be20c  nouveau
+emp.av_flou_1_tour                               1,0000          fait          2a99a24e  nouveau
+int.add                                          362,58          Minstr/s      6dc077c1  nouveau
+int.subf                                         437,16          Minstr/s      f4a4a946  nouveau
+int.mullw                                        362,17          Minstr/s      b1f31a9b  nouveau
+int.mulhw                                        306,36          Minstr/s      2144df1c  nouveau
+int.divw                                         105,55          Minstr/s      b84d8ea6  nouveau
+int.divwu                                        105,84          Minstr/s      b84d8ea6  nouveau
+int.rlwinm                                       386,68          Minstr/s      4a090e98  nouveau
+int.rlwimi                                       402,07          Minstr/s      cbd5d449  nouveau
+int.slw                                          334,73          Minstr/s      2144df1c  nouveau
+int.sraw                                         391,19          Minstr/s      ffffffff  nouveau
+int.cntlzw                                       356,40          Minstr/s      ab2116f0  nouveau
+int.addc+adde                                    721,67          Minstr/s      2eef7b13  nouveau
+br.cmpw+beq_pris                                 664,86          Minstr/s      00000b0b  nouveau
+br.cmpw+beq_non_pris                             864,57          Minstr/s      00000b0c  nouveau
+br.mfcr+mtcrf                                    508,47          Minstr/s      00000cc0  nouveau
+br.addi+mtctr+bctr                               269,56          Mseq/s        00000bc7  nouveau
+br.bl+blr                                        520,59          Minstr/s      00000b1b  nouveau
+br.mtctr                                         2392,93         Minstr/s      00000c7c  nouveau
+mem.lbz                                          2818,79         Minstr/s      b24d2081  nouveau
+mem.lhz                                          2146,89         Minstr/s      ce02c6c9  nouveau
+mem.lwz_chaine                                   264,40          Minstr/s      00001a7b  nouveau
+mem.lwz+1                                        2328,59         Minstr/s      05568276  nouveau
+mem.lwz+2                                        2327,84         Minstr/s      c4a344a3  nouveau
+mem.lwbrx                                        398,98          Minstr/s      772fa269  nouveau
+mem.stwbrx                                       400,93          Minstr/s      e951a406  nouveau
+mem.lfd                                          1316,82         Minstr/s      e7491ce0  nouveau
+mem.stfd                                         2001,60         Minstr/s      6e5eea06  nouveau
+mem.stfd+lfd                                     313,72          Minstr/s      6e5eea06  nouveau
+mem.lfd+1                                        1245,94         Minstr/s      320fe0ed  nouveau
+mem.lfd+2                                        1240,79         Minstr/s      74375b50  nouveau
+mem.stmw+lmw_3mots                               194,47          Mseq/s        1f7470e4  nouveau
+mem.lswi+stswi_16o                               44,25           Mseq/s        dd734f8a  nouveau
+mem.lwarx+addi+stwcx                             168,91          Mseq/s        1ac74757  nouveau
+mem.dcbz                                         853,61          Minstr/s      dd8c8171  nouveau
+mem.dcbst+sync+icbi+isync                        25,51           Mseq/s        0000dcb5  nouveau
+fpu.fadd                                         239,41          Minstr/s      608945eb  nouveau
+fpu.fadd.denorm                                  40,56           Minstr/s      62df965c  nouveau
+fpu.fsub                                         238,69          Minstr/s      682518dc  nouveau
+fpu.fsub.denorm                                  40,53           Minstr/s      ad90d0c4  nouveau
+fpu.fmul                                         239,88          Minstr/s      bd039c2c  nouveau
+fpu.fmul.denorm                                  3,0783          Minstr/s      ffece3e9  nouveau
+fpu.fdiv                                         106,33          Minstr/s      f96e8f13  nouveau
+fpu.fdiv.denorm                                  2,6017          Minstr/s      98bd7122  nouveau
+fpu.fmadd                                        25,62           Minstr/s      44971928  nouveau
+fpu.fmadd.denorm                                 3,4667          Minstr/s      a2ff66a6  nouveau
+fpu.fmsub                                        25,15           Minstr/s      da662ac0  nouveau
+fpu.fmsub.denorm                                 3,4700          Minstr/s      1571b186  nouveau
+fpu.fnmadd                                       24,70           Minstr/s      23b108a5  nouveau
+fpu.fnmadd.denorm                                3,2909          Minstr/s      72e4ee1c  nouveau
+fpu.fnmsub                                       24,22           Minstr/s      79afe8f1  nouveau
+fpu.fnmsub.denorm                                3,2762          Minstr/s      11e282c5  nouveau
+fpu.fsel                                         350,69          Minstr/s      d9dd172a  nouveau
+fpu.fsel.denorm                                  350,19          Minstr/s      f6ea7457  nouveau
+fpu.fabs                                         281,27          Minstr/s      62ef05df  nouveau
+fpu.fabs.denorm                                  282,09          Minstr/s      c35d74b4  nouveau
+fpu.fneg                                         281,92          Minstr/s      62ef05df  nouveau
+fpu.fneg.denorm                                  280,91          Minstr/s      c35d74b4  nouveau
+fpu.fmr                                          306,67          Minstr/s      62ef05df  nouveau
+fpu.fmr.denorm                                   305,50          Minstr/s      c35d74b4  nouveau
+fpu.frsp                                         83,99           Minstr/s      62ef05df  nouveau
+fpu.frsp.denorm                                  78,81           Minstr/s      be78423e  nouveau
+fpu.fres                                         31,76           Minstr/s      62ef05df  nouveau
+fpu.fres.denorm                                  39,43           Minstr/s      b16694bd  nouveau
+fpu.frsqrte                                      43,64           Minstr/s      56ac4e8e  nouveau
+fpu.frsqrte.denorm                               43,65           Minstr/s      d82ac5b9  nouveau
+fpu.fctiwz+stfd+lwz                              96,12           Mseq/s        72116283  nouveau
+fpu.fctiwz+stfd+lwz.denorm                       72,61           Mseq/s        3f1e5d3e  nouveau
+fpu.int_vers_double                              51,77           Mseq/s        7cd24948  nouveau
+fpu.int_vers_double.denorm                       51,74           Mseq/s        7ade3fb6  nouveau
+fpu.mffs                                         197,65          Minstr/s      af60735d  nouveau
+fpu.mtfsfi                                       76,00           Minstr/s      62ef05df  nouveau
+fpus.fadds                                       175,64          Minstr/s      1ad08464  nouveau
+fpus.fadds.denorm                                6,9061          Minstr/s      58b02795  nouveau
+fpus.fsubs                                       175,53          Minstr/s      b1328f1a  nouveau
+fpus.fsubs.denorm                                6,8188          Minstr/s      5dff3110  nouveau
+fpus.fmuls                                       163,55          Minstr/s      fb5bb9f6  nouveau
+fpus.fmuls.denorm                                3,6072          Minstr/s      07ea2238  nouveau
+fpus.fdivs                                       88,39           Minstr/s      20917618  nouveau
+fpus.fdivs.denorm                                1,9450          Minstr/s      f3a5062b  nouveau
+fpus.fmadds                                      26,71           Minstr/s      b1328f1a  nouveau
+fpus.fmadds.denorm                               2,1405          Minstr/s      3b6012af  nouveau
+fpus.fnmsubs                                     25,12           Minstr/s      7ac85854  nouveau
+fpus.fnmsubs.denorm                              2,0208          Minstr/s      07ea2238  nouveau
+av.vmaddfp.nj1                                   18,96           Minstr/s      730c997e  nouveau
+av.vmaddfp.nj1.denorm                            21,69           Minstr/s      d8371bd5  nouveau
+av.vmaddfp.nj0                                   27,61           Minstr/s      a4ee1926  nouveau
+av.vmaddfp.nj0.denorm                            2,6844          Minstr/s      4ad9e2b6  nouveau
+av.vnmsubfp.nj1                                  18,81           Minstr/s      a53c17ee  nouveau
+av.vnmsubfp.nj1.denorm                           17,79           Minstr/s      d8371bd5  nouveau
+av.vnmsubfp.nj0                                  21,02           Minstr/s      72de97b6  nouveau
+av.vnmsubfp.nj0.denorm                           1,8181          Minstr/s      be91b4eb  nouveau
+av.vaddfp.nj1                                    44,72           Minstr/s      9111cf75  nouveau
+av.vaddfp.nj1.denorm                             56,27           Minstr/s      d8371bd5  nouveau
+av.vaddfp.nj0                                    87,76           Minstr/s      46f34f2d  nouveau
+av.vaddfp.nj0.denorm                             86,90           Minstr/s      b289132d  nouveau
+av.vsubfp.nj1                                    41,68           Minstr/s      ee50fa9c  nouveau
+av.vsubfp.nj1.denorm                             59,35           Minstr/s      d8371bd5  nouveau
+av.vsubfp.nj0                                    82,51           Minstr/s      39b27ac4  nouveau
+av.vsubfp.nj0.denorm                             82,75           Minstr/s      c6d7edbf  nouveau
+av.vrefp.nj1                                     15,55           Minstr/s      71775063  nouveau
+av.vrefp.nj1.denorm                              60,96           Minstr/s      d8371bd5  nouveau
+av.vrefp.nj0                                     15,49           Minstr/s      a695d03b  nouveau
+av.vrefp.nj0.denorm                              4,5440          Minstr/s      51b0e438  nouveau
+av.vrsqrtefp.nj1                                 14,49           Minstr/s      5a6e30f5  nouveau
+av.vrsqrtefp.nj1.denorm                          52,52           Minstr/s      d8371bd5  nouveau
+av.vrsqrtefp.nj0                                 15,24           Minstr/s      8d8cb0ad  nouveau
+av.vrsqrtefp.nj0.denorm                          15,13           Minstr/s      414e23e8  nouveau
+av.vexptefp.nj1                                  16,25           Minstr/s      65980d09  nouveau
+av.vexptefp.nj1.denorm                           16,12           Minstr/s      65980d09  nouveau
+av.vexptefp.nj0                                  16,38           Minstr/s      b27a8d51  nouveau
+av.vexptefp.nj0.denorm                           3,5924          Minstr/s      b27a8d51  nouveau
+av.vlogefp.nj1                                   26,17           Minstr/s      b86826a3  nouveau
+av.vlogefp.nj1.denorm                            26,22           Minstr/s      b86826a3  nouveau
+av.vlogefp.nj0                                   34,55           Minstr/s      6f8aa6fb  nouveau
+av.vlogefp.nj0.denorm                            34,65           Minstr/s      6f8aa6fb  nouveau
+av.vctsxs+vcfsx.nj1                              25,78           Mseq/s        4a97cf8d  nouveau
+av.vctsxs+vcfsx.nj1.denorm                       33,93           Mseq/s        d8371bd5  nouveau
+av.vctsxs+vcfsx.nj0                              33,52           Mseq/s        9d754fd5  nouveau
+av.vctsxs+vcfsx.nj0.denorm                       33,56           Mseq/s        0fd59b8d  nouveau
+av.vmaxfp.nj1                                    34,17           Minstr/s      cc9e81b8  nouveau
+av.vmaxfp.nj1.denorm                             39,81           Minstr/s      e1f18498  nouveau
+av.vmaxfp.nj0                                    58,91           Minstr/s      1b7c01e0  nouveau
+av.vmaxfp.nj0.denorm                             54,49           Minstr/s      361304c0  nouveau
+av.vcmpgtfp.nj1                                  71,17           Minstr/s      d8371bd5  nouveau
+av.vcmpgtfp.nj1.denorm                           71,14           Minstr/s      d8371bd5  nouveau
+av.vcmpgtfp.nj0                                  90,98           Minstr/s      0fd59b8d  nouveau
+av.vcmpgtfp.nj0.denorm                           91,87           Minstr/s      0fd59b8d  nouveau
+avi.vperm                                        317,90          Minstr/s      96a120a9  nouveau
+avi.vsldoi                                       319,20          Minstr/s      3db5934a  nouveau
+avi.vmsumubm                                     50,56           Minstr/s      1bd6625f  nouveau
+avi.vmsumshm                                     102,85          Minstr/s      3c7ce632  nouveau
+avi.vpkuhus                                      29,05           Minstr/s      8c995dd9  nouveau
+avi.vmrghb                                       59,41           Minstr/s      027d101f  nouveau
+avi.vadduhs                                      60,82           Minstr/s      8c995dd9  nouveau
+avi.vavgub                                       434,34          Minstr/s      1bc24912  nouveau
+avi.vsel                                         399,63          Minstr/s      78e2b930  nouveau
+avi.vcmpequb.+bc_cr6                             662,09          Minstr/s      d8371bd5  nouveau
+avm.lvx                                          2038,93         Minstr/s      9eaba38d  nouveau
+avm.stvx                                         1907,30         Minstr/s      655926d4  nouveau
+avm.lvsl+lvx+lvx+vperm_desaligne                 53,72           Mseq/s        f3352b98  nouveau
+avm.lvewx                                        351,48          Minstr/s      d53e72c7  nouveau
+avm.stvewx                                       1302,17         Minstr/s      d865f39d  nouveau
+avm.dst+dss                                      335,43          Mseq/s        00000d57  nouveau
+cpu.frequence_equivalente                        331,97          MHz           00004d48  nouveau
+sys.BlockMoveData_16o                            29244,83        kappels/s     ca0904b3  nouveau
+sys.BlockMoveData_1Ko                            13506,01        kappels/s     28d29e67  nouveau
+sys.BlockMoveData_64Ko                           321,89          kappels/s     7e711a13  nouveau
+sys.NewHandle+DisposeHandle                      1059,61         kappels/s     000017e0  nouveau
+sys.Get1Resource+ReleaseResource                 6,0099          kappels/s     00000e00  nouveau
+sys.GetFNum                                      4,8981          kappels/s     000000c0  nouveau
+sys.TextWidth_Geneva_9                           241,63          kappels/s     00001a90  nouveau
+sys.PBGetCatInfoSync_100_fichiers                12,60           kappels/s     000009a0  nouveau
+sys.InsertMenuItem+DeleteMenuItem                40,61           kappels/s     00000040  nouveau
+sys.TickCount                                    28848,48        kappels/s     00000001  nouveau
+sys.Microseconds                                 537,32          kappels/s     00000001  nouveau
+rob.code_ppc_modifie.li_blr                      4302,73         kappels/s     ec9293b3  nouveau
+rob.code_ppc_modifie.frontiere_4K                2000,00         appels        6d510020  nouveau
+rob.code_68k_modifie                             265,95          kappels/s     de7029f6  nouveau
+rob.mixed_mode_10_niveaux                        874,61          kpassages/s   b4a8f908  nouveau
+rob.traps_68k                                    35,15           ktours/s      6149c7e0  nouveau
+rob.interruptions.calcul                         13,79           ktours/s      2b92f143  nouveau
+rob.interruptions.time_manager                   914,01          par_s         916f8f22  nouveau
+rob.interruptions.vbl                            59,97           par_s         916f8f22  nouveau
+rob.interruptions.differees                      114,19          par_s         916f8f22  nouveau
+rob.fichiers.app.ecriture                        47,42           Mo/s          eb2ebd9e  nouveau
+rob.fichiers.app.lecture_async                   67,64           Mo/s          eb2ebd9e  nouveau
+rob.fichiers.app.seteof_ressources               1,0000          fait          9bccd3ea  nouveau
+rob.fichiers.unix.ecriture                       52,56           Mo/s          eb2ebd9e  nouveau
+rob.fichiers.unix.lecture_async                  68,72           Mo/s          eb2ebd9e  nouveau
+rob.fichiers.unix.seteof_ressources              1,0000          fait          9bccd3ea  nouveau
+rob.memoire                                      55,25           Mo_libres_tas 5cb8c0f7  nouveau
+rob.thread_manager                               79,23           Mo/s          c831441a  nouveau
+rob.fpu_extremes                                 3680,00         operations    f579e5b4  nouveau
+rob.fpu_extremes.exc0.fadd                       400,00          operations    2347aac0  nouveau
+rob.fpu_extremes.exc0.fmul                       400,00          operations    c1b7339f  nouveau
+rob.fpu_extremes.exc0.fdiv                       400,00          operations    048f86cf  nouveau
+rob.fpu_extremes.exc0.fmadd                      400,00          operations    75d10f48  nouveau
+rob.fpu_extremes.exc0.fctiw                      40,00           operations    6ac4a4f2  nouveau
+rob.fpu_extremes.exc0.fctiwz                     40,00           operations    4491ea23  nouveau
+rob.fpu_extremes.exc0.frsp                       40,00           operations    e1732811  nouveau
+rob.fpu_extremes.exc0.fres                       40,00           operations    80e3ddd0  nouveau
+rob.fpu_extremes.exc0.frsqrte                    40,00           operations    2a43aaca  nouveau
+rob.fpu_extremes.exc1.fadd                       400,00          operations    0b8c4f4e  nouveau
+rob.fpu_extremes.exc1.fmul                       400,00          operations    6ed370f2  nouveau
+rob.fpu_extremes.exc1.fdiv                       400,00          operations    d976380d  nouveau
+rob.fpu_extremes.exc1.fmadd                      400,00          operations    f9bdc3b2  nouveau
+rob.fpu_extremes.exc1.fctiw                      40,00           operations    10e57cfe  nouveau
+rob.fpu_extremes.exc1.fctiwz                     40,00           operations    3eb0322f  nouveau
+rob.fpu_extremes.exc1.frsp                       40,00           operations    81b1437d  nouveau
+rob.fpu_extremes.exc1.fres                       40,00           operations    9bb6b3ef  nouveau
+rob.fpu_extremes.exc1.frsqrte                    40,00           operations    6e7ffd0c  nouveau
+rob.vscr_saturation                              16,00           operations    91938b95  nouveau
+rob.quickdraw.1_bits                             9,0000          operations    b8065ff4  nouveau
+rob.quickdraw.2_bits                             9,0000          operations    d349e47b  nouveau
+rob.quickdraw.4_bits                             9,0000          operations    e12c0970  nouveau
+rob.quickdraw.8_bits                             9,0000          operations    a21147ca  nouveau
+rob.quickdraw.16_bits                            9,0000          operations    688201d7  nouveau
+rob.quickdraw.32_bits                            9,0000          operations    0afe480e  nouveau
+rob.quickdraw.setdepth_8_puis_rendue             150,71          ms            df9ed73b  nouveau
+rob.son                                          20,00           rappels       4e28f52f  nouveau
+rob.horloges.tickcount_sur_microseconds          1,0000          rapport       0000071c  nouveau
+rob.horloges.base_de_temps_sur_microseconds      1,0000          rapport       0000007b  nouveau
+rob.horloges.uptime_sur_microseconds             1,0000          rapport       0000000f  nouveau
+rob.horloges.instime_1ms_periode_moyenne         1,0938          ms            0000001e  nouveau
+rob.horloges.instime_1ms_periode_pire            4,8100          ms            0000001f  nouveau
+rob.horloges.insxtime_1ms_periode_moyenne        1,0000          ms            00000020  nouveau
+rob.horloges.insxtime_1ms_retard_moyen           0,1553          ms            00000021  nouveau
+rob.horloges.insxtime_1ms_retard_pire            2,1210          ms            00000022  nouveau
+rob.horloges.insxtime_1ms_retards_de_plus_de_1ms 8,0000          appels        00000023  nouveau
+rob.horloges.primetime_0_apres_rmvtime           69,97           ms            e26e888d  nouveau
+ps.flou_gaussien_entier                          1,1722          Mpixels/s     1c479de8  nouveau
+ps.flou_gaussien_flottant                        0,1758          Mpixels/s     f96a2917  nouveau
+ps.masque_flou                                   9,8661          Mpixels/s     583425c3  nouveau
+ps.bicubique_reduction_moitie                    0,1210          Mpixels/s     d5af697b  nouveau
+ps.bicubique_agrandissement_x1.4                 0,1219          Mpixels/s     fdd2d953  nouveau
+ps.rotation_17_degres_bilineaire                 0,7859          Mpixels/s     d2d289e4  nouveau
+ps.niveaux_et_courbes                            20,65           Mpixels/s     6b9d035a  nouveau
+ps.fusion_produit                                17,13           Mpixels/s     489332c3  nouveau
+ps.fusion_incrustation                           10,79           Mpixels/s     6162447c  nouveau
+ps.fusion_superposition                          12,14           Mpixels/s     baca778f  nouveau
+ps.rvb_cmjn_rvb                                  7,5776          Mpixels/s     1e324bef  nouveau
+ps.lzw_coder_et_decoder                          1,6060          Mpixels/s     97cb3b7d  nouveau
+ps.packbits_coder_et_decoder                     17,52           Mpixels/s     63096b26  nouveau
+Empreintes : 0 egales, 0 differentes, 233 nouvelles (par rapport au passage precedent)
+
+ESSAIS SAUTES OU RATES
+  rob.taches_mp : Multiprocessing Services indisponibles : MPCreateQueue erreur -29298 ; MPProcessors = 1 ; essai passe
+

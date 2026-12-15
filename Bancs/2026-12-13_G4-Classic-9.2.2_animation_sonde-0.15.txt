@@ -1,0 +1,156 @@
+GaiaVoyage 0.15 - sonde (animation plein ecran, essais pendant l'animation)
+Plateforme : Mac OS 9 (PowerPC)
+Systeme : Mac OS 9.2.2
+Machine :   Classic (type 1206)
+Processeur : PowerPC 7447A (G4) (code 0x113)
+Frequence : 1499 MHz
+AltiVec : oui
+Memoire : 1024 Mo
+Memoire libre pour l'application : 64 Mo
+Ecran : 1920 x 1080, 32 bits
+3D : non utilisee (Mac OS 9 en Classic ou dans un emulateur : pas d'acceleration)
+Plein ecran : barre des menus et curseur caches ; l'image au centre, recopiee par CopyBits
+
+Passage precedent : aucun (premier lancement ici).
+Donnees : GaiaPetit (dans l'application), 411298 etoiles
+
+1. Empreintes de calcul (a comparer entre le vrai G4 et les emulateurs : elles doivent etre identiques)
+  entiers (mul, div signees, rotations)  067F48E3
+  doubles (fmadd, div, denormaux, NaN)   B1118CD4
+  fonctions (exp, racine, atan2)         BE31952D
+  PowerPC fres, frsqrte (estimations)    44D4E4C5  propres au modele de processeur
+  AltiVec vrefp, vrsqrte, vexpte, vloge  2CE71940  estimations : propres au modele
+  AltiVec entiers (vperm, vmsum, satur.) 09B6B3B7  exactes : identiques partout
+  AltiVec vmaddfp et denormaux (NJ = 0)  7C8632CE  a comparer a NJ egal
+  68k (Mixed Mode) : CRC-32 de 4 Ko      9933B4EA
+  PowerPC : CRC-32 du meme bloc          9933B4EA  identiques
+
+2. Animation : 960 x 540, 15 images/s visees ; nombre d'etoiles adapte en temps reel ; fond calcule par morceaux
+   (pleine qualite et zoom lent en trajet, degrade en rotation) ; pas de halos ; tramage 8 x 8
+   images recopiees vers l'affichage a chaque image
+
+Passe 1 : 193,6 s, 2619 images
+  horloges : Microseconds 193,60 s, seconde horloge (TickCount) 193,60 s ; plus grand ecart sur une image : 31 ms
+  images/s : 13,5 ; etoiles par image : 300 a 20000 ; images lentes (> 100 ms) : 169 ; la plus lente : 190 ms
+  intervalles (ms) <67 : 1711, <80 : 530, <100 : 209, <133 : 142, <200 : 27, <333 : 0, <500 : 0, plus : 0
+  par image (ms) : choix 8,4, etoiles 1,1, tons et tramage 0,2, fond 13,4, affichage 32,8, essais 12,7
+  fond : 3,5 images/s (calcule en 2 a 8 morceaux) ; etat sur le disque : 34 ecritures, 5,0 ms en moyenne, 30 ms au plus
+  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)
+  entiers (32 bits)                        1231,0 M op/s       05438EB6    max 29 ms
+  flottants, simple precision              2004,3 M flop/s     40819999    max 70 ms
+  flottants, double precision              1963,9 M flop/s     6FC807D3    max 51 ms
+  fonctions (exponentielle, racine)          8,24 M appels/s   3FA82546    max 70 ms
+  memoire, copie                            186,9 Mo/s         96AF9A3D    max 95 ms
+  memoire, lecture                          310,6 Mo/s         87BA0000    max 58 ms
+  filtre : flou 3 x 3 (entiers)              21,0 M pixels/s   741C848D    max 60 ms
+  filtre : RVB -> Lab (double)               0,59 M pixels/s   C19079B9    max 70 ms
+  filtre : bicubique (simple)                3,06 M pixels/s   3EF15D85    max 72 ms
+  tri par tas (entiers, branches)            8,02 M elements/s FB6DFC8F    max 88 ms
+  AltiVec : multiplication-addition        9265,9 M flop/s     CE2204DD    max 82 ms
+  AltiVec : flou 3 x 3 (8 bits)             361,4 M pixels/s   2A99A24E    max 63 ms
+  PowerPC : CRC-32 (pour comparer)          197,2 Mo/s         9933B4EA    max 73 ms
+  68k (emulateur) : CRC-32                   9,23 Mo/s         9933B4EA    max 85 ms
+  Mixed Mode : aller-retour PPC -> 68k      235,0 k appels/s   00000001    max 66 ms
+  QuickDraw : lignes en couleurs             96,0 k lignes/s   B41C9CDC    max 33 ms
+  QuickDraw : rectangles et ovales           29,9 k formes/s   27CEC33B    max 70 ms
+  QuickDraw : texte (Geneva 9 et 12)        198,6 k car./s     56CB66DC    max 66 ms
+  QuickDraw : regions                        1,47 k regions/s  8280DFFA    max 56 ms
+  QuickDraw : CopyBits etire                 16,2 M pixels/s   C797B9C5    max 72 ms
+  QuickDraw : CopyBits trame vers 8 bits     5,08 M pixels/s   72544472    max 69 ms
+  QuickDraw : image PICT (DrawPicture)       0,05 k images/s   D8BCAD10    max 64 ms
+
+Passe 2 : 183,3 s, 2465 images
+  horloges : Microseconds 183,27 s, seconde horloge (TickCount) 183,26 s ; plus grand ecart sur une image : 27 ms
+  images/s : 13,5 ; etoiles par image : 300 a 537 ; images lentes (> 100 ms) : 177 ; la plus lente : 171 ms
+  intervalles (ms) <67 : 1600, <80 : 499, <100 : 189, <133 : 145, <200 : 32, <333 : 0, <500 : 0, plus : 0
+  par image (ms) : choix 8,0, etoiles 0,9, tons et tramage 0,2, fond 13,8, affichage 32,3, essais 13,4
+  fond : 3,7 images/s (calcule en 6 a 8 morceaux) ; etat sur le disque : 26 ecritures, 5,2 ms en moyenne, 31 ms au plus
+  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)
+  entiers (32 bits)                        1152,4 M op/s       05438EB6 =  max 79 ms
+  flottants, simple precision              2014,8 M flop/s     40819999 =  max 28 ms
+  flottants, double precision              1954,5 M flop/s     6FC807D3 =  max 66 ms
+  fonctions (exponentielle, racine)          7,81 M appels/s   3FA82546 =  max 88 ms
+  memoire, copie                            207,8 Mo/s         96AF9A3D =  max 28 ms
+  memoire, lecture                          319,0 Mo/s         87BA0000 =  max 73 ms
+  filtre : flou 3 x 3 (entiers)              23,3 M pixels/s   741C848D =  max 89 ms
+  filtre : RVB -> Lab (double)               0,52 M pixels/s   C19079B9 =  max 55 ms
+  filtre : bicubique (simple)                3,03 M pixels/s   3EF15D85 =  max 76 ms
+  tri par tas (entiers, branches)            8,31 M elements/s FB6DFC8F =  max 55 ms
+  AltiVec : multiplication-addition       10023,8 M flop/s     CE2204DD =  max 28 ms
+  AltiVec : flou 3 x 3 (8 bits)             351,5 M pixels/s   2A99A24E =  max 67 ms
+  PowerPC : CRC-32 (pour comparer)          196,0 Mo/s         9933B4EA =  max 82 ms
+  68k (emulateur) : CRC-32                   8,95 Mo/s         9933B4EA =  max 73 ms
+  Mixed Mode : aller-retour PPC -> 68k      225,7 k appels/s   00000001 =  max 38 ms
+  QuickDraw : lignes en couleurs             94,3 k lignes/s   B41C9CDC =  max 73 ms
+  QuickDraw : rectangles et ovales           29,3 k formes/s   27CEC33B =  max 72 ms
+  QuickDraw : texte (Geneva 9 et 12)        225,7 k car./s     56CB66DC =  max 83 ms
+  QuickDraw : regions                        1,30 k regions/s  8280DFFA =  max 67 ms
+  QuickDraw : CopyBits etire                 14,0 M pixels/s   C797B9C5 =  max 78 ms
+  QuickDraw : CopyBits trame vers 8 bits     4,78 M pixels/s   72544472 =  max 81 ms
+  QuickDraw : image PICT (DrawPicture)       0,05 k images/s   D8BCAD10 =  max 94 ms
+  empreintes : entiers 067F48E3, doubles B1118CD4, fonctions BE31952D
+
+Passe 3 : 179,6 s, 2425 images
+  horloges : Microseconds 179,55 s, seconde horloge (TickCount) 179,55 s ; plus grand ecart sur une image : 25 ms
+  images/s : 13,5 ; etoiles par image : 300 a 727 ; images lentes (> 100 ms) : 178 ; la plus lente : 163 ms
+  intervalles (ms) <67 : 1630, <80 : 454, <100 : 163, <133 : 153, <200 : 25, <333 : 0, <500 : 0, plus : 0
+  par image (ms) : choix 8,1, etoiles 1,0, tons et tramage 0,2, fond 13,5, affichage 31,9, essais 13,7
+  fond : 3,5 images/s (calcule en 6 a 8 morceaux) ; etat sur le disque : 28 ecritures, 4,0 ms en moyenne, 23 ms au plus
+  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)
+  entiers (32 bits)                        1231,7 M op/s       05438EB6 =  max 55 ms
+  flottants, simple precision              1830,4 M flop/s     40819999 =  max 45 ms
+  flottants, double precision              1955,9 M flop/s     6FC807D3 =  max 72 ms
+  fonctions (exponentielle, racine)          8,51 M appels/s   3FA82546 =  max 92 ms
+  memoire, copie                            189,7 Mo/s         96AF9A3D =  max 76 ms
+  memoire, lecture                          308,3 Mo/s         87BA0000 =  max 87 ms
+  filtre : flou 3 x 3 (entiers)              27,1 M pixels/s   741C848D =  max 49 ms
+  filtre : RVB -> Lab (double)               0,53 M pixels/s   C19079B9 =  max 85 ms
+  filtre : bicubique (simple)                3,41 M pixels/s   3EF15D85 =  max 55 ms
+  tri par tas (entiers, branches)            8,31 M elements/s FB6DFC8F =  max 66 ms
+  AltiVec : multiplication-addition        9830,7 M flop/s     CE2204DD =  max 82 ms
+  AltiVec : flou 3 x 3 (8 bits)             313,9 M pixels/s   2A99A24E =  max 78 ms
+  PowerPC : CRC-32 (pour comparer)          189,2 Mo/s         9933B4EA =  max 96 ms
+  68k (emulateur) : CRC-32                   8,63 Mo/s         9933B4EA =  max 70 ms
+  Mixed Mode : aller-retour PPC -> 68k      219,4 k appels/s   00000001 =  max 73 ms
+  QuickDraw : lignes en couleurs            102,2 k lignes/s   B41C9CDC =  max 35 ms
+  QuickDraw : rectangles et ovales           29,3 k formes/s   27CEC33B =  max 67 ms
+  QuickDraw : texte (Geneva 9 et 12)        201,4 k car./s     56CB66DC =  max 93 ms
+  QuickDraw : regions                        1,48 k regions/s  8280DFFA =  max 64 ms
+  QuickDraw : CopyBits etire                 15,7 M pixels/s   C797B9C5 =  max 65 ms
+  QuickDraw : CopyBits trame vers 8 bits     4,45 M pixels/s   72544472 =  max 83 ms
+  QuickDraw : image PICT (DrawPicture)       0,05 k images/s   D8BCAD10 =  max 52 ms
+  empreintes : entiers 067F48E3, doubles B1118CD4, fonctions BE31952D
+
+Passe 4 (interrompue) : 108,0 s, 1442 images
+  horloges : Microseconds 108,02 s, seconde horloge (TickCount) 108,03 s ; plus grand ecart sur une image : 28 ms
+  images/s : 13,3 ; etoiles par image : 300 a 678 ; images lentes (> 100 ms) : 117 ; la plus lente : 171 ms
+  intervalles (ms) <67 : 949, <80 : 262, <100 : 114, <133 : 102, <200 : 15, <333 : 0, <500 : 0, plus : 0
+  par image (ms) : choix 8,3, etoiles 0,9, tons et tramage 0,2, fond 13,7, affichage 32,2, essais 13,6
+  fond : 3,5 images/s (calcule en 6 a 8 morceaux) ; etat sur le disque : 17 ecritures, 5,7 ms en moyenne, 49 ms au plus
+  essais (millions par seconde, pendant l'animation ; empreinte ; = : identique a la passe 1 ; tranche la plus longue)
+  entiers (32 bits)                        1158,8 M op/s       05438EB6 =  max 77 ms
+  flottants, simple precision              1852,7 M flop/s     40819999 =  max 47 ms
+  flottants, double precision              1748,1 M flop/s     6FC807D3 =  max 89 ms
+  fonctions (exponentielle, racine)          8,22 M appels/s   3FA82546 =  max 78 ms
+  memoire, copie                            190,5 Mo/s         96AF9A3D =  max 81 ms
+  memoire, lecture                          310,1 Mo/s         87BA0000 =  max 66 ms
+  filtre : flou 3 x 3 (entiers)              27,2 M pixels/s   741C848D =  max 78 ms
+  filtre : RVB -> Lab (double)               0,54 M pixels/s   C19079B9 =  max 55 ms
+  filtre : bicubique (simple)                2,98 M pixels/s   3EF15D85 =  max 79 ms
+  tri par tas (entiers, branches)            8,45 M elements/s FB6DFC8F =  max 28 ms
+  AltiVec : multiplication-addition        9509,7 M flop/s     CE2204DD =  max 85 ms
+  AltiVec : flou 3 x 3 (8 bits)             359,4 M pixels/s   2A99A24E =  max 31 ms
+  PowerPC : CRC-32 (pour comparer)          168,1 Mo/s         9933B4EA    max 57 ms
+  68k (emulateur) : CRC-32                      (pas fait)
+  Mixed Mode : aller-retour PPC -> 68k          (pas fait)
+  QuickDraw : lignes en couleurs                (pas fait)
+  QuickDraw : rectangles et ovales              (pas fait)
+  QuickDraw : texte (Geneva 9 et 12)            (pas fait)
+  QuickDraw : regions                           (pas fait)
+  QuickDraw : CopyBits etire                    (pas fait)
+  QuickDraw : CopyBits trame vers 8 bits        (pas fait)
+  QuickDraw : image PICT (DrawPicture)          (pas fait)
+  empreintes : entiers 067F48E3, doubles B1118CD4, fonctions BE31952D
+
+Arrete par l'utilisateur. Fin normale.
+
