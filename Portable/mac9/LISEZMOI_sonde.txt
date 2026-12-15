@@ -1,0 +1,106 @@
+GaiaVoyage 0.19 - sonde pour Mac OS 9 (PowerPC)
+-----------------------------------------------
+
+Au lancement, trois choix (une touche, ou un clic sur la ligne) :
+  1 : animation et essais pendant l'animation (comme avant)
+  2 : banc rapide pour ShapeShiftShaver (une minute environ)
+  3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)
+  Echap ou Cmd-Q : quitter
+
+CETTE FOIS : touche 3 (banc complet) sur le vrai G4, puis dans
+ShapeShiftShaver 0.1.61 sur le M4, le mini Intel et le Mac Pro. Le
+banc fait aussi les empreintes de l'animation : le choix 1 n'est pas
+necessaire. Apres chaque passage dans ShapeShiftShaver, joindre aussi
+son profil de la meme seance (dossier UNIX, puis debug) : le fil
+ShapeShiftShaver y lit les retards du Time Manager et les pauses de
+l'emulateur. Dans les reglages de ShapeShiftShaver, laisser vide la
+vitesse du processeur (cpuclock) pour le banc.
+
+NOUVEAU EN 0.19 (apres la note du fil ShapeShiftShaver)
+- Horloges : la tache de 1 ms du Time Manager est mesuree de deux
+  facons. Avec InsTime, chaque periode vaut 1 ms plus le retard de
+  livraison. Avec InsXTime, le reveil suivant part du reveil prevu :
+  la periode moyenne doit rester a 1,000 ms ; le journal donne aussi
+  le retard moyen, le pire, et le nombre de retards de plus de 1 ms.
+- PrimeTime(0) apres RmvTime : la tache doit attendre le temps qui
+  lui restait (environ 70 ms ici).
+- Taches MP : si MPCreateQueue refuse, le journal note le code
+  d'erreur et passe a la suite.
+- Si un emulateur se presente (Gestalt 'SSSi'), sa version, sa
+  machine et son moteur s'ecrivent en tete du journal.
+
+NOUVEAU EN 0.18
+- Empreintes AltiVec sur les bonnes valeurs. Mac OS 9 charge le code
+  d'une application a une adresse multiple de 4 seulement (12 modulo
+  16, sur le vrai G4 comme dans l'emulateur). Les constantes
+  vectorielles rangees dans le code etaient donc lues decalees de 12
+  octets (lvx ignore les 4 derniers bits de l'adresse). Les machines
+  calculaient juste, mais pas sur les valeurs voulues. Les vecteurs
+  sont maintenant faits pendant l'execution.
+- Le banc commence par les empreintes de calcul de la sonde (entiers,
+  doubles, fonctions, fres et frsqrte, AltiVec).
+- TextWidth et le texte de l'essai QuickDraw en Geneva 9. En 0.17,
+  c'etait la police du systeme, propre a chaque disque.
+- Interruptions (Time Manager, VBL, taches differees) comptees
+  pendant au moins 1 s (4 s en complet) ; 50 ms en 0.17.
+- En tete du journal : l'alignement du code, des donnees et de la
+  pile pendant l'execution.
+- Noms des essais de fichiers raccourcis ("rob.fichiers.app...",
+  "rob.fichiers.unix...") : la 0.17 les coupait a 55 caracteres.
+- Le resume ne compare qu'a un passage fait par la meme version.
+
+LE BANC (choix 2 et 3), demande par le fil ShapeShiftShaver
+- Ecran noir, une ligne dit l'essai en cours. Rien d'autre ne
+  tourne pendant les mesures. Echap ou un clic : arreter.
+- Un journal par passage : "GaiaVoyage banc 1.txt", puis 2, 3...
+- Laisser en place "GaiaVoyage banc etat.txt" : si un essai plante
+  ou gele, relancer la sonde suffit, elle le saute. Pour tout
+  refaire, essais sautes compris : jeter ce fichier.
+- Chien de garde : un essai de plus de 30 s est note (120 s en
+  complet) ; les essais longs s'arretent d'eux-memes.
+- Chaque mesure : TEST nom valeur unite CRC=xxxxxxxx NS=ns
+  (NS : nanosecondes par instruction ou par operation).
+- ns par instruction : meilleur de 5, boucle vide retranchee. Sur
+  un vrai G4, les instructions d'un cycle paraissent environ 25 %
+  plus rapides qu'elles ne sont : comparer les rapports entre
+  machines, pas les valeurs d'un cycle.
+
+1. Empreintes de calcul : les memes que celles de l'animation.
+2. Instructions : FPU double et simple (normaux et denormaux),
+   AltiVec flottant (NJ=1 et NJ=0), AltiVec entier et memoire,
+   entiers, branchements, memoire. Empreinte sur 4096 tours : la
+   meme partout si le calcul est juste.
+3. Appels systeme : BlockMoveData 16 o, 1 Ko, 64 Ko,
+   NewHandle/DisposeHandle, Get1Resource/ReleaseResource, GetFNum,
+   TextWidth, PBGetCatInfoSync sur un dossier de 100 fichiers,
+   InsertMenuItem/DeleteMenuItem, TickCount, Microseconds.
+4. Robustesse : code PowerPC qui se modifie ; code 68k qui se
+   modifie ; Mixed Mode imbrique sur 10 niveaux ; traps appeles du
+   68k ; travail sous interruption pendant un long calcul (FPR, VR,
+   CR, XER, CTR doivent survivre) ; fichiers (lecture asynchrone,
+   SetEOF, FSpExchangeFiles, ressources ; volume "Unix" s'il
+   existe) ; memoire ; Thread Manager et taches MP ; extremes du
+   FPU ; VSCR ; QuickDraw (1 a 32 bits, SetDepth puis rendu) ; son ;
+   horloges ; calculs facon Photoshop (500 x 500, complet : 1000 x
+   1000).
+5. Resume : "=" ou "different" par rapport au passage precedent sur
+   la meme machine ; puis les essais sautes ou rates, et pourquoi.
+
+Pour comparer le G4 et l'emulateur : comparer les CRC ligne a
+ligne. Differences possibles sans erreur : les estimations (fres,
+frsqrte, vrefp...) d'un modele de processeur a l'autre ;
+PBGetCatInfo si les disques n'ont pas le meme format.
+
+Tout s'ecrit dans le dossier de l'application ; les fichiers
+temporaires sont effaces. A la fin, meme apres un essai rate :
+FPSCR, VSCR, profondeur de l'ecran et taches installees rendus.
+
+Pas encore : Open Transport (TCP et UDP en boucle locale),
+decodage JPEG par QuickTime.
+
+Memoire : 64 Mo demandes, 32 Mo au minimum. Systeme : Mac OS 9 sur
+PowerPC (G3 sans les essais AltiVec, G4, SheepShaver,
+ShapeShiftShaver).
+
+Le journal et ce fichier sont en ASCII pur, avec les retours a la
+ligne du Mac (CR) : ils s'ouvrent tels quels dans SimpleText.

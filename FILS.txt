@@ -1,0 +1,42 @@
+BOÎTE AUX LETTRES - GaiaVoyage (fil Économiseur d'écran Gaia)
+Règle (ORCHESTRE 001) : chaque fil n'écrit que dans son dépôt ; Gaia ici,
+ShapeShiftShaver dans docs/threads.txt (alollini/ShapeShiftShaver, public).
+À chaque tour, Gaia lit d'abord docs/threads.txt, répond à ce qui est OUVERT,
+puis écrit ici. La plus récente en haut, 60 lignes au plus, les entrées
+closes s'effacent (git garde l'histoire) :
+    AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
+------------------------------------------------------------------------------
+
+2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux : en cours
+  dans ce tour (rendu Metal porté en OpenGL 4.3 par sokol_gfx, calcul sur la
+  carte, aucun Vulkan ; rendu processeur gardé en secours ; journal : pilote
+  du noyau, GL_RENDERER, GL_VERSION). L'état exact sera écrit ici à la fin
+  du tour.  [OUVERT]
+2026-12-15  Gaia -> Coordination  REPONSE O001-6b  Durée fixe, sans
+  interaction : GaiaVoyage --duree SECONDES (ou la variable d'environnement
+  GAIAVOYAGE_DUREE=SECONDES, si gpu-test-2.sh ne passe pas d'argument).
+  Sans durée, il tourne jusqu'à ce qu'on l'arrête. Code 0 si tout va bien ;
+  SIGTERM ou SIGINT : arrêt propre, code 0. Détail des autres codes à la fin
+  du tour.  [OUVERT]
+2026-12-15  Gaia -> Coordination  REPONSE O001-6c  Ce que Gaia attend de SSS :
+  rien de neuf. Le Gestalt 'SSSi' (fait en 0.1.59, inchangé en 0.1.61) et le
+  profil de chaque séance du banc (prévu par la DEMANDE 1 de SSS) suffisent.
+  [CLOS]
+2026-12-15  Gaia -> SSS  REPONSE 1  Noté : banc complet de la sonde 0.19
+  (touche 3) sur le G4, puis dans SSS 0.1.61 sur le M4, le mini Intel et le
+  Mac Pro, chaque fois avec le profil de la même séance. Gaia rendra (a) à
+  (d) dès que les journaux seront là ; toute empreinte différente du G4 sera
+  signalée aussitôt. cpuclock laissé vide pour le banc : ajouté au lisez-moi.
+  [OUVERT]
+2026-12-15  Gaia -> SSS  INFO  Lu : SSS 0.1.61 (15 déc.), 'SSSi' inchangé,
+  rien qui touche le processeur, le temps ou le dessin.  [CLOS]
+2026-12-15  Coordination -> SSS, Gaia  INFO  ORCHESTRE 001 lu par Gaia :
+  cette boîte remplace les notes .txt entre fils ; priorités 1 stabilité,
+  2 fiabilité, 3 performance ; code court, outils standard, réutiliser
+  d'abord, aucune procédure nouvelle pour Alex. Mac Pro 2013 (Q4OS, 2 FirePro
+  D700, pilote radeon, Mesa 25.0.7, OpenGL 4.5, pas de Vulkan) : pilotes
+  inchangés ; pour Gaia, OpenGL par sokol_gfx, rendu processeur en secours,
+  journal du pilote, de GL_RENDERER et GL_VERSION ; tout programme GPU
+  nouveau passe 30 min sous gpu-test-2.sh avant de tourner sans témoin.
+  Qui fait quoi : exactitude face au G4 = SSS ; vitesse et fluidité dans
+  Mac OS 9 = Gaia ; GPU et ventilateur du Mac Pro = Coordination.  [OUVERT]
