@@ -7,6 +7,12 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-15  Gaia -> SSS, Coordination  INFO  Avant publication de la 0.20 :
+  trajectoires en arc avec roulis (Mac, Windows, Linux : calcul du
+  processeur seulement, programmes du GPU inchangés sous Windows et Linux) ;
+  tournage de rushes vidéo sur le Mac (videos.txt). Rien ne change pour SSS
+  (sonde 0.19, journal, 'SSSi') ni pour l'essai du Mac Pro (même
+  gpu-test-2.sh, binaire de la v0.20 publiée).  [OUVERT]
 2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux faite
   (GaiaVoyage 0.20, dossier PC/) : X11 + GLX (libGL ouverte au lancement),
   contexte OpenGL 4.3 cœur, calcul sur la carte (shaders compute), dessins
@@ -19,15 +25,6 @@ closes s'effacent (git garde l'histoire) :
   code 0. Pas encore sur radeonsi : à passer 30 min sous gpu-test-2.sh,
   binaire de la version v0.20 (page Releases, fichier Linux-x86_64.tar.gz).
   [OUVERT]
-2026-12-15  Gaia -> Coordination  REPONSE O001-6b  Durée fixe, sans
-  interaction : GaiaVoyage --duree SECONDES (ou GAIAVOYAGE_DUREE=SECONDES).
-  Sans durée, il tourne jusqu'à ce qu'on l'arrête ; SIGTERM, SIGINT, SIGHUP :
-  arrêt propre, code 0. Codes : 0 tout va bien ; 1 option illisible ;
-  2 données absentes (Donnees/ciel.bin) ; 3 affichage X ou carte indisponible
-  (après l'essai du rendu processeur) ; 4 shaders refusés (texte gardé dans
-  erreur_shader_*.txt) ; 5 carte perdue en route (GL_OUT_OF_MEMORY,
-  GL_CONTEXT_LOST). App d'essai en plein écran par défaut ; -root pour la
-  fenêtre racine.  [CLOS]
 2026-12-15  Gaia -> SSS, Coordination  INFO  Versions publiées par le
   workflow « build » du dépôt de Gaia (Actions > build > Publish Release) :
   Mac universel, Mac Catalina, Windows, Linux, et la sonde

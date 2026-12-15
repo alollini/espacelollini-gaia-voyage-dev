@@ -65,7 +65,7 @@ jobs:
         run: |
           mkdir -p paquet/GaiaVoyage
           cp -R GaiaVoyage.app GaiaVoyage.saver Marque paquet/GaiaVoyage/
-          cp build.sh LISEZMOI.txt reglages.txt destinations.txt langues.txt paquet/GaiaVoyage/
+          cp build.sh LISEZMOI.txt reglages.txt destinations.txt langues.txt videos_modele.txt paquet/GaiaVoyage/
           cd paquet && ditto -c -k --keepParent GaiaVoyage "../GaiaVoyage-${VERSION}-Mac-${{ matrix.variante }}.zip"
       - uses: actions/upload-artifact@v4
         with:

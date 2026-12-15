@@ -14,4 +14,8 @@ l'économiseur sont déjà construits : rien à compiler).
 **Linux** : extraire l'archive dans Téléchargements, puis `bash ~/Téléchargements/GaiaVoyage/build.sh installer`.
 **Mac OS 9** : StuffIt Expander ; l'application et son LISEZMOI.txt.
 
+Nouveau en 0.20 : versions Windows et Linux ; bandeau minimal de l'économiseur ; trajectoires en arc (un seul arc,
+roulis dans les virages) ; sur le Mac, tournage de rushes vidéo pour Final Cut Pro (ProRes 422 HQ, 60 i/s), déclenché
+par `videos.txt` (modèle : `videos_modele.txt`).
+
 Chaque paquet contient son LISEZMOI.txt (touches, réglages, journal, codes de sortie).

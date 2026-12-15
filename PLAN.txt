@@ -76,7 +76,9 @@ GAIAVOYAGE — PLAN DE TRAVAIL
   Gestalt 'SSSi' lu s'il existe (§ 22.4).
 - 0.20 (15 déc.) : versions Windows (Direct3D 11) et Linux (OpenGL 4.3) ;
   économiseur au bandeau minimal (Mac compris) ; toutes les versions faites et
-  publiées par GitHub (workflow « build », case « Publish Release ») (§ 23).
+  publiées par GitHub (workflow « build », case « Publish Release ») (§ 23) ;
+  trajectoires en arc avec roulis ; tournage de rushes vidéo pour Final Cut
+  Pro, déclenché par videos.txt (§ 24).
 - Prochaine étape : banc complet de la sonde 0.19 sur le G4 et dans
   ShapeShiftShaver (avec le profil de SSS) ; essai de la 0.20 sur le Mac Pro
   (radeonsi, 30 min sous gpu-test-2.sh) et sur un PC Windows.
@@ -1718,8 +1720,122 @@ GitHub (Actions > build > Run workflow > Publish Release).
     Windows avec une vraie carte NVIDIA, l'installateur sous TDE (écrit d'après
     la documentation de TDE, pas encore essayé sur un vrai TDE).
 
+24. VERSION 0.20 (SUITE) : TRAJECTOIRES EN ARC, TOURNAGE DE RUSHES VIDÉO
+------------------------------------------------------------------------------
+Demandes d'Alex (15 déc., avant la publication) : des voyages en légère
+courbe, un seul arc (« pas de S, pas le mal de mer »), avec un peu de roulis
+comme un avion qui tourne ; puis, avec l'app, des rushes pour deux vidéos
+YouTube montées dans Final Cut Pro X : un groupe horizontal en 4K, un groupe
+vertical en 1080 x 1920 (Short), dans deux dossiers d'un disque externe,
+précalculés (60 i/s parfaits, suréchantillonnage, tout le catalogue, flou de
+bougé parfait, reflets d'objectif compris), déclenchés par un fichier texte
+(en-tête : tailles et dossiers ; en bas : les parcours). Musique (Suno) et
+montage : Alex.
+
+24.1 Trajectoire : un arc de Bézier du second degré
+  Une courbe de Bézier du second degré est une parabole : elle n'a jamais de
+  point d'inflexion, donc jamais de S, quoi qu'on fasse de son point de
+  contrôle. Départ S (la caméra), arrivée E, point de contrôle C ; l'écart
+  alpha à la ligne droite est le même au départ et à l'arrivée (triangle
+  isocèle), tiré entre la moitié et la totalité de arc_max (12°) ; le virage
+  part surtout à gauche ou à droite (±25° vers le haut ou le bas au plus) :
+  c'est là que le roulis se voit. La tangente d'arrivée vise la destination :
+  E = destination - distance de vue × tangente (quatre allers-retours, la
+  distance de vue étant petite devant le voyage) ; on arrive donc face à
+  elle, à sa distance de vue, comme avant.
+  Précision : la courbe est écrite depuis l'arrivée, B(w) = E + w²(S - E) +
+  2w(1 - w)(C - E), w allant de 1 à 0 ; tout près d'une étoile (quelques
+  millionièmes d'AL), w est minuscule et garde sa précision relative entière.
+  La distance qui reste (profil de vitesse inchangé) donne w par une table de
+  64 tronçons (longueur par Gauss-Legendre à 8 points), puis trois pas de
+  Newton. Vérifié ici (C, version Linux) sur douze voyages : arrivée à la
+  distance de vue (au millième près, comme avant), regard sur la destination
+  (0,0000°), rotation au plus 0,07° par image.
+  Roulis : proportionnel à la vitesse de virage (vitesse × courbure vers la
+  droite), réglé pour que le plus fort du voyage vaille inclinaison × alpha
+  (0,8 : 5 à 10°) ; nul au repos, il suit l'accélération et le freinage, comme
+  un avion en virage coordonné. Le virage du début se tourne vers le départ
+  de l'arc (et non plus vers la destination) ; la normale du disque d'un trou
+  noir et le plan des orbites d'un système sont fixés depuis le point
+  d'arrivée. Traversée (touche V) : ligne droite (elle frôle le Soleil).
+  Mac (Voyage.swift) et Windows/Linux (PC/voyage.c) : même calcul.
+
+24.2 Tournage (Sources/Tournage.swift, Mac)
+  Déclenchement : videos.txt dans le dossier de GaiaVoyage ; l'app ouvre une
+  fenêtre de suivi au lieu du plein écran, tant qu'il reste une vidéo à faire
+  (aucune procédure nouvelle : même commande de lancement). Une vidéo faite
+  n'est pas refaite ; une vidéo interrompue (.partiel.mov) est refaite. Le
+  Mac ne se met pas en veille pendant le calcul. Disque externe absent : arrêt
+  (sinon on écrirait dans /Volumes, sur le disque interne) ; place vérifiée
+  avant chaque vidéo.
+  Image : moyenne de N sous-images, N = sous_images (8) au moins, doublé tant
+  que deux sous-images voisines seraient à plus de 2 px l'une de l'autre
+  (mesuré sur l'image précédente : rotation de la caméra, reflet de l'étoile
+  principale, trou noir), 128 au plus. Chaque sous-image dessine la traînée de
+  sa seule part de pose : bout à bout, elles font exactement la traînée de
+  l'économiseur ; le reste (nébuleuses, Voie lactée, disques, lentille,
+  reflets d'objectif) est échantillonné N fois : d'où le flou des reflets.
+  La lumière est moyennée en deux parts, en flottants 32 bits : A (étoiles et
+  nébuleuses, avant le gamma de la luminosité) et B (Voie lactée, trou noir,
+  reflets). Raison : le gamma (0,97^6 ≈ 0,83 au niveau 6) n'est pas linéaire ;
+  une traînée coupée en 32 bouts 32 fois plus vifs, passée chacun au gamma,
+  perdrait 44 % de son éclat. Le gamma, la courbe « film », le texte et le
+  sRGB viennent ensuite, une fois (noyau developper), comme à l'écran.
+  Lissage : la lentille d'un trou noir (anneau de photons net, bord du disque)
+  est calculée en décalant le pixel de sous-image en sous-image (suite R2) ;
+  les étoiles n'en ont pas besoin (gaussiennes intégrées sur le pixel) ; le
+  pas de départ des rayons des nébuleuses change à chaque sous-image et se
+  moyenne (au lieu d'un motif fixe).
+  Tout le catalogue : aucun budget (toutes les feuilles du champ, toutes les
+  étoiles qui comptent), niveau de qualité le plus haut, nébuleuses à
+  demi-définition entière et 192 pas, liste des taches de 8 millions (seuil
+  fixe) : rien ne change d'une image à l'autre que le mouvement.
+  Temps : 1/128 d'image par pas de simulation, quel que soit N : le même
+  parcours donne exactement le même mouvement en horizontal et en vertical
+  (graine tirée du nom du parcours) ; les deux vidéos se calent l'une sur
+  l'autre au montage.
+  Format : ProRes 422 HQ (.mov), le format de travail de Final Cut Pro (10
+  bits 4:2:2 ; 4K à 60 i/s : environ 13 Go par minute, d'après les débits
+  d'Apple) ; 422, LT ou 4444 au choix. Couleurs : Rec. 709 (mêmes primaires
+  que le sRGB de l'écran), valeurs écrites telles que l'économiseur les
+  affiche. Valeurs 8 bits tramées (±1 niveau), comme à l'écran ; formats
+  16 bits possibles (sortie 1 ou 2), retenus si AVFoundation les accepte
+  (essai-mac).
+  Bandeau et texte : ceux de l'économiseur ; le bandeau est dessiné par
+  AppKit dans une image (comme à l'écran) puis posé sur la vidéo. Vertical :
+  champ horizontal de 40° (le sujet plus grand sur un téléphone ; 66° en
+  hauteur) et bandeau remonté de 25 % de la hauteur, au-dessus du titre et
+  des boutons de YouTube Shorts (les guides donnent 420 à 670 px sur 1 920).
+
+24.3 Parcours du modèle (videos_modele.txt)
+  Arrivées depuis 50 AL (la croix apparaît à 50 AL : toute l'approche se
+  voit), du côté du Soleil (pour Orion : la photo restituée) : le Soleil
+  (depuis l'anticentre, le centre galactique derrière lui), Spica (deux
+  étoiles bleues serrées, sur un ciel sombre), Gaia BH18 (calme, 17 masses :
+  la plus grande ombre des calmes), Gaia BH15 (actif, 37 masses : le plus gros,
+  le bulbe galactique derrière lui), la nébuleuse d'Orion.
+  Orbites à 2,5°/s pendant 30 s autour des nébuleuses dont la forme est la
+  mieux établie (§ 5) : Orion, Rosette, Dentelles du Cygne, Crabe, Anneau.
+  Voyages : choisis parmi toutes les paires de destinations, pour que la
+  ligne droite passe déjà près de l'étoile frôlée (l'arc s'en écarte peu) :
+  vers le centre, Gaia BH6 -> Gaia BH3 en frôlant Deneb à 0,3 AL (regard
+  vers le bulbe, arc de 8°) ; vers l'extérieur, M4 -> Pléiades en frôlant
+  Antarès à 0,5 AL (regard vers l'anticentre, sous le plan, arc de 3°).
+  L'étoile frôlée devient étoile principale pendant le passage (aigrettes
+  Roman, reflet d'objectif, traînée) ; la vitesse y tombe à la moitié de la
+  distance par seconde : elle balaie l'image en 2 à 3 s.
+
+24.4 Vérifications
+  - Arcs : douze voyages simulés en C (voir 24.1) ; versions Linux et Windows
+    construites ; Linux lancée sous Xvfb (contemplation, virage, voyage).
+  - Tournage : shaders compilés par le compilateur Metal hors ligne ; app et
+    économiseur construits ; formats ProRes et petit tournage essayés sur un
+    Mac de GitHub (workflow essai-mac).
+
 SOURCES
 ------------------------------------------------------------------------------
+Apple ProRes (débits cibles) ........ https://www.apple.com/final-cut-pro/docs/Apple_ProRes.pdf
+YouTube Shorts, zone sûre ........... https://www.revid.ai/youtube-shorts-safe-zone
 Git LFS, quotas ..................... https://docs.github.com/en/billing/concepts/product-billing/git-lfs
 GitHub, fichiers de plus de 100 Mio . https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
 libwebp (licence BSD) ............... https://chromium.googlesource.com/webm/libwebp

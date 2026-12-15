@@ -87,11 +87,19 @@ struct Arc {
         let u = d / l
         return (p, -u, (dd - dot(dd, u) * u) / (l * l))
     }
-    // plus petite distance entre l'arc et le point X (pour le journal du tournage)
+    // plus petite distance entre l'arc et le point X (pc) : 4 096 points, puis recherche par tiers autour du meilleur
     func distanceMin(_ X: SIMD3<Double>) -> Double {
-        var m = Double.infinity
-        for k in 0...4096 { m = min(m, length(etat(Double(k) / 4096).p - X)) }
-        return m
+        var m = Double.infinity, km = 0
+        for k in 0...4096 {
+            let d = length(etat(Double(k) / 4096).p - X)
+            if d < m { m = d; km = k }
+        }
+        var a = Double(max(km - 1, 0)) / 4096, b = Double(min(km + 1, 4096)) / 4096
+        for _ in 0..<80 {
+            let c = a + (b - a) / 3, e = b - (b - a) / 3
+            if length(etat(c).p - X) < length(etat(e).p - X) { b = e } else { a = c }
+        }
+        return min(m, length(etat(0.5 * (a + b)).p - X))
     }
 }
 
@@ -537,23 +545,30 @@ final class Voyage {
         let X = dest[survol].centre
         var E = cible - arret * normalize(cible - S)
         var C = 0.5 * (S + E), t = 0.5
-        for _ in 0..<6 {
-            let corde = E - S, L = length(corde)
-            guard L > 1e-12 else { break }
-            let uc = corde / L
-            t = min(max(dot(X - S, uc) / L, 0.15), 0.85)     // où l'on passe près d'elle, le long de la corde
-            var m = S + (t * L) * uc - X
-            m -= dot(m, uc) * uc
-            if length(m) < 1e-9 * L {
-                m = cross(uc, NORD)
-                if length(m) < 1e-6 { m = cross(uc, SIMD3<Double>(1, 0, 0)) }
+        var ecart = dSurvol                                   // écart du point de passage, corrigé ensuite
+        for passe in 0..<3 {
+            for _ in 0..<6 {
+                let corde = E - S, L = length(corde)
+                guard L > 1e-12 else { break }
+                let uc = corde / L
+                t = min(max(dot(X - S, uc) / L, 0.15), 0.85)  // où l'on passe près d'elle, le long de la corde
+                var m = S + (t * L) * uc - X
+                m -= dot(m, uc) * uc
+                if length(m) < 1e-9 * L {
+                    m = cross(uc, NORD)
+                    if length(m) < 1e-6 { m = cross(uc, SIMD3<Double>(1, 0, 0)) }
+                }
+                let Q = X + ecart * normalize(m)
+                let k0: Double = (1 - t) * (1 - t), k2: Double = t * t, k1: Double = 2 * t * (1 - t)
+                C = (Q - k0 * S - k2 * E) / k1                // l'arc passe par Q
+                E = cible - arret * normalize(E - C)
             }
-            let Q = X + dSurvol * normalize(m)
-            let k0: Double = (1 - t) * (1 - t), k2: Double = t * t, k1: Double = 2 * t * (1 - t)
-            C = (Q - k0 * S - k2 * E) / k1                    // l'arc passe par Q
-            E = cible - arret * normalize(E - C)
+            arc = Arc(S: S, C: C, E: E)
+            // l'arc ne coupe pas forcément à angle droit : le plus près peut être ailleurs qu'en Q ; on corrige l'écart
+            let dm = arc.distanceMin(X)
+            if passe == 2 || dm <= 0 || abs(dm - dSurvol) < 0.01 * dSurvol { break }
+            ecart *= dSurvol / dm
         }
-        arc = Arc(S: S, C: C, E: E)
         sF = arc.longueur - arc.reste(1 - t)
         alphaArc = acos(min(max(dot(normalize(C - S), normalize(E - S)), -1), 1))
     }

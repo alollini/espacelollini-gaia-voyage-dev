@@ -287,8 +287,9 @@ final class Tournage {
     let journal: URL?
     var arret = false                                   // fenêtre fermée : on s'arrête à la fin de l'image
     private var bandeaux: [String: MTLTexture] = [:]    // un par groupe (préparés par AppKit, sur le fil principal)
-    // sortie des valeurs : 0 = BGRA 8 bits (sûr partout) ; 1 = RGBA 16 bits petit-boutiste ; 2 = ARGB 16 bits
-    var formatSortie = 0
+    // sortie des valeurs : 0 = BGRA 8 bits ; 1 = RGBA 16 bits petit-boutiste (par défaut : les 10 bits de ProRes sont
+    // gardés, tramage d'un niveau de 10 bits ; acceptés par AVFoundation, essai-mac du 15 déc.) ; 2 = ARGB 16 bits
+    var formatSortie = 1
     private static let formats: [OSType] = [kCVPixelFormatType_32BGRA, 0x6C363472 /* 'l64r' */, 0x62363461 /* 'b64a' */]
 
     init(fichier: URL, rendu: Rendu, ressources: Ressources) {
