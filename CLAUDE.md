@@ -31,7 +31,9 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   workflow « build » le fait (case « Publish Release »).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
 - Mac OS 9 : livrer un .sit (application + lisez-moi) ; lisez-moi en ASCII pur, retours CR ;
-  journal produit par l'application en ASCII pur.
+  journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit
+  lui-même, ce qu'il contient, les fichiers créés par l'app) : 31 caractères au plus, extension
+  comprise, ASCII pur, sans « : / * » (Outils/paquet_sonde.py refuse sinon).
 - Mac Pro 2013 (Q4OS, radeon, OpenGL 4.5, pas de Vulkan) : sous Linux, OpenGL par
   sokol_gfx, rendu processeur en secours, journal du pilote, de GL_RENDERER et GL_VERSION.
   Tout programme GPU nouveau passe 30 min sous `bash gpu-test-2.sh 30 /chemin/GaiaVoyage`

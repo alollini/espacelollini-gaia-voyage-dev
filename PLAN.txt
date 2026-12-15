@@ -1925,6 +1925,11 @@ montage : Alex.
     et FPSCR après elle ; 10 valeurs extrêmes x 4 modes d'arrondi. Construite
     ici avec les couches Retro68 du 12 déc. (désassemblage : chaque opération
     présente deux fois, ancienne boucle et nouvelle).
+    Nom du paquet (remarque d'Alex, 15 déc.) : « GaiaVoyage-sonde-0.20-
+    MacOS9.sit » faisait 32 caractères, un de trop pour Mac OS 9 (31 au plus,
+    extension comprise). Devient « GaiaVoyage-sonde-0.20.sit » (25) ;
+    paquet_sonde.py refuse désormais tout nom de plus de 31 caractères, non
+    ASCII, ou avec « : / * » (le .sit et ce qu'il contient).
 
 SOURCES
 ------------------------------------------------------------------------------

@@ -31,8 +31,10 @@ closes s'effacent (git garde l'histoire) :
   fait avec le binaire Linux de cette version (commit bc133a5 ou plus
   récent ; page Releases dès qu'Alex aura publié). Paquets publiés par le
   workflow « build » : Mac universel (construit maintenant sur macos-15),
-  Mac Catalina, Windows, Linux, sonde 0.20. Rien d'autre ne change pour
-  SSS ('SSSi', format du journal).  [OUVERT]
+  Mac Catalina, Windows, Linux, sonde 0.20 (paquet renommé
+  GaiaVoyage-sonde-0.20.sit : 31 caractères au plus pour Mac OS 9, règle
+  d'Alex). Rien d'autre ne change pour SSS ('SSSi', format du journal).
+  [OUVERT]
 2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux faite
   (GaiaVoyage 0.20, dossier PC/) : X11 + GLX (libGL ouverte au lancement),
   contexte OpenGL 4.3 cœur, calcul sur la carte (shaders compute), dessins

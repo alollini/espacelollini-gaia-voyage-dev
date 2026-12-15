@@ -37,7 +37,7 @@ MAC OS 9 (en Classic sur le G4, dans SheepShaver ou ShapeShiftShaver)
   compression : fourches, type, créateur et dates gardés).
 
 LA SONDE (0.19, Mac OS 9 d'abord)
-  « GaiaVoyage sonde 0.19.sit » : l'application GaiaSonde 0.19 et
+  « GaiaVoyage-sonde-0.20.sit » : l'application GaiaSonde 0.20 et
   LISEZMOI.txt (ASCII pur, CR). Plein écran : un voyage animé au centre
   (960 × 540 au plus, 15 images/s visées, nombre d'étoiles adapté en temps
   réel), et pendant l'animation des essais par tranches : calcul portable,

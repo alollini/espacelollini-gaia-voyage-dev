@@ -6,7 +6,7 @@ GaiaVoyage : voyage parmi les 15,2 millions d'étoiles du catalogue Gaia DR4 (ES
 | `GaiaVoyage-…-Mac-Catalina.zip` | Mac Intel sous macOS 10.15 Catalina et plus récent (Metal) |
 | `GaiaVoyage-…-Windows.zip` | Windows 10 et 11, x86-64 (Direct3D 11) |
 | `GaiaVoyage-…-Linux-x86_64.tar.gz` | Linux X11 : Q4OS et TDE, Debian, Ubuntu, Xfce, MATE (OpenGL 4.3) |
-| `GaiaVoyage-sonde-…-MacOS9.sit` | la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC) |
+| `GaiaVoyage-sonde-….sit` | la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC) |
 
 **Mac** : décompresser dans Téléchargements, puis `bash ~/Downloads/GaiaVoyage/build.sh installer` (l'app d'essai et
 l'économiseur sont déjà construits : rien à compiler).

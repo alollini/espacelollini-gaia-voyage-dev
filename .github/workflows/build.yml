@@ -5,7 +5,7 @@
 #   GaiaVoyage-<v>-Mac-Catalina.zip       Metal, Intel seul, macOS 10.15 et plus récent (Mac mini 2012)
 #   GaiaVoyage-<v>-Windows.zip            Direct3D 11, Windows 10 et 11 (x86-64)
 #   GaiaVoyage-<v>-Linux-x86_64.tar.gz    OpenGL 4.3, X11 (Q4OS/TDE, Debian, Ubuntu, Xfce, MATE)
-#   GaiaVoyage-sonde-<s>-MacOS9.sit       la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC)
+#   GaiaVoyage-sonde-<s>.sit              la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC ; 31 caractères au plus)
 # Sans la case : tout est construit et essayé (Linux sous Xvfb, Windows avec le rendu par le processeur), rien
 # n'est publié. Une poussée sur la branche « essai-ci » fait de même (essais du workflow lui-même).
 # ciel.bin (129 Mo) vient de la branche « donnees » (deux morceaux de 64 Mo, contrôlés par SHA256SUMS).
@@ -196,11 +196,11 @@ jobs:
                 -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release > cmake.log
           make -j2
           S=$(sed -n 's/.*GV_VERSION *"\([0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
-          python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../GaiaVoyage-sonde-$S-MacOS9.sit"
+          python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../GaiaVoyage-sonde-$S.sit"
       - uses: actions/upload-artifact@v4
         with:
           name: sonde
-          path: GaiaVoyage-sonde-*-MacOS9.sit
+          path: GaiaVoyage-sonde-*.sit
           retention-days: 1
 
   publier:
