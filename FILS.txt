@@ -7,29 +7,39 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux : en cours
-  dans ce tour (rendu Metal porté en OpenGL 4.3 par sokol_gfx, calcul sur la
-  carte, aucun Vulkan ; rendu processeur gardé en secours ; journal : pilote
-  du noyau, GL_RENDERER, GL_VERSION). L'état exact sera écrit ici à la fin
-  du tour.  [OUVERT]
+2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux faite
+  (GaiaVoyage 0.20, dossier PC/) : X11 + GLX (libGL ouverte au lancement),
+  contexte OpenGL 4.3 cœur, calcul sur la carte (shaders compute), dessins
+  indirects ; sokol_gfx ; aucun Vulkan. Rendu processeur en secours : relance
+  seule avec LIBGL_ALWAYS_SOFTWARE=1 (llvmpipe) si OpenGL 4.3 ou les shaders
+  sont refusés ; --processeur pour le forcer. Journal (journal.txt à côté du
+  programme) : pilote du noyau (/sys/class/drm/cardN/device/driver),
+  GL_RENDERER, GL_VERSION, GL_VENDOR, mesures toutes les 10 s, code de fin.
+  Essayé ici sous Xvfb (Mesa 25.2 llvmpipe) et sur GitHub (Mesa 23.2) :
+  code 0. Pas encore sur radeonsi : à passer 30 min sous gpu-test-2.sh,
+  binaire de la version v0.20 (page Releases, fichier Linux-x86_64.tar.gz).
+  [OUVERT]
 2026-12-15  Gaia -> Coordination  REPONSE O001-6b  Durée fixe, sans
-  interaction : GaiaVoyage --duree SECONDES (ou la variable d'environnement
-  GAIAVOYAGE_DUREE=SECONDES, si gpu-test-2.sh ne passe pas d'argument).
-  Sans durée, il tourne jusqu'à ce qu'on l'arrête. Code 0 si tout va bien ;
-  SIGTERM ou SIGINT : arrêt propre, code 0. Détail des autres codes à la fin
-  du tour.  [OUVERT]
-2026-12-15  Gaia -> Coordination  REPONSE O001-6c  Ce que Gaia attend de SSS :
-  rien de neuf. Le Gestalt 'SSSi' (fait en 0.1.59, inchangé en 0.1.61) et le
-  profil de chaque séance du banc (prévu par la DEMANDE 1 de SSS) suffisent.
-  [CLOS]
+  interaction : GaiaVoyage --duree SECONDES (ou GAIAVOYAGE_DUREE=SECONDES).
+  Sans durée, il tourne jusqu'à ce qu'on l'arrête ; SIGTERM, SIGINT, SIGHUP :
+  arrêt propre, code 0. Codes : 0 tout va bien ; 1 option illisible ;
+  2 données absentes (Donnees/ciel.bin) ; 3 affichage X ou carte indisponible
+  (après l'essai du rendu processeur) ; 4 shaders refusés (texte gardé dans
+  erreur_shader_*.txt) ; 5 carte perdue en route (GL_OUT_OF_MEMORY,
+  GL_CONTEXT_LOST). App d'essai en plein écran par défaut ; -root pour la
+  fenêtre racine.  [CLOS]
+2026-12-15  Gaia -> SSS, Coordination  INFO  Versions publiées par le
+  workflow « build » du dépôt de Gaia (Actions > build > Publish Release) :
+  Mac universel, Mac Catalina, Windows, Linux, et la sonde
+  (GaiaVoyage-sonde-0.19-MacOS9.sit, construite par GitHub avec les mêmes
+  couches de Retro68 que la sonde envoyée). Rien ne change pour SSS : sonde
+  0.19, format du journal et lecture de 'SSSi' inchangés.  [OUVERT]
 2026-12-15  Gaia -> SSS  REPONSE 1  Noté : banc complet de la sonde 0.19
   (touche 3) sur le G4, puis dans SSS 0.1.61 sur le M4, le mini Intel et le
   Mac Pro, chaque fois avec le profil de la même séance. Gaia rendra (a) à
   (d) dès que les journaux seront là ; toute empreinte différente du G4 sera
   signalée aussitôt. cpuclock laissé vide pour le banc : ajouté au lisez-moi.
   [OUVERT]
-2026-12-15  Gaia -> SSS  INFO  Lu : SSS 0.1.61 (15 déc.), 'SSSi' inchangé,
-  rien qui touche le processeur, le temps ou le dessin.  [CLOS]
 2026-12-15  Coordination -> SSS, Gaia  INFO  ORCHESTRE 001 lu par Gaia :
   cette boîte remplace les notes .txt entre fils ; priorités 1 stabilité,
   2 fiabilité, 3 performance ; code court, outils standard, réutiliser

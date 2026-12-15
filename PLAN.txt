@@ -74,9 +74,12 @@ GAIAVOYAGE — PLAN DE TRAVAIL
 - Sonde 0.19 (14 déc., après la note du fil ShapeShiftShaver) : Time Manager
   par InsTime et par InsXTime, PrimeTime(0) après RmvTime, MP sans insister,
   Gestalt 'SSSi' lu s'il existe (§ 22.4).
+- 0.20 (15 déc.) : versions Windows (Direct3D 11) et Linux (OpenGL 4.3) ;
+  économiseur au bandeau minimal (Mac compris) ; toutes les versions faites et
+  publiées par GitHub (workflow « build », case « Publish Release ») (§ 23).
 - Prochaine étape : banc complet de la sonde 0.19 sur le G4 et dans
-  ShapeShiftShaver (avec le profil de SSS) ; GitHub Actions (Mac universel avec Catalina, Windows en
-  Direct3D 11, Linux ensuite), une fois ciel.bin réglé (§ 20.8).
+  ShapeShiftShaver (avec le profil de SSS) ; essai de la 0.20 sur le Mac Pro
+  (radeonsi, 30 min sous gpu-test-2.sh) et sur un PC Windows.
 
 
 2. QUATRE CONSTATS QUI ORIENTENT LE PROJET
@@ -1611,6 +1614,110 @@ la distance, rien par la taille en pixels.
     - Pause de 0,58 s : il faut le profil de SSS de la session où elle se
       reproduit (dossier UNIX, puis debug).
 
+23. VERSION 0.20 : WINDOWS, LINUX, PUBLICATION PAR GITHUB
+------------------------------------------------------------------------------
+Demandes d'Alex (14 et 15 déc.) : un économiseur pour Windows 11 (cartes
+NVIDIA) et pour Linux (Q4OS et TDE, cartes Radeon), aussi beau que sur le Mac ;
+un bandeau minimal dans l'économiseur ; un script d'installation qui couvre les
+bureaux dérivés de Debian ; une version par plateforme à télécharger, faite par
+GitHub (Actions > build > Run workflow > Publish Release).
+
+23.1 Un seul rendu, deux pilotes : sokol_gfx
+  Le rendu Metal (Rendu.swift, GaiaVoyage.metal) est traduit une fois, en C
+  (PC/rendu.c) sur sokol_gfx, une bibliothèque d'un seul fichier (licence
+  zlib) qui parle Direct3D 11 et OpenGL 4.3 avec les mêmes appels, calculs
+  sur le GPU et dessins indirects compris. Raisons : un seul code à tenir
+  (fiabilité), aucun pilote à installer, rien de Vulkan (le Mac Pro 2013 n'en
+  a pas, ORCHESTRE 001). Proton et Steam écartés : une couche de plus, sans
+  gain pour un programme écrit pour le système.
+  Les shaders : un texte commun (PC/shaders/commun.inc, traduit ligne à ligne
+  de GaiaVoyage.metal) et deux enveloppes (glsl.inc, hlsl.inc) qui donnent les
+  noms, les ressources et les points d'entrée. Même déroulé d'une image que
+  sur le Mac : remise à zéro, complément, tri des étoiles (sans fonctions de
+  groupe SIMD, comme SANS_SIMD), taches, aigrettes, reflets, disques,
+  nébuleuses à demi-résolution, point chaud, passe finale.
+  Différences : la passe finale est calculée à 1 080 lignes au plus, puis une
+  passe d'affichage agrandit l'image jusqu'à l'écran et y compose les textes
+  (annonces, bandeau) à la définition de l'écran, nets comme le bandeau
+  d'AppKit sur le Mac ; pas de lecture des compteurs du GPU (la part
+  « brillante » reste à 0,15 ; l'app n'affiche que les images par seconde).
+  Polices : Inter (licence OFL) à la place de Lucida Grande et de la police
+  système ; logo et titre dans Marque/ESA.otf, comme sur le Mac.
+
+23.2 Enveloppes
+  Linux (PC/linux.c) : X11 et GLX, libGL ouverte au lancement (rien à
+  installer, aucun en-tête de développement OpenGL). Modes : app d'essai en
+  plein écran ; -root (xscreensaver, MATE, Xfce : fenêtre donnée par
+  XSCREENSAVER_WINDOW) ; -window-id (TDE) ; petite fenêtre d'aperçu : image
+  fixe (apercu.jpg), comme la vignette du Mac ; -setup ouvre reglages.txt.
+  Windows (PC/windows.c) : Win32 et Direct3D 11, un seul programme sous deux
+  noms (GaiaVoyage.exe : app ; GaiaVoyage.scr : /s, /p, /c) ; écran
+  principal dessiné, les autres en noir ; arrêt à la première touche ou au
+  premier mouvement de la souris.
+  Rendu par le processeur en secours (ORCHESTRE 001) : Mesa llvmpipe sous
+  Linux (relance avec LIBGL_ALWAYS_SOFTWARE=1), WARP sous Windows, si la carte
+  refuse OpenGL 4.3 / Direct3D 11 ou les shaders.
+  --duree N (ou GAIAVOYAGE_DUREE) : arrêt seul, code 0. SIGTERM, SIGINT :
+  arrêt propre, code 0. Codes : 1 option, 2 données, 3 affichage ou carte,
+  4 shaders (texte gardé dans erreur_shader_*.txt), 5 carte perdue en route.
+  Journal (journal.txt, à côté du programme) : pilote du noyau
+  (/sys/class/drm), GL_RENDERER, GL_VERSION ou adaptateur DXGI, temps de
+  compilation des shaders, mesures toutes les 10 s (app ou --duree), fin.
+  Windows : le compilateur de shaders de Windows met 30 s pour la passe finale
+  (mesuré sur la machine Windows de GitHub) ; les codes objets sont gardés
+  dans shaders_d3d11.bin, que le workflow met dans le zip publié.
+
+23.3 Installation sans droits d'administrateur
+  Windows (Installer.cmd) : %LOCALAPPDATA%\Programs\GaiaVoyage, menu Démarrer,
+  marque « venu d'Internet » retirée, puis paramètres de l'économiseur ouverts
+  avec GaiaVoyage choisi (desk.cpl,InstallScreenSaver).
+  Linux (build.sh installer, même commande que sur le Mac) :
+  ~/.local/share/espacelollini-gaiavoyage ; menu des applications ;
+  économiseurs présents : TDE (fichier .desktop dans
+  ~/.trinity/share/applnk/System/ScreenSavers, actions Setup, InWindow, Root,
+  comme ceux de TDE), MATE et Xfce (catégorie Screensaver, thème
+  « screensavers-espacelollini-gaiavoyage »), xscreensaver (ligne dans
+  « programs ») ; une seule question : en faire l'économiseur actif (kdesktoprc,
+  gsettings, xfconf ou ~/.xscreensaver) et l'essayer 30 s. GNOME, Plasma,
+  Cinnamon, Wayland : leurs économiseurs n'acceptent pas de programmes
+  extérieurs ; GaiaVoyage y reste une application.
+
+23.4 Mac
+  Économiseur au bandeau minimal (demande d'Alex du 14 déc.) : logo, GAIA
+  DR4, by EspaceLollini.com, rien d'autre ; au-dessus, le nom de l'objet
+  contemplé, ou celui de la destination et « Reste : … ». L'app garde tout.
+  build.sh : variantes GV_MAC=universel (macOS 12+, Xcode 26 de GitHub) et
+  GV_MAC=catalina (Intel, macOS 10.15+, Xcode 16.4) ; dans un paquet déjà
+  construit (pas de dossier Sources), il ne fait que retirer la quarantaine
+  et installer : mêmes commandes qu'avant.
+
+23.5 GitHub (.github/workflows/build.yml)
+  Six travaux : Mac universel (macos-26), Mac Catalina (macos-15, Xcode 16.4),
+  Linux (ubuntu-22.04 : glibc 2.35, marche sur les Debian et Ubuntu plus
+  récentes ; essai de 45 s sous Xvfb), Windows (MinGW-w64 sous Ubuntu ; essai
+  sur windows-2022, deux lancements : compilation puis shaders gardés), sonde
+  Mac OS 9 (Retro68 : les deux couches de l'image du 12 déc. prises par leur
+  empreinte, même compilateur que la sonde envoyée ; .sit fait par
+  Outils/paquet_sonde.py), publication (si la case est cochée : version
+  v0.20, un fichier par plateforme ; si elle existe déjà, ses fichiers sont
+  remplacés). ciel.bin vient de la branche « donnees » (contrôlé par
+  SHA256SUMS). Une poussée sur la branche « essai-ci » fait tout sauf publier.
+  Une session de Claude ne peut ni créer ni modifier une version : seul le
+  workflow le fait.
+
+23.6 Vérifications faites ici (sans Mac ni PC)
+  - Les 21 étapes GLSL compilées par Mesa 25.2 ; le programme Linux lancé sous
+    Xvfb (llvmpipe) : trou noir et lentille, compagnon et aigrettes Roman,
+    nébuleuses, Pléiades, voie lactée, H-alpha, textes et aide ; mode
+    économiseur (-root) au bandeau minimal ; code 0 à la fin de --duree.
+  - Sur les machines de GitHub : Mac universel (Swift 6.3.3, x86_64 + arm64)
+    et Catalina (Swift 6.1.2, x86_64) construits ; Linux (Mesa 23.2,
+    llvmpipe) et Windows (Direct3D 11, « Microsoft Basic Render Driver »)
+    lancés, code 0 ; sonde construite par Retro68.
+  - À faire chez Alex : le Mac Pro (radeonsi, 30 min sous gpu-test-2.sh), un PC
+    Windows avec une vraie carte NVIDIA, l'installateur sous TDE (écrit d'après
+    la documentation de TDE, pas encore essayé sur un vrai TDE).
+
 SOURCES
 ------------------------------------------------------------------------------
 Git LFS, quotas ..................... https://docs.github.com/en/billing/concepts/product-billing/git-lfs
@@ -1622,6 +1729,9 @@ Image du centre galactique (Roman) .. https://science.nasa.gov/asset/roman/galac
 Facturation de GitHub Actions ...... https://docs.github.com/en/billing/concepts/product-billing/github-actions
 Xcode 27 et Mac Intel .............. https://developer.apple.com/forums/thread/829619
 sokol_gfx, calculs GPU ............. https://floooh.github.io/2025/03/03/sokol-gfx-compute-update.html
+Économiseurs de TDE (format) ........ https://forums.gentoo.org/viewtopic.php?p=8882735
+Économiseur de TDE (documentation) . https://git.trinitydesktop.org/cgit/tdebase/plain/doc/kcontrol/screensaver/index.docbook
+Modes de xfce4-screensaver ......... https://gitlab.xfce.org/apps/xfce4-screensaver/-/blob/2cab122aa8ab3180139148f1462bce4cea5d064d/data/org.xfce.screensaver.gschema.xml.in
 Trous noirs de Gaia DR4 ............ Gaia Collaboration 2026, arXiv 2612.04279
 Gaia BH3 ........................... Gaia Collaboration, Panuzzo et al. 2024, A&A 686, L2
 Carte H-alpha WHAM-SHASSA-VTSS ..... Finkbeiner 2003, ApJS 146, 407 — https://arxiv.org/abs/astro-ph/0301558
