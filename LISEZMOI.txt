@@ -1,0 +1,12 @@
+GaiaVoyage - branche « donnees »
+================================
+ciel.bin (catalogue de 15,2 millions d'étoiles, format 5 depuis la 0.12,
+128 857 616 octets) dépasse la limite de 100 Mio par fichier de GitHub. Il est
+rangé ici en deux morceaux, hors de la branche principale (main reste légère) :
+
+    cat ciel.bin.morceau0 ciel.bin.morceau1 > ciel.bin
+
+Contrôle : SHA256SUMS (la dernière ligne est celle du ciel.bin réassemblé).
+Le workflow « build » (.github/workflows/build.yml) le réassemble tout seul.
+Ne changer cette branche que si le catalogue change vraiment : chaque version
+ajoute 129 Mo à l'histoire du dépôt.
