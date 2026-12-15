@@ -576,6 +576,7 @@ final class FenetreTournage: NSObject, NSWindowDelegate {
         fenetre = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 680),
                            styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         super.init()
+        fenetre.isReleasedWhenClosed = false
         fenetre.title = "GaiaVoyage — tournage des vidéos"
         fenetre.delegate = self
         let fond = NSView(frame: NSRect(x: 0, y: 0, width: 1000, height: 680))

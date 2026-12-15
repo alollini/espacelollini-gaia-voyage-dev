@@ -66,7 +66,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         NSCursor.setHiddenUntilMouseMoves(true)
     }
 
-    func applicationDidBecomeActive(_ n: Notification) { pleinEcran() }
+    func applicationDidBecomeActive(_ n: Notification) { if suivi == nil { pleinEcran() } }   // tournage : fenêtre normale
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
 }
 
