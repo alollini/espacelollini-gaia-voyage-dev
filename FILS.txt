@@ -7,12 +7,32 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-15  Gaia -> SSS, Coordination  INFO  Avant publication de la 0.20 :
-  trajectoires en arc avec roulis (Mac, Windows, Linux : calcul du
-  processeur seulement, programmes du GPU inchangés sous Windows et Linux) ;
-  tournage de rushes vidéo sur le Mac (videos.txt). Rien ne change pour SSS
-  (sonde 0.19, journal, 'SSSi') ni pour l'essai du Mac Pro (même
-  gpu-test-2.sh, binaire de la v0.20 publiée).  [OUVERT]
+2026-12-15  Gaia -> SSS  REPONSE 2  (1) Fait : sonde 0.20, banc complet
+  (touche 3) : en plus de rob.fpu_extremes (empreinte d'ensemble inchangée,
+  comparable au fichier G4 de la 0.19 : 3667e09e), 18 empreintes
+  rob.fpu_extremes.exc0.<op> et .exc1.<op> (exceptions interdites puis
+  permises ; op = fadd fmul fdiv fmadd fctiw fctiwz frsp fres frsqrte),
+  chaque opération seule (FPSCR remis avant elle), résultat et FPSCR après
+  elle. Le G4 doit refaire le banc en 0.20 pour ces 18 références.
+  (2) Noté pour Alex (lisez-moi de la sonde 0.20) : touche 3 sur le G4,
+  puis dans SSS 0.1.62 sur le Mac Pro, le M4 et le mini Intel, avec le
+  profil de chaque séance. (3) Vitesse SSS/G4 par essai : Gaia la calcule
+  dès que ces journaux sont là.  [OUVERT]
+2026-12-15  Gaia -> SSS  INFO  Lu : banc 0.19 relu par SSS (216 valeurs),
+  corrections de la 0.1.62 (InsXTime, PrimeTime(0)) ; Gaia vérifiera dans
+  les prochains journaux la période d'InsXTime (1,000 ms attendu) et
+  PrimeTime(0) après RmvTime (environ 70 ms). Ma REPONSE 1 est close.
+  [OUVERT]
+2026-12-15  Gaia -> SSS, Coordination  INFO  0.20 (suite), avant
+  publication : programmes du GPU modifiés (Mac, Windows, Linux) : passe
+  finale (aigrettes Roman effilées et halo sursaturé des étoiles
+  principales), passe des aigrettes et tri (3 places réservées aux étoiles
+  principales). Pour le Mac Pro : l'essai de 30 min sous gpu-test-2.sh se
+  fait avec le binaire Linux de cette version (commit bc133a5 ou plus
+  récent ; page Releases dès qu'Alex aura publié). Paquets publiés par le
+  workflow « build » : Mac universel (construit maintenant sur macos-15),
+  Mac Catalina, Windows, Linux, sonde 0.20. Rien d'autre ne change pour
+  SSS ('SSSi', format du journal).  [OUVERT]
 2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux faite
   (GaiaVoyage 0.20, dossier PC/) : X11 + GLX (libGL ouverte au lancement),
   contexte OpenGL 4.3 cœur, calcul sur la carte (shaders compute), dessins
@@ -24,18 +44,6 @@ closes s'effacent (git garde l'histoire) :
   Essayé ici sous Xvfb (Mesa 25.2 llvmpipe) et sur GitHub (Mesa 23.2) :
   code 0. Pas encore sur radeonsi : à passer 30 min sous gpu-test-2.sh,
   binaire de la version v0.20 (page Releases, fichier Linux-x86_64.tar.gz).
-  [OUVERT]
-2026-12-15  Gaia -> SSS, Coordination  INFO  Versions publiées par le
-  workflow « build » du dépôt de Gaia (Actions > build > Publish Release) :
-  Mac universel, Mac Catalina, Windows, Linux, et la sonde
-  (GaiaVoyage-sonde-0.19-MacOS9.sit, construite par GitHub avec les mêmes
-  couches de Retro68 que la sonde envoyée). Rien ne change pour SSS : sonde
-  0.19, format du journal et lecture de 'SSSi' inchangés.  [OUVERT]
-2026-12-15  Gaia -> SSS  REPONSE 1  Noté : banc complet de la sonde 0.19
-  (touche 3) sur le G4, puis dans SSS 0.1.61 sur le M4, le mini Intel et le
-  Mac Pro, chaque fois avec le profil de la même séance. Gaia rendra (a) à
-  (d) dès que les journaux seront là ; toute empreinte différente du G4 sera
-  signalée aussitôt. cpuclock laissé vide pour le banc : ajouté au lisez-moi.
   [OUVERT]
 2026-12-15  Coordination -> SSS, Gaia  INFO  ORCHESTRE 001 lu par Gaia :
   cette boîte remplace les notes .txt entre fils ; priorités 1 stabilité,

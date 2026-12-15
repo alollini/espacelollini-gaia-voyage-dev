@@ -1,4 +1,4 @@
-/* GaiaVoyage — sonde 0.19, Mac OS 9 (PowerPC) : le banc demandé par le fil ShapeShiftShaver (13 déc. 2026).
+/* GaiaVoyage — sonde 0.20, Mac OS 9 (PowerPC) : le banc demandé par le fil ShapeShiftShaver (13 déc. 2026).
    Lancé depuis la sonde (touche 2 : rapide, une minute environ ; touche 3 : complet, une dizaine de minutes), sans
    animation : rien d'autre ne tourne pendant les mesures.
    0.18 : les empreintes de calcul de la sonde (choix 1) sont aussi faites ici ; plus de constantes vectorielles
@@ -9,6 +9,8 @@
    0.19 (note du fil ShapeShiftShaver du 14 déc.) : tâche de 1 ms par InsTime puis par InsXTime (sans dérive :
    période et retard sur la grille) ; PrimeTime(0) après RmvTime ; tâches MP : si MPCreateQueue refuse, le code
    d'erreur et on passe ; en tête, la chaîne de Gestalt 'SSSi' si un émulateur la donne.
+   0.20 (demande 2 du fil ShapeShiftShaver, 15 déc.) : extrêmes du FPU : une empreinte par opération (fadd, fmul,
+   fdiv, fmadd, fctiw, fctiwz, frsp, fres, frsqrte) et par état des exceptions, en plus de celle d'ensemble.
    1. Journal qui survit aux plantages (« GaiaVoyage banc N.txt », à côté de l'application) : avant chaque essai,
       « en cours : nom », écrit et forcé sur le disque (PBFlushFileSync puis FlushVol) ; après, « fini : nom durée ».
       Un essai qui a planté la fois d'avant est sauté (« GaiaVoyage banc etat.txt »). Chien de garde (Time Manager,
@@ -1110,9 +1112,52 @@ static void r_fpu_extremes(void) {
                 __asm__ volatile ("mffs %0" : "=f"(f.d)); crc = crc_mot(crc, f.u[1]);
             }
         }
+    resultat(nom, (double)(2 * 4 * (nv * nv * 4 + nv * 6)), "operations", crc, 0);
+    /* 0.20 (demande 2 du fil ShapeShiftShaver) : en plus, une empreinte par opération et par état des exceptions
+       (exc0 : interdites, exc1 : permises), chaque opération seule (FPSCR remis avant elle : rien ne vient de la
+       précédente) ; résultat et FPSCR après elle. L'empreinte d'ensemble ci-dessus reste celle de la 0.19. */
+    {
+        static const char *const noms[9] = { "fadd", "fmul", "fdiv", "fmadd", "fctiw", "fctiwz", "frsp", "fres",
+                                             "frsqrte" };
+        ul32 c9[2][9];
+        int op;
+        for (ex = 0; ex < 2; ex++) for (op = 0; op < 9; op++) c9[ex][op] = 0;
+        for (ex = 0; ex < 2; ex++)
+            for (mode = 0; mode < 4; mode++)
+                for (i = 0; i < nv; i++)
+                    for (j = 0; j < nv; j++)
+                        for (op = 0; op < 9; op++) {
+                            if (op >= 4 && j > 0) continue;              /* un argument : une fois par valeur */
+                            a.u[0] = valeurs[i][0]; a.u[1] = valeurs[i][1];
+                            b.u[0] = valeurs[j][0]; b.u[1] = valeurs[j][1];
+                            f.u[0] = 0xFFF80000u; f.u[1] = (ul32)mode | (ex ? 0xF8u : 0u);
+                            __asm__ volatile ("mtfsf 255,%0" : : "f"(f.d));
+                            switch (op) {
+                            case 0: __asm__ volatile ("fadd %0,%1,%2" : "=f"(r.d) : "f"(a.d), "f"(b.d)); break;
+                            case 1: __asm__ volatile ("fmul %0,%1,%2" : "=f"(r.d) : "f"(a.d), "f"(b.d)); break;
+                            case 2: __asm__ volatile ("fdiv %0,%1,%2" : "=f"(r.d) : "f"(a.d), "f"(b.d)); break;
+                            case 3: __asm__ volatile ("fmadd %0,%1,%2,%1" : "=f"(r.d) : "f"(a.d), "f"(b.d)); break;
+                            case 4: __asm__ volatile ("fctiw %0,%1" : "=f"(r.d) : "f"(a.d)); break;
+                            case 5: __asm__ volatile ("fctiwz %0,%1" : "=f"(r.d) : "f"(a.d)); break;
+                            case 6: __asm__ volatile ("frsp %0,%1" : "=f"(r.d) : "f"(a.d)); break;
+                            case 7: __asm__ volatile ("fres %0,%1" : "=f"(r.d) : "f"(a.d)); break;
+                            default: __asm__ volatile ("frsqrte %0,%1" : "=f"(r.d) : "f"(a.d)); break;
+                            }
+                            __asm__ volatile ("mffs %0" : "=f"(f.d));
+                            c9[ex][op] = (op == 4 || op == 5) ? crc_mot(c9[ex][op], r.u[1]) : crc_d(c9[ex][op], r.d);
+                            c9[ex][op] = crc_mot(c9[ex][op], f.u[1]);
+                        }
+        for (ex = 0; ex < 2; ex++)
+            for (op = 0; op < 9; op++) {
+                Texte t;
+                t_init(&t, 64);
+                t_ajout(&t, ex ? "rob.fpu_extremes.exc1." : "rob.fpu_extremes.exc0."); t_ajout(&t, noms[op]);
+                resultat(t.b, (double)(4 * (op < 4 ? nv * nv : nv)), "operations", c9[ex][op], 0);
+                pf_free(t.b);
+            }
+    }
     f.u[0] = 0xFFF80000u; f.u[1] = fs0;
     __asm__ volatile ("mtfsf 255,%0" : : "f"(f.d));
-    resultat(nom, (double)(2 * 4 * (nv * nv * 4 + nv * 6)), "operations", crc, 0);
     finir(nom);
 }
 static void r_vscr(void) {

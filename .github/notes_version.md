@@ -15,7 +15,9 @@ l'économiseur sont déjà construits : rien à compiler).
 **Mac OS 9** : StuffIt Expander ; l'application et son LISEZMOI.txt.
 
 Nouveau en 0.20 : versions Windows et Linux ; bandeau minimal de l'économiseur ; trajectoires en arc (un seul arc,
-roulis dans les virages) ; sur le Mac, tournage de rushes vidéo pour Final Cut Pro (ProRes 422 HQ, 60 i/s), déclenché
-par `videos.txt` (modèle : `videos_modele.txt`).
+roulis dans les virages) ; phase Roman visible pour toutes les étoiles (12 aigrettes effilées, halo sursaturé), la même
+pour les étoiles visitées, leurs compagnons et le compagnon d'un trou noir ; sur le Mac, tournage de rushes vidéo pour
+Final Cut Pro (1920 x 1080 et 1080 x 1920, ProRes 422, 60 i/s), déclenché par `videos.txt` (modèle :
+`videos_modele.txt`).
 
 Chaque paquet contient son LISEZMOI.txt (touches, réglages, journal, codes de sortie).

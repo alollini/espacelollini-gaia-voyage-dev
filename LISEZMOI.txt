@@ -100,6 +100,14 @@ NOUVEAU EN 0.20
     l'arrivée). On arrive toujours face à la destination. Réglages arc_max
     (12° ; 0 = ligne droite) et inclinaison (0,8). Mac, Windows et Linux.
   - Tournage de rushes vidéo pour Final Cut Pro (Mac) : voir plus bas.
+  - La phase Roman se voit enfin pour toutes les étoiles (ta remarque du
+    15 déc. sur la 0.17) : 12 aigrettes effilées, vives et longues, et un halo
+    sursaturé (bleu profond pour Rigel, Spica, Sirius ; doré pour le Soleil ;
+    orangé pour Arcturus ; rouge orangé pour Bételgeuse), de 0,5 AL (plus loin
+    pour une géante) jusqu'à l'arrivée. Les étoiles visitées, leurs compagnons
+    et le compagnon d'un trou noir ont maintenant exactement le même
+    comportement. Les phases étaient bien là (pas d'erreur de décimales) mais
+    trop pâles : voir PLAN § 25.
 
 NOUVEAU EN 0.17
   - Tête de Cheval vue de 25 AL au lieu de 9 : sa lumière (IC 434, la

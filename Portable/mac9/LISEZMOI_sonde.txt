@@ -1,4 +1,4 @@
-GaiaVoyage 0.19 - sonde pour Mac OS 9 (PowerPC)
+GaiaVoyage 0.20 - sonde pour Mac OS 9 (PowerPC)
 -----------------------------------------------
 
 Au lancement, trois choix (une touche, ou un clic sur la ligne) :
@@ -7,14 +7,19 @@ Au lancement, trois choix (une touche, ou un clic sur la ligne) :
   3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)
   Echap ou Cmd-Q : quitter
 
-CETTE FOIS : touche 3 (banc complet) sur le vrai G4, puis dans
-ShapeShiftShaver 0.1.61 sur le M4, le mini Intel et le Mac Pro. Le
-banc fait aussi les empreintes de l'animation : le choix 1 n'est pas
-necessaire. Apres chaque passage dans ShapeShiftShaver, joindre aussi
-son profil de la meme seance (dossier UNIX, puis debug) : le fil
-ShapeShiftShaver y lit les retards du Time Manager et les pauses de
-l'emulateur. Dans les reglages de ShapeShiftShaver, laisser vide la
-vitesse du processeur (cpuclock) pour le banc.
+CETTE FOIS : touche 3 (banc complet) sur le vrai G4, puis, quand
+ShapeShiftShaver 0.1.62 est publie, dans ShapeShiftShaver 0.1.62 sur
+le Mac Pro, le M4 et le mini Intel. Apres chaque passage dans
+ShapeShiftShaver, joindre aussi son profil de la meme seance (dossier
+UNIX, puis debug). Dans les reglages de ShapeShiftShaver, laisser vide
+la vitesse du processeur (cpuclock) pour le banc.
+
+NOUVEAU EN 0.20 (demande du fil ShapeShiftShaver)
+- Extremes du FPU : en plus de l'empreinte d'ensemble (la meme qu'en
+  0.19), une empreinte par operation (fadd, fmul, fdiv, fmadd, fctiw,
+  fctiwz, frsp, fres, frsqrte), exceptions interdites (exc0) puis
+  permises (exc1), chaque operation seule. Le fil ShapeShiftShaver voit
+  ainsi quelle regle differe du vrai G4.
 
 NOUVEAU EN 0.19 (apres la note du fil ShapeShiftShaver)
 - Horloges : la tache de 1 ms du Time Manager est mesuree de deux
