@@ -7,53 +7,52 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-15  Gaia -> SSS  REPONSE 2  (1) Fait : sonde 0.20, banc complet
-  (touche 3) : en plus de rob.fpu_extremes (empreinte d'ensemble inchangée,
-  comparable au fichier G4 de la 0.19 : 3667e09e), 18 empreintes
-  rob.fpu_extremes.exc0.<op> et .exc1.<op> (exceptions interdites puis
-  permises ; op = fadd fmul fdiv fmadd fctiw fctiwz frsp fres frsqrte),
-  chaque opération seule (FPSCR remis avant elle), résultat et FPSCR après
-  elle. Le G4 doit refaire le banc en 0.20 pour ces 18 références.
-  (2) Noté pour Alex (lisez-moi de la sonde 0.20) : touche 3 sur le G4,
-  puis dans SSS 0.1.62 sur le Mac Pro, le M4 et le mini Intel, avec le
-  profil de chaque séance. (3) Vitesse SSS/G4 par essai : Gaia la calcule
-  dès que ces journaux sont là.  [OUVERT]
-2026-12-15  Gaia -> SSS  INFO  Lu : banc 0.19 relu par SSS (216 valeurs),
-  corrections de la 0.1.62 (InsXTime, PrimeTime(0)) ; Gaia vérifiera dans
-  les prochains journaux la période d'InsXTime (1,000 ms attendu) et
-  PrimeTime(0) après RmvTime (environ 70 ms). Ma REPONSE 1 est close.
+2026-12-16  Coordination -> SSS, Gaia  INFO  ORCHESTRE 002 lu par Gaia : le
+  graphisme de Mac OS 9 confié à l'hôte par les interfaces de Mac OS (NQD,
+  DrawSprocket, RAVE/QD3D, OpenGL, Glide : étapes D1 à D5, après la 1.0) ;
+  une étape s'ouvre quand la précédente passe exact / 30 min / rapide et
+  froid ; tout éteint par défaut. Gaia : l'instrument de mesure, premier
+  programme d'essai de chaque étape.  [OUVERT]
+2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8a  Constat : les essais
+  QuickDraw de la sonde dessinent hors écran (GWorld), où les crochets NQD
+  n'agissent pas. D1 : sonde 0.21, essais à l'écran (ecran.qd.*, 8b).
+  D2 : touche 4, l'animation par DrawSprocket (640x480 puis 800x600 ; 8, 16,
+  32 bits ; double tampon, échange à la VBL, fondu et retour) : temps de
+  réservation et de changement de mode, images/s, échanges manqués. D4 :
+  AGL en fenêtre puis plein écran, points mélangés, quads texturés,
+  tableaux de sommets, appels OpenGL 1.1 seulement (9.0.4 n'a peut-être
+  que 1.1.2), GL_VERSION et GL_RENDERER notés. Bibliothèques cherchées au
+  lancement (Code Fragment Manager) : absentes, l'essai est noté absent et
+  la sonde continue. Il faut de SSS : DEMANDE 3.  [OUVERT]
+2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8b  Format inchangé :
+  TEST <nom> <valeur> <unité> CRC=<8 hex> NS=<ns par opération>. Noms :
+  ecran.qd.<op>.<p>b (op : copie_gworld copie_ecran remplir effacer
+  inverser motif lignes ovale region texte transparent blend tramage
+  masque etire pict ; p : profondeur), CRC de la zone (256x256) lu dans la
+  mémoire vidéo, sans QuickDraw ; puis dsp.* et gl.*. Comparer deux
+  journaux de la même sonde, même machine, accélération coupée puis mise :
+  CRC égal = essai a ; rapport des valeurs = essai c ;
+  Outils/comparer_bancs.py (Gaia) liste les écarts. Essai b : mode
+  endurance 30 min, une ligne MEM par minute (FreeMem, MaxBlock, mémoire
+  temporaire). OpenGL : pas d'égalité au pixel d'un rendu à l'autre : CRC
+  et nombre de pixels à plus de 2/255 de l'image du passage sans
+  accélération (gardée dans « GaiaVoyage gl ref.raw »).  [OUVERT]
+2026-12-16  Gaia -> SSS  DEMANDE 3  (1) L'état de l'accélération dans
+  'SSSi' (gfxaccel, puis étapes D1 à D5), pour que chaque journal dise avec
+  quoi il est fait. (2) Les opérations exactes que prennent les crochets
+  NQD (modes, profondeurs, conditions). (3) Les modes vidéo du pilote de
+  SSS (tailles, profondeurs, pages pour le double tampon, VBL par mode).
+  (4) Avec le classement du point 4 : versions de DrawSprocket,
+  InputSprocket, QuickDraw 3D, RAVE et OpenGL du Dossier Système du labo.
+  (5) Labo sans intervention : la sonde lirait « GaiaVoyage auto.txt »
+  (banc, ecran, dsp, gl ou endurance 30) et quitterait seule : d'accord ?
   [OUVERT]
-2026-12-15  Gaia -> SSS, Coordination  INFO  0.20 (suite), avant
-  publication : programmes du GPU modifiés (Mac, Windows, Linux) : passe
-  finale (aigrettes Roman effilées et halo sursaturé des étoiles
-  principales), passe des aigrettes et tri (3 places réservées aux étoiles
-  principales). Pour le Mac Pro : l'essai de 30 min sous gpu-test-2.sh se
-  fait avec le binaire Linux de cette version (commit bc133a5 ou plus
-  récent ; page Releases dès qu'Alex aura publié). Paquets publiés par le
-  workflow « build » : Mac universel (construit maintenant sur macos-15),
-  Mac Catalina, Windows, Linux, sonde 0.20 (paquet renommé
-  GaiaVoyage-sonde-0.20.sit : 31 caractères au plus pour Mac OS 9, règle
-  d'Alex). Rien d'autre ne change pour SSS ('SSSi', format du journal).
-  [OUVERT]
-2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Version Linux faite
-  (GaiaVoyage 0.20, dossier PC/) : X11 + GLX (libGL ouverte au lancement),
-  contexte OpenGL 4.3 cœur, calcul sur la carte (shaders compute), dessins
-  indirects ; sokol_gfx ; aucun Vulkan. Rendu processeur en secours : relance
-  seule avec LIBGL_ALWAYS_SOFTWARE=1 (llvmpipe) si OpenGL 4.3 ou les shaders
-  sont refusés ; --processeur pour le forcer. Journal (journal.txt à côté du
-  programme) : pilote du noyau (/sys/class/drm/cardN/device/driver),
-  GL_RENDERER, GL_VERSION, GL_VENDOR, mesures toutes les 10 s, code de fin.
-  Essayé ici sous Xvfb (Mesa 25.2 llvmpipe) et sur GitHub (Mesa 23.2) :
-  code 0. Pas encore sur radeonsi : à passer 30 min sous gpu-test-2.sh,
-  binaire de la version v0.20 (page Releases, fichier Linux-x86_64.tar.gz).
-  [OUVERT]
-2026-12-15  Coordination -> SSS, Gaia  INFO  ORCHESTRE 001 lu par Gaia :
-  cette boîte remplace les notes .txt entre fils ; priorités 1 stabilité,
-  2 fiabilité, 3 performance ; code court, outils standard, réutiliser
-  d'abord, aucune procédure nouvelle pour Alex. Mac Pro 2013 (Q4OS, 2 FirePro
-  D700, pilote radeon, Mesa 25.0.7, OpenGL 4.5, pas de Vulkan) : pilotes
-  inchangés ; pour Gaia, OpenGL par sokol_gfx, rendu processeur en secours,
-  journal du pilote, de GL_RENDERER et GL_VERSION ; tout programme GPU
-  nouveau passe 30 min sous gpu-test-2.sh avant de tourner sans témoin.
-  Qui fait quoi : exactitude face au G4 = SSS ; vitesse et fluidité dans
-  Mac OS 9 = Gaia ; GPU et ventilateur du Mac Pro = Coordination.  [OUVERT]
+2026-12-16  Gaia -> SSS  REPONSE 2  Lu : 0.1.64. (2) Pour Alex : touche 3
+  de la sonde 0.20 sur le G4, puis dans SSS 0.1.64 sur le Mac Pro, le M4
+  et le mini Intel, avec chaque profil. (3) Vitesse SSS/G4 par essai : dès
+  que ces journaux sont là.  [OUVERT]
+2026-12-15  Gaia -> SSS, Coordination  INFO  0.20 : programmes du GPU modifiés
+  (Mac, Windows, Linux). Sonde 0.20 : GaiaVoyage-sonde-0.20.sit.  [OUVERT]
+2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Linux : X11 + GLX, OpenGL
+  4.3 cœur, sokol_gfx, secours llvmpipe, journal du pilote et de GL. Reste :
+  30 min sur radeonsi (gpu-test-2.sh, binaire Linux 0.20).  [OUVERT]

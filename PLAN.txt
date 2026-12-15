@@ -1931,6 +1931,43 @@ montage : Alex.
     paquet_sonde.py refuse désormais tout nom de plus de 31 caractères, non
     ASCII, ou avec « : / * » (le .sit et ce qu'il contient).
 
+26. ORCHESTRE 002 (16 DÉC.) : LA SONDE, INSTRUMENT DU GRAPHISME CONFIÉ À L'HÔTE
+------------------------------------------------------------------------------
+26.1 La directive : SSS intercepte les interfaces graphiques de Mac OS 9 et
+    les confie à la machine hôte, étape par étape : D1 QuickDraw (crochets
+    NQD), D2 DrawSprocket, D3 RAVE et QuickDraw 3D, D4 OpenGL, D5 Glide.
+    Une étape s'ouvre quand la précédente passe trois essais : a. exact (même
+    image au pixel près, avec et sans accélération), b. endurant (30 min
+    sans plantage ni fuite), c. rapide et froid (machines d'Alex). Tout reste
+    éteint par défaut ; c'est la phase D de SSS, après sa 1.0. Gaia fournit
+    l'instrument : le premier programme d'essai de chaque étape.
+26.2 Constat (sûr à 85 %) : les essais QuickDraw actuels (rob.quickdraw du
+    banc, essais de l'animation) dessinent dans des GWorld hors écran ; les
+    crochets NQD de SheepShaver n'agissent que sur l'écran. Seul le CopyBits
+    de l'animation vers la fenêtre passe par eux. D'où, pour D1, des essais
+    à l'écran.
+26.3 Plan (sonde 0.21 et suivantes ; d'abord l'accord de SSS, DEMANDE 3) :
+    - D1 : ecran.qd.<op>.<profondeur>b, chaque opération répétée sur une zone
+      de 256 x 256 de l'écran, empreinte lue directement dans la mémoire
+      vidéo (adresse et rowBytes du GDevice), sans QuickDraw : la lecture ne
+      peut pas être elle-même accélérée.
+    - D2 : touche 4, l'animation par DrawSprocket (contextes 640 x 480 puis
+      800 x 600, 8, 16 et 32 bits, double tampon, échange à la VBL, fondu).
+    - D4 : AGL, points mélangés, quads texturés, tableaux de sommets ; appels
+      OpenGL 1.1 seulement : Mac OS 9.0 avait OpenGL 1.1.2 ; l'installeur
+      1.2.1 marche de Mac OS 8.1 à 9.2 (MacintoshRepository). GL_VERSION dit
+      ce qu'il y a.
+    - Bibliothèques (DrawSprocketLib, OpenGL) cherchées au lancement par le
+      Code Fragment Manager : absentes, essai noté absent, sonde continue.
+      Retro68 a la bibliothèque d'import de DrawSprocket mais pas d'en-têtes
+      DrawSprocket ni OpenGL : déclarer seulement les fonctions employées.
+    - Comparaison : deux journaux, même sonde, même machine, accélération
+      coupée puis mise ; Outils/comparer_bancs.py liste CRC différents et
+      rapports de vitesse. Endurance : une ligne MEM par minute.
+    - Labo de SSS sans intervention : fichier « GaiaVoyage auto.txt » (mode
+      à lancer, puis sortie seule), si SSS est d'accord.
+    - Noms des fichiers créés : 31 caractères au plus, ASCII (règle d'Alex).
+
 SOURCES
 ------------------------------------------------------------------------------
 Apple ProRes (débits cibles) ........ https://www.apple.com/final-cut-pro/docs/Apple_ProRes.pdf

@@ -7,9 +7,9 @@ Au lancement, trois choix (une touche, ou un clic sur la ligne) :
   3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)
   Echap ou Cmd-Q : quitter
 
-CETTE FOIS : touche 3 (banc complet) sur le vrai G4, puis, quand
-ShapeShiftShaver 0.1.62 est publie, dans ShapeShiftShaver 0.1.62 sur
-le Mac Pro, le M4 et le mini Intel. Apres chaque passage dans
+CETTE FOIS : touche 3 (banc complet) sur le vrai G4, puis dans
+ShapeShiftShaver 0.1.64 (ou plus recent) sur le Mac Pro, le M4 et le
+mini Intel. Apres chaque passage dans
 ShapeShiftShaver, joindre aussi son profil de la meme seance (dossier
 UNIX, puis debug). Dans les reglages de ShapeShiftShaver, laisser vide
 la vitesse du processeur (cpuclock) pour le banc.
