@@ -1,4 +1,4 @@
-/* GaiaVoyage — sonde 0.20, Mac OS 9 (PowerPC) : le banc demandé par le fil ShapeShiftShaver (13 déc. 2026).
+/* GaiaVoyage — sonde 0.21, Mac OS 9 (PowerPC) : le banc demandé par le fil ShapeShiftShaver (13 déc. 2026).
    Lancé depuis la sonde (touche 2 : rapide, une minute environ ; touche 3 : complet, une dizaine de minutes), sans
    animation : rien d'autre ne tourne pendant les mesures.
    0.18 : les empreintes de calcul de la sonde (choix 1) sont aussi faites ici ; plus de constantes vectorielles
@@ -11,6 +11,8 @@
    d'erreur et on passe ; en tête, la chaîne de Gestalt 'SSSi' si un émulateur la donne.
    0.20 (demande 2 du fil ShapeShiftShaver, 15 déc.) : extrêmes du FPU : une empreinte par opération (fadd, fmul,
    fdiv, fmadd, fctiw, fctiwz, frsp, fres, frsqrte) et par état des exceptions, en plus de celle d'ensemble.
+   0.21 (demande 4 du même fil, 16 déc.) : une ligne DETAIL par opération de exc1.frsp et exc1.fres ; banc graphique
+   (choix 0, demande d'Alex) dans banc_graphique.inc.
    1. Journal qui survit aux plantages (« GaiaVoyage banc N.txt », à côté de l'application) : avant chaque essai,
       « en cours : nom », écrit et forcé sur le disque (PBFlushFileSync puis FlushVol) ; après, « fini : nom durée ».
       Un essai qui a planté la fois d'avant est sauté (« GaiaVoyage banc etat.txt »). Chien de garde (Time Manager,
@@ -65,7 +67,10 @@ int av_preparer(void);
    planté ou gelé (en 0.15, renommé avec les journaux, il ne servait plus). */
 static char journal_nom[40] = "GaiaVoyage banc 1.txt";
 static int journal_numero = 1;
-#define RESULTATS "GaiaVoyage banc resultats.txt"
+static int journal_prefixe = 16;            /* 0.21 : longueur de « GaiaVoyage banc » (17 pour « GaiaVoyage graph ») */
+static const char *resultats_nom = "GaiaVoyage banc resultats.txt";   /* 0.21 : « GaiaVoyage graph resultats.txt » pour
+                                                                         le banc graphique (31 caractères au plus) */
+static int graphique = 0;                   /* 0.21 : banc graphique (choix 0) */
 #define ETAT "GaiaVoyage banc etat.txt"
 
 typedef unsigned long ul32;                 /* (noyau.h a déjà un ul32 : unsigned int) */
@@ -159,7 +164,7 @@ static void j_ouvrir(void) {
     FSSpec s;
     int k;
     for (k = 1; k < 1000; k++) {                  /* le premier numéro libre */
-        char *q = journal_nom + 16;                  /* après « GaiaVoyage banc » */
+        char *q = journal_nom + journal_prefixe;     /* après « GaiaVoyage banc » */
         if (k >= 100) *q++ = (char)('0' + k / 100);
         if (k >= 10) *q++ = (char)('0' + (k / 10) % 10);
         *q++ = (char)('0' + k % 10);
@@ -288,7 +293,7 @@ static int commencer(const char *nom) {
     j_ligne(t.b);
     etat_ecrire(nom, 0);
     t.n = 0;
-    t_ajout(&t, "Banc "); t_ajout(&t, complet ? "complet" : "rapide"); t_ajout(&t, " : ");
+    t_ajout(&t, "Banc "); t_ajout(&t, graphique ? "graphique" : (complet ? "complet" : "rapide")); t_ajout(&t, " : ");
     t_entier(&t, ++numero); t_ajout(&t, " / "); t_entier(&t, total); t_ajout(&t, "  "); t_ajout(&t, nom);
     t_ajout(&t, "  (Echap : arreter)");
     pf_message(t.b);
@@ -1120,7 +1125,9 @@ static void r_fpu_extremes(void) {
         static const char *const noms[9] = { "fadd", "fmul", "fdiv", "fmadd", "fctiw", "fctiwz", "frsp", "fres",
                                              "frsqrte" };
         ul32 c9[2][9];
-        int op;
+        /* 0.21 (demande 4 du fil ShapeShiftShaver) : une ligne par opération de exc1.frsp et exc1.fres (80 lignes) */
+        static struct { unsigned char op, mode, i; ul32 r0, r1, fp; } det[80];
+        int ndet = 0, op;
         for (ex = 0; ex < 2; ex++) for (op = 0; op < 9; op++) c9[ex][op] = 0;
         for (ex = 0; ex < 2; ex++)
             for (mode = 0; mode < 4; mode++)
@@ -1146,7 +1153,14 @@ static void r_fpu_extremes(void) {
                             __asm__ volatile ("mffs %0" : "=f"(f.d));
                             c9[ex][op] = (op == 4 || op == 5) ? crc_mot(c9[ex][op], r.u[1]) : crc_d(c9[ex][op], r.d);
                             c9[ex][op] = crc_mot(c9[ex][op], f.u[1]);
+                            if (ex == 1 && (op == 6 || op == 7) && ndet < 80) {
+                                det[ndet].op = (unsigned char)op; det[ndet].mode = (unsigned char)mode; det[ndet].i = (unsigned char)i;
+                                det[ndet].r0 = (op == 4 || op == 5) ? 0 : r.u[0]; det[ndet].r1 = r.u[1]; det[ndet].fp = f.u[1];
+                                ndet++;
+                            }
                         }
+        f.u[0] = 0xFFF80000u; f.u[1] = fs0;                    /* FPSCR rendu avant d'écrire dans le journal */
+        __asm__ volatile ("mtfsf 255,%0" : : "f"(f.d));
         for (ex = 0; ex < 2; ex++)
             for (op = 0; op < 9; op++) {
                 Texte t;
@@ -1155,6 +1169,17 @@ static void r_fpu_extremes(void) {
                 resultat(t.b, (double)(4 * (op < 4 ? nv * nv : nv)), "operations", c9[ex][op], 0);
                 pf_free(t.b);
             }
+        j_ligne("DETAIL exc1 : operation, mode d'arrondi (0 au plus pres, 1 vers 0, 2 vers +inf, 3 vers -inf), valeur, resultat, FPSCR apres");
+        for (i = 0; i < ndet; i++) {
+            Texte t;
+            t_init(&t, 160);
+            t_ajout(&t, "DETAIL exc1."); t_ajout(&t, noms[det[i].op]); t_ajout(&t, " mode="); t_entier(&t, det[i].mode);
+            t_ajout(&t, " v="); t_hex8(&t, valeurs[det[i].i][0]); t_hex8(&t, valeurs[det[i].i][1]);
+            t_ajout(&t, " r="); t_hex8(&t, det[i].r0); t_hex8(&t, det[i].r1);
+            t_ajout(&t, " fpscr="); t_hex8(&t, det[i].fp);
+            j_ligne(t.b);
+            pf_free(t.b);
+        }
     }
     f.u[0] = 0xFFF80000u; f.u[1] = fs0;
     __asm__ volatile ("mtfsf 255,%0" : : "f"(f.d));
@@ -1551,7 +1576,7 @@ fin:
 typedef struct { char nom[56]; ul32 crc; } Ancien;
 static void resume(void) {
     unsigned char *b = 0;
-    long n = pf_lire(RESULTATS, &b), i = 0;
+    long n = pf_lire(resultats_nom, &b), i = 0;
     Ancien *anc = (Ancien *)NewPtr(420 * (long)sizeof(Ancien));
     int na = 0, j, egaux = 0, diff = 0, nouveaux = 0, autre_version = 0;
     Texte t;
@@ -1610,10 +1635,12 @@ static void resume(void) {
     t.n = 0;                                              /* les empreintes, pour la fois suivante */
     t_ligne(&t, "version " GV_VERSION);
     for (j = 0; j < nres; j++) { t_ajout(&t, res[j].nom); t_ajout(&t, " "); t_hex8(&t, res[j].crc); t_ligne(&t, ""); }
-    pf_ecrire(RESULTATS, t.b, t.n);
+    pf_ecrire(resultats_nom, t.b, t.n);
     pf_free(t.b);
     if (anc) DisposePtr((Ptr)anc);
 }
+
+#include "banc_graphique.inc"            /* 0.21 : banc graphique (choix 0), banc_graph_lancer */
 
 /* ------------------------------------------------------------------ le banc */
 int banc_sss_lancer(int est_complet, int altivec_present) {

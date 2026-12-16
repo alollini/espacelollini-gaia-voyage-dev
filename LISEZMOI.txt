@@ -10,7 +10,7 @@ OÙ LE PRENDRE (0.20)
     GaiaVoyage-0.20-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
     GaiaVoyage-0.20-Windows.zip           Windows 10 et 11 (Installer.cmd)
     GaiaVoyage-0.20-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    GaiaVoyage-sonde-0.20.sit             la sonde (ShapeShiftShaver, Mac OS 9)
+    GaiaVoyage-sonde-0.21.sit             la sonde (ShapeShiftShaver, Mac OS 9)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 AVANT DE DÉZIPPER (Mac)

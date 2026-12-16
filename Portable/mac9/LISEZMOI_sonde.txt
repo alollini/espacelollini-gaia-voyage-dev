@@ -1,18 +1,48 @@
-GaiaVoyage 0.20 - sonde pour Mac OS 9 (PowerPC)
+GaiaVoyage 0.21 - sonde pour Mac OS 9 (PowerPC)
 -----------------------------------------------
 
-Au lancement, trois choix (une touche, ou un clic sur la ligne) :
+Au lancement, quatre choix (une touche, ou un clic sur la ligne) :
   1 : animation et essais pendant l'animation (comme avant)
   2 : banc rapide pour ShapeShiftShaver (une minute environ)
   3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)
+  0 : banc graphique : images par seconde (deux minutes environ)
   Echap ou Cmd-Q : quitter
 
-CETTE FOIS : touche 3 (banc complet) sur le vrai G4, puis dans
-ShapeShiftShaver 0.1.64 (ou plus recent) sur le Mac Pro, le M4 et le
-mini Intel. Apres chaque passage dans
-ShapeShiftShaver, joindre aussi son profil de la meme seance (dossier
-UNIX, puis debug). Dans les reglages de ShapeShiftShaver, laisser vide
-la vitesse du processeur (cpuclock) pour le banc.
+CETTE FOIS :
+1. Touche 0 (banc graphique) dans ShapeShiftShaver sur le Mac Pro,
+   moniteur en 960 x 540 puis en 1920 x 1080 ; puis sur le M4 et sur
+   le vrai G4. Journal : "GaiaVoyage graph 1.txt" (puis 2, 3...).
+2. Touche 3 (banc complet) sur le vrai G4 et dans ShapeShiftShaver :
+   le journal a 80 lignes DETAIL de plus, demandees par le fil
+   ShapeShiftShaver. Il manque toujours le passage sur le mini Intel.
+Apres chaque passage dans ShapeShiftShaver, joindre son profil de la
+meme seance. Laisser vide la vitesse du processeur (cpuclock).
+
+NOUVEAU EN 0.21
+- Choix 0, banc graphique : combien d'images par seconde, et combien
+  de points, de triangles et de sprites par image. Rien n'est bride
+  (plus de 60 images/s possibles). Trois tailles : 640 x 480,
+  960 x 540 et tout l'ecran. Six scenes :
+    recopie       le tampon recopie a l'ecran, sans dessin : le plafond
+    points        2 000 a 200 000 points ecrits par le programme
+    poly          100 a 10 000 triangles de QuickDraw
+    textures      50 a 5 000 sprites par CopyBits
+    direct.rect   rectangles pleins dessines a l'ecran meme
+    direct.copie  copies de l'ecran vers l'ecran
+  Pour chaque scene : la charge tenue a 60 et a 30 images/s.
+  Empreinte de chaque palier : la zone de l'ecran, lue dans la memoire
+  video. Le resume dit si elle a change depuis le passage precedent :
+  c'est l'essai "meme image avec et sans acceleration".
+- Ce choix mesure le niveau QuickDraw. Il cherche aussi DrawSprocket,
+  RAVE, QuickDraw 3D, OpenGL et Glide et note s'ils sont presents ;
+  leurs mesures viennent dans les versions suivantes, un niveau a la
+  fois.
+- Banc (choix 2 et 3) : une ligne DETAIL par operation de exc1.frsp
+  et exc1.fres (valeur, mode d'arrondi, resultat, FPSCR).
+- "GaiaVoyage auto.txt" a cote de l'application (pour le labo de
+  ShapeShiftShaver) : son premier mot (banc, complet ou graphique)
+  lance ce choix sans rien demander ; la sonde quitte seule a la fin.
+- Noms de fichiers : 31 caracteres au plus, ASCII.
 
 NOUVEAU EN 0.20 (demande du fil ShapeShiftShaver)
 - Extremes du FPU : en plus de l'empreinte d'ensemble (la meme qu'en

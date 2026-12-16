@@ -16,6 +16,7 @@ extern pascal OSErr FlushCodeCacheRange(void *adresse, unsigned long n);
 
 /* 0.15 : banc_sss.c (banc d'instructions et de robustesse demandé par le fil ShapeShiftShaver) */
 int banc_sss_lancer(int complet, int altivec_present);
+int banc_graph_lancer(WindowPtr fenetre);   /* 0.21 : banc graphique (choix 0) */
 void banc_sss_nettoyer(void);
 const char *banc_sss_journal(void);    /* 0.18 : « GaiaVoyage banc 3.txt » */
 
@@ -520,43 +521,58 @@ static void attendre(void) {          /* après une erreur : le message reste ju
         if (WaitNextEvent(everyEvent, &ev, 30, 0) && (ev.what == mouseDown || ev.what == keyDown)) return;
 }
 
-/* 0.15 : au lancement, le choix (touches 1, 2, 3 ; un clic sur une ligne) ; 0 = quitter */
+/* 0.21 : « GaiaVoyage auto.txt » à côté de l'application (labo de ShapeShiftShaver, sans personne) : son premier mot
+   choisit (banc, complet, graphique) ; la sonde fait ce choix sans rien demander et quitte seule à la fin */
+static int lire_auto(void) {
+    unsigned char *b = 0;
+    long n = pf_lire("GaiaVoyage auto.txt", &b);
+    int c = 0;
+    if (n > 0 && b) { char m = (char)(b[0] | 0x20); c = m == 'g' ? 4 : (m == 'c' ? 3 : (m == 'b' ? 2 : 0)); }
+    if (n >= 0 && b) pf_free(b);
+    return c;
+}
+
+/* 0.15 : au lancement, le choix (touches 1, 2, 3 ; un clic sur une ligne) ; 0 = quitter ; 0.21 : touche 0 (rend 4) :
+   le banc graphique */
+#define NLIGNES 7
 static int choisir(void) {
-    static const char *lignes[6] = {
+    static const char *lignes[NLIGNES] = {
         "GaiaVoyage sonde " GV_VERSION,
         "1 : animation et essais pendant l'animation (comme avant)",
         "2 : banc rapide pour ShapeShiftShaver (une minute environ)",
         "3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)",
-        "Le banc écrit « GaiaVoyage banc 1.txt » (puis 2, 3...) à côté de l'application.",
+        "0 : banc graphique : images par seconde (deux minutes environ)",
+        "Journaux « GaiaVoyage banc 1.txt », « GaiaVoyage graph 1.txt » (puis 2, 3...) à côté de l'application.",
         "Échap ou Cmd-Q : quitter"};
     Str255 t;
     EventRecord ev;
     Rect r;
-    int i, y0 = SH / 2 - 70;
+    int i, y0 = SH / 2 - 83;
     SetPort((GrafPtr)fen);
     SetRect(&r, 0, 0, SW, SH);
     ForeColor(blackColor); PaintRect(&r);
-    for (i = 0; i < 6; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 4 ? 18 : 0)); }
+    for (i = 0; i < NLIGNES; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 5 ? 18 : 0)); }
     for (;;) {
         if (!WaitNextEvent(everyEvent, &ev, 30, 0)) continue;
         if (ev.what == keyDown) {
             char c = (char)(ev.message & charCodeMask);
             if (c >= '1' && c <= '3') return c - '0';
+            if (c == '0') return 4;
             if (c == 0x1B || ((ev.modifiers & cmdKey) && (c == 'q' || c == 'Q' || c == '.'))) return 0;
         } else if (ev.what == mouseDown) {
             int k = (ev.where.v - (y0 + 26 - 18)) / 26 + 1;  /* ligne cliquée */
-            if (k >= 1 && k <= 3) return k;
+            if (k >= 1 && k <= 4) return k;
         } else if (ev.what == updateEvt) {
             WindowPtr w = (WindowPtr)ev.message;
             BeginUpdate(w); EndUpdate(w);
-            for (i = 0; i < 6; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 4 ? 18 : 0)); }
+            for (i = 0; i < NLIGNES; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 5 ? 18 : 0)); }
         }
     }
 }
 
 int main(void) {
     GDHandle gd;
-    int w, h, r, choix;
+    int w, h, r, choix, automatique;
     mac9_demarrer();
     gd = GetMainDevice();
     if (gd) { ecran = (**gd).gdRect; profondeur = (**(**gd).gdPMap).pixelSize; }
@@ -568,7 +584,9 @@ int main(void) {
     if (!fen) { masquer(0); return 1; }
     SetPort((GrafPtr)fen);
     tout_redessiner();
-    choix = choisir();
+    choix = lire_auto();
+    automatique = choix != 0;
+    if (!choix) choix = choisir();
     switch (choix) {
     case 1:
         r = sonde_lancer();
@@ -579,7 +597,8 @@ int main(void) {
         break;
     case 2:
     case 3:
-        r = banc_sss_lancer(choix == 3 ? 1 : 0, altivec);
+    case 4:
+        r = choix == 4 ? banc_graph_lancer(fen) : banc_sss_lancer(choix == 3 ? 1 : 0, altivec);
         {                                 /* 0.18 : le vrai nom du journal de ce passage */
             Texte m;
             t_init(&m, 200);
@@ -589,7 +608,7 @@ int main(void) {
             pf_free(m.b);
         }
         quitter = 0;
-        attendre();
+        if (!automatique) attendre();
         break;
     default:
         break;
