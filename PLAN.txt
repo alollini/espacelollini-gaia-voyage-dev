@@ -82,6 +82,8 @@ GAIAVOYAGE — PLAN DE TRAVAIL
   étoiles principales, unifiée avec le compagnon des trous noirs ; tournage
   en 1 920 x 1 080 et ProRes 422 ; Mac universel construit sur macos-15 ;
   sonde 0.20 : empreintes du FPU par opération, pour le fil SSS (§ 25).
+  Sonde 0.21 : banc graphique (choix 0), niveau QuickDraw (§ 27) ;
+  diffusion macOS par Developer ID, à préparer (§ 28).
 - Prochaine étape : banc complet de la sonde 0.19 sur le G4 et dans
   ShapeShiftShaver (avec le profil de SSS) ; essai de la 0.20 sur le Mac Pro
   (radeonsi, 30 min sous gpu-test-2.sh) et sur un PC Windows.
@@ -1968,8 +1970,68 @@ montage : Alex.
       à lancer, puis sortie seule), si SSS est d'accord.
     - Noms des fichiers créés : 31 caractères au plus, ASCII (règle d'Alex).
 
+27. SONDE 0.21 : LE BANC GRAPHIQUE (CHOIX 0), NIVEAU QUICKDRAW
+------------------------------------------------------------------------------
+27.1 Demande d'Alex (16 déc.) : dans SSS 0.1.65 sur le Mac Pro, le choix 1
+    ralentit quand le moniteur passe de 960 x 540 à 1 920 x 1 080. Il veut un
+    autre choix : image plus grande, jusqu'à 60 images/s, quantité de
+    points, de polygones et de textures, pour chaque niveau graphique de Mac
+    OS 9.0.4 (QuickDraw, DrawSprocket, RAVE, QuickDraw 3D, OpenGL, Glide).
+    Constat : l'image du choix 1 reste 960 x 540 quel que soit le moniteur ;
+    la chute vient donc d'après CopyBits (écran 4 fois plus grand, côté
+    émulateur). Le nouveau banc la chiffre (scène « recopie »).
+27.2 Fait (banc_graphique.inc, inclus par banc_sss.c : mêmes journal, état,
+    chien de garde, résumé) : rien de bridé, 1,5 s par palier ; 640 x 480,
+    960 x 540, tout l'écran ; scènes recopie, points (2 000 à 200 000),
+    poly (100 à 10 000 triangles, PaintPoly), textures (50 à 5 000 sprites,
+    CopyBits), direct.rect et direct.copie (QuickDraw à l'écran même : là
+    où agissent les crochets de SSS, sa réponse 3) ; charge tenue à 60 et à
+    30 images/s (droite par les paliers extrêmes : temps fixe + temps par
+    élément) ; empreinte = zone de l'écran après une image 0 fixe, lue dans
+    la mémoire vidéo. Journal « GaiaVoyage graph N.txt », résultats
+    « GaiaVoyage graph resultats.txt » (31 caractères au plus).
+    Les autres niveaux : cherchés (Code Fragment Manager, Gestalt), notés
+    présents ou non ; noms des bibliothèques pris dans les bibliothèques
+    d'import de Retro68 : « DrawSprocketLib », « QuickDraw™ 3D Accelerator »
+    (RAVE), « QuickDraw™ 3D », « OpenGLLibrary ».
+    Pourquoi un niveau par version : aucune machine Mac OS 9 dans la session
+    de Claude ; ce code n'est essayé que par Alex. Petits morceaux, chacun
+    prouvé avant le suivant (ORCHESTRE 002, point 5). Ordre : D2
+    DrawSprocket, puis RAVE et QuickDraw 3D (moteur logiciel d'Apple),
+    OpenGL (rendu logiciel d'Apple, 1.1), Glide (il faut une carte : D5).
+27.3 Aussi en 0.21 : 80 lignes DETAIL de exc1.frsp et exc1.fres (demande 4
+    du fil SSS) ; « GaiaVoyage auto.txt » (labo de SSS).
+27.4 Unreal : la console du jeu (touche Tab), « timedemo 1 » pendant le
+    survol du château : images/s affichées, moyenne à chaque tour ;
+    « timedemo 0 » arrête. Le jeu compte ses propres images : la mesure vaut
+    à tous les niveaux (logiciel, RAVE, Glide). Sûr à 80 % pour la version
+    Mac (vérifié pour les versions PC).
+
+28. DIFFUSION SUR macOS SANS ALERTE : DEVELOPER ID (POUR JANVIER 2027)
+------------------------------------------------------------------------------
+    - Apple Developer Program : 99 USD par an (affiché en euros) ; pour la
+      SARL : numéro D-U-N-S (gratuit), pouvoir d'engager la société, site et
+      adresse e-mail au nom de domaine de la société. En nom propre : pas de
+      D-U-N-S, mais le nom de la personne s'affiche.
+    - Certificat « Developer ID Application » (créé par le titulaire du
+      compte) ; signature avec le « hardened runtime » ; envoi à la
+      notarisation (contrôle automatique, pas une revue de l'App Store) ;
+      agrafage du ticket. Formats acceptés : zip, dmg, pkg.
+    - Diffusion libre depuis espacelollini.com. Les apps signées restent
+      utilisables après la fin du certificat ou de l'adhésion ; un
+      certificat révoqué les bloque.
+    - Mac App Store : pas d'économiseur d'écran (.saver : code installé dans
+      un dossier partagé, règle 2.4.5) ; l'app seule y serait possible
+      (bac à sable, revue).
+    - À faire le moment venu : signature et notarisation dans le workflow
+      « build » (secrets GitHub), rien de plus à retenir pour Alex.
+
 SOURCES
 ------------------------------------------------------------------------------
+Apple, Developer ID : developer.apple.com/support/developer-id
+Apple, adhésion : developer.apple.com/programs/enroll
+Apple, notarisation : developer.apple.com/documentation/security/
+  notarizing-macos-software-before-distribution
 Apple ProRes (débits cibles) ........ https://www.apple.com/final-cut-pro/docs/Apple_ProRes.pdf
 YouTube Shorts, zone sûre ........... https://www.revid.ai/youtube-shorts-safe-zone
 Git LFS, quotas ..................... https://docs.github.com/en/billing/concepts/product-billing/git-lfs

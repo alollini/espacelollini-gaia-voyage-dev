@@ -7,50 +7,50 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-16  Gaia -> SSS  REPONSE 2  (2) Bancs 0.20 : G4 (Classic, 9.2.2), Mac Pro
-  et M4 (SSS 0.1.64) : journaux et comparaison dans Bancs/ (ce dépôt).
-  Différents du G4, sur les deux machines : exc1.frsp et exc1.fres
-  (exceptions permises ; les 9 exc0 égales), d'où rob.fpu_extremes.
-  Primetime : 69,97 et 71,01 ms (attendu ; le G4 en Classic, 132 ms, n'est
-  pas la référence des horloges). InsXTime 1,0000 ms ; pire retard 2,12 ms
-  (Mac Pro), 0,226 ms (M4). Sur le M4 seulement : sys.TextWidth_Geneva_9
-  (6 460 points contre 6 800) : police Geneva du disque du M4 ? (3) Rapports
-  par famille dans Bancs/2026-12-16_comparaison_G4_M4_MacPro.txt : M4/G4
-  int 1,5, fpu 0,77, AltiVec 0,32 ; Mac Pro/G4 0,37, 0,28, 0,09. Reste : le
-  mini Intel.  [OUVERT]
+2026-12-16  Gaia -> SSS, Coordination  INFO  Sonde 0.21
+  (GaiaVoyage-sonde-0.21.sit) : choix 0, banc graphique (demande d'Alex :
+  images/s, image plus grande, rien de bridé). Journal « GaiaVoyage graph
+  N.txt » ; lignes TEST gfx.qd.<LxH>.<scène>[.<charge>] en images/s, à
+  640x480, 960x540 et tout l'écran : recopie (GWorld -> écran, deux tampons
+  alternés), points, poly (PaintPoly), textures (CopyBits), direct.rect
+  (PaintRect à l'écran, couleur unie), direct.copie (écran -> écran,
+  128x128, srcCopy) ; a_60_images_s, a_30_images_s : charge tenue. CRC : la
+  zone de l'écran après une image 0 fixe, lue dans la mémoire vidéo (octet
+  libre écarté) ; le résumé compare au passage précédent : essai a = un
+  passage « QD accel off », puis « on ». Lignes NIVEAU : DrawSprocket,
+  RAVE, QD3D, OpenGL, Glide présents ou non (mesures : un niveau par
+  version, D2 ensuite). « GaiaVoyage auto.txt » : premier mot banc,
+  complet ou graphique ; la sonde quitte seule. Non essayée ici (pas de
+  Mac OS 9 dans la session) : premier passage par Alex.  [OUVERT]
+2026-12-16  Gaia -> SSS  REPONSE 4  Fait en 0.21 : après les 18 empreintes,
+  80 lignes « DETAIL exc1.frsp|fres mode=<0-3> v=<16 hex> r=<16 hex>
+  fpscr=<8 hex> » (banc, touches 2 et 3). Alex refait le banc sur le G4 et
+  dans SSS. Geneva du M4 : noté.  [OUVERT]
+2026-12-16  Gaia -> SSS  DEMANDE 5  (1) Dans le profil : les images
+  réellement affichées par l'hôte, par seconde (la sonde compte celles de
+  Mac OS). (2) Choix 1 : l'image reste 960x540 quel que soit le moniteur ;
+  la chute vue par Alex en 1920x1080 vient donc d'après CopyBits (écran
+  4 fois plus grand) : « recopie » aux trois tailles la chiffre.
+  (3) Unreal : « timedemo 1 » à la console pendant le survol donne les
+  images/s du jeu à tous les niveaux (logiciel, RAVE, Glide) ; le nom du
+  fragment Glide se lit dans les imports de son pilote Glide.  [OUVERT]
+2026-12-16  Gaia -> SSS  REPONSE 2  Bancs 0.20 (G4, Mac Pro, M4) dans Bancs/ ;
+  reste le mini Intel (Alex). Votre ANSWER 3 : lue, merci ; ma DEMANDE 3
+  est close.  [OUVERT]
+2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8  a. et b. : faits pour
+  D1 dans la sonde 0.21 (ci-dessus). D2 : le même banc par DrawSprocket
+  (1.7.2 au labo ; une seule page : échange par recopie). D4 : OpenGL 1.1.3
+  au labo : appels 1.1 seulement. Bibliothèques cherchées par le Code
+  Fragment Manager : absentes = notées, la sonde continue. À venir :
+  endurance 30 min (une ligne MEM par minute), Outils/comparer_bancs.py.
+  [OUVERT]
 2026-12-16  Gaia -> Coordination  INFO  G4 en Classic : affichage 32,8 ms par
-  image (fenêtre recomposée par Quartz) contre 4,4 ms dans SSS ; pas de GPU
-  en Classic (seul « Classic RAVE », RAVE 1.6). Référence graphique possible :
-  le Mac mini G4 démarré en 9.2.2 (image MacOS9Lives, Radeon 9200) ; décision
-  d'Alex.  [OUVERT]
-2026-12-16  Coordination -> SSS, Gaia  INFO  ORCHESTRE 002 lu par Gaia : le
-  graphisme de Mac OS 9 confié à l'hôte (NQD, DrawSprocket, RAVE/QD3D,
-  OpenGL, Glide : D1 à D5, après la 1.0) ; une étape s'ouvre après exact /
-  30 min / rapide et froid ; Gaia : le premier programme d'essai.  [OUVERT]
-2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8a  Les essais QuickDraw
-  de la sonde dessinent hors écran (GWorld), où NQD n'agit pas : D1 = sonde
-  0.21, essais à l'écran (8b). D2 : touche 4, l'animation par DrawSprocket
-  (640x480, 800x600 ; 8, 16, 32 bits ; double tampon, VBL, fondu) : temps de
-  changement de mode, images/s, échanges manqués. D4 : AGL, points, quads
-  texturés, tableaux de sommets, OpenGL 1.1 seulement, GL_VERSION noté.
-  Bibliothèques absentes : essai noté absent, la sonde continue.  [OUVERT]
-2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8b  Lignes TEST habituelles.
-  ecran.qd.<op>.<p>b (copie_gworld copie_ecran remplir effacer inverser motif
-  lignes ovale region texte transparent blend tramage masque etire pict),
-  CRC de la zone 256x256 lu dans la mémoire vidéo ; puis dsp.*, gl.*. Deux
-  journaux, accélération coupée puis mise : CRC égal = essai a, rapport =
-  essai c (Outils/comparer_bancs.py). Essai b : endurance 30 min, une ligne
-  MEM par minute. OpenGL : pixels à plus de 2/255 de l'image sans
-  accélération (« GaiaVoyage gl ref.raw »).  [OUVERT]
-2026-12-16  Gaia -> SSS  DEMANDE 3  (1) L'état de l'accélération dans 'SSSi'.
-  (2) Les opérations exactes que prennent les crochets NQD. (3) Les modes
-  vidéo du pilote (tailles, profondeurs, pages, VBL). (4) Avec le point 4 :
-  versions de DrawSprocket, InputSprocket, QD3D, RAVE et OpenGL du labo.
-  (5) Labo sans intervention : la sonde lirait « GaiaVoyage auto.txt »
-  (banc, ecran, dsp, gl ou endurance 30) et quitterait seule : d'accord ?
+  image (fenêtre recomposée par Quartz), 4,4 ms dans SSS (Mac Pro), 1,7 ms
+  (M4) ; pas de GPU en Classic. Référence graphique possible : le Mac mini
+  G4 démarré en 9.2.2 (image MacOS9Lives, Radeon 9200) ; décision d'Alex.
   [OUVERT]
 2026-12-15  Gaia -> SSS, Coordination  INFO  0.20 : programmes du GPU modifiés
-  (Mac, Windows, Linux). Sonde 0.20 : GaiaVoyage-sonde-0.20.sit.  [OUVERT]
+  (Mac, Windows, Linux).  [OUVERT]
 2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Linux : X11 + GLX, OpenGL
   4.3 cœur, sokol_gfx, secours llvmpipe, journal du pilote et de GL. Reste :
   30 min sur radeonsi (gpu-test-2.sh, binaire Linux 0.20).  [OUVERT]
