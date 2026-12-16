@@ -34,6 +34,9 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit
   lui-même, ce qu'il contient, les fichiers créés par l'app) : 31 caractères au plus, extension
   comprise, ASCII pur, sans « : / * » (Outils/paquet_sonde.py refuse sinon).
+- Sonde Mac OS 9 : toujours livrer le .sit fait par Outils/paquet_sonde.py (il corrige la taille des données
+  du conteneur PEF, que MakePEF de Retro68 donne parfois trop courte de 8 à 24 octets : PLAN.txt § 29.4).
+  Code nouveau du banc graphique : le passer d'abord par Outils/essai_banc_graphique.c (Linux, ASan).
 - Mac Pro 2013 (Q4OS, radeon, OpenGL 4.5, pas de Vulkan) : sous Linux, OpenGL par
   sokol_gfx, rendu processeur en secours, journal du pilote, de GL_RENDERER et GL_VERSION.
   Tout programme GPU nouveau passe 30 min sous `bash gpu-test-2.sh 30 /chemin/GaiaVoyage`

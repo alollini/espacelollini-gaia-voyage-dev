@@ -6,6 +6,7 @@
 # 0.20 (règle d'Alex) : tout nom qui arrive sous Mac OS 9 (le .sit lui-même et ce qu'il contient) : 31 caractères au
 # plus, extension comprise, ASCII pur, sans « : » ni « / » ni « * » ; sinon le paquet n'est pas fait.
 import os
+import struct
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fairesit import ecrire_sit, date_mac
@@ -19,9 +20,46 @@ def nom_mac9(nom):
         sys.exit('nom refusé pour Mac OS 9 (31 caractères au plus, ASCII, sans : / *) : « %s » (%d)' % (nom, len(nom)))
 
 
+def corriger_pef(data, chemin_xcoff):
+    """0.22 — défaut de MakePEF (Retro68) : il donne à la section de données du programme la taille .data + .bss,
+    sans le vide d'alignement que l'éditeur de liens laisse parfois entre les deux (début de .bss à un multiple de
+    32). Les derniers octets de .bss sont alors hors de la mémoire que Mac OS prépare (et met à zéro) pour le
+    programme. Dans la sonde 0.20, la dernière variable de .bss était __stdio_exit_handler (newlib), que exit()
+    appelle si elle n'est pas nulle : d'où le saut vers une adresse quelconque à la fin du programme, relevé sous
+    Windows par le fil ShapeShiftShaver (demande 5). Ici : la taille est comparée au fichier .xcoff du même
+    programme, et corrigée dans le conteneur PEF s'il le faut."""
+    x = open(chemin_xcoff, 'rb').read()
+    nsections, = struct.unpack('>H', x[2:4])
+    entete2, = struct.unpack('>H', x[16:18])
+    fin = 0
+    for i in range(nsections):
+        o = 20 + entete2 + 40 * i
+        if x[o:o + 8].rstrip(b'\0') in (b'.data', b'.bss'):
+            adresse, taille = struct.unpack('>II', x[o + 12:o + 20])
+            fin = max(fin, adresse + taille)
+    if data[:8] != b'Joy!peff' or not fin:
+        sys.exit('conteneur PEF ou fichier .xcoff inattendu : paquet pas fait')
+    fin = (fin + 15) & ~15
+    n, = struct.unpack('>H', data[32:34])
+    for i in range(n):
+        o = 40 + 28 * i
+        total, depaquete = struct.unpack('>II', data[o + 8:o + 16])
+        if data[o + 24] in (1, 2):                      # section de données
+            if total < fin:
+                print('section de données : %d octets annoncés, %d nécessaires (fin de .bss) : corrigé' % (total, fin))
+                return data[:o + 8] + struct.pack('>I', fin) + data[o + 12:]
+            print('section de données : %d octets, fin de .bss à %d : rien à corriger' % (total, fin))
+            return data
+    sys.exit('pas de section de données dans le conteneur PEF : paquet pas fait')
+
+
 for n in (os.path.basename(sortie), 'GaiaSonde ' + version, 'LISEZMOI.txt'):
     nom_mac9(n)
 app = lire_macbinary(binaire)
+xcoff = os.path.splitext(binaire)[0] + '.xcoff'       # à côté du .bin, dans le dossier de construction
+if not os.path.exists(xcoff):
+    sys.exit('%s introuvable : la taille des données ne peut pas être vérifiée, paquet pas fait' % xcoff)
+app['data'] = corriger_pef(app['data'], xcoff)
 texte = open(lisez, 'rb').read()
 if any(c > 126 or (c < 32 and c not in (9, 10, 13)) for c in texte):
     sys.exit('LISEZMOI : ASCII pur attendu (accents interdits)')

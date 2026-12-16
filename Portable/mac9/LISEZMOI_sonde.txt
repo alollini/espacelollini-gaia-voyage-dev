@@ -53,10 +53,13 @@ NOUVEAU EN 0.22
 - Banc : taches MP a 1, 2 et 4 taches (rob.taches_mp.1_tache...) et
   le gain de 2 taches : 2 avec deux processeurs, 1 avec un seul.
   En tete du journal : nombre de processeurs, frequence du bus.
-- Fin du programme : chaque etape est notee dans "GaiaVoyage
-  sortie.txt", avec les listes de fin de la bibliotheque C (quatre
-  zeros attendus). FPSCR et VSCR ne sont plus reecrits apres les
-  choix 1 et 0 (ils n'y sont pas modifies).
+- Fin du programme. La 0.20 pouvait sauter n'importe ou en quittant
+  (vu une fois sous Windows par le fil ShapeShiftShaver) : l'outil
+  de construction annoncait a Mac OS 16 octets de memoire de moins
+  que le programme n'en utilise. Corrige dans le paquet. En plus,
+  "GaiaVoyage sortie.txt" note chaque etape de la fin et cinq
+  pointeurs qui doivent rester nuls. FPSCR et VSCR ne sont plus
+  reecrits apres les choix 1 et 0 (ils n'y sont pas modifies).
 - Banc graphique : un GetCPixel avant de lire la memoire video, pour
   qu'une carte qui dessine en differe ait fini.
 

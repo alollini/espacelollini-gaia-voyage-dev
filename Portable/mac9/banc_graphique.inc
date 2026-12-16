@@ -421,6 +421,11 @@ typedef struct {                              /* DSpContextAttributes (DrawSproc
     unsigned long reserve3[4];
     unsigned long marge[14];                  /* (si la structure était plus longue qu'attendu : des zéros) */
 } DSpAttr;
+#if defined(__ppc__) || defined(__powerpc__) || defined(__POWERPC__)    /* la disposition de l'en-tête d'Apple */
+typedef char dsp_verif[(sizeof(DSpAttr) == 128 && __builtin_offsetof(DSpAttr, couleurs) == 20
+                        && __builtin_offsetof(DSpAttr, options) == 28 && __builtin_offsetof(DSpAttr, pages) == 48
+                        && __builtin_offsetof(DSpAttr, confirmer) == 55 && __builtin_offsetof(DSpAttr, reserve3) == 56) ? 1 : -1];
+#endif
 #define DSP_N 9
 static union {
     struct {
@@ -804,7 +809,7 @@ static int gl_ouvrir(const char *nom, int SW, int SH) {
     t_ajout(&t, " ; GL_VERSION "); gfx_ascii(&t, gl.f.GetString(0x1F02), 80);
     t_ajout(&t, " ; texture au plus "); t_entier(&t, v); t_ligne(&t, "");
     t_ajout(&t, "  GL_VENDOR "); gfx_ascii(&t, gl.f.GetString(0x1F00), 80);
-    t_ajout(&t, " ; GL_RENDERER "); gfx_ascii(&t, gl.f.GetString(0x1F01), 120);
+    t_ajout(&t, " ; GL_RENDERER "); gfx_ascii(&t, gl.f.GetString(0x1F01), 120); t_ligne(&t, "");
     j_texte(&t);
     pf_free(t.b);
     return 1;
@@ -920,7 +925,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     j_texte(&t);
     pf_free(t.b);
     garde_poser();
-    total = 1 + nt * 6 + 15 + 1 + nt * 6;
+    total = 1 + nt * 6 + 1 + ((SW > 640 && SH > 480) ? 14 : 7) + 1 + nt * 6;      /* niveaux, qd, dsp, gl */
     GetGWorld(&ancien, &ancienD);
     if (!pf_interrompu()) gfx_niveaux();
     gfx_vers_ecran();

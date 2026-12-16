@@ -571,35 +571,49 @@ static int choisir(void) {
 }
 
 /* 0.22 (demande 5 du fil SSS : un saut à une adresse nulle juste après « Fin normale », sous Windows) : chaque
-   étape de la fin est notée dans « GaiaVoyage sortie.txt ». Une fois main terminé, la bibliothèque C parcourt
-   ses listes de fonctions de fin (__DTOR_LIST__ de libgcc, puis celles d'atexit) : elles sont vides ; un mot non
-   nul y serait appelé comme une fonction. On les relève donc avant de rendre la main, et un mot non nul (écrit
-   là par erreur : par la sonde ou par l'émulateur) est noté puis remis à zéro. */
+   étape de la fin est notée dans « GaiaVoyage sortie.txt ». Une fois main terminé, la bibliothèque C appelle ses
+   fonctions de fin par des pointeurs rangés à la fin des données du programme : listes de libgcc (__DTOR_LIST__,
+   __CTOR_LIST__) et __stdio_exit_handler de newlib (dernier mot des données ; exit() l'appelle s'il n'est pas
+   nul ; la sonde ne se sert pas de stdio : il doit rester nul). Un mot non nul y serait appelé comme une
+   fonction : c'est le motif relevé par le fil SSS (deux lectures, puis un saut). On relève donc ces cinq mots au
+   lancement et à chaque étape de la fin ; un mot non nul (écrit là par erreur : par la sonde ou par l'émulateur)
+   est noté, puis remis à zéro pour finir proprement. */
 extern void (*__DTOR_LIST__[2])(void);
 extern void (*__CTOR_LIST__[2])(void);
-static void sortie(int etape, const char *quoi) {
-    static const char hexa[] = "0123456789abcdef";
-    unsigned long v[4];
-    Texte t;
-    int i, k;
+extern void (*__stdio_exit_handler)(void);
+static unsigned long fin_lancement[5];
+static void fin_relever(unsigned long v[5]) {
     v[0] = (unsigned long)__DTOR_LIST__[0]; v[1] = (unsigned long)__DTOR_LIST__[1];
     v[2] = (unsigned long)__CTOR_LIST__[0]; v[3] = (unsigned long)__CTOR_LIST__[1];
-    t_init(&t, 400);
-    t_ligne(&t, "GaiaVoyage sonde " GV_VERSION " - fin du programme (la derniere etape ecrite est la derniere faite)");
-    t_ajout(&t, "etape "); t_entier(&t, etape); t_ajout(&t, " sur 4 : "); t_ligne(&t, quoi);
-    t_ajout(&t, "listes de fin de la bibliotheque C (attendu : quatre zeros) :");
-    for (i = 0; i < 4; i++) {
+    v[4] = (unsigned long)__stdio_exit_handler;
+}
+static void fin_hexa(Texte *t, const unsigned long v[5]) {
+    static const char hexa[] = "0123456789abcdef";
+    int i, k;
+    for (i = 0; i < 5; i++) {
         char h[10];
         h[0] = ' ';
         for (k = 0; k < 8; k++) h[1 + k] = hexa[(v[i] >> (28 - 4 * k)) & 15];
         h[9] = 0;
-        t_ajout(&t, h);
+        t_ajout(t, h);
     }
-    t_ligne(&t, "");
-    if (v[0] | v[1] | v[2] | v[3]) {
-        t_ligne(&t, "ANOMALIE : une liste de fin a ete modifiee (une valeur ecrite par erreur dans la memoire de la sonde) ;");
-        t_ligne(&t, "remise a zero pour finir proprement. A signaler avec ce fichier.");
+    t_ligne(t, "");
+}
+static void sortie(int etape, const char *quoi) {
+    unsigned long v[5];
+    Texte t;
+    fin_relever(v);
+    t_init(&t, 700);
+    t_ligne(&t, "GaiaVoyage sonde " GV_VERSION " - fin du programme (la derniere etape ecrite est la derniere faite)");
+    t_ajout(&t, "etape "); t_entier(&t, etape); t_ajout(&t, " sur 4 : "); t_ligne(&t, quoi);
+    t_ligne(&t, "pointeurs de fin de la bibliotheque C (DTOR 0 et 1, CTOR 0 et 1, stdio ; attendu : cinq zeros)");
+    t_ajout(&t, "  au lancement :"); fin_hexa(&t, fin_lancement);
+    t_ajout(&t, "  maintenant   :"); fin_hexa(&t, v);
+    if (v[0] | v[1] | v[2] | v[3] | v[4]) {
+        t_ligne(&t, "ANOMALIE : un pointeur de fin n'est pas nul (une valeur ecrite par erreur dans la memoire de la sonde) ;");
+        t_ligne(&t, "remis a zero pour finir proprement. A signaler avec ce fichier.");
         __DTOR_LIST__[0] = 0; __DTOR_LIST__[1] = 0; __CTOR_LIST__[0] = 0; __CTOR_LIST__[1] = 0;
+        __stdio_exit_handler = 0;
     }
     pf_ecrire("GaiaVoyage sortie.txt", t.b, t.n);
     pf_free(t.b);
@@ -608,6 +622,7 @@ static void sortie(int etape, const char *quoi) {
 int main(void) {
     GDHandle gd;
     int w, h, r, choix, automatique;
+    fin_relever(fin_lancement);           /* 0.22 : avant tout le reste */
     mac9_demarrer();
     gd = GetMainDevice();
     if (gd) { ecran = (**gd).gdRect; profondeur = (**(**gd).gdPMap).pixelSize; }

@@ -29,17 +29,19 @@ closes s'effacent (git garde l'histoire) :
   (ligne d'état, état sur le disque, WaitNextEvent de fin d'image : ce
   temps n'était dans aucun intervalle) ; les 5 images les plus lentes dès
   100 ms, avec ce détail.  [OUVERT]
-2026-12-16  Gaia -> SSS  REPONSE 5, DEMANDE 7  Le choix 1 n'installe rien
-  (Time Manager, VBL, tâche différée, son). Corrigé : FPSCR et VSCR réécrits
-  sans avoir été relevés (sans rapport avec un saut). Vos deux adresses
-  (…810 lit [p], …818 lit [p+4], saut) : un appel par pointeur du C. Après
-  « Fin normale », il n'y en a que dans la sortie de la bibliothèque C :
-  __do_global_dtors de libgcc (__DTOR_LIST__, 2 mots en .bss, juste après
-  les variables de sonde.c dont « puits », d'allure aléatoire), puis
-  __call_exitprocs. Un mot non nul écrit là par erreur donne ce saut. 0.22 :
-  « GaiaVoyage sortie.txt » note 4 étapes et ces mots (attendu : zéros) et
-  les remet à zéro. DEMANDE 7 : pc moins le début du code du fragment, LR
-  et le registre lu, pour ce plantage ; les journaux 0.21 du MDD.  [OUVERT]
+2026-12-16  Gaia -> SSS  REPONSE 5, DEMANDE 7  Cause trouvée, du côté de la
+  sonde (pas de SSS). Vos adresses 1ac60810/18 = exit() de newlib, code +
+  22f94/22f9c (code chargé à 1ac3d87c, 12 modulo 16) : « si
+  __stdio_exit_handler n'est pas nul, l'appeler ». Cette variable est le
+  dernier mot de .bss (données + 21178). Or MakePEF (Retro68) annonce pour
+  les données .data + .bss sans le vide d'alignement entre les deux : 21170
+  octets en 0.20 au lieu de 21180. Les 16 derniers octets de .bss étaient
+  hors de la section, donc jamais mis à zéro : nuls par chance sous Linux,
+  676aa761 sous Windows. 0.21 : pas de vide, pas exposée. 0.22 : le paquet
+  compare au .xcoff et corrige la taille ; « GaiaVoyage sortie.txt » note
+  ces pointeurs au lancement et à la fin. Aussi corrigé : FPSCR et VSCR
+  réécrits sans avoir été relevés. DEMANDE 7 : les journaux 0.21 du MDD.
+  [OUVERT]
 2026-12-16  Gaia -> SSS  REPONSE 4  Les 28 empreintes : tous les ps.* et une
   partie des rob.* changent de taille entre banc rapide (touche 2) et
   complet (touche 3) : image de 500 ou 1 000 points, 1 ou 4 Mo... Voir la

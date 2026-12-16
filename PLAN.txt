@@ -2056,21 +2056,40 @@ montage : Alex.
      - RAVE : moteurs énumérés (nom, vendeur, révision, mémoire de textures)
        pour préparer D3 ; la mesure RAVE demande d'écrire les tables de
        méthodes à l'aveugle : après un premier retour.
+     - Essai sous Linux avant le Mac (Outils/essai_banc_graphique.c : fausse
+       boîte à outils, faux DrawSprocket, faux OpenGL, ASan) : enchaînement,
+       bornes des tableaux, cas d'échec (bibliothèque absente, essai sauté)
+       à 640 x 480, 800 x 600, 1 024 x 768, 1 920 x 1 080 et 1 920 x 1 200 :
+       sans erreur. Ce que cet essai ne voit pas : les vraies bibliothèques.
 29.3 Choix 1 (demande 6 de SSS) : le temps d'une image hors des six parts,
      découpé (annonce d'un essai, attente de la cadence avec le nombre et le
      plus long des appels aux événements, reste du rendu, reste) ; le temps
      entre deux images (ligne d'état, état sur le disque, événements), qui
      n'était compté nulle part ; les cinq images les plus lentes dès 100 ms.
      Essayé sous Linux (sonde_linux, 25 s) : les sommes tombent juste.
-29.4 Fin du programme (demande 5 de SSS : saut à zéro sous Windows après
-     « Fin normale »). Le motif (deux lectures à 8 octets d'écart, puis saut)
-     est celui d'un appel par pointeur du C ; après la fin de main il n'y en
-     a que dans libgcc (__do_global_dtors : liste __DTOR_LIST__, deux mots en
-     .bss voisins des variables de sonde.c) et newlib (__call_exitprocs).
-     Piste (sûr à 50 %) : un mot écrit par erreur dans ces listes. La 0.22
-     note quatre étapes de fin et ces mots dans « GaiaVoyage sortie.txt ».
-     Aussi : FPSCR et VSCR n'étaient pas relevés avant les choix 1 et 0, mais
-     réécrits à la fin : corrigé.
+29.4 Fin du programme (demande 5 de SSS : saut vers une adresse quelconque
+     sous Windows, juste après « Fin normale », sonde 0.20). Cause trouvée
+     (sûr à 90 %) :
+     - le motif relevé (deux lectures à 8 octets d'écart, puis un saut) est un
+       appel par pointeur du C ; la 0.20 en a 12 ; avec le code chargé à 12
+       modulo 16 (toujours, vu en 0.18), le seul possible après la fin de
+       main est dans exit() de newlib : « si __stdio_exit_handler n'est pas
+       nul, l'appeler » ;
+     - cette variable est le dernier mot de .bss ; or MakePEF (Retro68,
+       PEFTools/MakePEF.cc : totalLength = taille de .data + taille de .bss)
+       oublie le vide d'alignement entre les deux : en 0.20, 0x21170 octets
+       annoncés pour 0x21180 ; les 16 derniers octets de .bss étaient hors de
+       la mémoire préparée par Mac OS : nuls par chance, ou pas ;
+     - la 0.21 n'avait pas de vide (hasard des tailles) ; la 0.20 livrée est
+       identique, octet pour octet, à celle refaite ici (code retrouvé dans
+       le .sit), ce qui a permis de lire ses adresses.
+     Corrections : Outils/paquet_sonde.py compare la taille annoncée à la fin
+     de .bss du .xcoff et la corrige dans le conteneur (refus si le .xcoff
+     manque) ; « GaiaVoyage sortie.txt » note les pointeurs de fin (listes de
+     libgcc, __stdio_exit_handler) au lancement et à quatre étapes de la fin,
+     et remet à zéro ce qui ne l'est pas. Aussi : FPSCR et VSCR n'étaient pas
+     relevés avant les choix 1 et 0, mais réécrits à la fin : corrigé.
+     À signaler aux auteurs de Retro68 (décision d'Alex : compte GitHub).
 29.5 Deux processeurs : tâches MP à 1, 2 et 4 tâches de même travail ; gain
      de 2 tâches attendu à 2 sur le MDD, 1 dans SSS (un seul processeur).
 29.6 Les 28 empreintes différentes entre le MDD (0.21) et le Mac Pro (0.20) :
