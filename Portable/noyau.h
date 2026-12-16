@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "0.21"
+#define GV_VERSION "0.22"
 
 /* ---- données */
 typedef struct {

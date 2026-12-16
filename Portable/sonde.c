@@ -428,6 +428,16 @@ int sonde_lancer(void) {
     float champ = 60.0f, part;
     double budgetf = 20000.0;
     long hist[8] = {0, 0, 0, 0, 0, 0, 0, 0};          /* intervalles : <67, <80, <100, <133, <200, <333, <500, plus (ms) */
+    /* 0.22 (demande 6 du fil SSS) : le temps d'une image qui n'est dans aucune des six parts du journal
+       (annonce d'un essai, attente de la cadence, reste du rendu, reste) et le temps entre deux images */
+    double h_annonce, h_attente, h_appel, h_anim = 0, entre, finInterv = 0;
+    long h_appels;
+    double s_hors = 0, s_annonce = 0, s_attente = 0, s_autre = 0, s_reste = 0, s_appels = 0;
+    double s_entre = 0, s_ligne = 0, s_disque = 0, s_evt = 0;
+    double m_hors = 0, m_appel = 0, m_reste = 0, m_entre = 0, m_evt = 0;
+    long n_hors33 = 0, n_hors100 = 0;
+    double pire_h[5][7];                             /* les pires : hors parts, annonce, attente, appels, le plus long,
+                                                        autre rendu, temps avant l'image */
 
     t_init(&J, 32768);
     t_ligne(&J, "GaiaVoyage " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
@@ -522,7 +532,10 @@ int sonde_lancer(void) {
 
     for (;;) {
         double t_tr = 0;
+        int arret = 0;
         debutImage = pf_secondes();
+        entre = finInterv > 0.0 ? debutImage - finInterv : 0.0;     /* depuis la fin de l'intervalle précédent */
+        h_annonce = 0.0; h_attente = 0.0; h_appel = 0.0; h_appels = 0;
         debut2 = pf_secondes2();
         maintenant = debutImage - t0;
         part = tour_avancer(&tour, maintenant, &cam);
@@ -555,7 +568,9 @@ int sonde_lancer(void) {
             f_ciel = dt;
         }
         r.p.budget = (int)budgetf;
+        h_anim = pf_secondes();
         anim_image(&r, &ciel, &cam, &tm);
+        h_anim = pf_secondes() - h_anim;
         {
             double ta = pf_secondes();
             pf_afficher(r.image, W, H);
@@ -588,9 +603,11 @@ int sonde_lancer(void) {
                 a = x->e.nom;
                 while (*a && m < 126) msg[m++] = *a++;
                 msg[m] = 0;
+                ts = pf_secondes();
                 pf_message(msg);
                 etat_disque(passe, x->e.nom, image, maintenant);
                 dernierEtat = maintenant;
+                h_annonce += pf_secondes() - ts;
                 ts = pf_secondes();                  /* empreinte : toujours le même travail (1 tour), compté */
                 x->emp = x->e.tranche(1);
                 dt = pf_secondes() - ts;
@@ -616,26 +633,52 @@ int sonde_lancer(void) {
         }
         s_tranches += t_tr;
         /* cadence : 15 images/s (on attend la fin de la période si tout est fait en avance) */
-        while (pf_secondes() - debutImage < PERIODE) { if (pf_interrompu()) break; }
+        {
+            double ta = pf_secondes(), tb = ta, tc;
+            while (tb - debutImage < PERIODE) {
+                arret = pf_interrompu();
+                tc = pf_secondes();
+                h_appels++;
+                if (tc - tb > h_appel) h_appel = tc - tb;
+                tb = tc;
+                if (arret) break;
+            }
+            h_attente = tb - ta;
+        }
         {
             double iv = pf_secondes() - debutImage, iv2 = pf_secondes2() - debut2;
+            double autre = h_anim - (tm.selection + tm.etoiles + tm.ecran);
+            double hors = iv - (f_ciel + h_anim + f_aff + t_tr) + autre;      /* hors des six parts du journal */
+            double reste = hors - h_annonce - h_attente - autre;
+            finInterv = debutImage + iv;
+            s_hors += hors; s_annonce += h_annonce; s_attente += h_attente; s_autre += autre; s_reste += reste;
+            s_appels += (double)h_appels; s_entre += entre;
+            if (hors > m_hors) m_hors = hors;
+            if (h_appel > m_appel) m_appel = h_appel;
+            if (reste > m_reste) m_reste = reste;
+            if (entre > m_entre) m_entre = entre;
+            if (hors > 0.033) n_hors33++;
+            if (hors > 0.100) n_hors100++;
             if (m_abs((float)(iv - iv2)) > h_ecart && iv2 > 0.0) h_ecart = m_abs((float)(iv - iv2));
             int b = iv < 0.067 ? 0 : iv < 0.080 ? 1 : iv < 0.100 ? 2 : iv < 0.1334 ? 3 : iv < 0.200 ? 4 : iv < 0.334 ? 5 : iv < 0.500 ? 6 : 7;
             hist[b]++;
             if (iv > ecart_max) ecart_max = iv;
             if (iv > 1.5 * PERIODE) n_lentes++;
-            if (iv > 0.2) {                              /* saccade : on garde les 5 pires, et l'essai en cours */
+            if (iv > 0.2) n_saccades++;
+            if (iv > 1.5 * PERIODE) {                    /* image lente : on garde les 5 pires, et l'essai en cours */
                 int q = 4;
-                n_saccades++;
                 if (iv > pire_t[4]) {
                     while (q > 0 && iv > pire_t[q - 1]) {
                         int z;
                         pire_t[q] = pire_t[q - 1]; pire_e[q] = pire_e[q - 1]; pire_i[q] = pire_i[q - 1];
                         for (z = 0; z < 5; z++) pire_d[q][z] = pire_d[q - 1][z];
+                        for (z = 0; z < 7; z++) pire_h[q][z] = pire_h[q - 1][z];
                         q--;
                     }
                     pire_t[q] = iv; pire_e[q] = essai_image; pire_i[q] = image;
                     pire_d[q][0] = f_ciel; pire_d[q][1] = tm.total; pire_d[q][2] = f_aff; pire_d[q][3] = t_tr; pire_d[q][4] = iv2;
+                    pire_h[q][0] = hors; pire_h[q][1] = h_annonce; pire_h[q][2] = h_attente; pire_h[q][3] = (double)h_appels;
+                    pire_h[q][4] = h_appel; pire_h[q][5] = autre; pire_h[q][6] = entre;
                 }
             }
             essai_image = "rendu et affichage";
@@ -654,13 +697,23 @@ int sonde_lancer(void) {
             pf_message(m.b);
             pf_free(m.b);
             derniere_seconde = maintenant; im_seconde = 0;
+            s_ligne += pf_secondes() - finInterv;
         }
         if (maintenant - dernierEtat > 10.0) {        /* battement de coeur : 10 s */
+            double td = pf_secondes();
             etat_disque(passe, cour < n_essais ? es[cour].e.nom : "animation", image, maintenant);
             dernierEtat = maintenant;
+            s_disque += pf_secondes() - td;
+        }
+        {
+            double te = pf_secondes();
+            arret = pf_interrompu();
+            te = pf_secondes() - te;
+            s_evt += te;
+            if (te > m_evt) m_evt = te;
         }
         /* fin d'une passe : le journal */
-        if (cour == n_essais || pf_interrompu()) {
+        if (cour == n_essais || arret) {
             int interrompu = cour < n_essais;
             double duree = pf_secondes() - debutPasse, duree2 = pf_secondes2() - debutPasse2;
             t_ligne(&J, "");
@@ -674,9 +727,9 @@ int sonde_lancer(void) {
             t_ajout(&J, " ; etoiles par image : "); t_entier(&J, budget_min); t_ajout(&J, " a "); t_entier(&J, budget_max);
             t_ajout(&J, " ; images lentes (> 100 ms) : "); t_entier(&J, n_lentes);
             t_ajout(&J, " ; la plus lente : "); t_reel(&J, ecart_max * 1000.0, 0); t_ligne(&J, " ms");
-            if (n_saccades > 0) {
-                t_ajout(&J, "  saccades (> 200 ms) : "); t_entier(&J, n_saccades); t_ajout(&J, " ; les pires :");
-                t_ajout(&J, "\n");
+            if (pire_e[0]) {
+                t_ajout(&J, "  saccades (> 200 ms) : "); t_entier(&J, n_saccades);
+                t_ligne(&J, " ; les images les plus lentes (> 100 ms) :");
                 for (k = 0; k < 5 && pire_e[k]; k++) {             /* 0.14 : où est passé le temps */
                     t_ajout(&J, "    "); t_reel(&J, pire_t[k] * 1000.0, 0); t_ajout(&J, " ms, image "); t_entier(&J, pire_i[k]);
                     t_ajout(&J, " (dernier essai : "); t_ajout(&J, pire_e[k]); t_ajout(&J, ") : fond ");
@@ -684,6 +737,14 @@ int sonde_lancer(void) {
                     t_ajout(&J, ", affichage "); t_reel(&J, pire_d[k][2] * 1000.0, 0); t_ajout(&J, ", essais ");
                     t_reel(&J, pire_d[k][3] * 1000.0, 0); t_ajout(&J, " ms ; selon la seconde horloge : ");
                     t_reel(&J, pire_d[k][4] * 1000.0, 0); t_ligne(&J, " ms");
+                    t_ajout(&J, "      hors des six parts "); t_reel(&J, pire_h[k][0] * 1000.0, 0);
+                    t_ajout(&J, " ms : annonce d'un essai "); t_reel(&J, pire_h[k][1] * 1000.0, 0);
+                    t_ajout(&J, ", attente de la cadence "); t_reel(&J, pire_h[k][2] * 1000.0, 0);
+                    t_ajout(&J, " ("); t_entier(&J, (long)pire_h[k][3]); t_ajout(&J, " appels, le plus long ");
+                    t_reel(&J, pire_h[k][4] * 1000.0, 0); t_ajout(&J, "), autre rendu "); t_reel(&J, pire_h[k][5] * 1000.0, 0);
+                    t_ajout(&J, ", reste ");
+                    t_reel(&J, (pire_h[k][0] - pire_h[k][1] - pire_h[k][2] - pire_h[k][5]) * 1000.0, 0);
+                    t_ajout(&J, " ; avant l'image "); t_reel(&J, pire_h[k][6] * 1000.0, 0); t_ligne(&J, " ms");
                 }
             }
             t_ajout(&J, "  intervalles (ms) <67 : "); t_entier(&J, hist[0]); t_ajout(&J, ", <80 : "); t_entier(&J, hist[1]);
@@ -696,6 +757,25 @@ int sonde_lancer(void) {
             t_ajout(&J, ", fond "); t_reel(&J, 1000.0 * s_ciel / (s_ciel_n > 0 ? s_ciel_n : 1), 1);
             t_ajout(&J, ", affichage "); t_reel(&J, 1000.0 * s_aff / s_img, 1);
             t_ajout(&J, ", essais "); t_reel(&J, 1000.0 * s_tranches / s_img, 1); t_ajout(&J, "\n");
+            /* 0.22 : ce qui n'est dans aucune de ces six parts */
+            t_ajout(&J, "  hors de ces six parts, par image (ms) : "); t_reel(&J, 1000.0 * s_hors / s_img, 1);
+            t_ajout(&J, " = annonce d'un essai (ligne et etat sur le disque) "); t_reel(&J, 1000.0 * s_annonce / s_img, 1);
+            t_ajout(&J, " + attente de la cadence "); t_reel(&J, 1000.0 * s_attente / s_img, 1);
+            t_ajout(&J, " + autre rendu "); t_reel(&J, 1000.0 * s_autre / s_img, 1);
+            t_ajout(&J, " + reste "); t_reel(&J, 1000.0 * s_reste / s_img, 1); t_ajout(&J, "\n");
+            t_ajout(&J, "    attente de la cadence : "); t_reel(&J, s_appels / s_img, 1);
+            t_ajout(&J, " appels au systeme par image (evenements ; sur Mac : WaitNextEvent), le plus long ");
+            t_reel(&J, 1000.0 * m_appel, 1); t_ligne(&J, " ms");
+            t_ajout(&J, "    au plus sur une image : hors parts "); t_reel(&J, 1000.0 * m_hors, 0);
+            t_ajout(&J, " ms, reste "); t_reel(&J, 1000.0 * m_reste, 0);
+            t_ajout(&J, " ms ; images ou le hors parts depasse 33 ms : "); t_entier(&J, n_hors33);
+            t_ajout(&J, ", 100 ms : "); t_entier(&J, n_hors100); t_ajout(&J, "\n");
+            t_ajout(&J, "  entre deux images, hors intervalle (ms) : "); t_reel(&J, 1000.0 * s_entre / s_img, 1);
+            t_ajout(&J, ", dont ligne d'etat (une par seconde) "); t_reel(&J, 1000.0 * s_ligne / s_img, 1);
+            t_ajout(&J, ", etat sur le disque (toutes les 10 s) "); t_reel(&J, 1000.0 * s_disque / s_img, 1);
+            t_ajout(&J, ", evenements "); t_reel(&J, 1000.0 * s_evt / s_img, 1);
+            t_ajout(&J, " ; au plus "); t_reel(&J, 1000.0 * m_entre, 0); t_ajout(&J, " ms (evenements seuls : ");
+            t_reel(&J, 1000.0 * m_evt, 0); t_ligne(&J, " ms)");
             t_ajout(&J, "  fond : "); t_reel(&J, (double)n_fonds / duree, 1); t_ajout(&J, " images/s (calcule en ");
             t_entier(&J, tr_min > tr_max ? 1 : tr_min);
             if (tr_max > tr_min) { t_ajout(&J, " a "); t_entier(&J, tr_max); }
@@ -729,6 +809,8 @@ int sonde_lancer(void) {
             s_sel = s_et = s_ec = s_ciel = s_ciel_n = s_aff = s_img = s_tranches = 0; ecart_max = 0; n_lentes = 0;
             n_fonds = 0; tr_min = 99; tr_max = 0; d_somme = 0.0; d_max = 0.0; d_n = 0; n_saccades = 0;
             for (k = 0; k < 5; k++) { pire_t[k] = 0.0; pire_e[k] = 0; pire_i[k] = 0; }
+            s_hors = s_annonce = s_attente = s_autre = s_reste = s_appels = s_entre = s_ligne = s_disque = s_evt = 0;
+            m_hors = m_appel = m_reste = m_entre = m_evt = 0; n_hors33 = n_hors100 = 0;
             budget_min = 1000000; budget_max = 0;
             for (k = 0; k < 8; k++) hist[k] = 0;
             for (i = 0; i < n_essais; i++) { es[i].n = 0; es[i].t = 0; es[i].travail = 0; es[i].fini = 0; es[i].tmax = 0; es[i].nmax = 0; es[i].imax = 0; }

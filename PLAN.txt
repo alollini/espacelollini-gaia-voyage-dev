@@ -2026,6 +2026,57 @@ montage : Alex.
     - À faire le moment venu : signature et notarisation dans le workflow
       « build » (secrets GitHub), rien de plus à retenir pour Alex.
 
+29. SONDE 0.22 : LE POWER MAC G4 À DEUX PROCESSEURS EN MAC OS 9 (RÉFÉRENCE)
+------------------------------------------------------------------------------
+29.1 Demande d'Alex (16 déc., 20 h 30) : mettre la sonde à jour pour essayer
+     à fond le G4 MDD (2 x 867 MHz, GeForce4 MX 32 Mo, 1 920 x 1 200) démarré
+     en Mac OS 9.2.2, selon le fil SSS (demandes 5 et 6, réponse 4) et
+     ORCHESTRE 002. C'est la première vraie carte graphique vue par la sonde.
+29.2 Banc graphique : deux niveaux mesurés de plus (D2 et D4 d'ORCHESTRE 002).
+     - Un niveau = trois crochets (début d'image, image à l'écran, image 0 et
+       son empreinte) ; palier, groupe, paliers à 60 et 30 images/s et résumé
+       sont communs. Raison : un seul chemin de mesure pour tous les niveaux.
+     - DrawSprocket : contexte 640 x 480 puis taille de l'écran, une page
+       (tampon arrière en mémoire, recopié à l'échange : le cas le plus
+       répandu ; l'échange de pages vidéo viendra après), mêmes scènes que
+       QuickDraw dessinées dans le tampon arrière.
+     - OpenGL : appels 1.1 seulement (le labo de SSS a OpenGL 1.1.3), tableaux
+       de sommets par paquets de 3 000, pas de tampon de profondeur (dessin
+       dans l'ordre, comme QuickDraw), texture au plus proche, coordonnées
+       entières : l'image 0 est la même sur tout moteur qui suit les règles
+       de tracé d'OpenGL. D'abord un format accéléré, sinon le rendu par le
+       processeur (noté au journal).
+     - Rien n'est lié à la construction : DrawSprocketLib et OpenGLLibrary
+       sont cherchées par GetSharedLibrary et FindSymbol (Retro68 n'a pas
+       leurs en-têtes). Structures et constantes vérifiées sur les en-têtes
+       d'Apple (DrawSprocket.h, agl.h, RAVE.h) : sûr à 95 %. Appels à
+       l'exécution : jamais essayés avant le passage d'Alex (sûr à 70 % que
+       tout passe du premier coup ; un plantage est sauté au lancement
+       suivant).
+     - RAVE : moteurs énumérés (nom, vendeur, révision, mémoire de textures)
+       pour préparer D3 ; la mesure RAVE demande d'écrire les tables de
+       méthodes à l'aveugle : après un premier retour.
+29.3 Choix 1 (demande 6 de SSS) : le temps d'une image hors des six parts,
+     découpé (annonce d'un essai, attente de la cadence avec le nombre et le
+     plus long des appels aux événements, reste du rendu, reste) ; le temps
+     entre deux images (ligne d'état, état sur le disque, événements), qui
+     n'était compté nulle part ; les cinq images les plus lentes dès 100 ms.
+     Essayé sous Linux (sonde_linux, 25 s) : les sommes tombent juste.
+29.4 Fin du programme (demande 5 de SSS : saut à zéro sous Windows après
+     « Fin normale »). Le motif (deux lectures à 8 octets d'écart, puis saut)
+     est celui d'un appel par pointeur du C ; après la fin de main il n'y en
+     a que dans libgcc (__do_global_dtors : liste __DTOR_LIST__, deux mots en
+     .bss voisins des variables de sonde.c) et newlib (__call_exitprocs).
+     Piste (sûr à 50 %) : un mot écrit par erreur dans ces listes. La 0.22
+     note quatre étapes de fin et ces mots dans « GaiaVoyage sortie.txt ».
+     Aussi : FPSCR et VSCR n'étaient pas relevés avant les choix 1 et 0, mais
+     réécrits à la fin : corrigé.
+29.5 Deux processeurs : tâches MP à 1, 2 et 4 tâches de même travail ; gain
+     de 2 tâches attendu à 2 sur le MDD, 1 dans SSS (un seul processeur).
+29.6 Les 28 empreintes différentes entre le MDD (0.21) et le Mac Pro (0.20) :
+     banc rapide contre banc complet (sûr à 85 %) : tous les ps.* et une
+     partie des rob.* dépendent du mode. Comparer à mode égal (touche 3).
+
 SOURCES
 ------------------------------------------------------------------------------
 Apple, Developer ID : developer.apple.com/support/developer-id
@@ -2039,6 +2090,8 @@ GitHub, fichiers de plus de 100 Mio . https://docs.github.com/en/repositories/wo
 libwebp (licence BSD) ............... https://chromium.googlesource.com/webm/libwebp
 Xcode 27 : cibles macOS 12 à 27 ...... https://developer.apple.com/support/xcode/
 Retro68 (chaîne pour Mac OS 9) ....... https://github.com/autc04/Retro68
+En-têtes d'Apple (DrawSprocket, RAVE)  https://github.com/nillerusr/source-engine/tree/master/common/quicktime_win32
+En-tête agl.h (AGL) ................. https://github.com/phracker/MacOSX-SDKs (MacOSX10.1.5.sdk, AGL.framework)
 Image du centre galactique (Roman) .. https://science.nasa.gov/asset/roman/galactic-center/
 Facturation de GitHub Actions ...... https://docs.github.com/en/billing/concepts/product-billing/github-actions
 Xcode 27 et Mac Intel .............. https://developer.apple.com/forums/thread/829619

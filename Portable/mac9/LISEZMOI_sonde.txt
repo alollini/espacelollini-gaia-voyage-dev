@@ -1,22 +1,64 @@
-GaiaVoyage 0.21 - sonde pour Mac OS 9 (PowerPC)
+GaiaVoyage 0.22 - sonde pour Mac OS 9 (PowerPC)
 -----------------------------------------------
 
 Au lancement, quatre choix (une touche, ou un clic sur la ligne) :
   1 : animation et essais pendant l'animation (comme avant)
   2 : banc rapide pour ShapeShiftShaver (une minute environ)
   3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)
-  0 : banc graphique : images par seconde (deux minutes environ)
+  0 : banc graphique : QuickDraw, DrawSprocket, OpenGL (quatre
+      minutes environ)
   Echap ou Cmd-Q : quitter
 
-CETTE FOIS :
-1. Touche 0 (banc graphique) dans ShapeShiftShaver sur le Mac Pro,
-   moniteur en 960 x 540 puis en 1920 x 1080 ; puis sur le M4 et sur
-   le vrai G4. Journal : "GaiaVoyage graph 1.txt" (puis 2, 3...).
-2. Touche 3 (banc complet) sur le vrai G4 et dans ShapeShiftShaver :
-   le journal a 80 lignes DETAIL de plus, demandees par le fil
-   ShapeShiftShaver. Il manque toujours le passage sur le mini Intel.
-Apres chaque passage dans ShapeShiftShaver, joindre son profil de la
-meme seance. Laisser vide la vitesse du processeur (cpuclock).
+CETTE FOIS : le Power Mac G4 a deux processeurs, demarre en Mac OS 9
+(la reference du fil ShapeShiftShaver). Moniteurs : millions de
+couleurs. Trois passages, dans cet ordre :
+1. Touche 3, banc complet. Toujours 3, pas 2 : les empreintes du
+   banc rapide et du banc complet ne se comparent pas (tailles
+   differentes). Journal "GaiaVoyage banc 1.txt" (puis 2, 3...).
+2. Touche 0, banc graphique. L'ecran change deux fois de mode
+   (DrawSprocket en 640 x 480) et des fenetres OpenGL s'ouvrent :
+   c'est voulu. Si l'ecran demande de confirmer un mode, accepter.
+   Journal "GaiaVoyage graph 1.txt".
+3. Touche 1, animation : laisser finir la passe 1 (la ligne du bas
+   dit "Passe 2"), puis Echap. Journal "GaiaVoyage journal.txt".
+Si un essai plante ou gele : redemarrer, relancer la sonde et refaire
+le meme choix ; elle saute l'essai fautif et le note. Le journal du
+passage plante est utile aussi.
+Ensuite les memes choix dans ShapeShiftShaver (Mac Pro : choix 1 en
+960 x 540 puis en 1920 x 1080), avec le profil de la meme seance.
+A envoyer : les journaux, et "GaiaVoyage sortie.txt".
+
+NOUVEAU EN 0.22
+- Banc graphique (choix 0) : deux niveaux mesures de plus.
+    DrawSprocket (gfx.dsp...)  un contexte 640 x 480, puis un de la
+      taille de l'ecran ; les memes points, triangles et sprites
+      qu'au niveau QuickDraw, dessines dans le tampon arriere, puis
+      echange. "echange" : l'echange seul ; "echange.vbl" : cale
+      sur l'ecran (donne sa frequence).
+    OpenGL (gfx.gl...)  appels d'OpenGL 1.1, tableaux de sommets,
+      dans une fenetre de chaque taille : 2 000 a 200 000 points,
+      1 000 a 100 000 triangles, 50 a 5 000 sprites textures. Le
+      journal note la carte (GL_VENDOR, GL_RENDERER, GL_VERSION,
+      extensions) et si le rendu est accelere.
+  Empreintes : le tampon arriere de la premiere image (OpenGL : lu
+  par glReadPixels). RAVE : la liste des moteurs presents.
+  QuickDraw 3D et Glide : seulement cherches.
+- Choix 1 (demande du fil ShapeShiftShaver) : pour chaque passe, le
+  temps d'une image qui n'est dans aucune des six parts (annonce
+  d'un essai, attente de la cadence avec le nombre d'appels a
+  WaitNextEvent et le plus long, reste du rendu, reste), le temps
+  entre deux images (ligne d'etat, etat sur le disque, evenements),
+  et les cinq images les plus lentes des 100 ms (200 ms avant) avec
+  ce detail.
+- Banc : taches MP a 1, 2 et 4 taches (rob.taches_mp.1_tache...) et
+  le gain de 2 taches : 2 avec deux processeurs, 1 avec un seul.
+  En tete du journal : nombre de processeurs, frequence du bus.
+- Fin du programme : chaque etape est notee dans "GaiaVoyage
+  sortie.txt", avec les listes de fin de la bibliotheque C (quatre
+  zeros attendus). FPSCR et VSCR ne sont plus reecrits apres les
+  choix 1 et 0 (ils n'y sont pas modifies).
+- Banc graphique : un GetCPixel avant de lire la memoire video, pour
+  qu'une carte qui dessine en differe ait fini.
 
 NOUVEAU EN 0.21
 - Choix 0, banc graphique : combien d'images par seconde, et combien
@@ -33,10 +75,8 @@ NOUVEAU EN 0.21
   Empreinte de chaque palier : la zone de l'ecran, lue dans la memoire
   video. Le resume dit si elle a change depuis le passage precedent :
   c'est l'essai "meme image avec et sans acceleration".
-- Ce choix mesure le niveau QuickDraw. Il cherche aussi DrawSprocket,
-  RAVE, QuickDraw 3D, OpenGL et Glide et note s'ils sont presents ;
-  leurs mesures viennent dans les versions suivantes, un niveau a la
-  fois.
+- Le niveau QuickDraw (gfx.qd...) ; DrawSprocket, RAVE, QuickDraw 3D,
+  OpenGL et Glide seulement cherches (mesures : voir 0.22).
 - Banc (choix 2 et 3) : une ligne DETAIL par operation de exc1.frsp
   et exc1.fres (valeur, mode d'arrondi, resultat, FPSCR).
 - "GaiaVoyage auto.txt" a cote de l'application (pour le labo de
@@ -88,6 +128,8 @@ LE BANC (choix 2 et 3), demande par le fil ShapeShiftShaver
 - Ecran noir, une ligne dit l'essai en cours. Rien d'autre ne
   tourne pendant les mesures. Echap ou un clic : arreter.
 - Un journal par passage : "GaiaVoyage banc 1.txt", puis 2, 3...
+- Banc graphique : "GaiaVoyage graph 1.txt" ; meme fichier d'etat,
+  meme principe.
 - Laisser en place "GaiaVoyage banc etat.txt" : si un essai plante
   ou gele, relancer la sonde suffit, elle le saute. Pour tout
   refaire, essais sautes compris : jeter ce fichier.

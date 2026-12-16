@@ -541,7 +541,7 @@ static int choisir(void) {
         "1 : animation et essais pendant l'animation (comme avant)",
         "2 : banc rapide pour ShapeShiftShaver (une minute environ)",
         "3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)",
-        "0 : banc graphique : images par seconde (deux minutes environ)",
+        "0 : banc graphique : QuickDraw, DrawSprocket, OpenGL (quatre minutes environ)",
         "Journaux « GaiaVoyage banc 1.txt », « GaiaVoyage graph 1.txt » (puis 2, 3...) à côté de l'application.",
         "Échap ou Cmd-Q : quitter"};
     Str255 t;
@@ -568,6 +568,41 @@ static int choisir(void) {
             for (i = 0; i < NLIGNES; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26 + (i >= 5 ? 18 : 0)); }
         }
     }
+}
+
+/* 0.22 (demande 5 du fil SSS : un saut à une adresse nulle juste après « Fin normale », sous Windows) : chaque
+   étape de la fin est notée dans « GaiaVoyage sortie.txt ». Une fois main terminé, la bibliothèque C parcourt
+   ses listes de fonctions de fin (__DTOR_LIST__ de libgcc, puis celles d'atexit) : elles sont vides ; un mot non
+   nul y serait appelé comme une fonction. On les relève donc avant de rendre la main, et un mot non nul (écrit
+   là par erreur : par la sonde ou par l'émulateur) est noté puis remis à zéro. */
+extern void (*__DTOR_LIST__[2])(void);
+extern void (*__CTOR_LIST__[2])(void);
+static void sortie(int etape, const char *quoi) {
+    static const char hexa[] = "0123456789abcdef";
+    unsigned long v[4];
+    Texte t;
+    int i, k;
+    v[0] = (unsigned long)__DTOR_LIST__[0]; v[1] = (unsigned long)__DTOR_LIST__[1];
+    v[2] = (unsigned long)__CTOR_LIST__[0]; v[3] = (unsigned long)__CTOR_LIST__[1];
+    t_init(&t, 400);
+    t_ligne(&t, "GaiaVoyage sonde " GV_VERSION " - fin du programme (la derniere etape ecrite est la derniere faite)");
+    t_ajout(&t, "etape "); t_entier(&t, etape); t_ajout(&t, " sur 4 : "); t_ligne(&t, quoi);
+    t_ajout(&t, "listes de fin de la bibliotheque C (attendu : quatre zeros) :");
+    for (i = 0; i < 4; i++) {
+        char h[10];
+        h[0] = ' ';
+        for (k = 0; k < 8; k++) h[1 + k] = hexa[(v[i] >> (28 - 4 * k)) & 15];
+        h[9] = 0;
+        t_ajout(&t, h);
+    }
+    t_ligne(&t, "");
+    if (v[0] | v[1] | v[2] | v[3]) {
+        t_ligne(&t, "ANOMALIE : une liste de fin a ete modifiee (une valeur ecrite par erreur dans la memoire de la sonde) ;");
+        t_ligne(&t, "remise a zero pour finir proprement. A signaler avec ce fichier.");
+        __DTOR_LIST__[0] = 0; __DTOR_LIST__[1] = 0; __CTOR_LIST__[0] = 0; __CTOR_LIST__[1] = 0;
+    }
+    pf_ecrire("GaiaVoyage sortie.txt", t.b, t.n);
+    pf_free(t.b);
 }
 
 int main(void) {
@@ -613,8 +648,12 @@ int main(void) {
     default:
         break;
     }
+    sortie(1, "essais finis, avant le nettoyage");
     banc_sss_nettoyer();                  /* tâches, FPSCR, VSCR, fichiers temporaires : rendus quoi qu'il arrive */
+    sortie(2, "nettoyage fait (taches, FPSCR, VSCR, fichiers temporaires)");
     masquer(0);
     DisposeWindow(fen);
+    sortie(3, "barre des menus et fenetre rendues");
+    sortie(4, "fin de main : la suite est la sortie de la bibliotheque C, puis ExitToShell");
     return 0;
 }

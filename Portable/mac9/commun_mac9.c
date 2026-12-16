@@ -238,6 +238,18 @@ void mac9_infos(Texte *t) {
         t_ligne(t, ")");
     }
     if (Gestalt(SEL_PCLK, &v) == noErr) { t_ajout(t, "Fréquence : "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
+    if (Gestalt(0x62636C6B /* 'bclk' */, &v) == noErr) { t_ajout(t, "Bus : "); t_entier(t, v / 1000000L); t_ligne(t, " MHz"); }
+    {                                                         /* 0.22 : nombre de processeurs (Power Mac biprocesseur) */
+        Str255 err;
+        Ptr adresse = 0, principal;
+        SymClass classe;
+        ConnectionID c = 0;
+        if (GetSharedLibrary("\pMPLibrary", 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) == noErr
+            && FindSymbol(c, "\pMPProcessors", &adresse, &classe) == noErr && adresse) {
+            t_ajout(t, "Processeurs : "); t_entier(t, (long)((unsigned long (*)(void))adresse)());
+            t_ligne(t, " (MPProcessors)");
+        }
+    }
     t_ajout(t, "AltiVec : "); t_ligne(t, altivec ? "oui" : "non");
     if (Gestalt(SEL_RAM, &v) == noErr) { t_ajout(t, "Mémoire : "); t_entier(t, v / 1048576L); t_ligne(t, " Mo"); }
     t_ajout(t, "Mémoire libre pour l'application : "); t_entier(t, (long)(FreeMem() / 1048576L)); t_ligne(t, " Mo");
@@ -247,7 +259,7 @@ void mac9_infos(Texte *t) {
         t_ajout(t, "Écran : "); t_entier(t, r.right - r.left); t_ajout(t, " × "); t_entier(t, r.bottom - r.top);
         t_ajout(t, ", "); t_entier(t, (**(**gd).gdPMap).pixelSize); t_ligne(t, " bits");
     }
-    t_ligne(t, "3D : non utilisée (Mac OS 9 en Classic ou dans un émulateur : pas d'accélération)");
+    t_ligne(t, "3D : pas utilisée par l'animation (le banc graphique, choix 0, mesure DrawSprocket et OpenGL)");
     /* 0.19 : un émulateur qui se présente (proposé au fil ShapeShiftShaver : Gestalt 'SSSi' = adresse d'une
        chaîne ASCII terminée par un nul : version, hôte, moteur). Absent sur un vrai Mac : rien n'est écrit. */
     if (Gestalt(0x53535369 /* 'SSSi' */, &v) == noErr && v != 0) {

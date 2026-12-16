@@ -71,6 +71,7 @@ static int journal_prefixe = 16;            /* 0.21 : longueur de « GaiaVoyage 
 static const char *resultats_nom = "GaiaVoyage banc resultats.txt";   /* 0.21 : « GaiaVoyage graph resultats.txt » pour
                                                                          le banc graphique (31 caractères au plus) */
 static int graphique = 0;                   /* 0.21 : banc graphique (choix 0) */
+static int silence = 0;                     /* 0.22 : pas de ligne d'état à l'écran (contexte DrawSprocket actif) */
 #define ETAT "GaiaVoyage banc etat.txt"
 
 typedef unsigned long ul32;                 /* (noyau.h a déjà un ul32 : unsigned int) */
@@ -296,7 +297,7 @@ static int commencer(const char *nom) {
     t_ajout(&t, "Banc "); t_ajout(&t, graphique ? "graphique" : (complet ? "complet" : "rapide")); t_ajout(&t, " : ");
     t_entier(&t, ++numero); t_ajout(&t, " / "); t_entier(&t, total); t_ajout(&t, "  "); t_ajout(&t, nom);
     t_ajout(&t, "  (Echap : arreter)");
-    pf_message(t.b);
+    if (!silence) pf_message(t.b);
     pf_free(t.b);
     garde.secondes = 0; abandon = 0;
     t_debut = sec();
@@ -973,7 +974,7 @@ static void r_memoire(void) {
 }
 
 /* ------------------------------------------------------------------ 3g. Thread Manager et tâches MP */
-typedef struct { const unsigned char *p; long n; ul32 crc; volatile int fini; } Morceau;
+typedef struct { const unsigned char *p; long n; ul32 crc; volatile int fini; long tours; } Morceau;
 static void *fil(void *param) {
     Morceau *m = (Morceau *)param;
     long i, pas = 4096;
@@ -990,7 +991,8 @@ typedef long (*MPDetruitFile)(void *q);
 typedef unsigned long (*MPNombre)(void);
 static long tache_mp(void *param) {
     Morceau *m = (Morceau *)param;
-    m->crc = ps_crc(m->p, m->n, 0);
+    long k;
+    for (k = 0; k < m->tours || k == 0; k++) m->crc = ps_crc(m->p, m->n, 0);
     m->fini = 1;
     return 0;
 }
@@ -1043,6 +1045,7 @@ static void r_fils(void) {
         else {
             void *q = 0, *taches[4];
             long lances = 0, eq;
+            double t4 = 0.0;                           /* durée des quatre tâches d'origine */
             t0 = sec();
             eq = creefile(&q);
             if (eq != 0) {                             /* 0.19 : le code d'erreur, et on passe (conseil du fil SSS) */
@@ -1055,15 +1058,52 @@ static void r_fils(void) {
                 pf_free(t.b);
             } else {
                 for (i = 0; i < 4; i++) {
-                    m[i].p = d + i * (taille / 4); m[i].n = taille / 4; m[i].crc = 0; m[i].fini = 0;
+                    m[i].p = d + i * (taille / 4); m[i].n = taille / 4; m[i].crc = 0; m[i].fini = 0; m[i].tours = 1;
                     if (creetache(tache_mp, &m[i], 65536, q, 0, 0, 0, &taches[i]) == 0) lances++;
                 }
                 for (i = 0; i < lances; i++) { void *a, *b, *c; attend(q, &a, &b, &c, 0x7FFFFFFF); }
-                detruit(q);
+                t4 = sec() - t0;
                 comb = 0;
                 for (i = 0; i < 4; i++) comb = crc_mot(comb, m[i].crc);
+                /* 0.22 (Power Mac à deux processeurs) : 1, 2 puis 4 tâches, chacune le même travail (environ
+                   0,3 s) : le débit doit doubler de 1 à 2 tâches s'il y a deux processeurs, et rester le même sinon */
+                if (lances == 4) {
+                    static const int nt[3] = {1, 2, 4};
+                    double debit[3] = {0, 0, 0}, tk;
+                    long tours = t4 > 0.0 ? (long)(1.2 / t4) + 1 : 1, faites;
+                    int e, k;
+                    Texte t;
+                    if (tours > 2000) tours = 2000;
+                    t_init(&t, 200);
+                    for (e = 0; e < 3 && !abandon; e++) {
+                        ul32 c2 = 0;
+                        faites = 0;
+                        tk = sec();
+                        for (k = 0; k < nt[e]; k++) {
+                            m[k].crc = 0; m[k].fini = 0; m[k].tours = tours;
+                            if (creetache(tache_mp, &m[k], 65536, q, 0, 0, 0, &taches[k]) == 0) faites++;
+                        }
+                        for (k = 0; k < faites; k++) { void *a, *b, *c; attend(q, &a, &b, &c, 0x7FFFFFFF); }
+                        tk = sec() - tk;
+                        for (k = 0; k < nt[e]; k++) c2 = crc_mot(c2, m[k].crc);
+                        if (faites != nt[e] || tk <= 0.0) break;
+                        debit[e] = (double)nt[e] * (double)tours * (double)(taille / 4) / tk / 1048576.0;
+                        t.n = 0; t_ajout(&t, "rob.taches_mp."); t_entier(&t, nt[e]); t_ajout(&t, nt[e] > 1 ? "_taches" : "_tache");
+                        resultat(t.b, debit[e], "Mo/s", c2, 0);
+                    }
+                    if (debit[0] > 0.0 && debit[2] > 0.0) {
+                        t.n = 0; t_ajout(&t, "  gain des taches MP : 2 taches x "); t_reel(&t, debit[1] / debit[0], 2);
+                        t_ajout(&t, ", 4 taches x "); t_reel(&t, debit[2] / debit[0], 2);
+                        t_ajout(&t, " (MPProcessors = "); t_entier(&t, nproc ? (long)nproc() : -1);
+                        t_ajout(&t, " ; attendu : le nombre de processeurs)");
+                        j_ligne(t.b);
+                        resultat("rob.taches_mp.gain_2_taches", debit[1] / debit[0], "fois", 0, 0);
+                    }
+                    pf_free(t.b);
+                }
+                detruit(q);
                 { Texte t; t_init(&t, 60); t_ajout(&t, "rob.taches_mp_"); t_entier(&t, nproc ? (long)nproc() : 1); t_ajout(&t, "_processeurs");
-                  resultat(t.b, (double)taille / (sec() - t0) / 1048576.0, "Mo/s", comb, 0); pf_free(t.b); }
+                  resultat(t.b, t4 > 0.0 ? (double)taille / t4 / 1048576.0 : 0.0, "Mo/s", comb, 0); pf_free(t.b); }
                 if (comb != ref || lances != 4) rate("rob.taches_mp", "les taches MP ne donnent pas le meme resultat qu'un seul fil");
             }
         }

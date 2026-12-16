@@ -50,11 +50,14 @@ static long Ia, Ib;                    /* entiers */
 static u32 tampon[2048] __attribute__((aligned(32)));      /* 8 Ko, lignes de 32 octets */
 static u32 fpscr0 = 0, vscr0 = 0x00010000u;                 /* état d'origine (NJ = 1 au lancement de Mac OS) */
 
+static int sauve = 0;                                       /* 0.22 : rien à rendre tant que rien n'a été relevé */
 void instr_sauver(void) {
     fpscr0 = fpscr();
     if (instr_altivec) vscr0 = vscr();
+    sauve = 1;
 }
 void instr_finir(void) {
+    if (!sauve) return;                                     /* choix 1 et 0 : FPSCR et VSCR laissés tels quels */
     ecrire_fpscr(fpscr0);
     if (instr_altivec) ecrire_vscr(vscr0);
 }
