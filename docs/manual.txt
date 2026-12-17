@@ -83,7 +83,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Mac OS 9.1-9.2.2 pour SSS : clos (ORCHESTRE 003). Catalina : la cible 10.15
   est refusée par Xcode 27, d'où la variante Catalina sur Xcode 16.4 (§ 17.4).
 - Aucune action publique au nom d'Alex (issue, version, message) sans son oui
-  explicite. En attente : signalement MakePEF sur autc04/Retro68.
+  explicite. En attente : signalement MakePEF sur autc04/Retro68 (texte prêt, à poster par Alex).
 
 6. INTERFACE (« doc/UX guidelines.txt », classic-mac-tools, brouillon 2, lu le 17 déc.)
 - Règles qui touchent Gaia : 1.2 n'agir que sur demande ; 2 coin haut-gauche
@@ -105,13 +105,16 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Compte Apple Developer : à ouvrir (janv. 2027).
 
 8. QUESTIONS POUR ALEX
-- Marque/ESA.otf est dans un dépôt public : confirme que cette police peut y
-  rester (droits d'Espace Lollini sur le logo de l'ESA).
-- Signalement public sur autc04/Retro68 (défaut de MakePEF) : oui ou non ?
-- Bancs/ : les journaux de tes machines restent-ils publics ?
+- Réglées le 17 déc. : Marque/ESA.otf reste dans le dépôt public ; Bancs/ reste
+  public (journaux sans donnée personnelle, surtout G4 mini et MDD, machines de
+  référence).
+- Issue Retro68 (MakePEF) : accord d'Alex ; la session n'a pas le droit de la
+  poster (403). Texte prêt, à coller par Alex : voir la livraison du 17 déc.
+  Les réponses de l'équipe Retro68 seront à traiter avec courtoisie.
 
 9. JOURNAL (une ligne par tour)
 - 2026-12-16 sonde 0.22 (banc graphique DSp/GL, MP 1-2-4, choix 1 détaillé,
   cause du saut à la sortie).
 - 2026-12-17 ORCHESTRE 003 : workflow sobre, purge (4 exécutions, 28 fichiers
   produits), CLAUDE.md autonome, ce manuel, dépôt déclaré public.
+- 2026-12-17 (suite) décisions d'Alex : ESA.otf et Bancs/ restent publics ; issue Retro68 rédigée.
