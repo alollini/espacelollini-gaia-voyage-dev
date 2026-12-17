@@ -6,8 +6,9 @@
 #   GaiaVoyage-<v>-Windows.zip            Direct3D 11, Windows 10 et 11 (x86-64)
 #   GaiaVoyage-<v>-Linux-x86_64.tar.gz    OpenGL 4.3, X11 (Q4OS/TDE, Debian, Ubuntu, Xfce, MATE)
 #   GaiaVoyage-sonde-<s>.sit              la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC ; 31 caractères au plus)
-# Sans la case : tout est construit et essayé (Linux sous Xvfb, Windows avec le rendu par le processeur), rien
-# n'est publié. Une poussée sur la branche « essai-ci » fait de même (essais du workflow lui-même).
+# ORCHESTRE 003 (sobriété) : plus de construction à chaque envoi. Le workflow part sur une étiquette « v* » ou à la
+# main. À la main, Linux et la sonde sont toujours construits ; Mac et Windows seulement avec la case « Mac et
+# Windows » ou « Publish Release » (une version qu'Alex va essayer). Fichiers produits : 3 jours au plus.
 # ciel.bin (129 Mo) vient de la branche « donnees » (deux morceaux de 64 Mo, contrôlés par SHA256SUMS).
 name: build
 
@@ -18,8 +19,12 @@ on:
         description: "Publish Release"
         type: boolean
         default: false
+      complet:
+        description: "Mac et Windows aussi (sans publier)"
+        type: boolean
+        default: false
   push:
-    branches: [essai-ci]
+    tags: ["v*"]
 
 permissions:
   contents: write
@@ -34,6 +39,7 @@ env:
 jobs:
   mac:
     name: Mac (${{ matrix.variante }})
+    if: github.event_name == 'push' || inputs.complet || inputs.publish
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +79,7 @@ jobs:
         with:
           name: mac-${{ matrix.variante }}
           path: GaiaVoyage-*-Mac-*.zip
-          retention-days: 1
+          retention-days: 3
 
   linux:
     name: Linux
@@ -107,7 +113,7 @@ jobs:
         with:
           name: linux
           path: GaiaVoyage-*-Linux-x86_64.tar.gz
-          retention-days: 1
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -118,6 +124,7 @@ jobs:
 
   windows:
     name: Windows (MinGW-w64)
+    if: github.event_name == 'push' || inputs.complet || inputs.publish
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -137,13 +144,14 @@ jobs:
         with:
           name: windows-construit
           path: GaiaVoyage-*-Windows-sans-cache.zip
-          retention-days: 1
+          retention-days: 3
 
   # Le compilateur de shaders de Windows met environ 30 s pour la passe finale : l'essai les compile une fois et
   # les garde dans shaders_d3d11.bin, qui part dans le zip publié (démarrage immédiat chez l'utilisateur).
   windows-essai:
     name: Windows (essai et shaders compilés)
     needs: windows
+    if: github.event_name == 'push' || inputs.complet || inputs.publish
     runs-on: windows-2022
     steps:
       - uses: actions/download-artifact@v4
@@ -170,7 +178,7 @@ jobs:
         with:
           name: windows
           path: GaiaVoyage-*-Windows.zip
-          retention-days: 1
+          retention-days: 3
 
   sonde:
     name: Sonde Mac OS 9
@@ -201,7 +209,7 @@ jobs:
         with:
           name: sonde
           path: GaiaVoyage-sonde-*.sit
-          retention-days: 1
+          retention-days: 3
 
   publier:
     name: Publication

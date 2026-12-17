@@ -1,11 +1,9 @@
-# GaiaVoyage — essai sur Mac (machines de GitHub), à la demande ou à chaque envoi sur la branche essai-mac :
+# GaiaVoyage — essai sur Mac (machines de GitHub), à la demande seulement (ORCHESTRE 003) :
 # shaders Metal compilés hors ligne, app et économiseur construits, formats ProRes acceptés, puis, si la machine a un
 # processeur graphique utilisable, un petit tournage sans fenêtre (fichiers .mov et journal joints au résultat).
 name: essai-mac
 on:
   workflow_dispatch:
-  push:
-    branches: [essai-mac]
 jobs:
   essai:
     runs-on: macos-15

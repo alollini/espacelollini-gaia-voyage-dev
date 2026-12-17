@@ -1,0 +1,117 @@
+GaiaVoyage - manuel pour Claude                              docs/manual.txt
+==============================================================================
+À lire après CLAUDE.md quand on reprend le travail. Ici : l'état, les
+décisions, les portes fermées. Les raisons détaillées, version par version,
+sont dans PLAN.txt (§ indiqués). Tenir à jour à chaque tour : la section
+touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex.
+
+1. BUT ET FICHIERS
+- Économiseur d'écran et application aux données Gaia DR4 (15,2 M d'étoiles).
+  Mac : Swift + Metal (Sources/). Windows et Linux : C, Direct3D 11 / OpenGL
+  4.3 (PC/). Noyau portable en C89 (Portable/). Sonde Mac OS 9 PowerPC
+  (Portable/mac9/, Portable/sonde.c, Portable/instructions.c).
+- Données : Donnees/ (ciel.bin n'est PAS dans main : branche « donnees »,
+  deux morceaux de 64 Mo, contrôlés par SHA256SUMS). Marque/ESA.otf : glyphes
+  « r » et « e » pour le logo ESA ; le logo n'est jamais redessiné.
+- Bancs/ : journaux de la sonde (G4, M4, Mac Pro), noms datés.
+- Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
+  essai_banc_graphique.c (essai Linux du banc graphique, ASan).
+- FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
+
+2. ETAT (17 déc. 2026)
+- Application 0.20 publiée (v0.20, 5 fichiers : Mac universel, Mac Catalina,
+  Windows, Linux, sonde 0.20). Noyau/sonde en 0.22 dans main, non publiés.
+- Sonde 0.22 livrée à Alex le 16 déc. : banc graphique QuickDraw, DrawSprocket,
+  OpenGL (AGL) ; RAVE seulement énuméré ; tâches MP à 1, 2, 4 ; choix 1 avec
+  le temps hors des six parts ; trace de sortie « GaiaVoyage sortie.txt ».
+- Jamais essayé sur vrai Mac OS 9 : DrawSprocket, OpenGL, tâches MP du banc
+  complet. Premier essai réel : Power Mac G4 MDD d'Alex (touches 3, 0, 1).
+- Attendu d'Alex : journaux du MDD (0.22 et 0.21), banc du mini Intel, essai
+  de 30 min du binaire Linux sur le Mac Pro 2013 (gpu-test-2.sh), bouton
+  « Publish Release » pour une version à jour.
+- Attendu de SSS : réponse à ses demandes 5 et 6 avec les journaux du MDD.
+- Pas fait : mesure RAVE / QD3D / Glide (étapes D3, D5 d'ORCHESTRE 002),
+  échange de pages DrawSprocket, mode endurance 30 min, comparer_bancs.py,
+  signature et notarisation macOS (compte Apple Developer, janv. 2027).
+
+3. DECISIONS (qui, quand, pourquoi : PLAN.txt)
+- Priorités d'Alex : 1 stabilité, 2 fiabilité, 3 performance (§ 1).
+- Linux/Windows : un seul code C, OpenGL par sokol_gfx, rendu processeur en
+  secours ; rien de Vulkan, ni Proton ni Steam (§ 23).
+- Sonde livrée toujours par Outils/paquet_sonde.py : il corrige la taille des
+  données du conteneur PEF que MakePEF de Retro68 annonce trop courte (cause
+  du saut à la sortie, § 29.4, 90 %).
+- Mac OS 9 : livrer un .sit (app + lisez-moi), jamais de .dsk ; lisez-moi
+  MacRoman CR, ASCII pur ; noms de 31 caractères au plus, sans « : / * ».
+- Code nouveau du banc graphique : d'abord Outils/essai_banc_graphique.c.
+- Programme GPU nouveau (Linux) : 30 min sous gpu-test-2.sh avant d'être
+  laissé sans témoin (Mac Pro 2013, Q4OS, radeonsi).
+- Sobriété (ORCHESTRE 003, 17 déc.) : workflow sur étiquette « v* » ou à la
+  main ; Mac et Windows seulement pour une version qu'Alex va essayer ;
+  fichiers produits 3 jours au plus ; purge faite le 17 déc.
+- Le Power Mac G4 MDD (bi 867 MHz, GeForce4 MX, Mac OS 9.2.2, ROM 9.6.1) est
+  l'étalon natif. SSS reste en Mac OS 9.0.4 (le sujet 9.1-9.2.2 est clos).
+- Diffusion macOS : Developer ID + notarisation, à faire avec le compte Apple
+  (§ 28). Étiquettes « Verified » : clé SSH créée sur le Mac mini M4 d'Alex
+  par lui, jamais confiée à un fil dans le nuage (ORCHESTRE 003 § 6).
+
+4. COMPILER ET ESSAYER
+- Mac : bash build.sh ; installateur : bash build.sh installer (Alex).
+- Linux : bash PC/construire.sh linux construit ; essai Xvfb en 45 s (voir le
+  workflow). Windows : bash PC/construire.sh windows construit (MinGW).
+- Sonde Mac OS 9 (Retro68, jamais d'essai sur machine dans la session) :
+  R=/home/claude/r68/Retro68-build/toolchain
+  export LD_LIBRARY_PATH=/home/claude/r68/libs/usr/lib/x86_64-linux-gnu
+  mkdir /tmp/constr_sonde && cd /tmp/constr_sonde
+  cmake <dépôt>/Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release
+  make -j2        (toutes les cibles : GaiaSonde.bin en sort)
+  python3 <dépôt>/Outils/paquet_sonde.py GaiaSonde.bin <dépôt>/Portable/mac9/LISEZMOI_sonde.txt 0.22 GaiaVoyage-sonde-0.22.sit
+  Sans la chaîne locale : workflow « build » (Linux + sonde), fichier « sonde ».
+- Essai du banc graphique sous Linux :
+  cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c noyau.c maths.c -o /tmp/essai_gfx -lm
+  /tmp/essai_gfx 1920 1200 [d|g] [x <nom à sauter>]
+- Une session de Claude ne peut ni créer ni modifier une version (Releases) :
+  seul le workflow « build » le fait (case « Publish Release »).
+- Commits : auteur « Alexandre Lollini » <12020669+alollini@users.noreply.github.com>.
+
+5. PORTES FERMEES (ne pas rouvrir sans Alex)
+- Claude ne prend pas le contrôle du Mac d'Alex (données à ne pas partager).
+- Pas de logo ESA dessiné en code ; pas de .dsk pour Mac OS 9.
+- Pas de Vulkan sur Mac Pro 2013 ; pas de Proton ; pas de Steam.
+- Rien n'est exécuté ni téléchargé de source non fiable sans accord d'Alex ;
+  les ROM ne vont jamais dans un dépôt ni dans une version.
+- Mac OS 9.1-9.2.2 pour SSS : clos (ORCHESTRE 003). Catalina : la cible 10.15
+  est refusée par Xcode 27, d'où la variante Catalina sur Xcode 16.4 (§ 17.4).
+- Aucune action publique au nom d'Alex (issue, version, message) sans son oui
+  explicite. En attente : signalement MakePEF sur autc04/Retro68.
+
+6. INTERFACE (« doc/UX guidelines.txt », classic-mac-tools, brouillon 2, lu le 17 déc.)
+- Règles qui touchent Gaia : 1.2 n'agir que sur demande ; 2 coin haut-gauche
+  = économiseur, Esc rend la main ; 5 utilisable en 1024 x 768 ; 6 raccourcis
+  identiques partout. La page n'a pas de section « boîtes de dialogue » : la
+  règle « OK en bas à droite, Annuler à sa gauche » d'ORCHESTRE 003 n'y est
+  pas encore écrite.
+- Ecarts notés : l'application et la sonde n'ont ni fenêtre ni bouton de
+  dialogue (plein écran, aide à l'écran, touches). Sonde : arrêt par Echap,
+  Cmd-Q, Cmd-point ou clic (conforme). Le banc graphique ouvre des fenêtres
+  OpenGL sans titre ni bouton : voulu pour la mesure, à signaler dans le
+  lisez-moi si Alex s'en étonne. Aucun écart connu sur les raccourcis.
+
+7. HORS DEPOT (nommé, Alex le garde)
+- ROM de Mac (dont 9.6.1 du MDD) : chez Alex, confiées au fil SSS pour
+  comparaison (outil tbxi) ; jamais ici.
+- Disques et systèmes Mac OS 9, licences d'outils : chez Alex.
+- Journaux bruts des machines : chez Alex ; ici seulement Bancs/ (texte).
+- Compte Apple Developer : à ouvrir (janv. 2027).
+
+8. QUESTIONS POUR ALEX
+- Marque/ESA.otf est dans un dépôt public : confirme que cette police peut y
+  rester (droits d'Espace Lollini sur le logo de l'ESA).
+- Signalement public sur autc04/Retro68 (défaut de MakePEF) : oui ou non ?
+- Bancs/ : les journaux de tes machines restent-ils publics ?
+
+9. JOURNAL (une ligne par tour)
+- 2026-12-16 sonde 0.22 (banc graphique DSp/GL, MP 1-2-4, choix 1 détaillé,
+  cause du saut à la sortie).
+- 2026-12-17 ORCHESTRE 003 : workflow sobre, purge (4 exécutions, 28 fichiers
+  produits), CLAUDE.md autonome, ce manuel, dépôt déclaré public.

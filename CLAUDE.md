@@ -1,7 +1,29 @@
 # GaiaVoyage — consignes pour chaque session
 
 Économiseur d'écran aux données Gaia (ESA), par Espace Lollini. Tout est en français
-(code, commentaires, journaux, textes). Plan, choix et raisons : PLAN.txt.
+(code, commentaires, journaux, textes). Dépôt PUBLIC : avant chaque envoi, aucune donnée
+privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
+
+## Pour reprendre le travail si le fil est perdu
+
+- But : voyage parmi 15,2 millions d'étoiles Gaia DR4. Metal (Mac), Direct3D 11 (Windows),
+  OpenGL 4.3 (Linux), noyau portable en C ; plus la « sonde » Mac OS 9 (PowerPC), outil de
+  mesure du processeur et du dessin pour l'émulateur ShapeShiftShaver (SSS) et pour le vrai
+  Power Mac G4 MDD d'Alex (l'étalon natif depuis le 17 déc.).
+- Lire dans l'ordre : ce fichier, `docs/manual.txt` (décisions, portes fermées, état),
+  `FILS.txt` (demandes en cours), puis `PLAN.txt` (raisons détaillées, § par version).
+- Compiler et essayer : `LISEZMOI.txt` ; Mac : `bash build.sh` (ou `build.sh installer`) ;
+  Linux/Windows : `bash PC/construire.sh linux|windows construit` ; sonde Mac OS 9 :
+  `Portable/mac9/` avec Retro68 (commande exacte dans `docs/manual.txt` § 4).
+- Machines de GitHub : workflow « build » (Actions > build > Run workflow), seulement sur
+  étiquette `v*` ou à la main ; Mac et Windows seulement avec la case « Mac et Windows »
+  ou « Publish Release » ; fichiers produits gardés 3 jours au plus. Les essais courants
+  se font sous Linux (Xvfb, rendu processeur).
+- Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
+  Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
+  machines. `ciel.bin` : branche « donnees » de ce dépôt.
+- État : sonde 0.22 livrée le 16 déc. (Mac OS 9) ; application 0.20 publiée (v0.20, 15 déc.) ;
+  attente des journaux du G4 MDD (touches 3, 0, 1) ; voir `docs/manual.txt` § 2.
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 
@@ -15,6 +37,10 @@
 - Chaque fil n'écrit que dans son propre dépôt. Les directives du fil Coordination
   arrivent par des fichiers ORCHESTRE numérotés : les résumer en une entrée INFO.
 - Cette boîte remplace les notes .txt séparées destinées à l'autre fil.
+- Chaque tour : mettre à jour `docs/manual.txt` (section touchée + une ligne au journal § 9).
+- Interface : lire « doc/UX guidelines.txt » du dépôt public alollini/classic-mac-tools avant
+  de toucher à une fenêtre ; ne pas la recopier ; noter les écarts dans le manuel (§ 6).
+- Jetons : réponses courtes, pas de rapport quand une ligne suffit, lire un fichier une fois.
 
 ## Priorités (ordre fixé par Alex)
 

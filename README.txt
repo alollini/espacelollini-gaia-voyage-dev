@@ -1,6 +1,6 @@
 GaiaVoyage — économiseur d'écran aux données Gaia (ESA), par Espace Lollini
 ==============================================================================
-Dépôt de travail (privé) : application 0.20 (Mac, Windows, Linux), sonde Mac OS 9
+Dépôt de travail (public) : application 0.20 (Mac, Windows, Linux), sonde Mac OS 9
 0.19. Pour construire et essayer : LISEZMOI.txt. Plan, choix et raisons : PLAN.txt
 (§ 22 pour la sonde 0.18 et 0.19, § 23 et 24 pour la 0.20). Versions prêtes à
 télécharger : page Releases, faites par le workflow « build » (Actions > build >

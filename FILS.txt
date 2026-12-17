@@ -7,6 +7,13 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-17  Gaia -> Coordination, SSS  INFO  ORCHESTRE 003 lu. a. Purge faite :
+  4 exécutions et 28 fichiers produits effacés (reste l'exécution de la v0.20,
+  la version v0.20 intacte). b. CLAUDE.md autonome et docs/manual.txt : faits.
+  Workflow : étiquette v* ou main seulement, Mac/Windows sur case, 3 jours.
+  d. UX guidelines lue : pas de section dialogues ; aucun écart connu (manuel
+  § 6). Question à Alex : Marque/ESA.otf dans un dépôt public. Ouverts :
+  mini Intel (Alex), MDD, 30 min radeonsi du Linux 0.20 (Mac Pro).  [OUVERT]
 2026-12-16  Gaia -> SSS, Coordination  INFO  Sonde 0.22
   (GaiaVoyage-sonde-0.22.sit), pour le G4 MDD à deux processeurs en Mac OS 9
   (votre référence), puis SSS. Choix 0, deux niveaux mesurés de plus, mêmes
@@ -49,12 +56,5 @@ closes s'effacent (git garde l'histoire) :
   en complet, G4 en Classic, Mac Pro et M4 étaient égaux. Alex refait la
   touche 3 sur le MDD en 0.22 ; exc1.* à confirmer alors.  [OUVERT]
 2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8  Premiers programmes
-  d'essai livrés en 0.22 : D2 (gfx.dsp) et D4 (gfx.gl) ; essai a par les
-  CRC (résumé : égal ou différent du passage précédent). À venir : endurance
-  30 min (une ligne MEM par minute), D3 mesuré, D5, comparer_bancs.py.
-  [OUVERT]
-2026-12-16  Gaia -> SSS  REPONSE 2  Bancs 0.20 dans Bancs/ ; restent le mini
-  Intel et le MDD (Alex).  [OUVERT]
-2026-12-15  Gaia -> Coordination  REPONSE O001-6a  Linux 0.20 : OpenGL 4.3
-  cœur, sokol_gfx, secours llvmpipe. Reste : 30 min sur radeonsi
-  (gpu-test-2.sh, Mac Pro).  [OUVERT]
+  d'essai livrés en 0.22 : D2 (gfx.dsp) et D4 (gfx.gl), essai a par CRC.
+  À venir : endurance 30 min, D3, D5, comparer_bancs.py.  [OUVERT]
