@@ -23,6 +23,10 @@ on:
         description: "Mac et Windows aussi (sans publier)"
         type: boolean
         default: false
+      essai_signature:
+        description: "Essai de signature seul : nom d'une étiquette d'essai (ex. v0.0-essai-signature), rien d'autre n'est construit"
+        type: string
+        default: ""
   push:
     tags: ["v*"]
 
@@ -39,7 +43,7 @@ env:
 jobs:
   mac:
     name: Mac (${{ matrix.variante }})
-    if: github.event_name == 'push' || inputs.complet || inputs.publish
+    if: (github.event_name == 'push' || inputs.complet || inputs.publish) && inputs.essai_signature == ''
     strategy:
       fail-fast: false
       matrix:
@@ -83,6 +87,7 @@ jobs:
 
   linux:
     name: Linux
+    if: inputs.essai_signature == ''
     runs-on: ubuntu-22.04        # glibc 2.35 : marche aussi sur les Debian et Ubuntu plus récentes
     steps:
       - uses: actions/checkout@v4
@@ -124,7 +129,7 @@ jobs:
 
   windows:
     name: Windows (MinGW-w64)
-    if: github.event_name == 'push' || inputs.complet || inputs.publish
+    if: (github.event_name == 'push' || inputs.complet || inputs.publish) && inputs.essai_signature == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -151,7 +156,7 @@ jobs:
   windows-essai:
     name: Windows (essai et shaders compilés)
     needs: windows
-    if: github.event_name == 'push' || inputs.complet || inputs.publish
+    if: (github.event_name == 'push' || inputs.complet || inputs.publish) && inputs.essai_signature == ''
     runs-on: windows-2022
     steps:
       - uses: actions/download-artifact@v4
@@ -182,6 +187,7 @@ jobs:
 
   sonde:
     name: Sonde Mac OS 9
+    if: inputs.essai_signature == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -211,15 +217,31 @@ jobs:
           path: GaiaVoyage-sonde-*.sit
           retention-days: 3
 
+  # Essai de la signature de l'étiquette (secret SIGNING_KEY), sans rien construire ni publier.
+  signature:
+    name: Essai de signature
+    if: github.event_name == 'workflow_dispatch' && inputs.essai_signature != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Étiquette signée ${{ inputs.essai_signature }}
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: bash .github/signer_etiquette.sh "${{ inputs.essai_signature }}"
+
   publier:
     name: Publication
     needs: [mac, linux, windows, windows-essai, sonde]
-    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.essai_signature == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { path: fichiers, merge-multiple: true }
+      - name: Étiquette v${{ env.VERSION }} signée (Verified)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: bash .github/signer_etiquette.sh "v${VERSION}"
       - name: Version v${{ env.VERSION }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -229,6 +251,6 @@ jobs:
           if gh release view "v${VERSION}" > /dev/null 2>&1; then
             gh release upload "v${VERSION}" fichiers/* --clobber
           else
-            gh release create "v${VERSION}" fichiers/* --target "${GITHUB_SHA}" --title "GaiaVoyage ${VERSION}" \
+            gh release create "v${VERSION}" fichiers/* --verify-tag --title "GaiaVoyage ${VERSION}" \
               --notes-file .github/notes_version.md
           fi
