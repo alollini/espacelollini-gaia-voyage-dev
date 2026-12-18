@@ -122,3 +122,23 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   produits), CLAUDE.md autonome, ce manuel, dépôt déclaré public.
 - 2026-12-17 (suite) décisions d'Alex : ESA.otf et Bancs/ restent publics ; issue Retro68 rédigée.
 - 2026-12-18 étiquettes signées : script, essai Verified réussi ; issue Retro68 postée par Alex.
+
+10. DATASETS SEPARES (demande d'Alex, 18 déc. ; PROPOSITION en attente de son accord)
+- Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec
+  l'application), MEDIUM (= le catalogue actuel), ENORME (plus de DR4, nébuleuses
+  plus fines, ciel plus net ; fabriqué par Alex sur son M4 avec nos scripts,
+  hébergé sur espacelollini.com). Seul MINIMAL part avec l'application.
+- Format commun NOM.dataset : conteneur « GVDS » (en-tête + table d'entrées
+  nom/type/version/position/taille/CRC32) qui reprend tels quels ciel.bin v5,
+  nebuleuses.bin v3, images, ou le catalogue « petit » : rien n'est converti.
+- Hébergement : une version « donnees-1 » du même dépôt (fichiers jusqu'à 2 Gio,
+  hors historique git), créée par un workflow ; MEDIUM et MINIMAL assemblés en CI
+  depuis la branche « donnees » (pas de nouveau gros fichier dans git).
+- Numérotation synchronisée « rNN » (r23, r24...) : « Gaia rNN » sous Mac OS 9,
+  « GaiaVoyage rNN » ailleurs ; journaux Gaia-rNN-AAMMJJHHMMSS.txt (25 car.).
+- Sonde r23 : déroulement sans intervention : banc complet (3), banc graphique
+  (0), animation (1), puis mode « performance max » (étoiles et ciel, sans texte,
+  15 i/s au moins, jusqu'à 30) ; deux journaux : cumul + état (reprise).
+- Linux 0.20 sur mini 2012 (Intel HD 4000) : 3 i/s ; l'exigence OpenGL 4.3
+  (calcul sur la carte, PC/shaders/glsl.inc) renvoie très probablement au rendu
+  processeur (llvmpipe). A confirmer par journal.txt (GL_RENDERER, GL_VERSION).
