@@ -53,7 +53,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   l'étalon natif. SSS reste en Mac OS 9.0.4 (le sujet 9.1-9.2.2 est clos).
 - Diffusion macOS : Developer ID + notarisation, à faire avec le compte Apple
   (§ 28). Étiquettes « Verified » : clé SSH créée sur le Mac mini M4 d'Alex
-  par lui, jamais confiée à un fil dans le nuage (ORCHESTRE 003 § 6).
+  par lui, jamais confiée à un fil dans le nuage (ORCHESTRE 003 § 6). Fait le 18 déc. :
+  secret SIGNING_KEY du dépôt ; la publication signe l'étiquette vX.YY en SSH
+  (.github/signer_etiquette.sh) ; essai « Verified » réussi sur v0.0-essai-signature
+  (Actions > build > essai_signature = nom d'étiquette ; ne construit rien).
 
 4. COMPILER ET ESSAYER
 - Mac : bash build.sh ; installateur : bash build.sh installer (Alex).
@@ -118,3 +121,4 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-17 ORCHESTRE 003 : workflow sobre, purge (4 exécutions, 28 fichiers
   produits), CLAUDE.md autonome, ce manuel, dépôt déclaré public.
 - 2026-12-17 (suite) décisions d'Alex : ESA.otf et Bancs/ restent publics ; issue Retro68 rédigée.
+- 2026-12-18 étiquettes signées : script, essai Verified réussi ; issue Retro68 postée par Alex.
