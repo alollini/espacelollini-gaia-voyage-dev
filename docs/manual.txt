@@ -123,22 +123,34 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-17 (suite) décisions d'Alex : ESA.otf et Bancs/ restent publics ; issue Retro68 rédigée.
 - 2026-12-18 étiquettes signées : script, essai Verified réussi ; issue Retro68 postée par Alex.
 
-10. DATASETS SEPARES (demande d'Alex, 18 déc. ; PROPOSITION en attente de son accord)
-- Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec
-  l'application), MEDIUM (= le catalogue actuel), ENORME (plus de DR4, nébuleuses
-  plus fines, ciel plus net ; fabriqué par Alex sur son M4 avec nos scripts,
-  hébergé sur espacelollini.com). Seul MINIMAL part avec l'application.
-- Format commun NOM.dataset : conteneur « GVDS » (en-tête + table d'entrées
-  nom/type/version/position/taille/CRC32) qui reprend tels quels ciel.bin v5,
-  nebuleuses.bin v3, images, ou le catalogue « petit » : rien n'est converti.
-- Hébergement : une version « donnees-1 » du même dépôt (fichiers jusqu'à 2 Gio,
-  hors historique git), créée par un workflow ; MEDIUM et MINIMAL assemblés en CI
-  depuis la branche « donnees » (pas de nouveau gros fichier dans git).
-- Numérotation synchronisée « rNN » (r23, r24...) : « Gaia rNN » sous Mac OS 9,
-  « GaiaVoyage rNN » ailleurs ; journaux Gaia-rNN-AAMMJJHHMMSS.txt (25 car.).
-- Sonde r23 : déroulement sans intervention : banc complet (3), banc graphique
-  (0), animation (1), puis mode « performance max » (étoiles et ciel, sans texte,
-  15 i/s au moins, jusqu'à 30) ; deux journaux : cumul + état (reprise).
-- Linux 0.20 sur mini 2012 (Intel HD 4000) : 3 i/s ; l'exigence OpenGL 4.3
-  (calcul sur la carte, PC/shaders/glsl.inc) renvoie très probablement au rendu
-  processeur (llvmpipe). A confirmer par journal.txt (GL_RENDERER, GL_VERSION).
+10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
+- Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
+  MEDIUM (= le catalogue actuel, 143 Mo), ENORME (plus de DR4, nébuleuses plus fines, ciel plus net ; fabriqué par
+  Alex sur son M4 avec nos scripts, hébergé sur espacelollini.com : scripts à écrire).
+- Format NOM.dataset : conteneur GVDS (Outils/faire_dataset.py, disposition en tête du fichier) ; chaque entrée est un
+  fichier existant copié tel quel : ciel-5 (ciel.bin v5), neb-3, webp/png/jpeg, texte, petit-1. Noms d'entrées :
+  ciel, nebuleuses, voie_lactee (webp), voie_lactee_png, halpha, centre_galactique, centre_galactique_txt, petit.
+- MINIMAL : Outils/reduire_ciel.py retire des étoiles de ciel.bin (mêmes tables, même code d'écriture que
+  preparer_donnees.py) : gardées = plus brillantes que 9 vues du Soleil, à moins de 60 pc du Soleil, à moins de 25 pc
+  d'une destination, magnitude absolue <= -4, « diffuses » ; la lumière des retirées reste dans la lueur de la feuille
+  voisine. Ciel à demi-définition. Comparé à MEDIUM avec Outils/apercu.py (Soleil-Orion, Pléiades, Sagittaire, Cygne,
+  Carène) : proche, ciel un peu moins dense ; la Voie lactée vient de la carte (elle doit être à côté de ciel.bin).
+  Le complément de naines rouges ne comble QUE ce que Gaia DR4 ne peut pas contenir : il ne remplace pas les étoiles
+  retirées (option --limite de reduire_ciel.py pour essayer autre chose, non testée au rendu GPU).
+- Fabrication : python3 -I Outils/fabriquer_datasets.py Donnees destinations.txt Portable/GaiaPetit.bin SORTIE ;
+  workflow « datasets » (Actions > datasets > Run workflow, case « Publish Release », révision N) : version
+  « donnees-N » signée avec TEST, MINIMAL, MEDIUM et SHA256SUMS. Fichiers jusqu'à 2 Gio, hors historique git.
+- Règles de choix à coder en r23 (Alex, 18 déc.) : plusieurs jeux à côté de l'application ; l'économiseur choisit
+  seul ; l'application et Gaia Mac OS 9 proposent le choix avant de démarrer, partent seules s'il n'y en a qu'un,
+  et donnent un message d'erreur expliqué si aucun jeu n'est trouvé ou si l'un est invalide (CRC, format, version).
+  GaiaVoyage accepte aussi TEST (machine très lente) ; Gaia Mac OS 9 pourra prendre MINIMAL pour la partie
+  visuelle finale si SSS accélère le dessin.
+- Numérotation synchronisée « rNN » (r23, r24...) : « Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs ;
+  journaux Gaia-rNN-AAMMJJHHMMSS.txt (25 car.).
+- Sonde r23 : sans intervention : banc complet (3), banc graphique (0), animation (1), puis mode « performance max »
+  (étoiles et ciel, sans texte, 15 i/s au moins, jusqu'à 30, 2x2 et étoiles d'un pixel si besoin) ; deux journaux :
+  cumul + état (reprise) ; arrêt par clic, Échap ou q.
+- Linux 0.20 sur mini 2012 (Intel HD 4000) : 3 i/s ; l'exigence OpenGL 4.3 (calcul sur la carte, PC/shaders/glsl.inc)
+  renvoie très probablement au rendu processeur (llvmpipe). A confirmer par journal.txt (GL_RENDERER, GL_VERSION).
+  Variante OpenGL 3.3/4.2 sans calcul sur la carte : chantier à faire après les datasets.
+- Journal : 2026-12-18 datasets (format, MINIMAL, workflow).

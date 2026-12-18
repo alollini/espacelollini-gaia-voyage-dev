@@ -107,10 +107,13 @@ def _etale21(x):                       # 21 bits -> 63 bits, un bit sur trois (c
         x = (x | (x << np.uint64(d))) & np.uint64(m)
     return x
 
+def code_morton(pos):
+    q = np.clip(np.floor(pos.astype(np.float64) + 2.0**20), 0, 2**21 - 1).astype(np.uint64)
+    return _etale21(q[:, 0]) | (_etale21(q[:, 1]) << np.uint64(1)) | (_etale21(q[:, 2]) << np.uint64(2))
+
 def feuilles_octree(pos):
     # cube de ± 2^20 pc (1 Mpc : M31 et M33 compris), cases de 1 pc ; on coupe en 8 tant qu'il y a trop d'étoiles
-    q = np.clip(np.floor(pos.astype(np.float64) + 2.0**20), 0, 2**21 - 1).astype(np.uint64)
-    code = _etale21(q[:, 0]) | (_etale21(q[:, 1]) << np.uint64(1)) | (_etale21(q[:, 2]) << np.uint64(2))
+    code = code_morton(pos)
     ordre = np.argsort(code, kind='stable'); code = code[ordre]
     feuilles, pile = [], [(0, len(code), 63)]
     while pile:
@@ -156,7 +159,9 @@ def emballer_v5(q17, m9, c6, dif):
 def ecrire_ciel_v4(chemin, tout, gal, lut, fdl, rho, f_nb, selection):
     return ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=4)
 
-def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5):
+def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5, perdues=None):
+    # perdues (Outils/reduire_ciel.py, jeu MINIMAL) : étoiles retirées du catalogue ; leur lumière reste dans la lueur
+    # de la feuille voisine (dans l'ordre de Morton), pour que la Voie lactée ne s'éteigne pas.
     # version 5 (0.12) : positions sur 17 bits, 8 octets par étoile ; version 4 (0.11) : 12 bits, 6 octets
     bits = 17 if version == 5 else 12
     qmax = 2**bits - 1; demi = qmax/2.0                # 65 535,5 ou 2 047,5
@@ -175,6 +180,14 @@ def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5):
     centres = np.zeros((nf, 4), np.float32)           # centre des étoiles de la feuille et dispersion (pc)
     seuils = np.ceil((np.arange(-10, 22) + 14.0)/0.0625).astype(np.int64)    # m9 < seuil <=> M < -10, -9, ..., +21
     err_max = 0.0
+    Ld = Cd = np.zeros(nf)
+    if perdues is not None:
+        premier = code_morton(pos)[ordre][[a for a, _ in feuilles]]
+        pf = np.clip(np.searchsorted(premier, code_morton(perdues['p']), side='right') - 1, 0, nf - 1)
+        Mp = (perdues['k'] & 0xFFFF).astype(np.float64)*0.001 - 20.0
+        Lp = 10.0**(-0.4*(np.round((Mp + 14.0)/0.0625)*0.0625 - 14.0))
+        c6p = ((perdues['k'] >> 16) & 0xFF) >> 2
+        Ld = np.bincount(pf, Lp, nf); Cd = np.bincount(pf, Lp*c6p, nf)
     for i, (a, b) in enumerate(feuilles):
         idx = ordre[a:b]
         idx = idx[np.argsort(m9[idx], kind='stable')]                         # la plus brillante d'abord
@@ -193,8 +206,9 @@ def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5):
         L = 10.0**(-0.4*(-14.0 + 0.0625*m9[idx].astype(np.float64)))
         sL = np.concatenate([np.cumsum(L[::-1])[::-1], [0.0]])                  # lumière des rangs >= r
         sC = np.concatenate([np.cumsum((L*c6[idx])[::-1])[::-1], [0.0]])
-        lumieres[i] = sL[t]
-        couleurs[i] = np.clip(np.round(np.where(sL[t] > 0, sC[t]/np.maximum(sL[t], 1e-300), 63.0)*4 + 2), 0, 255)
+        Lt = sL[t] + Ld[i]
+        lumieres[i] = Lt
+        couleurs[i] = np.clip(np.round(np.where(Lt > 0, (sC[t] + Cd[i])/np.maximum(Lt, 1e-300), 63.0)*4 + 2), 0, 255)
         g = p.mean(0); centres[i, :3] = g
         centres[i, 3] = max(math.sqrt(float(((p - g)**2).sum(1).mean())/3.0), 1e-3)
     rayons = table_rayons()

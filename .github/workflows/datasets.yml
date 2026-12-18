@@ -1,0 +1,71 @@
+# GaiaVoyage — fabrique et publie les jeux de données : TEST.dataset, MINIMAL.dataset, MEDIUM.dataset (format GVDS).
+# Actions > datasets > Run workflow > cocher « Publish Release » > Run workflow : une version « donnees-N » dont les
+# fichiers à télécharger sont les trois jeux et SHA256SUMS. Sans la case : les jeux sont fabriqués et contrôlés, rien
+# n'est publié (fichiers gardés 3 jours). Les jeux ne changent presque jamais : une seule version suffit tant que les
+# données ne changent pas (nouvelle révision seulement si le catalogue change).
+# ciel.bin (129 Mo) vient de la branche « donnees » (deux morceaux de 64 Mo, contrôlés par SHA256SUMS).
+name: datasets
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: "Révision des données (donnees-N)"
+        type: string
+        default: "1"
+      publish:
+        description: "Publish Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  fabriquer:
+    name: Fabriquer les jeux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: donnees, path: _donnees }
+      - name: ciel.bin
+        run: |
+          cat _donnees/ciel.bin.morceau0 _donnees/ciel.bin.morceau1 > Donnees/ciel.bin
+          test "$(sha256sum Donnees/ciel.bin | cut -d' ' -f1)" = "$(tail -n 1 _donnees/SHA256SUMS | cut -d' ' -f1)"
+      - name: Outils
+        run: sudo apt-get update -q && sudo apt-get install -y -q python3-numpy python3-pil
+      - name: Fabrication et contrôles
+        run: |
+          python3 -I Outils/fabriquer_datasets.py Donnees destinations.txt Portable/GaiaPetit.bin jeux --revision "${{ inputs.revision }}"
+          cd jeux && sha256sum TEST.dataset MINIMAL.dataset MEDIUM.dataset > SHA256SUMS && cat SHA256SUMS && ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jeux
+          path: jeux/*
+          retention-days: 3
+
+  publier:
+    name: Publication
+    needs: fabriquer
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: jeux, path: jeux }
+      - name: Étiquette donnees-${{ inputs.revision }} signée (Verified)
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: bash .github/signer_etiquette.sh "donnees-${{ inputs.revision }}"
+      - name: Version donnees-${{ inputs.revision }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ls -l jeux
+          if gh release view "donnees-${{ inputs.revision }}" > /dev/null 2>&1; then
+            gh release upload "donnees-${{ inputs.revision }}" jeux/* --clobber
+          else
+            gh release create "donnees-${{ inputs.revision }}" jeux/* --verify-tag \
+              --title "Jeux de données GaiaVoyage, révision ${{ inputs.revision }}" --notes-file .github/notes_donnees.md
+          fi
