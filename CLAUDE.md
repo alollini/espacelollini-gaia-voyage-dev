@@ -25,8 +25,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
 - État : r23 publiée le 19 déc. (et donnees-2). r24 dans main (ordre des concessions de qualité : définition
   d'abord), à publier par Alex (Actions > build > Publish Release). Données hors des applications : jeux TEST,
-  MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER`, à lancer par Alex sur
-  son Mac mini M4 (jeu complet jamais fabriqué ici). Attente : un lancement de Gaia sur le G4 MDD.
+  MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER` ; fabriqué par Alex le 19 déc. sur
+  son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Attente : un lancement de Gaia sur le G4 MDD.
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 

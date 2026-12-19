@@ -30,7 +30,8 @@ ETOILE = np.dtype([('p', '<f4', 3), ('k', '<u4')])
 
 def convertir(E, zp):                  # extrait de l'ESA -> position (pc, repère galactique), magnitude absolue, B-V
     ra, de = np.radians(E['ad']), np.radians(E['dec'])
-    u = np.stack([np.cos(de)*np.cos(ra), np.cos(de)*np.sin(ra), np.sin(de)], 1) @ pd.A_G.T
+    with np.errstate(all='ignore'):      # numpy sur Mac (Accelerate) : faux avertissements du produit de matrices
+        u = np.stack([np.cos(de)*np.cos(ra), np.cos(de)*np.sin(ra), np.sin(de)], 1) @ pd.A_G.T
     d = 1000.0/(E['plx'].astype(np.float64) + zp)
     ag = np.where(np.isfinite(E['ag']), E['ag'], 0.0)
     M = E['g'] - ag - 5*np.log10(d/10)

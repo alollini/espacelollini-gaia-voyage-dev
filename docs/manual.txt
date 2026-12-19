@@ -180,6 +180,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   en 1920 x 1080 (30 s). r24 : nouvel ordre des concessions (§ 3), numéro r24.
 - 2026-12-19 ENORME : Outils/enorme.sh, enorme_extraire.py, enorme_fabriquer.py
   (Gaia DR4 de l'ESA, colonnes utiles seulement) ; ecrire_ciel allégé ; r24 inchangée.
+- 2026-12-19 (soir) ENORME fabriqué par Alex sur le Mac mini M4 : extraction 57 min (75,4 Go
+  transférés, 257 M gardées), fabrication 2 min ; 113 649 313 étoiles (98 487 946 ajoutées,
+  parallaxe/erreur >= 10,7), 974 628 912 octets, CRC ok. Lu par l'application Mac r23 (pas r24) :
+  30 i/s à 11,5 M d'étoiles lues (Algol), mais 22 à 27 i/s par moments à 1,6-6 M (plan galactique,
+  IC 2602) et descente à 720 lignes (échelle r23). A coût égal MEDIUM lit bien plus d'étoiles :
+  le nombre d'étoiles lues n'explique pas le coût ; soupçon : remplissage (halos, règle d'ENORME
+  plus large que celle de MEDIUM), non vérifié. Attente au lancement signalée par Alex (975 Mo
+  lus, CRC, copie sur la carte). A faire : essai en r24, mesure du lancement, essai des halos.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
