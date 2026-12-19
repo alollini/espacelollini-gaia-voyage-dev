@@ -19,8 +19,6 @@
 # les couleurs, géantes comprises) : dans MEDIUM, ciel.bin est repris tel quel à cette table et à la densité près.
 # Contrôle à la fin : CRC de chaque entrée ; MEDIUM : ciel identique à ciel.bin hors table, nebuleuses identique.
 import sys, os, subprocess, argparse, tempfile, filecmp, shutil, struct
-from PIL import Image
-Image.MAX_IMAGE_PIXELS = None
 ici = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ici)
 fd = os.path.join(ici, 'faire_dataset.py')
@@ -32,8 +30,9 @@ REGLES = {
                     complement_mag=9, complement_soleil_pc=60, complement_absolue=-4, complement_bulle_pc=25),
     'MEDIUM':  dict(cadence_max=30, halo_bv=0.85, halo_absolue=-99, halo_mag=3, complement=1,
                     complement_mag=99, complement_soleil_pc=0, complement_absolue=-99, complement_bulle_pc=0),
-    # ENORME (à fabriquer par Alex) : cadence_max=30, halo_bv=1.4, halo_absolue=7, halo_mag=3, complement=1,
-    #                                 complement_mag=99, complement_soleil_pc=0, complement_absolue=-99, bulle 0
+    # ENORME : fabriqué à part (Outils/enorme.sh, sur la machine d'Alex), pas par ce script
+    'ENORME':  dict(cadence_max=30, halo_bv=1.4, halo_absolue=7, halo_mag=3, complement=1,
+                    complement_mag=99, complement_soleil_pc=0, complement_absolue=-99, complement_bulle_pc=0),
 }
 
 def lancer(*a): subprocess.run([sys.executable, '-I', *a], check=True)
@@ -64,6 +63,7 @@ def table_r23(src, dst):                 # ciel.bin tel quel, avec la table de l
     return o_fdl
 
 def carte(D, t, diviseur):
+    from PIL import Image; Image.MAX_IMAGE_PIXELS = None
     im = Image.open(f'{D}/voie_lactee.png').convert('RGB')
     im = im.resize((im.width // diviseur, im.height // diviseur), Image.LANCZOS)
     im.save(f'{t}/vl.webp', quality=90, method=6); im.save(f'{t}/vl.png')

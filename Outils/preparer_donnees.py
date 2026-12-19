@@ -108,10 +108,13 @@ def _etale21(x):                       # 21 bits -> 63 bits, un bit sur trois (c
     return x
 
 def code_morton(pos):
-    q = np.clip(np.floor(pos.astype(np.float64) + 2.0**20), 0, 2**21 - 1).astype(np.uint64)
-    return _etale21(q[:, 0]) | (_etale21(q[:, 1]) << np.uint64(1)) | (_etale21(q[:, 2]) << np.uint64(2))
+    code = np.empty(len(pos), np.uint64)
+    for a in range(0, len(pos), 4_000_000):            # par tranches : peu de mémoire même pour 100 millions d'étoiles
+        q = np.clip(np.floor(pos[a:a + 4_000_000].astype(np.float64) + 2.0**20), 0, 2**21 - 1).astype(np.uint64)
+        code[a:a + 4_000_000] = _etale21(q[:, 0]) | (_etale21(q[:, 1]) << np.uint64(1)) | (_etale21(q[:, 2]) << np.uint64(2))
+    return code
 
-def feuilles_octree(pos):
+def feuilles_octree(pos, avec_code=False):
     # cube de ± 2^20 pc (1 Mpc : M31 et M33 compris), cases de 1 pc ; on coupe en 8 tant qu'il y a trop d'étoiles
     code = code_morton(pos)
     ordre = np.argsort(code, kind='stable'); code = code[ordre]
@@ -126,7 +129,7 @@ def feuilles_octree(pos):
         for c in range(8):
             if bornes[c + 1] > bornes[c]: pile.append((a + int(bornes[c]), a + int(bornes[c + 1]), bits))
     feuilles.sort()
-    return ordre, feuilles
+    return (ordre, feuilles, code) if avec_code else (ordre, feuilles)
 
 def table_rayons():                    # code de rayon (7 bits) selon magnitude (9 bits) et couleur (6 bits)
     m9, c6 = np.meshgrid(np.arange(512), np.arange(64), indexing='ij')
@@ -165,12 +168,12 @@ def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5, pe
     # version 5 (0.12) : positions sur 17 bits, 8 octets par étoile ; version 4 (0.11) : 12 bits, 6 octets
     bits = 17 if version == 5 else 12
     qmax = 2**bits - 1; demi = qmax/2.0                # 65 535,5 ou 2 047,5
-    pos = tout['p'].astype(np.float64); k = tout['k']
-    M = (k & 0xFFFF).astype(np.float64)*0.001 - 20.0
-    m9 = np.clip(np.round((M + 14.0)/0.0625), 0, 511).astype(np.uint32)
-    c6 = ((k >> 16) & 0xFF) >> 2
-    dif = k >> 31
-    ordre, feuilles = feuilles_octree(pos)
+    # ENORME (déc. 2026) : rien n'est recopié en entier (positions en double précision, magnitudes...) ; chaque
+    # feuille lit ses étoiles dans « tout ». Mêmes calculs, mêmes octets qu'avant ; 40 octets de mémoire par étoile.
+    def champs(kk):
+        M = (kk & 0xFFFF).astype(np.float64)*0.001 - 20.0
+        return np.clip(np.round((M + 14.0)/0.0625), 0, 511).astype(np.uint32), ((kk >> 16) & 0xFF) >> 2, kk >> 31
+    ordre, feuilles, code = feuilles_octree(tout['p'], avec_code=True)
     n = len(tout); mots = np.zeros((n, 2), np.uint32) if version == 5 else np.zeros((n, 3), np.uint16)
     nf = len(feuilles)
     recs = np.zeros((nf, 8), np.float32); recs_u = recs.view(np.uint32)
@@ -182,30 +185,33 @@ def ecrire_ciel(chemin, tout, gal, lut, fdl, rho, f_nb, selection, version=5, pe
     err_max = 0.0
     Ld = Cd = np.zeros(nf)
     if perdues is not None:
-        premier = code_morton(pos)[ordre][[a for a, _ in feuilles]]
+        premier = code[[a for a, _ in feuilles]]
         pf = np.clip(np.searchsorted(premier, code_morton(perdues['p']), side='right') - 1, 0, nf - 1)
         Mp = (perdues['k'] & 0xFFFF).astype(np.float64)*0.001 - 20.0
         Lp = 10.0**(-0.4*(np.round((Mp + 14.0)/0.0625)*0.0625 - 14.0))
         c6p = ((perdues['k'] >> 16) & 0xFF) >> 2
         Ld = np.bincount(pf, Lp, nf); Cd = np.bincount(pf, Lp*c6p, nf)
+    del code
     for i, (a, b) in enumerate(feuilles):
         idx = ordre[a:b]
-        idx = idx[np.argsort(m9[idx], kind='stable')]                         # la plus brillante d'abord
-        p = pos[idx]
+        m9, c6, dif = champs(tout['k'][idx])
+        tri = np.argsort(m9, kind='stable')                                   # la plus brillante d'abord
+        idx = idx[tri]; m9 = m9[tri]; c6 = c6[tri]; dif = dif[tri]
+        p = tout['p'][idx].astype(np.float64)
         lo, hi = p.min(0), p.max(0)
         c = 0.5*(lo + hi); h = max(0.5*float((hi - lo).max()), 1e-3)
         qq = np.clip(np.round((p - c)/h*demi + demi), 0, qmax).astype(np.uint32)
         err_max = max(err_max, float(np.abs(c + (qq/demi - 1.0)*h - p).max()))
-        mots[a:b] = (emballer_v5 if version == 5 else emballer_v4)(qq, m9[idx], c6[idx], dif[idx])
+        mots[a:b] = (emballer_v5 if version == 5 else emballer_v4)(qq, m9, c6, dif)
         recs[i, :3] = c; recs[i, 3] = h
-        recs_u[i, 4] = a; recs_u[i, 5] = b - a; recs_u[i, 6] = 1 if dif[idx].any() else 0
-        t = np.searchsorted(m9[idx], seuils, side='left')
+        recs_u[i, 4] = a; recs_u[i, 5] = b - a; recs_u[i, 6] = 1 if dif.any() else 0
+        t = np.searchsorted(m9, seuils, side='left')
         tables[i] = t
         # 0.6 : lueur des étoiles qu'on ne lit pas (budget) : leur lumière totale (10^(-0,4 M), vue à 10 pc) et leur
         # couleur moyenne, pour chaque seuil ; la feuille les dessine alors en une seule tache floue
-        L = 10.0**(-0.4*(-14.0 + 0.0625*m9[idx].astype(np.float64)))
+        L = 10.0**(-0.4*(-14.0 + 0.0625*m9.astype(np.float64)))
         sL = np.concatenate([np.cumsum(L[::-1])[::-1], [0.0]])                  # lumière des rangs >= r
-        sC = np.concatenate([np.cumsum((L*c6[idx])[::-1])[::-1], [0.0]])
+        sC = np.concatenate([np.cumsum((L*c6)[::-1])[::-1], [0.0]])
         Lt = sL[t] + Ld[i]
         lumieres[i] = Lt
         couleurs[i] = np.clip(np.round(np.where(Lt > 0, (sC[t] + Cd[i])/np.maximum(Lt, 1e-300), 63.0)*4 + 2), 0, 255)
@@ -235,7 +241,7 @@ def ecrire_blocs(chemin, lut, fdl, rayons, recs, tables, lumieres, couleurs, cen
                      rho, f_nb, *selection, nf, o_f, o_t, o_ray, o_l, o_c, o_ce)
     with open(chemin, 'wb') as f:
         for bloc in (entete, lut.tobytes(), fdl.tobytes(), rayons.tobytes(), recs.tobytes(), tables.tobytes(),
-                     lumieres.tobytes(), couleurs.tobytes(), centres.tobytes(), mots.tobytes(), bytes(bourre),
+                     lumieres.tobytes(), couleurs.tobytes(), centres.tobytes(), np.ascontiguousarray(mots), bytes(bourre),
                      gal.tobytes()):
             f.write(bloc)
     if feuilles is None: return o_g + gal.nbytes
