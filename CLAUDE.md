@@ -12,18 +12,20 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   Power Mac G4 MDD d'Alex (l'étalon natif depuis le 17 déc.).
 - Lire dans l'ordre : ce fichier, `docs/manual.txt` (décisions, portes fermées, état),
   `FILS.txt` (demandes en cours), puis `PLAN.txt` (raisons détaillées, § par version).
-- Compiler et essayer : `LISEZMOI.txt` ; Mac : `bash build.sh` (ou `build.sh installer`) ;
-  Linux/Windows : `bash PC/construire.sh linux|windows construit` ; sonde Mac OS 9 :
+- Compiler et essayer : `LISEZMOI.txt` ; d'abord les jeux : `python3 -I Outils/fabriquer_datasets.py Donnees
+  destinations.txt Portable/GaiaPetit.bin jeux` ; Mac : `bash build.sh` (ou `build.sh installer`) ;
+  Linux/Windows : `bash PC/construire.sh linux|windows construit` ; Gaia pour Mac OS 9 (l'ancienne sonde) :
   `Portable/mac9/` avec Retro68 (commande exacte dans `docs/manual.txt` § 4).
 - Machines de GitHub : workflow « build » (Actions > build > Run workflow), seulement sur
-  étiquette `v*` ou à la main ; Mac et Windows seulement avec la case « Mac et Windows »
+  étiquette ou à la main ; il appelle « datasets » (jeux de données) ; Mac et Windows seulement avec la case « Mac et Windows »
   ou « Publish Release » ; fichiers produits gardés 3 jours au plus. Les essais courants
   se font sous Linux (Xvfb, rendu processeur).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : sonde 0.22 livrée le 16 déc. (Mac OS 9) ; application 0.20 publiée (v0.20, 15 déc.) ;
-  attente des journaux du G4 MDD (touches 3, 0, 1) ; voir `docs/manual.txt` § 2.
+- État : r23 dans main le 19 déc., à publier par Alex (Actions > build > Publish Release : r23 et, si elle
+  manque, donnees-2). Données hors des applications : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10).
+  Dernière version publiée : v0.20. Attente : essai sur le Mac Pro 2013, un lancement de Gaia r23 sur le G4 MDD.
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 
@@ -52,11 +54,13 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
 
 - Commits : auteur « Alexandre Lollini » <12020669+alollini@users.noreply.github.com>.
 - ciel.bin (129 Mo) n'est pas dans main : branche « donnees », deux morceaux de 64 Mo
-  (`cat ciel.bin.morceau0 ciel.bin.morceau1 > Donnees/ciel.bin`) ; le workflow le fait seul.
+  (`cat ciel.bin.morceau0 ciel.bin.morceau1 > Donnees/ciel.bin`) ; le workflow « datasets » le fait seul.
+- Numéro de version rNN : le même dans PC/gv.h, Portable/noyau.h, build.yml (VERSION) et build.sh (plist).
+  Révision des jeux : `revision` dans build.yml et essai-mac.yml, JEU_REVISION_MIN, Jeu.revisionMin.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) : seul le
   workflow « build » le fait (case « Publish Release »).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
-- Mac OS 9 : livrer un .sit (application + lisez-moi) ; lisez-moi en ASCII pur, retours CR ;
+- Mac OS 9 : livrer un .sit (application + lisez-moi + TEST.dataset depuis r23) ; lisez-moi en ASCII pur, retours CR ;
   journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit
   lui-même, ce qu'il contient, les fichiers créés par l'app) : 31 caractères au plus, extension
   comprise, ASCII pur, sans « : / * » (Outils/paquet_sonde.py refuse sinon).

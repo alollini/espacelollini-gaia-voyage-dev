@@ -628,7 +628,7 @@ static int choisir(void) {
             for (i = 0; i < NLIGNES; i++) { pascal_mac(lignes[i], t); texte(t, y0 + i * 26); }
             t_init(&m, 300);
             if (compte) {
-                t_ajout(&m, suite_reprise ? "Le lancement précédent s'est arrêté sans finir : l'enchaînement reprend à l'étape "
+                t_ajout(&m, suite_reprise ? "Arrêt sans fin normale la dernière fois : reprise à l'étape "
                                           : "Sans touche, tout s'enchaîne (3, 0, 1, puis 4)");
                 if (suite_reprise) { t_entier(&m, suite_reprise); t_ajout(&m, " sur 4"); }
                 t_ajout(&m, " dans "); t_entier(&m, s); t_ajout(&m, " s");
@@ -636,8 +636,8 @@ static int choisir(void) {
             pascal_mac(m.b, t); texte(t, y0 + NLIGNES * 26 + 18);
             m.n = 0;
             t_ajout(&m, catalogue == 0 ? "Journal « Gaia-" GV_VERSION "-AAMMJJHHMMSS.txt » à côté de l'application."
-                        : (catalogue == -1 ? "TEST.dataset absent : le poser à côté de l'application (sans lui : ni animation, ni performance max)."
-                                           : "TEST.dataset abîmé ou incomplet : le télécharger de nouveau (sans lui : ni animation, ni performance max)."));
+                        : (catalogue == -1 ? "TEST.dataset absent : animation et performance max sautées (voir LISEZMOI.txt)"
+                                           : "TEST.dataset abîmé : animation et performance max sautées (voir LISEZMOI.txt)"));
             if (m.b) m.b[m.n] = 0;
             pascal_mac(m.b, t); texte(t, y0 + NLIGNES * 26 + 44);
             pf_free(m.b);
@@ -795,14 +795,14 @@ int main(void) {
         if (catalogue != 0) {
             sans_catalogue();
             pf_message(catalogue == -1 ? "TEST.dataset absent : le poser à côté de l'application. Un clic pour quitter."
-                                       : "TEST.dataset abîmé ou incomplet : le télécharger de nouveau. Un clic pour quitter.");
+                                       : "TEST.dataset abîmé : le reprendre dans Gaia-" GV_VERSION ".sit. Un clic pour quitter.");
             attendre();
             break;
         }
         r = choix == 1 ? sonde_lancer() : sonde_performance();
         if (r != 0 && !quitter) {
             plein = 0;
-            pf_message("Arrêt : voir le journal « Gaia-" GV_VERSION "-… .txt » à côté de l'application. Un clic pour quitter.");
+            pf_message("Arrêt : voir le journal à côté de l'application. Un clic pour quitter.");
             attendre();
         }
         break;

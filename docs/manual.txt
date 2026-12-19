@@ -17,22 +17,29 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
   essai_banc_graphique.c (essai Linux du banc graphique, ASan).
 - FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
+- r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
+  Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (17 déc. 2026)
-- Application 0.20 publiée (v0.20, 5 fichiers : Mac universel, Mac Catalina,
-  Windows, Linux, sonde 0.20). Noyau/sonde en 0.22 dans main, non publiés.
-- Sonde 0.22 livrée à Alex le 16 déc. : banc graphique QuickDraw, DrawSprocket,
-  OpenGL (AGL) ; RAVE seulement énuméré ; tâches MP à 1, 2, 4 ; choix 1 avec
-  le temps hors des six parts ; trace de sortie « GaiaVoyage sortie.txt ».
-- Jamais essayé sur vrai Mac OS 9 : DrawSprocket, OpenGL, tâches MP du banc
-  complet. Premier essai réel : Power Mac G4 MDD d'Alex (touches 3, 0, 1).
-- Attendu d'Alex : journaux du MDD (0.22 et 0.21), banc du mini Intel, essai
-  de 30 min du binaire Linux sur le Mac Pro 2013 (gpu-test-2.sh), bouton
-  « Publish Release » pour une version à jour.
-- Attendu de SSS : réponse à ses demandes 5 et 6 avec les journaux du MDD.
-- Pas fait : mesure RAVE / QD3D / Glide (étapes D3, D5 d'ORCHESTRE 002),
-  échange de pages DrawSprocket, mode endurance 30 min, comparer_bancs.py,
-  signature et notarisation macOS (compte Apple Developer, janv. 2027).
+2. ETAT (19 déc. 2026)
+- r23 dans main, PAS ENCORE PUBLIEE (Alex : Actions > build > Publish Release ;
+  ce seul geste publie aussi « donnees-2 » si elle n'existe pas). Dernière
+  version publiée : v0.20 (15 déc.) et donnees-1 (18 déc., révision 1 : illisible
+  par r23, qui exige la révision 2).
+- Essayé le 19 déc. sur les machines de GitHub (branche r23, exécutions
+  50464378749 et 50464376375) : Linux (llvmpipe), Windows (Direct3D, carte de
+  base), Mac universel et Catalina construits, Mac : tournage Metal sans fenêtre
+  avec MINIMAL (images regardées : Orion, Rigel, voyage). Ici : Linux sous Xvfb
+  avec TEST, MINIMAL, MEDIUM ; fenêtre de choix (touche, clic, Entrée, fichier
+  abîmé, aucun jeu).
+- PAS essayé : aucune vraie carte graphique (Mac Pro D700, M4, HD 4000) ; la
+  question de choix sous Windows (boîte Oui/Non) et sur Mac (NSAlert) ; « Gaia
+  r23 » sur Mac OS 9 ou SSS (compilée seulement ; animation une passe et
+  performance max essayées sous Linux, sans fenêtre).
+- Attendu d'Alex : publication r23 ; essai Mac Pro 2013 (MINIMAL, MEDIUM, 30 min
+  sous gpu-test-2.sh) ; un lancement de Gaia r23 sur le MDD ; journal.txt du
+  mini 2012 (HD 4000) ; banc du mini Intel.
+- Pas fait : ENORME (§ 10) ; variante OpenGL 3.3 sans calcul sur la carte ;
+  RAVE / QD3D / Glide ; endurance 30 min ; comparer_bancs.py ; notarisation.
 
 3. DECISIONS (qui, quand, pourquoi : PLAN.txt)
 - Priorités d'Alex : 1 stabilité, 2 fiabilité, 3 performance (§ 1).
@@ -59,16 +66,23 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   (Actions > build > essai_signature = nom d'étiquette ; ne construit rien).
 
 4. COMPILER ET ESSAYER
+- Jeux (r23) : python3 -I Outils/fabriquer_datasets.py Donnees destinations.txt
+  Portable/GaiaPetit.bin jeux   (50 s ; Donnees/ciel.bin vient de la branche
+  « donnees »). build.sh et PC/construire.sh prennent jeux/MINIMAL.dataset.
 - Mac : bash build.sh ; installateur : bash build.sh installer (Alex).
 - Linux : bash PC/construire.sh linux construit ; essai Xvfb en 45 s (voir le
-  workflow). Windows : bash PC/construire.sh windows construit (MinGW).
+  workflow) ; --jeu MINIMAL évite la question. Windows : bash PC/construire.sh
+  windows construit (MinGW).
+- Mac sans Mac : workflow « essai-mac » (shaders Metal, construction, tournage
+  sans fenêtre ; 1,1 Go de fichiers produits, 3 jours).
 - Sonde Mac OS 9 (Retro68, jamais d'essai sur machine dans la session) :
   R=/home/claude/r68/Retro68-build/toolchain
   export LD_LIBRARY_PATH=/home/claude/r68/libs/usr/lib/x86_64-linux-gnu
   mkdir /tmp/constr_sonde && cd /tmp/constr_sonde
   cmake <dépôt>/Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release
   make -j2        (toutes les cibles : GaiaSonde.bin en sort)
-  python3 <dépôt>/Outils/paquet_sonde.py GaiaSonde.bin <dépôt>/Portable/mac9/LISEZMOI_sonde.txt 0.22 GaiaVoyage-sonde-0.22.sit
+  python3 <dépôt>/Outils/paquet_sonde.py GaiaSonde.bin <dépôt>/Portable/mac9/LISEZMOI_sonde.txt r23 Gaia-r23.sit <dépôt>/jeux/TEST.dataset
+  Parties portables sous Linux : cd Portable && bash construire.sh sonde ; ./sonde_linux dossier secondes [perf | une]
   Sans la chaîne locale : workflow « build » (Linux + sonde), fichier « sonde ».
 - Essai du banc graphique sous Linux :
   cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c noyau.c maths.c -o /tmp/essai_gfx -lm
@@ -76,6 +90,20 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) :
   seul le workflow « build » le fait (case « Publish Release »).
 - Commits : auteur « Alexandre Lollini » <12020669+alollini@users.noreply.github.com>.
+
+- r23 (Alex, 18-19 déc.) : numéros rNN communs (GV_VERSION_PC dans PC/gv.h,
+  GV_VERSION dans Portable/noyau.h, VERSION dans build.yml, plist de build.sh :
+  les changer ensemble ; build.yml vérifie) ; étiquette « r23 » (plus de « v »).
+- r23 : le plafond d'images/s vient du jeu (TEST aucun, MINIMAL 60, MEDIUM et
+  ENORME 30) ; images_par_seconde = 0 dans reglages.txt = ce plafond. Le plafond
+  n'est pas un rythme à tenir : la qualité ne baisse que sous 30 images/s.
+- r23 : halos selon le jeu, pour TOUTES les étoiles (précision d'Alex du 19) :
+  couleur (B-V), ou magnitude absolue, ou éclat à l'écran (mon ajustement :
+  plus brillante que la magnitude 3 vue de la caméra, sinon Bételgeuse perdait
+  son halo à côté de Rigel) ; l'étoile visée les garde ; cœur inchangé.
+  halos_jeu = 0 : comme avant (pour mesurer le gain). Gain attendu faible : les
+  halos invisibles n'étaient déjà pas dessinés ; apercu.py compte 40 à 45 % de
+  points de halo en moins, soit un quart d'écran environ (non mesuré sur carte).
 
 5. PORTES FERMEES (ne pas rouvrir sans Alex)
 - Claude ne prend pas le contrôle du Mac d'Alex (données à ne pas partager).
@@ -100,6 +128,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   OpenGL sans titre ni bouton : voulu pour la mesure, à signaler dans le
   lisez-moi si Alex s'en étonne. Aucun écart connu sur les raccourcis.
 
+- r23, choix du jeu de données (relu le 19 déc. : brouillon 2 inchangé) : touches
+  fixes 1 TEST, 2 MINIMAL, 3 MEDIUM, 4 ENORME (1.1 : rien ne change de place) ;
+  rien ne part seul quand il y a un choix (1.2) ; le dernier choix est proposé
+  (Entrée). Linux : petite fenêtre (police Inter). Windows : boîte standard
+  Oui / Non / Annuler. Mac : NSAlert, un bouton par jeu, Échap = Quitter.
+  Écart : Gaia r23 (Mac OS 9) part seule après 10 s sans touche : demandé par
+  Alex (« sans intervention ») ; une touche arrête le compte à rebours.
+
 7. HORS DEPOT (nommé, Alex le garde)
 - ROM de Mac (dont 9.6.1 du MDD) : chez Alex, confiées au fil SSS pour
   comparaison (outil tbxi) ; jamais ici.
@@ -115,6 +151,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   poster (403). Texte prêt, à coller par Alex : voir la livraison du 17 déc.
   Les réponses de l'équipe Retro68 seront à traiter avec courtoisie.
 
+- 19 déc. : seuils des halos (B-V 0,85 en MEDIUM, 0,15 en MINIMAL ; éclat 3) et
+  densités du complément (MINIMAL 0,5, TEST 0,3) : mes valeurs, à voir par Alex
+  sur une vraie carte. ENORME : quelle taille viser d'abord (§ 10).
+
 9. JOURNAL (une ligne par tour)
 - 2026-12-16 sonde 0.22 (banc graphique DSp/GL, MP 1-2-4, choix 1 détaillé,
   cause du saut à la sortie).
@@ -122,6 +162,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   produits), CLAUDE.md autonome, ce manuel, dépôt déclaré public.
 - 2026-12-17 (suite) décisions d'Alex : ESA.otf et Bancs/ restent publics ; issue Retro68 rédigée.
 - 2026-12-18 étiquettes signées : script, essai Verified réussi ; issue Retro68 postée par Alex.
+- 2026-12-18 jeux de données : conteneur GVDS, MINIMAL, workflow « datasets » (donnees-1 publiée par Alex).
+- 2026-12-19 r23 : jeux révision 2 (règles, complément de toutes couleurs), lecture des jeux et choix (Mac,
+  Windows, Linux), plafonds, halos selon le jeu, Gaia r23 pour Mac OS 9, workflows ; essais sur les machines
+  de GitHub réussis ; branche de travail « r23 » fusionnée dans main (à effacer avec l'accord d'Alex).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
@@ -155,17 +199,37 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Variante OpenGL 3.3/4.2 sans calcul sur la carte : chantier à faire après les datasets.
 - Journal : 2026-12-18 datasets (format, MINIMAL, workflow).
 
-DECISIONS r23 (Alex, 19 déc.) — complément (filler), cadence, halos ; à réaliser dans cet ordre
-- Complément calculé à la volée (GPU, cellules de 30 AL, graine = cellule) ; règle « étoile déjà au catalogue ? »
-  prise sur les limites DU DATASET chargé (en-tête : selection, + densité, + halo, + cadence) ; tirage M -4 à 17.
-  Densité : ENORME x0,2 (presque rien près du Soleil), MEDIUM x1 (surtout naines rouges), MINIMAL x0,5 et TEST x0,3
-  (étoiles de toutes couleurs, fréquences du catalogue).
-- Halos du complément selon la couleur (un test dans eval, un seuil B-V par dataset) : ENORME : pas de halo aux
-  naines rouges (B-V > 1,4) ; MEDIUM : halo seulement jaunes/blanches/bleues (B-V < 0,9) ; MINIMAL : bleues
-  seulement (B-V < 0,3) ; TEST : aucun. Catalogue réel : halos inchangés.
-- Cadence maximale : TEST illimitée, MINIMAL 60, MEDIUM 30, ENORME 30 i/s (lue dans le dataset).
-- r23 : lecteur GVDS, choix du dataset, nom « GaiaVoyage r23 » / « Gaia r23 », journaux Gaia-r23-AAMMJJHHMMSS.txt,
-  séquence sans intervention de la sonde, workflow de publication (signé).
-- ENORME : Alex le fabrique sur le Mac mini M4 (700 Go libres) ; scripts de téléchargement (budget disque, reprise) et de
-  conversion octant par octant à écrire ; source à choisir : Gaia Sky 856M (108,5 Go) ou archive DR4 (à vérifier).
-- Journal : 2026-12-19 décisions r23 notées, rien de codé encore.
+REVISION 2 DES JEUX ET r23 (19 déc., fait)
+- Chaque jeu porte ses règles : entrée « regles » (texte ASCII, cle = valeur ; liste en tête de
+  Outils/fabriquer_datasets.py, dictionnaire REGLES) : cadence_max ; halo_bv, halo_absolue, halo_mag ; complement ;
+  complement_mag, complement_soleil_pc, complement_absolue, complement_bulle_pc ; bulle = x y z (75 destinations).
+  TEST : 0 ; -9, -99, -99 ; 0,3 ; 6,5, 20, -5, 8.   MINIMAL : 60 ; 0,15, -99, 3 ; 0,5 ; 9, 60, -4, 25.
+  MEDIUM : 30 ; 0,85, -99, 3 ; 1 ; 99, 0, -99, 0.   ENORME (prévu) : 30 ; 1,4, 7, 3 ; 1.
+- Complément : calculé à la volée sur la carte (cellules de 30 AL, graine = la cellule), jamais stocké. Il recrée
+  les étoiles que Gaia DR4 a mais que le jeu n'a pas gardées (mêmes règles que reduire_ciel.py ; les bulles : les 4
+  plus proches de la caméra, uniformes b0 à b3). Table de luminosité r23 (preparer_donnees.fonction_luminosite_r23) :
+  M -5 à 17,5, quantiles au cube, part de géantes rouges en colonne 3 ; densités des étoiles lumineuses et part
+  de géantes mesurées dans ciel.bin (Outils/mesurer_luminosite.py). Dans MEDIUM, « ciel » = ciel.bin à la table et à la
+  densité près (octets 32 à 39 et bloc fdl) : contrôlé par fabriquer_datasets.py.
+- TEST : « petit » (Mac OS 9) + un catalogue de 0,43 M d'étoiles et le ciel au quart : GaiaVoyage l'accepte.
+- Les applications exigent la révision 2 (Jeu.revisionMin, JEU_REVISION_MIN) : donnees-1 est refusée avec un message.
+- Lecture : en-tête + table contrôlés par CRC-32 et par la taille du fichier (téléchargement incomplet) ; chaque
+  entrée par son CRC (MEDIUM : 0,35 s). Jeux cherchés par leurs 4 noms à côté de l'application (Mac : aussi dans les
+  ressources du paquet ; build.sh installer copie les .dataset du dossier dans l'économiseur, qui ne lit que là).
+- Choix : app = question s'il y a plusieurs jeux ou un fichier refusé ; économiseur = selon le niveau de qualité
+  de départ (0 TEST, 1-2 MINIMAL, 3-7 MEDIUM, 8-9 ENORME), sinon le plus proche plus petit, puis plus grand.
+- Uniformes ajoutés (les trois rendus) : p13.x halo_bv, p13.w halo_absolue, p18.w halo_mag, p19 règles du
+  complément, b0-b3 bulles (U[30] à U[34] côté PC ; 560 octets).
+- Workflows : « datasets » est aussi appelé par « build » et « essai-mac » (workflow_call) : fichiers « jeux » (tout)
+  et « jeu-minimal » (MINIMAL + TEST). Avec Publish Release, « build » publie donnees-2 si elle n'existe pas.
+- Gaia r23 (Mac OS 9) : voir Portable/mac9/LISEZMOI_sonde.txt et l'en-tête de main_sonde_mac9.c. Restent sous
+  leur ancien nom : « GaiaVoyage etat.txt », « GaiaVoyage banc etat.txt », « GaiaVoyage banc resultats.txt »,
+  « GaiaVoyage graph resultats.txt », « GaiaVoyage auto.txt » (non renommés : aucun risque pris sur la reprise).
+- Vu dans ciel.bin : 1 452 étoiles à moins de 10 pc, presque toutes à la magnitude absolue plafond (17,9) :
+  parallaxes douteuses du catalogue source, invisibles ; pas des doublons. Rien corrigé.
+- ENORME, pas commencé. Obstacle : ciel.bin version 5 a des positions sur 32 bits (4 Go au plus, 500 M d'étoiles) et
+  les applications chargent tout le catalogue sur la carte ; les 857 M d'étoiles de Gaia Sky « 856M » (108,5 Gio à
+  télécharger) demandent un format 64 bits et une lecture des feuilles à la demande. Première marche possible avec
+  le moteur actuel : un sous-ensemble de 100 M d'étoiles environ (800 Mo), fabriqué par un importateur qui lit les
+  fichiers un par un (importer_gaiasky.py charge tout en mémoire : 68 Go pour 857 M). A décider avec Alex.
+- Journal : 2026-12-19 r23 : voir § 9.
