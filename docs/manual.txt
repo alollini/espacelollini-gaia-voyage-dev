@@ -188,6 +188,13 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   le nombre d'étoiles lues n'explique pas le coût ; soupçon : remplissage (halos, règle d'ENORME
   plus large que celle de MEDIUM), non vérifié. Attente au lancement signalée par Alex (975 Mo
   lus, CRC, copie sur la carte). A faire : essai en r24, mesure du lancement, essai des halos.
+- 2026-12-19 (nuit) r24, étoiles plus légères (demande d'Alex : rien ne se cumule) : tache
+  complète seulement pour une étoile qui se voit (part brillante 1 au lieu de 0,15 ; les autres
+  restent des points) ; halo dessiné seulement s'il se voit (pic > seuil, fondu 0,5-1,5) ; dès
+  que la croix est là, elle remplace le grand halo (le petit reste, il fait partie de la croix
+  et de Roman) ; croix -> Roman était déjà un remplacement. Étoile principale inchangée.
+  Journal Mac : colonne « taches ». Lancement d'ENORME sur le M4 : 3 s (mesure d'Alex).
+  Objectif d'Alex pour l'économiseur : 9 ms par image à 30 i/s. Non mesuré sur une vraie carte.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

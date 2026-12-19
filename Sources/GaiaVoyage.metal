@@ -635,6 +635,16 @@ vertex Tache vsEtoile(uint vid [[vertex_id]], uint iid [[instance_id]],
     float L = length(v.q1 - v.q0);
     pa *= min(1.0f, sqrt(2.0f * M_PI_F * va) / max(L, 1e-3f));
     pb *= min(1.0f, sqrt(2.0f * M_PI_F * vb) / max(L, 1e-3f));
+    // r24 (demande d'Alex) : rien ne se cumule. Un halo n'est dessiné que s'il se voit (son pic dépasse le seuil
+    // visible, soit 2 px de diamètre vu ; fondu de 0,5 à 1,5 fois le seuil). Dès que la croix est là (aigrettes
+    // selon l'éclat ou la proximité), elle remplace le grand halo ; il ne reste que le petit, qui fait partie de
+    // son dessin et de celui de Roman. Étoile principale : inchangée (ses halos suivent son disque).
+    if (!v.visee) {
+        float fa = doux(pa / u.p1.x - 0.5f), fb = doux(pb / u.p1.x - 0.5f);
+        if (u.p5.x > 0.0f && !v.diffus)
+            fb *= 1.0f - max(doux((u.p5.z - v.mapp) / 2.0f), doux((PC_50AL - v.dist) / (0.12f * PC_50AL)));
+        w.y *= fa; w.z *= fb; pa *= fa; pb *= fb;
+    }
     if (pa > s) r = max(r, sqrt(2.0f * va * log(pa / s))); else w.y = 0.0f;
     if (pb > s) r = max(r, sqrt(2.0f * vb * log(pb / s))); else w.z = 0.0f;
     r = min(r, v.visee ? 2.0f * max(u.p0.x, u.p0.y) : u.p3.z);

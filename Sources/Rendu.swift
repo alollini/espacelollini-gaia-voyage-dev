@@ -69,7 +69,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     private var acc: MTLBuffer?                         // lumière des étoiles faibles (entiers, 3 par pixel)
     private var idx: [Int32] = [], mLim0: [Float] = []  // feuilles dans le champ, magnitude limite sans coupure
     private var coupure: Float = 0                      // relèvement de la coupure (magnitudes), lissé
-    private var partBrillante = 0.15                    // seuil des taches complètes (× seuil), ajusté au besoin
+    private var partBrillante = 1.0                     // seuil des taches complètes (× seuil), ajusté au besoin
     private let textureVide, noir: MTLTexture
     private let voieLactee: MTLTexture?          // fond de ciel (facultatif)
     private let halpha: MTLTexture?              // voile H-alpha (facultatif, 0.7)
@@ -1126,13 +1126,13 @@ final class Rendu: NSObject, MTKViewDelegate {
             journal?.seekToEndOfFile()
             let entete = "\n# GaiaVoyage r24, jeu \(jeu.nom) — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
                 + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
-                + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; étape\n"
+                + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; taches ; étape\n"
             journal?.write(entete.data(using: .utf8)!)
         }
-        let (e, n, f, _, _, lues) = mesures()
+        let (e, n, f, _, taches, lues) = mesures()
         let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd HH:mm:ss"
         let l = "\(df.string(from: Date())) ; \(niveauQualite + 1) ; " + String(format: "%.1f", imagesParSeconde)
-            + " ; " + String(format: "%.1f + %.1f + %.1f", e, n, f) + " ; \(lues) ; \(lignesCalculees) ; "
+            + " ; " + String(format: "%.1f + %.1f + %.1f", e, n, f) + " ; \(lues) ; \(lignesCalculees) ; \(taches) ; "
             + voyage.etape() + "\n"
         journal?.write(l.data(using: .utf8)!)
     }
@@ -1250,10 +1250,11 @@ final class Rendu: NSObject, MTKViewDelegate {
         if hors == nil && image % 4 == 0 {               // (tournage : liste assez grande, seuil fixe)
             verrou.lock(); let nt = nTaches; verrou.unlock()
             if nt > capaciteTaches * 9 / 10 { partBrillante = min(partBrillante * 1.3, 50) }
-            else if nt < capaciteTaches * 4 / 10 { partBrillante = max(partBrillante / 1.15, 0.15) }
+            else if nt < capaciteTaches * 4 / 10 { partBrillante = max(partBrillante / 1.15, 1.0) }   // r24 : 1 (avant 0,15) :
+                                             // tache complète seulement pour une étoile qui se voit ; les autres : points
         }
         let p3 = SIMD4<Float>(Float(r.tailleRefAL * PC_PAR_AL * ech), Float(r.diametreMax * ech), Float(400 * ech),
-                              Float(partBrillante))
+                              Float(hors != nil ? 0.15 : partBrillante))   // tournage : comme avant
         let p4 = SIMD4<Float>(Float(r.haloLum), Float(r.haloLumRef), Float(r.haloLumMax), Float(r.contraste))
         let p5 = SIMD4<Float>(q.effets ? Float(r.aigrettes) : 0, Float(r.aigrettesLongueur * ech), Float(r.aigrettesMagnitude),
                               Float(r.aigrettesAngle * Double.pi / 180))

@@ -1464,7 +1464,7 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     double cellule = fmax(r->complementCelluleAL, 5) * PC_PAR_AL;
     double rayonC = fmax(r->complementRayonAL, 1) * PC_PAR_AL;
     int demiGrille = r->complement > 0 && q->complement > 0 ? (int)fmin(ceil(rayonC / cellule) + 1, 40) : 0;
-    double partBrillante = 0.15;
+    double partBrillante = 1.0;      /* r24 : tache complète seulement pour une étoile qui se voit (avant : 0,15) */
     double margeHalo = 400.0 * ech;
     double tanX = (W * 0.5 + margeHalo) / focale, tanY = (H * 0.5 + margeHalo) / focale;
     double mBase = -2.5 * log10(K0 * seuilLin / expoRef);
