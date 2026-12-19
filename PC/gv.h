@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "r23"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
+#define GV_VERSION_PC "r24"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -165,6 +165,7 @@ typedef struct {
 int nebuleuses_lire(Nebuleuses *n, uint8_t *d, size_t t);   /* d : l'entrée « nebuleuses » (libérée ici) ; 0 si tout va bien */
 
 /* ---------------------------------------------------------------- jeux de données (jeu.c ; NOM.dataset, conteneur GVDS) */
+#define NIVEAU_20 3                   /* r24 : jusqu'à ce niveau, 20 images/s suffisent (commun.c, NIVEAUX) */
 #define JEUX_N 4                      /* TEST, MINIMAL, MEDIUM, ENORME : toujours dans cet ordre, touches 1 à 4 */
 #define JEU_ENTREES_MAX 24
 #define JEU_BULLES_MAX 256

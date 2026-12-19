@@ -1,12 +1,12 @@
-Gaia r23 pour Mac OS 9 (PowerPC)   (avant : "GaiaVoyage sonde")
+Gaia r24 pour Mac OS 9 (PowerPC)   (avant : "GaiaVoyage sonde")
 ----------------------------------------------------------------
 
-Dans ce dossier : l'application "Gaia r23", ce LISEZMOI.txt et le
+Dans ce dossier : l'application "Gaia r24", ce LISEZMOI.txt et le
 jeu de donnees TEST.dataset (11 Mo). Les trois restent ENSEMBLE,
 dans le meme dossier : l'application lit TEST.dataset a cote
 d'elle.
 
-SANS RIEN TOUCHER : lancer "Gaia r23" et laisser faire. Apres 10
+SANS RIEN TOUCHER : lancer "Gaia r24" et laisser faire. Apres 10
 secondes sans touche, tout s'enchaine sans personne :
   1. banc complet (une dizaine de minutes)
   2. banc graphique (quatre minutes ; l'ecran change deux fois de
@@ -23,11 +23,11 @@ secondes sans touche, tout s'enchaine sans personne :
 Moniteurs : millions de couleurs.
 
 UN SEUL JOURNAL par lancement, a cote de l'application :
-  Gaia-r23-AAMMJJHHMMSS.txt   (annee, mois, jour, heure, minute,
+  Gaia-r24-AAMMJJHHMMSS.txt   (annee, mois, jour, heure, minute,
   seconde du lancement). Tous les essais y sont a la suite, puis la
   fin du programme. C'est le fichier a envoyer.
-Et l'etat, pour la reprise : Gaia-r23-etat.txt. Si un essai plante
-ou gele : redemarrer et relancer "Gaia r23", sans rien toucher :
+Et l'etat, pour la reprise : Gaia-r24-etat.txt. Si un essai plante
+ou gele : redemarrer et relancer "Gaia r24", sans rien toucher :
 l'enchainement reprend a l'etape interrompue, dans le meme journal,
 et le banc saute l'essai fautif en le notant.
 Fichiers de travail, a laisser en place : "GaiaVoyage etat.txt",
@@ -48,11 +48,11 @@ Partout : un clic, Echap ou q arrete.
 SI TEST.dataset MANQUE ou est abime (telechargement incomplet) :
 l'ecran du lancement le dit ; les bancs marchent, l'animation et
 performance max sont sautees. Le reprendre dans le fichier
-Gaia-r23.sit, ou dans la version "donnees-2" sur GitHub
+Gaia-r24.sit, ou dans la version "donnees-2" sur GitHub
 (github.com/alollini/espacelollini-gaia-voyage-dev, Releases).
 
 NOUVEAU EN r23
-- Numero commun a toutes les plateformes : r23, r24... "Gaia rNN"
+- Numero commun a toutes les plateformes : r24, r24... "Gaia rNN"
   sous Mac OS 9, "GaiaVoyage rNN" ailleurs.
 - Le catalogue n'est plus dans l'application (6 Mo de moins) : il
   est dans TEST.dataset (entree "petit"), controle a la lecture

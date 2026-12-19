@@ -77,7 +77,7 @@ final class Delegue: NSObject, NSApplicationDelegate {
         let defaut = dernier.flatMap { bons.contains($0) ? $0 : nil } ?? (Jeu.automatique(vus, niveau: 1) ?? bons[0])
         let ordre = [defaut] + bons.reversed().filter { $0 != defaut }
         let a = NSAlert()
-        a.messageText = "GaiaVoyage r23 - " + Langue.t("Jeu de données")
+        a.messageText = "GaiaVoyage r24 - " + Langue.t("Jeu de données")
         let refus = Jeu.explication(vus)
         a.informativeText = (refus.isEmpty ? "" : refus + "\n\n") + Langue.t("Choisir le jeu de données à utiliser.")
         for i in ordre {

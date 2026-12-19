@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: "r23"
+  VERSION: "r24"
 
 jobs:
   jeux:
@@ -120,7 +120,7 @@ jobs:
           DISPLAY=:91 ./GaiaVoyage --duree 45 --jeu MINIMAL && code=0 || code=$?
           cat journal.txt
           for f in erreur_shader_*.txt; do [ -f "$f" ] && head -n 300 "$f"; done
-          rm -f journal.txt niveaux.txt jeu.txt erreur_shader_*.txt
+          rm -f journal.txt niveaux.txt niveaux-r24.txt jeu.txt erreur_shader_*.txt
           exit $code
       - name: Paquet
         run: tar -C construit -czf "GaiaVoyage-${VERSION}-Linux-x86_64.tar.gz" GaiaVoyage
@@ -183,7 +183,7 @@ jobs:
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
           if ($q.ExitCode -ne 0) { exit $q.ExitCode }
           if (-not (Test-Path "$d\shaders_d3d11.bin")) { "shaders_d3d11.bin absent"; exit 1 }
-          Remove-Item "$d\journal.txt", "$d\niveaux.txt", "$d\jeu.txt" -ErrorAction SilentlyContinue
+          Remove-Item "$d\journal.txt", "$d\niveaux.txt", "$d\niveaux-r24.txt", "$d\jeu.txt" -ErrorAction SilentlyContinue
           Push-Location essai
           7z a -tzip -mx=9 "..\GaiaVoyage-$env:VERSION-Windows.zip" GaiaVoyage | Out-Null
           Pop-Location

@@ -23,9 +23,9 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r23 dans main le 19 déc., à publier par Alex (Actions > build > Publish Release : r23 et, si elle
-  manque, donnees-2). Données hors des applications : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10).
-  Dernière version publiée : v0.20. Attente : essai sur le Mac Pro 2013, un lancement de Gaia r23 sur le G4 MDD.
+- État : r23 publiée le 19 déc. (et donnees-2). r24 dans main (ordre des concessions de qualité : définition
+  d'abord), à publier par Alex (Actions > build > Publish Release). Données hors des applications : jeux TEST,
+  MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). Attente : un lancement de Gaia sur le G4 MDD.
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 

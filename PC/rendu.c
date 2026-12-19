@@ -1295,7 +1295,8 @@ static void surveiller(double t) {
     if (S.r.qualite >= 1 || t <= S.finEchauffement) { S.secondesLentes = 0; S.secondesAises = 0; return; }
     /* r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
        30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond */
-    double aise = cadence() > 0 ? cadence() : 60, lente = S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : fmin(aise, 30);
+    double aise = cadence() > 0 ? cadence() : 60, lente = S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde
+                                                                  : fmin(aise, S.niveauQualite <= NIVEAU_20 ? 20 : 30);   /* r24 */
     S.secondesLentes = S.ips < 0.9 * lente ? S.secondesLentes + 1 : 0;
     S.secondesAises = S.ips >= 0.97 * aise ? S.secondesAises + 1 : 0;
     if (S.essai) {

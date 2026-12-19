@@ -142,7 +142,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         let regJ = Reglages.lire(res.url("reglages.txt"))
         Langue.charger(res.url("langues.txt"))
         Langue.choisir(regJ.langue)
-        let apprisJ = UserDefaults.standard.object(forKey: "GaiaVoyage.niveau." + m.nom) as? Int
+        let apprisJ = UserDefaults.standard.object(forKey: "GaiaVoyage.niveau24." + m.nom) as? Int
         let nivJ = regJ.qualite >= 1 ? Int(regJ.qualite.rounded()) - 1 : (apprisJ ?? m.niveauDepart)
         guard let j = Jeu.pour(res, voulu: voulu, niveau: min(max(nivJ, 0), 9)) else {
             throw Erreur.donnees(Jeu.explication(Jeu.chercher(res)))
@@ -205,7 +205,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         let reg = Reglages.lire(res.url("reglages.txt"))     // variables locales : self n'est pas encore prêt
         Langue.charger(res.url("langues.txt"))                // 0.10 : textes en cinq langues
         Langue.choisir(reg.langue)
-        let cle = "GaiaVoyage.niveau." + m.nom
+        let cle = "GaiaVoyage.niveau24." + m.nom
         cleNiveau = cle
         let appris = UserDefaults.standard.object(forKey: cle) as? Int
         let nDepart = reg.qualite >= 1 ? Int(reg.qualite.rounded()) - 1 : (appris ?? m.niveauDepart)
@@ -1079,7 +1079,8 @@ final class Rendu: NSObject, MTKViewDelegate {
         // r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
         // 30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond
         let aise = cadence > 0 ? cadence : 60
-        let lente = reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : min(aise, 30)
+        let lente = reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde
+            : min(aise, niveauQualite <= Niveau.niveau20 ? 20 : 30)                 // r24
         secondesLentes = imagesParSeconde < 0.9 * lente ? secondesLentes + 1 : 0
         secondesAises = imagesParSeconde >= 0.97 * aise ? secondesAises + 1 : 0
         if let e = essai {
@@ -1123,7 +1124,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             journal = try? FileHandle(forWritingTo: u)
             journal?.seekToEndOfFile()
-            let entete = "\n# GaiaVoyage r23, jeu \(jeu.nom) — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
+            let entete = "\n# GaiaVoyage r24, jeu \(jeu.nom) — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
                 + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
                 + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; étape\n"
             journal?.write(entete.data(using: .utf8)!)

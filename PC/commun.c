@@ -479,16 +479,19 @@ int destinations_lire(const char *chemin, double champ, double taille, Destinati
 }
 
 /* ================================================================ échelle de qualité (Materiel.swift) */
+/* r24 (ordre fixé par Alex le 19 déc.) : d'abord la définition de l'écran ; si 30 images/s ne tiennent pas, moins
+   d'étoiles (niveaux 9 à 4) ; à 0,1 million d'étoiles, 20 images/s sont admises (niveau 3) ; ensuite seulement
+   moins de lignes (niveaux 2 à 0). NIVEAU_20 : dernier niveau où 20 images/s suffisent. */
 const Niveau NIVEAUX[10] = {
-    { 0, 1.5e5, 540,  0,   0,   32,  0, 0, 0,   0 },
-    { 1, 3.0e5, 720,  0,   270, 48,  0, 1, 0,   1 },
-    { 2, 6.0e5, 720,  0.5, 360, 64,  1, 1, 150, 1 },
-    { 3, 1.0e6, 900,  1,   450, 96,  1, 1, 250, 2 },
-    { 4, 1.6e6, 1080, 1,   540, 128, 1, 1, 400, 2 },
-    { 5, 2.5e6, 1080, 1,   540, 128, 1, 1, 600, 3 },
-    { 6, 4.0e6, 1080, 1,   540, 128, 1, 1, 600, 3 },
-    { 7, 6.0e6, 1080, 1,   720, 160, 1, 1, 600, 3 },
-    { 8, 1.0e7, 1080, 1,   720, 192, 1, 1, 600, 3 },
+    { 0, 1.0e5, 540,  0,   0,   32,  0, 0, 0,   0 },
+    { 1, 1.0e5, 720,  0,   270, 48,  0, 1, 0,   1 },
+    { 2, 1.0e5, 900,  0,   360, 64,  1, 1, 150, 1 },
+    { 3, 1.0e5, 1080, 0.5, 450, 96,  1, 1, 250, 2 },
+    { 4, 2.0e5, 1080, 0.5, 450, 96,  1, 1, 250, 2 },
+    { 5, 4.0e5, 1080, 1,   540, 128, 1, 1, 400, 2 },
+    { 6, 1.0e6, 1080, 1,   540, 128, 1, 1, 600, 3 },
+    { 7, 2.5e6, 1080, 1,   540, 128, 1, 1, 600, 3 },
+    { 8, 6.0e6, 1080, 1,   720, 160, 1, 1, 600, 3 },
     { 9, 1.6e7, 1080, 1,   900, 192, 1, 1, 600, 3 } };
 
 /* Puissance relative au M4 à 10 cœurs graphiques (environ : téraflops / 5), d'après le nom du processeur graphique
@@ -527,15 +530,15 @@ double puissance_estimee(const char *nomGPU) {
 }
 
 int niveau_depart(double puissance) {
-    int n = (int)floor(6 + 1.5 * log2(puissance > 0.01 ? puissance : 0.01) + 0.5);
+    int n = (int)floor(8 + 1.5 * log2(puissance > 0.01 ? puissance : 0.01) + 0.5);     /* r24 : échelle décalée de 2 */
     return n < 0 ? 0 : (n > 9 ? 9 : n);
 }
 
 /* ================================================================ niveau de qualité retenu, par processeur graphique
-   niveaux.txt, à côté du programme : une ligne « nom du GPU = n » (comme UserDefaults sur le Mac) */
+   niveaux-r24.txt (r24 : l'échelle a changé, l'ancien niveaux.txt n'est plus lu), à côté du programme : une ligne « nom du GPU = n » (comme UserDefaults sur le Mac) */
 int pf_lire_niveau(const char *gpu) {
     char c[1200], l[512];
-    snprintf(c, sizeof c, "%s/niveaux.txt", pf_dossier());
+    snprintf(c, sizeof c, "%s/niveaux-r24.txt", pf_dossier());
     FILE *f = fopen(c, "r");
     if (!f) return -1;
     int n = -1;
@@ -548,7 +551,7 @@ int pf_lire_niveau(const char *gpu) {
 
 void pf_ecrire_niveau(const char *gpu, int n) {
     char c[1200], l[512];
-    snprintf(c, sizeof c, "%s/niveaux.txt", pf_dossier());
+    snprintf(c, sizeof c, "%s/niveaux-r24.txt", pf_dossier());
     char *garde = 0;
     size_t lg = strlen(gpu), o = 0, place = 0;
     FILE *f = fopen(c, "r");

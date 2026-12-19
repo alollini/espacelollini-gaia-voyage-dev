@@ -20,7 +20,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (19 déc. 2026)
+2. ETAT (19 déc. 2026, soir : r23 PUBLIEE par Alex, r24 dans main, pas publiée ; le reste de cette section date du matin)
 - r23 dans main, PAS ENCORE PUBLIEE (Alex : Actions > build > Publish Release ;
   ce seul geste publie aussi « donnees-2 » si elle n'existe pas). Dernière
   version publiée : v0.20 (15 déc.) et donnees-1 (18 déc., révision 1 : illisible
@@ -105,6 +105,13 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   halos invisibles n'étaient déjà pas dessinés ; apercu.py compte 40 à 45 % de
   points de halo en moins, soit un quart d'écran environ (non mesuré sur carte).
 
+- r24 (Alex, 19 déc., après l'essai du Mac Pro : 60 et 30 images/s tenues en 1920 x 1080) : ordre des
+  concessions : 1. définition de l'écran ; 2. moins d'étoiles tant que 30 images/s ne tiennent pas (niveaux 9 à
+  4) ; 3. à 0,1 million d'étoiles, 20 images/s admises (niveau 3) ; 4. ensuite seulement moins de lignes (2 à 0).
+  Table NIVEAUX (PC/commun.c) = Niveau.table (Materiel.swift) ; départ = 8 + 1,5 log2(puissance) ; niveaux appris
+  remis à zéro (niveaux-r24.txt, GaiaVoyage.niveau24.*). Jeu choisi seul : niveau 9 ENORME, 6-8 MEDIUM, 3-5
+  MINIMAL, 0-2 TEST. Le jeu ne change pas en cours de route : au lancement suivant, d'après le niveau appris.
+
 5. PORTES FERMEES (ne pas rouvrir sans Alex)
 - Claude ne prend pas le contrôle du Mac d'Alex (données à ne pas partager).
 - Pas de logo ESA dessiné en code ; pas de .dsk pour Mac OS 9.
@@ -166,6 +173,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-19 r23 : jeux révision 2 (règles, complément de toutes couleurs), lecture des jeux et choix (Mac,
   Windows, Linux), plafonds, halos selon le jeu, Gaia r23 pour Mac OS 9, workflows ; essais sur les machines
   de GitHub réussis ; branche de travail « r23 » fusionnée dans main (à effacer avec l'accord d'Alex).
+- 2026-12-19 (soir) r23 publiée par Alex ; Mac Pro 2013 (D700, radeonsi) : MINIMAL 60,0 et MEDIUM 30,0 images/s
+  en 1920 x 1080 (30 s). r24 : nouvel ordre des concessions (§ 3), numéro r24.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

@@ -152,7 +152,7 @@ void jeux_chercher(const char *dossier, JeuVu vus[JEUX_N]) {
 /* Choix sans question (économiseur, ou un seul jeu) : le jeu voulu pour ce niveau de qualité (0 à 9), sinon le plus
    proche plus petit, sinon le plus proche plus grand. -1 : aucun jeu lisible. */
 int jeu_automatique(const JeuVu vus[JEUX_N], int niveau) {
-    int voulu = niveau >= 8 ? 3 : (niveau >= 3 ? 2 : (niveau >= 1 ? 1 : 0));
+    int voulu = niveau >= 9 ? 3 : (niveau >= 6 ? 2 : (niveau >= 3 ? 1 : 0));     /* r24 : nouvelle échelle (commun.c) */
     for (int i = voulu; i >= 0; i--) if (vus[i].etat == 0) return i;
     for (int i = voulu + 1; i < JEUX_N; i++) if (vus[i].etat == 0) return i;
     return -1;

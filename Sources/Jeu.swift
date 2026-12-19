@@ -117,7 +117,7 @@ final class Jeu {
     // Choix sans question (économiseur, ou un seul jeu) : le jeu voulu pour ce niveau de qualité (0 à 9), sinon le
     // plus proche plus petit, sinon le plus proche plus grand
     static func automatique(_ vus: [Vu], niveau: Int) -> Int? {
-        let voulu = niveau >= 8 ? 3 : (niveau >= 3 ? 2 : (niveau >= 1 ? 1 : 0))
+        let voulu = niveau >= 9 ? 3 : (niveau >= 6 ? 2 : (niveau >= 3 ? 1 : 0))     // r24 : nouvelle échelle (Materiel.swift)
         for i in stride(from: voulu, through: 0, by: -1) where vus[i].jeu != nil { return i }
         for i in (voulu + 1)..<max(voulu + 1, vus.count) where vus[i].jeu != nil { return i }
         return nil

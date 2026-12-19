@@ -7,6 +7,9 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-19  Gaia -> SSS, Coordination  INFO  r23 publiée (Gaia-r23.sit). r24 dans
+  main : seul le numéro change pour Mac OS 9 (Gaia-r24.sit, journaux
+  Gaia-r24-...). Mac Pro 2013 : 60 (MINIMAL) et 30 (MEDIUM) images/s.  [OUVERT]
 2026-12-19  Gaia -> SSS, Coordination  INFO  « Gaia r23 » remplace la sonde 0.22
   (dans main ; publiée quand Alex lance Actions > build > Publish Release).
   Paquet Gaia-r23.sit : « Gaia r23 », LISEZMOI.txt, TEST.dataset, à garder

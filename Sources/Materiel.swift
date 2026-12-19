@@ -27,16 +27,20 @@ struct Niveau {
     let lentillePas: Int       // trous noirs : pas de calcul au plus près du trou (0 = déviation simple seulement)
     let detailEtoile: Int      // étoile vue de près : 0 surface simple ... 3 tout (taches, protubérances, éjections)
 
+    // r24 (ordre fixé par Alex le 19 déc.) : d'abord la définition de l'écran ; si 30 images/s ne tiennent pas, moins
+    // d'étoiles (niveaux 9 à 4) ; à 0,1 million d'étoiles, 20 images/s sont admises (niveau 3) ; ensuite seulement
+    // moins de lignes (niveaux 2 à 0). Même table que PC/commun.c.
+    static let niveau20 = 3
     static let table: [Niveau] = [
-        Niveau(n: 0, etoiles: 1.5e5, lignes: 540,  complement: 0,   nebLignes: 0,   nebPas: 32,  halpha: false, effets: false, lentillePas: 0,   detailEtoile: 0),
-        Niveau(n: 1, etoiles: 3.0e5, lignes: 720,  complement: 0,   nebLignes: 270, nebPas: 48,  halpha: false, effets: true,  lentillePas: 0,   detailEtoile: 1),
-        Niveau(n: 2, etoiles: 6.0e5, lignes: 720,  complement: 0.5, nebLignes: 360, nebPas: 64,  halpha: true,  effets: true,  lentillePas: 150, detailEtoile: 1),
-        Niveau(n: 3, etoiles: 1.0e6, lignes: 900,  complement: 1,   nebLignes: 450, nebPas: 96,  halpha: true,  effets: true,  lentillePas: 250, detailEtoile: 2),
-        Niveau(n: 4, etoiles: 1.6e6, lignes: 1080, complement: 1,   nebLignes: 540, nebPas: 128, halpha: true,  effets: true,  lentillePas: 400, detailEtoile: 2),
-        Niveau(n: 5, etoiles: 2.5e6, lignes: 1080, complement: 1,   nebLignes: 540, nebPas: 128, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
-        Niveau(n: 6, etoiles: 4.0e6, lignes: 1080, complement: 1,   nebLignes: 540, nebPas: 128, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
-        Niveau(n: 7, etoiles: 6.0e6, lignes: 1080, complement: 1,   nebLignes: 720, nebPas: 160, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
-        Niveau(n: 8, etoiles: 1.0e7, lignes: 1080, complement: 1,   nebLignes: 720, nebPas: 192, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
+        Niveau(n: 0, etoiles: 1.0e5, lignes: 540,  complement: 0,   nebLignes: 0,   nebPas: 32,  halpha: false, effets: false, lentillePas: 0,   detailEtoile: 0),
+        Niveau(n: 1, etoiles: 1.0e5, lignes: 720,  complement: 0,   nebLignes: 270, nebPas: 48,  halpha: false, effets: true,  lentillePas: 0,   detailEtoile: 1),
+        Niveau(n: 2, etoiles: 1.0e5, lignes: 900,  complement: 0,   nebLignes: 360, nebPas: 64,  halpha: true,  effets: true,  lentillePas: 150, detailEtoile: 1),
+        Niveau(n: 3, etoiles: 1.0e5, lignes: 1080, complement: 0.5, nebLignes: 450, nebPas: 96,  halpha: true,  effets: true,  lentillePas: 250, detailEtoile: 2),
+        Niveau(n: 4, etoiles: 2.0e5, lignes: 1080, complement: 0.5, nebLignes: 450, nebPas: 96,  halpha: true,  effets: true,  lentillePas: 250, detailEtoile: 2),
+        Niveau(n: 5, etoiles: 4.0e5, lignes: 1080, complement: 1,   nebLignes: 540, nebPas: 128, halpha: true,  effets: true,  lentillePas: 400, detailEtoile: 2),
+        Niveau(n: 6, etoiles: 1.0e6, lignes: 1080, complement: 1,   nebLignes: 540, nebPas: 128, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
+        Niveau(n: 7, etoiles: 2.5e6, lignes: 1080, complement: 1,   nebLignes: 540, nebPas: 128, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
+        Niveau(n: 8, etoiles: 6.0e6, lignes: 1080, complement: 1,   nebLignes: 720, nebPas: 160, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3),
         Niveau(n: 9, etoiles: 1.6e7, lignes: 1080, complement: 1,   nebLignes: 900, nebPas: 192, halpha: true,  effets: true,  lentillePas: 600, detailEtoile: 3)]
 }
 
@@ -47,7 +51,7 @@ struct Materiel {
     let puissance: Double        // 1 = M4 à 10 cœurs graphiques
 
     // niveau de départ : 6 pour une puissance de 1 ; un niveau de plus ou de moins par facteur 1,6 environ
-    var niveauDepart: Int { min(max(Int((6 + 1.5 * log2(max(puissance, 0.01))).rounded()), 0), 9) }
+    var niveauDepart: Int { min(max(Int((8 + 1.5 * log2(max(puissance, 0.01))).rounded()), 0), 9) }
 
     static func detecter(_ d: MTLDevice) -> Materiel {
         let nom = d.name

@@ -1,16 +1,16 @@
-GAIAVOYAGE r23 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+GAIAVOYAGE r24 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
 Linux : OpenGL 4.3)
 ==============================================================================
 
-OÙ LE PRENDRE (r23)
+OÙ LE PRENDRE (r24)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r23-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r23-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r23-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r23-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia-r23.sit                         « Gaia r23 » (ShapeShiftShaver, Mac OS 9)
+    GaiaVoyage-r24-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r24-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r24-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r24-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
+    Gaia-r24.sit                         « Gaia r24 » (ShapeShiftShaver, Mac OS 9)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 JEUX DE DONNÉES (nouveau en r23)
