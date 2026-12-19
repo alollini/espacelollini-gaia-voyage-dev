@@ -36,4 +36,10 @@ void pascal_mac(const char *s, Str255 p);   /* UTF-8 -> chaîne Pascal MacRoman 
 long pf_ascii(const char *s, long n, char *d);   /* 0.17 : UTF-8 -> ASCII pur, '\n' -> '\r' (d : 3 n octets) */
 void mac9_infos(Texte *t);          /* la machine, au journal */
 
+/* r23 : un seul journal par lancement, « Gaia-r23-AAMMJJHHMMSS.txt » (25 caractères), tous les essais à la suite.
+   pf_ecrire("GaiaVoyage journal.txt", …) (animation, performance max) y récrit sa partie ; le banc y ajoute ses lignes. */
+extern char mac9_journal[32];
+void mac9_journal_nommer(const char *repris);        /* nom d'après l'horloge, ou celui d'un lancement repris */
+void mac9_journal_ajouter(const char *t, long n);    /* du texte à la fin ; la partie suivante commence après lui */
+
 #endif

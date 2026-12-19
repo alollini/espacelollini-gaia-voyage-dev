@@ -5,7 +5,8 @@
 #   GaiaVoyage-<v>-Mac-Catalina.zip       Metal, Intel seul, macOS 10.15 et plus récent (Mac mini 2012)
 #   GaiaVoyage-<v>-Windows.zip            Direct3D 11, Windows 10 et 11 (x86-64)
 #   GaiaVoyage-<v>-Linux-x86_64.tar.gz    OpenGL 4.3, X11 (Q4OS/TDE, Debian, Ubuntu, Xfce, MATE)
-#   GaiaVoyage-sonde-<s>.sit              la sonde pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC ; 31 caractères au plus)
+#   Gaia-<v>.sit                          « Gaia rNN » (l'ancienne sonde) pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC),
+#                                         avec TEST.dataset ; noms de 31 caractères au plus
 # r23 : les données ne sont plus dans les paquets, sauf MINIMAL.dataset (16 Mo). Le premier travail (« jeux ») appelle
 # le workflow « datasets » : il fabrique les jeux, et avec « Publish Release » publie « donnees-2 » si elle n'existe pas
 # encore (TEST, MINIMAL, MEDIUM à télécharger à part). Version « r23 », étiquette « r23 ».
@@ -115,6 +116,7 @@ jobs:
           sleep 2
           (sleep 40; DISPLAY=:91 import -window root ../../essai-linux.png || true) &
           test -f MINIMAL.dataset
+          test "$(./GaiaVoyage --version)" = "GaiaVoyage ${VERSION}"
           DISPLAY=:91 ./GaiaVoyage --duree 45 --jeu MINIMAL && code=0 || code=$?
           cat journal.txt
           for f in erreur_shader_*.txt; do [ -f "$f" ] && head -n 300 "$f"; done
@@ -192,11 +194,14 @@ jobs:
           retention-days: 3
 
   sonde:
-    name: Sonde Mac OS 9
+    name: Gaia pour Mac OS 9
+    needs: jeux
     if: inputs.essai_signature == ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: jeu-minimal, path: jeux }
       - name: "Retro68, couches de l'image du 12 décembre 2026 (même compilateur que la sonde envoyée)"
         run: |
           T=$(curl -sf "https://ghcr.io/token?scope=repository:autc04/retro68:pull" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
@@ -215,12 +220,13 @@ jobs:
           cmake ../Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
                 -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release > cmake.log
           make -j2
-          S=$(sed -n 's/.*GV_VERSION *"\([0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
-          python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../GaiaVoyage-sonde-$S.sit"
+          S=$(sed -n 's/.*GV_VERSION *"\([r0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
+          test "$S" = "$VERSION"                    # le même numéro partout (noyau.h, gv.h, ce fichier)
+          python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../Gaia-$S.sit" ../jeux/TEST.dataset
       - uses: actions/upload-artifact@v4
         with:
           name: sonde
-          path: GaiaVoyage-sonde-*.sit
+          path: Gaia-*.sit
           retention-days: 3
 
   # Essai de la signature de l'étiquette (secret SIGNING_KEY), sans rien construire ni publier.

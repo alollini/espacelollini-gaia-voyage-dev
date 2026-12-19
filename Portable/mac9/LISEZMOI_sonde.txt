@@ -1,32 +1,75 @@
-GaiaVoyage 0.22 - sonde pour Mac OS 9 (PowerPC)
------------------------------------------------
+Gaia r23 pour Mac OS 9 (PowerPC)   (avant : "GaiaVoyage sonde")
+----------------------------------------------------------------
 
-Au lancement, quatre choix (une touche, ou un clic sur la ligne) :
-  1 : animation et essais pendant l'animation (comme avant)
+Dans ce dossier : l'application "Gaia r23", ce LISEZMOI.txt et le
+jeu de donnees TEST.dataset (11 Mo). Les trois restent ENSEMBLE,
+dans le meme dossier : l'application lit TEST.dataset a cote
+d'elle.
+
+SANS RIEN TOUCHER : lancer "Gaia r23" et laisser faire. Apres 10
+secondes sans touche, tout s'enchaine sans personne :
+  1. banc complet (une dizaine de minutes)
+  2. banc graphique (quatre minutes ; l'ecran change deux fois de
+     mode et des fenetres OpenGL s'ouvrent : c'est voulu ; si
+     l'ecran demande de confirmer un mode, accepter)
+  3. animation et essais pendant l'animation (une passe, quatre
+     minutes environ)
+  4. performance max : le ciel et les etoiles seuls, sur tout
+     l'ecran (a la resolution du tableau de bord Moniteurs ; au-dela
+     de 960 x 540, chaque point calcule couvre 2 x 2 points
+     d'ecran), sans texte, aussi vite que possible : 15 images par
+     seconde au moins, 30 au plus. Elle dure jusqu'a un clic,
+     Echap ou q.
+Moniteurs : millions de couleurs.
+
+UN SEUL JOURNAL par lancement, a cote de l'application :
+  Gaia-r23-AAMMJJHHMMSS.txt   (annee, mois, jour, heure, minute,
+  seconde du lancement). Tous les essais y sont a la suite, puis la
+  fin du programme. C'est le fichier a envoyer.
+Et l'etat, pour la reprise : Gaia-r23-etat.txt. Si un essai plante
+ou gele : redemarrer et relancer "Gaia r23", sans rien toucher :
+l'enchainement reprend a l'etape interrompue, dans le meme journal,
+et le banc saute l'essai fautif en le notant.
+Fichiers de travail, a laisser en place : "GaiaVoyage etat.txt",
+"GaiaVoyage banc etat.txt", "GaiaVoyage banc resultats.txt",
+"GaiaVoyage graph resultats.txt".
+
+UN SEUL ESSAI : une touche (ou un clic sur la ligne) pendant les 10
+secondes :
+  1 : animation et essais pendant l'animation (jusqu'a Echap)
   2 : banc rapide pour ShapeShiftShaver (une minute environ)
-  3 : banc complet pour ShapeShiftShaver (une dizaine de minutes)
-  0 : banc graphique : QuickDraw, DrawSprocket, OpenGL (quatre
-      minutes environ)
-  Echap ou Cmd-Q : quitter
+  3 : banc complet pour ShapeShiftShaver
+  0 : banc graphique : QuickDraw, DrawSprocket, OpenGL
+  4 : performance max
+  Entree : tout enchainer tout de suite
+  Echap ou q : quitter. Une autre touche arrete le compte a rebours.
+Partout : un clic, Echap ou q arrete.
 
-CETTE FOIS : le Power Mac G4 a deux processeurs, demarre en Mac OS 9
-(la reference du fil ShapeShiftShaver). Moniteurs : millions de
-couleurs. Trois passages, dans cet ordre :
-1. Touche 3, banc complet. Toujours 3, pas 2 : les empreintes du
-   banc rapide et du banc complet ne se comparent pas (tailles
-   differentes). Journal "GaiaVoyage banc 1.txt" (puis 2, 3...).
-2. Touche 0, banc graphique. L'ecran change deux fois de mode
-   (DrawSprocket en 640 x 480) et des fenetres OpenGL s'ouvrent :
-   c'est voulu. Si l'ecran demande de confirmer un mode, accepter.
-   Journal "GaiaVoyage graph 1.txt".
-3. Touche 1, animation : laisser finir la passe 1 (la ligne du bas
-   dit "Passe 2"), puis Echap. Journal "GaiaVoyage journal.txt".
-Si un essai plante ou gele : redemarrer, relancer la sonde et refaire
-le meme choix ; elle saute l'essai fautif et le note. Le journal du
-passage plante est utile aussi.
-Ensuite les memes choix dans ShapeShiftShaver (Mac Pro : choix 1 en
-960 x 540 puis en 1920 x 1080), avec le profil de la meme seance.
-A envoyer : les journaux, et "GaiaVoyage sortie.txt".
+SI TEST.dataset MANQUE ou est abime (telechargement incomplet) :
+l'ecran du lancement le dit ; les bancs marchent, l'animation et
+performance max sont sautees. Le reprendre dans le fichier
+Gaia-r23.sit, ou dans la version "donnees-2" sur GitHub
+(github.com/alollini/espacelollini-gaia-voyage-dev, Releases).
+
+NOUVEAU EN r23
+- Numero commun a toutes les plateformes : r23, r24... "Gaia rNN"
+  sous Mac OS 9, "GaiaVoyage rNN" ailleurs.
+- Le catalogue n'est plus dans l'application (6 Mo de moins) : il
+  est dans TEST.dataset (entree "petit"), controle a la lecture
+  (taille du fichier, CRC-32).
+- Enchainement sans personne, compte a rebours de 10 secondes,
+  reprise apres un gel ou un plantage.
+- Un seul journal par lancement (avant : "GaiaVoyage banc N.txt",
+  "GaiaVoyage graph N.txt", "GaiaVoyage journal.txt",
+  "GaiaVoyage sortie.txt"). Chaque partie commence par une ligne
+  "==== titre ====". Les lignes TEST des bancs n'ont pas change.
+- Performance max : lignes "PERF temps_s images_s plus_longue_ms
+  etoiles fond_ms etoiles_ms affichage_ms" : une toutes les 10
+  secondes pendant 5 minutes, puis une par minute.
+- q seul arrete aussi (avant : Echap, Cmd-Q, Cmd-point, un clic).
+- Pour le labo sans personne : "GaiaVoyage auto.txt" a cote de
+  l'application ; son premier mot : banc, complet, graphique, ou
+  tout (les etapes 1 a 3, puis l'application quitte).
 
 NOUVEAU EN 0.22
 - Banc graphique (choix 0) : deux niveaux mesures de plus.

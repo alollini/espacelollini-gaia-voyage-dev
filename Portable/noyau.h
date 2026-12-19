@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "0.22"
+#define GV_VERSION "r23"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
 
 /* ---- données */
 typedef struct {
@@ -124,5 +124,7 @@ void t_ligne(Texte *t, const char *s);              /* ajoute s puis un retour �
 int banc_lancer(void);
 /* ---- 0.13 : sonde (animation plein écran, essais pendant l'animation, gels et plantages ; voir sonde.c) */
 int sonde_lancer(void);
+extern int sonde_passes_max;        /* r23 : 0 = passes d'endurance jusqu'à l'arrêt ; n : l'animation s'arrête seule après n passes */
+int sonde_performance(void);        /* r23 : « performance max » : le ciel seul, plein écran, jusqu'à l'arrêt */
 
 #endif

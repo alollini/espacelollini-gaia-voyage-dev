@@ -1,16 +1,19 @@
 GaiaVoyage — économiseur d'écran aux données Gaia (ESA), par Espace Lollini
 ==============================================================================
-Dépôt de travail (public) : application 0.20 (Mac, Windows, Linux), sonde Mac OS 9
-0.19. Pour construire et essayer : LISEZMOI.txt. Plan, choix et raisons : PLAN.txt
-(§ 22 pour la sonde 0.18 et 0.19, § 23 et 24 pour la 0.20). Versions prêtes à
-télécharger : page Releases, faites par le workflow « build » (Actions > build >
-Run workflow > Publish Release). Boîte aux lettres entre fils : FILS.txt.
+Dépôt de travail (public) : application r23 (Mac, Windows, Linux) et « Gaia r23 »
+pour Mac OS 9 (l'ancienne sonde). Pour reprendre le travail : CLAUDE.md, puis
+docs/manual.txt. Pour construire et essayer : LISEZMOI.txt. Plan, choix et
+raisons : PLAN.txt. Versions prêtes à télécharger : page Releases, faites par le
+workflow « build » (Actions > build > Run workflow > Publish Release). Boîte
+aux lettres entre fils : FILS.txt.
 
-Données : Donnees/ciel.bin (catalogue de 15,2 millions d'étoiles, 129 Mo,
-format 5 depuis la 0.12) dépasse la limite de 100 Mio par fichier de GitHub :
-il est rangé dans la branche « donnees » (deux morceaux de 64 Mo) ; le
-workflow le réassemble seul ; il est aussi dans chaque version publiée.
-Tout le reste est dans le dépôt.
+Données (r23) : elles ne sont plus dans les applications. Jeux TEST, MINIMAL
+et MEDIUM.dataset (conteneur GVDS : Outils/faire_dataset.py), fabriqués par
+Outils/fabriquer_datasets.py et publiés dans la version « donnees-2 » ; seul
+MINIMAL (16 Mo) est dans chaque paquet. Le catalogue source, Donnees/ciel.bin
+(15,2 millions d'étoiles, 129 Mo), dépasse la limite de 100 Mio par fichier de
+GitHub : branche « donnees » (deux morceaux de 64 Mo), réassemblée par le
+workflow « datasets ».
 
 PC/ : versions Windows et Linux (sokol_gfx ; shaders traduits de
 GaiaVoyage.metal) ; PC/construire.sh linux|windows fait le paquet.

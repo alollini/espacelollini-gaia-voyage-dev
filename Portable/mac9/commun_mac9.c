@@ -156,23 +156,125 @@ long pf_lire(const char *nom, unsigned char **d) {
     return e == noErr ? n : -1;
 }
 
-/* 0.13 : catalogue réduit rangé dans l'application. La ressource n'est pas chargée par le Resource Manager
-   (SetResLoad false) : on la lit d'un coup dans un bloc à nous, que le banc rendra par pf_free. */
+/* r23 : le catalogue réduit n'est plus dans l'application : c'est l'entrée « petit » (format petit-1) du jeu de
+   données TEST.dataset, posé à côté d'elle (conteneur GVDS, disposition en tête de Outils/faire_dataset.py :
+   petit-boutiste, lu ici octet par octet). L'en-tête, la table et l'entrée sont contrôlés par leur CRC-32, et la
+   taille du fichier par celle que dit l'en-tête (téléchargement incomplet).
+   Rend la taille, ou : -1 fichier absent ; -2 pas un jeu de données, abîmé ou incomplet ; -3 pas d'entrée « petit » ;
+   -4 mémoire insuffisante. */
+static unsigned long le32(const unsigned char *b) {
+    return (unsigned long)b[0] | ((unsigned long)b[1] << 8) | ((unsigned long)b[2] << 16) | ((unsigned long)b[3] << 24);
+}
+static unsigned long crc32_suite(unsigned long c, const unsigned char *p, long n) {
+    static unsigned long table[256];
+    if (!table[1]) {
+        unsigned long i, v;
+        int k;
+        for (i = 0; i < 256; i++) {
+            v = i;
+            for (k = 0; k < 8; k++) v = (v & 1) ? 0xEDB88320UL ^ (v >> 1) : v >> 1;
+            table[i] = v;
+        }
+    }
+    c = ~c & 0xFFFFFFFFUL;
+    while (n-- > 0) c = table[(c ^ *p++) & 0xFF] ^ (c >> 8);
+    return ~c & 0xFFFFFFFFUL;
+}
+static int nom_est(const unsigned char *b, const char *s) {       /* champ ASCII complété par des zéros */
+    while (*s) if (*b++ != (unsigned char)*s++) return 0;
+    return *b == 0;
+}
 long pf_lire_integre(unsigned char **d) {
-    Handle h;
-    long n;
-    SetResLoad(false);
-    h = Get1Resource('GVdt', 128);
-    SetResLoad(true);
-    if (!h) return -1;
-    n = GetResourceSizeOnDisk(h);
-    if (n <= 0) { ReleaseResource(h); return -1; }
-    *d = (unsigned char *)NewPtr(n);
-    if (!*d) { ReleaseResource(h); return -1; }
-    ReadPartialResource(h, 0, (Ptr)*d, n);
-    if (ResError() != noErr) { DisposePtr((Ptr)*d); *d = 0; ReleaseResource(h); return -1; }
-    ReleaseResource(h);
-    return n;
+    FSSpec s;
+    Str255 pn;
+    short ref;
+    unsigned char e[64], *t = 0;
+    long n, fin = 0, taille = -3;
+    unsigned long nb, crc, i;
+    *d = 0;
+    pascal_mac("TEST.dataset", pn);
+    if (FSMakeFSSpec(volApp, dirApp, pn, &s) != noErr) return -1;
+    if (FSpOpenDF(&s, fsRdPerm, &ref) != noErr) return -1;
+    GetEOF(ref, &fin);
+    n = 64;
+    if (FSRead(ref, &n, (Ptr)e) != noErr || n != 64 || e[0] != 'G' || e[1] != 'V' || e[2] != 'D' || e[3] != 'S'
+        || le32(e + 4) != 1) { FSClose(ref); return -2; }
+    nb = le32(e + 8);
+    if (nb == 0 || nb > 64 || le32(e + 52) != 0 || le32(e + 48) != (unsigned long)fin) { FSClose(ref); return -2; }
+    t = (unsigned char *)NewPtr((Size)(64 * nb));
+    if (!t) { FSClose(ref); return -4; }
+    n = (long)(64 * nb);
+    crc = le32(e + 56);
+    e[56] = e[57] = e[58] = e[59] = 0;
+    if (FSRead(ref, &n, (Ptr)t) != noErr || n != (long)(64 * nb)
+        || crc32_suite(crc32_suite(0, e, 64), t, (long)(64 * nb)) != crc) { DisposePtr((Ptr)t); FSClose(ref); return -2; }
+    for (i = 0; i < nb; i++) {
+        const unsigned char *x = t + 64 * i;
+        unsigned long pos, tl;
+        if (!nom_est(x, "petit") || !nom_est(x + 24, "petit-1")) continue;
+        pos = le32(x + 40); tl = le32(x + 48);
+        if (le32(x + 44) != 0 || le32(x + 52) != 0 || tl == 0 || pos > (unsigned long)fin || tl > (unsigned long)fin - pos) { taille = -2; break; }
+        *d = (unsigned char *)NewPtr((Size)tl);
+        if (!*d) { taille = -4; break; }
+        n = (long)tl;
+        if (SetFPos(ref, fsFromStart, (long)pos) != noErr || FSRead(ref, &n, (Ptr)*d) != noErr || n != (long)tl
+            || crc32_suite(0, *d, (long)tl) != le32(x + 56)) { DisposePtr((Ptr)*d); *d = 0; taille = -2; }
+        else taille = (long)tl;
+        break;
+    }
+    DisposePtr((Ptr)t);
+    FSClose(ref);
+    return taille;
+}
+
+/* ------------------------------------------------------------------ r23 : le journal du lancement
+   « Gaia-r23-AAMMJJHHMMSS.txt » (demande d'Alex : un seul journal, tous les essais à la suite). */
+char mac9_journal[32] = "";
+static long section_debut = -1;       /* où commence la partie que pf_ecrire récrit en entier (-1 : à la fin du fichier) */
+static int memes(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+void mac9_journal_nommer(const char *repris) {
+    int k = 0;
+    if (repris && repris[0]) { while (repris[k] && k < 31) { mac9_journal[k] = repris[k]; k++; } }
+    else {
+        static const char debut[] = "Gaia-" GV_VERSION "-";
+        unsigned long sec;
+        DateTimeRec dt;
+        int v[6], i;
+        GetDateTime(&sec);
+        SecondsToDate(sec, &dt);
+        v[0] = dt.year % 100; v[1] = dt.month; v[2] = dt.day; v[3] = dt.hour; v[4] = dt.minute; v[5] = dt.second;
+        while (debut[k]) { mac9_journal[k] = debut[k]; k++; }
+        for (i = 0; i < 6; i++) { mac9_journal[k++] = (char)('0' + (v[i] / 10) % 10); mac9_journal[k++] = (char)('0' + v[i] % 10); }
+        mac9_journal[k++] = '.'; mac9_journal[k++] = 't'; mac9_journal[k++] = 'x'; mac9_journal[k++] = 't';
+    }
+    mac9_journal[k] = 0;
+    section_debut = -1;
+}
+static OSErr journal_ouvrir(short *ref) {                     /* créé s'il n'existe pas */
+    FSSpec s;
+    Str255 pn;
+    OSErr e;
+    pascal_mac(mac9_journal, pn);
+    e = FSMakeFSSpec(volApp, dirApp, pn, &s);
+    if (e == fnfErr) e = FSpCreate(&s, 'ttxt', 'TEXT', -1);
+    if (e != noErr) return e;
+    return FSpOpenDF(&s, fsRdWrPerm, ref);
+}
+void mac9_journal_ajouter(const char *t, long n) {
+    short ref;
+    char *b;
+    long k;
+    if (!mac9_journal[0] || journal_ouvrir(&ref) != noErr) return;
+    b = NewPtr(4 * n + 16);
+    if (b) {
+        k = vers_ascii(t, n, b, 1);
+        SetFPos(ref, fsFromLEOF, 0);
+        FSWrite(ref, &k, b);
+        DisposePtr(b);
+    }
+    section_debut = -1;                                       /* la partie suivante commencera à la fin du fichier */
+    FSClose(ref);
+    FlushVol(0, volApp);
 }
 
 int pf_ecrire(const char *nom, const char *t, long n) {        /* 0.13 : texte ASCII pur, retours CR */
@@ -182,17 +284,31 @@ int pf_ecrire(const char *nom, const char *t, long n) {        /* 0.13 : texte A
     OSErr e;
     long k;
     char *b;
-    pascal_mac(nom, pn);
-    e = FSMakeFSSpec(volApp, dirApp, pn, &s);
-    if (e == fnfErr) e = FSpCreate(&s, 'ttxt', 'TEXT', -1);
-    if (e != noErr) return 1;
-    if (FSpOpenDF(&s, fsRdWrPerm, &ref) != noErr) return 1;
+    /* r23 : le journal de l'animation et de « performance max » est une partie du journal du lancement : récrite
+       en entier à chaque fois, à partir de l'endroit où elle commence */
+    int partie = mac9_journal[0] && memes(nom, "GaiaVoyage journal.txt");
+    if (partie) {
+        if (journal_ouvrir(&ref) != noErr) return 1;
+        if (section_debut < 0) GetEOF(ref, &section_debut);
+    } else {
+        pascal_mac(nom, pn);
+        e = FSMakeFSSpec(volApp, dirApp, pn, &s);
+        if (e == fnfErr) e = FSpCreate(&s, 'ttxt', 'TEXT', -1);
+        if (e != noErr) return 1;
+        if (FSpOpenDF(&s, fsRdWrPerm, &ref) != noErr) return 1;
+    }
     b = NewPtr(4 * n + 16);
     if (!b) { FSClose(ref); return 1; }
     k = vers_ascii(t, n, b, 1);
-    SetEOF(ref, 0);
-    SetFPos(ref, fsFromStart, 0);
-    FSWrite(ref, &k, b);
+    if (partie) {
+        SetFPos(ref, fsFromStart, section_debut);
+        FSWrite(ref, &k, b);
+        SetEOF(ref, section_debut + k);
+    } else {
+        SetEOF(ref, 0);
+        SetFPos(ref, fsFromStart, 0);
+        FSWrite(ref, &k, b);
+    }
     FSClose(ref);
     DisposePtr(b);
     FlushVol(0, volApp);                          /* sur le disque tout de suite : si la machine plante ensuite */

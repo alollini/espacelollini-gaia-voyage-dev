@@ -164,6 +164,13 @@ static int spec(const char *nom, FSSpec *s) { Str255 p; pascal_mac(nom, p); retu
 static void j_ouvrir(void) {
     FSSpec s;
     int k;
+    if (mac9_journal[0]) {                        /* r23 : le journal du lancement, à la suite de ce qui y est déjà */
+        copier(journal_nom, mac9_journal, 40);
+        journal_numero = 1;
+        if (spec(journal_nom, &s) == fnfErr) FSpCreate(&s, 'ttxt', 'TEXT', -1);
+        if (FSpOpenDF(&s, fsRdWrPerm, &jref) != noErr) jref = 0;
+        return;
+    }
     for (k = 1; k < 1000; k++) {                  /* le premier numéro libre */
         char *q = journal_nom + journal_prefixe;     /* après « GaiaVoyage banc » */
         if (k >= 100) *q++ = (char)('0' + k / 100);
@@ -208,7 +215,7 @@ static void etat_ecrire(const char *en_cours, int fin) {
     Texte t;
     int i;
     t_init(&t, 4096);
-    t_ligne(&t, "GaiaVoyage banc " GV_VERSION " - etat (ne pas modifier)");
+    t_ligne(&t, "Gaia banc " GV_VERSION " - etat (ne pas modifier)");
     for (i = 0; i < nsauter; i++) { t_ajout(&t, "sauter : "); t_ligne(&t, sauter[i]); }
     if (fin) t_ligne(&t, "fin : normale");
     else { t_ajout(&t, "en cours : "); t_ligne(&t, en_cours); }
@@ -1680,6 +1687,11 @@ static void resume(void) {
     if (anc) DisposePtr((Ptr)anc);
 }
 
+/* r23 : plusieurs bancs à la suite dans le même lancement (enchaînement) : chacun repart de zéro */
+static void repartir(void) {
+    nsauter = 0; nres = 0; nrates = 0; numero = 0; total = 0; mhz = 0; abandon = 0; silence = 0;
+}
+
 #include "banc_graphique.inc"            /* 0.21 : banc graphique (choix 0), banc_graph_lancer */
 
 /* ------------------------------------------------------------------ le banc */
@@ -1687,6 +1699,8 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     const Instr *liste;
     int ni = instr_liste(&liste), i;
     Texte t;
+    repartir();
+    graphique = 0; journal_prefixe = 16; resultats_nom = "GaiaVoyage banc resultats.txt";
     complet = est_complet;
     instr_altivec = altivec_present;
     limite = complet ? 120 : 30;
@@ -1695,7 +1709,7 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     j_ouvrir();
     etalonner();
     t_init(&t, 4096);
-    t_ajout(&t, "GaiaVoyage sonde " GV_VERSION " - banc demande par le fil ShapeShiftShaver - passage ");
+    t_ajout(&t, "Gaia " GV_VERSION " - banc demande par le fil ShapeShiftShaver - passage ");
     t_entier(&t, journal_numero); t_ligne(&t, "");
     t_ajout(&t, "mode : "); t_ligne(&t, complet ? "complet (une dizaine de minutes)" : "rapide (une minute environ)");
     mac9_infos(&t);

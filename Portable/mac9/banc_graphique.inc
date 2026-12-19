@@ -890,6 +890,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     CGrafPtr ancien;
     GDHandle ancienD;
     Texte t;
+    repartir();                                                /* r23 : après un autre banc, dans le même lancement */
     graphique = 1; complet = 0; limite = 120;
     copier(journal_nom, "GaiaVoyage graph 1.txt", 40); journal_prefixe = 17;
     resultats_nom = "GaiaVoyage graph resultats.txt";
@@ -906,7 +907,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     if (SW > 960 && SH > 540) { tailles[nt][0] = 960; tailles[nt][1] = 540; nt++; }
     tailles[nt][0] = SW; tailles[nt][1] = SH; nt++;
     t_init(&t, 4096);
-    t_ajout(&t, "GaiaVoyage sonde " GV_VERSION " - banc graphique (choix 0) - passage "); t_entier(&t, journal_numero); t_ligne(&t, "");
+    t_ajout(&t, "Gaia " GV_VERSION " - banc graphique (choix 0) - passage "); t_entier(&t, journal_numero); t_ligne(&t, "");
     mac9_infos(&t);
     t_ajout(&t, "base de temps : "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, etalonnee sur Microseconds)");
     t_ligne(&t, "Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par image");

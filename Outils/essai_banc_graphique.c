@@ -152,6 +152,7 @@ static OSErr FindSymbol(ConnectionID c, Str255 n, Ptr *adr, SymClass *cl) {
 static char journal_nom[40]; static int journal_numero = 1, journal_prefixe, graphique, silence, complet, nsauter, total, numero;
 static const char *resultats_nom; static long limite, jref, volApp; static volatile int abandon; static double tbHz = 25e6;
 static double horloge; static double sec(void) { horloge += 0.11; return horloge; }
+static void repartir(void) { nsauter = 0; numero = 0; total = 0; }     /* r23 : plusieurs bancs à la suite */
 static void copier(char *d, const char *s, int max) { int i = 0; while (s[i] && i < max - 1) { d[i] = s[i]; i++; } d[i] = 0; }
 static void t_hex8(Texte *t, ul32 v) { char h[9]; sprintf(h, "%08x", v); t_ajout(t, h); }
 static void pascal_mac(const char *s, Str255 p) { symbole_demande = s; p[0] = (unsigned char)strlen(s); memcpy(p + 1, s, p[0]); }

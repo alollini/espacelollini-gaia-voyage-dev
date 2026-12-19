@@ -6,8 +6,10 @@ void *pf_alloc(unsigned long n);                    /* mémoire (0 si impossible
 void pf_free(void *p);
 double pf_secondes(void);                           /* horloge fine (secondes, origine quelconque) */
 long pf_lire(const char *nom, unsigned char **donnees);   /* fichier posé à côté du programme ; taille ou -1 */
-long pf_lire_integre(unsigned char **donnees);      /* 0.13 : catalogue réduit rangé dans le programme lui-même
-                                                       (Mac OS 9 : ressource 'GVdt' 128) ; taille ou -1 si absent */
+long pf_lire_integre(unsigned char **donnees);      /* catalogue réduit de la plateforme. r23, Mac OS 9 : l'entrée
+                                                       « petit » de TEST.dataset, posé à côté de l'application
+                                                       (avant : ressource 'GVdt') ; taille, ou négatif : -1 absent,
+                                                       -2 abîmé ou incomplet, -3 sans entrée « petit », -4 mémoire */
 int pf_ecrire(const char *nom, const char *texte, long n); /* fichier texte à côté du programme (remplacé) ;
                                                        le texte est en UTF-8 avec des \n : la plateforme convertit */
 void pf_afficher(const unsigned int *image, int w, int h); /* image 0x00RRGGBB, affichée en haut à gauche */
@@ -31,6 +33,9 @@ int sonde_etape(const char *nom);                   /* fourni par la sonde : ét
                                                        0 si elle a planté au passage précédent (à sauter) */
 void pf_empreintes(void *texte);                    /* empreintes propres (estimations fres, AltiVec…) au journal */
 void pf_ecran(int *w, int *h);                      /* taille de l'image animée (plein écran, au plus 960 × 540) */
+void pf_ecran_plein(int *w, int *h, int *facteur);  /* r23 : « performance max » : tout l'écran, sans texte ; au-delà
+                                                       de 960 × 540, l'image calculée a la moitié de sa taille et
+                                                       chaque point en couvre 2 × 2 à l'écran (facteur 2) */
 unsigned int *pf_image(int w, int h, int k);        /* tampon d'image k (0, 1) dans la mémoire de l'affichage (pas
                                                        de recopie avant l'affichage), ou 0 : le noyau alloue le sien */
 

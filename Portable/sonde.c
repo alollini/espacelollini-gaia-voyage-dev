@@ -21,6 +21,17 @@ typedef int s32;
 static Texte J;                                     /* tout le journal (réécrit à chaque étape) */
 static volatile unsigned long puits;                /* les résultats des tranches chronométrées (non jetés) */
 static void ecrire(void) { pf_ecrire(JOURNAL, J.b, J.n); }
+int sonde_passes_max = 0;                           /* r23 : voir noyau.h */
+#define MSG_CATALOGUE "Catalogue reduit introuvable ou illisible : TEST.dataset (11 Mo, entier) doit etre a cote de l'application."
+/* r23 : le catalogue réduit : celui de la plateforme (Mac OS 9 : TEST.dataset), sinon GaiaPetit.bin à côté */
+static long lire_catalogue(unsigned char **bloc, const char **source) {
+    long taille;
+    *source = "TEST.dataset (entree petit)";
+    taille = pf_lire_integre(bloc);
+    if (taille < 0) { *source = "GaiaPetit.bin"; taille = pf_lire("GaiaPetit.bin", bloc); }
+    if (taille < 0) { *source = "GaiaPetit.dat"; taille = pf_lire("GaiaPetit.dat", bloc); }
+    return taille;
+}
 
 static void t_col(Texte *t, const char *s, int n) {
     int k = 0;
@@ -352,7 +363,7 @@ static void etat_disque(int passe, const char *essai, long image, double t) {
     Texte s;
     double t0 = pf_secondes(), dt;
     t_init(&s, 256);
-    t_ligne(&s, "GaiaVoyage sonde " GV_VERSION " - etat (pour retrouver un gel ou un plantage)");
+    t_ligne(&s, "Gaia " GV_VERSION " - etat (pour retrouver un gel ou un plantage)");
     t_ajout(&s, "passe : "); t_entier(&s, passe); t_ajout(&s, "\n");
     t_ajout(&s, "essai : "); t_ajout(&s, essai); t_ajout(&s, "\n");
     t_ajout(&s, "image : "); t_entier(&s, image); t_ajout(&s, "\n");
@@ -410,7 +421,7 @@ int sonde_lancer(void) {
     const char *source;
     char v[64];
     long taille, image = 0, i, n_essais, n_propres;
-    int W, H, err, passe = 1, cour = 0, rangee = 0, k;
+    int W, H, err, passe = 1, cour = 0, rangee = 0, k, fin_seule = 0;
     int tranches = 3, tr_min = 99, tr_max = 0;      /* fond : calculé en « tranches » images (2 à 8 : 7,5 à 1,9 par s) */
     long n_fonds = 0, im_seconde = 0;
     double t_tranche = 0.0, derniere_seconde = 0.0;
@@ -440,7 +451,7 @@ int sonde_lancer(void) {
                                                         autre rendu, temps avant l'image */
 
     t_init(&J, 32768);
-    t_ligne(&J, "GaiaVoyage " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
+    t_ligne(&J, "Gaia " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
     t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
     pf_infos(&J);
 
@@ -465,12 +476,9 @@ int sonde_lancer(void) {
 
     /* ---- données */
     pf_message("Lecture du catalogue reduit...");
-    source = "GaiaPetit (dans l'application)";
-    taille = pf_lire_integre(&bloc);
-    if (taille < 0) { source = "GaiaPetit.bin"; taille = pf_lire("GaiaPetit.bin", &bloc); }
-    if (taille < 0) { source = "GaiaPetit.dat"; taille = pf_lire("GaiaPetit.dat", &bloc); }
+    taille = lire_catalogue(&bloc, &source);
     if (taille < 0 || (err = ciel_ouvrir(&ciel, bloc, taille)) != 0) {
-        t_ligne(&J, "Catalogue reduit introuvable ou illisible."); ecrire(); return 1;
+        t_ligne(&J, MSG_CATALOGUE); ecrire(); return 1;
     }
     t_ajout(&J, "Donnees : "); t_ajout(&J, source); t_ajout(&J, ", "); t_entier(&J, (long)ciel.ne);
     t_ligne(&J, " etoiles");
@@ -804,6 +812,7 @@ int sonde_lancer(void) {
             }
             ecrire();
             if (interrompu) break;
+            if (sonde_passes_max > 0 && passe >= sonde_passes_max) { fin_seule = 1; break; }     /* r23 : enchaînement */
             /* passe suivante (endurance) */
             passe++; cour = 0; debutPasse = pf_secondes(); debutPasse2 = pf_secondes2(); h_ecart = 0;
             s_sel = s_et = s_ec = s_ciel = s_ciel_n = s_aff = s_img = s_tranches = 0; ecart_max = 0; n_lentes = 0;
@@ -818,16 +827,137 @@ int sonde_lancer(void) {
         }
     }
     t_ligne(&J, "");
-    t_ligne(&J, "Arrete par l'utilisateur. Fin normale.");
+    t_ligne(&J, fin_seule ? "Passes demandees faites. Fin normale." : "Arrete par l'utilisateur. Fin normale.");
     ecrire();
     {
         Texte s;
         t_init(&s, 128);
-        t_ligne(&s, "GaiaVoyage sonde " GV_VERSION " - etat");
+        t_ligne(&s, "Gaia " GV_VERSION " - etat");
         t_ligne(&s, "fin : normale");
         pf_ecrire(ETAT, s.b, s.n);
         pf_free(s.b);
     }
+    rendu_detruire(&r);
+    ciel_fermer(&ciel);
+    return 0;
+}
+
+/* ------------------------------------------------------------------ r23 : « performance max » (demande d'Alex)
+   Le ciel et les étoiles seuls : ni texte, ni essais, sur tout l'écran (au-delà de 960 × 540 : image calculée à
+   demi-taille, 2 × 2 points d'écran par point : pf_ecran_plein). Aussi vite que possible : le nombre d'étoiles
+   s'adapte pour tenir 15 images/s au moins (cible : 20) ; 30 au plus. Jusqu'à un clic, Échap ou q.
+   Au journal : une ligne toutes les 10 s pendant 5 min, puis une par minute ; le résumé à la fin. */
+int sonde_performance(void) {
+    Ciel ciel;
+    Rendu r;
+    Params p;
+    Camera cam, camCiel;
+    Tour tour;
+    Temps tm;
+    unsigned char *bloc = 0;
+    const char *source;
+    long taille, image = 0, n = 0, n_lentes = 0;
+    int W, H, facteur = 1, rangee = 0, tranches = 3;
+    float champ = 60.0f, part;
+    double t0, maintenant, debutImage, iv, budgetf = 20000.0, t_tranche = 0.0;
+    double debutLigne, pasLigne = 10.0, pire = 0.0, s_ciel = 0.0, s_et = 0.0, s_aff = 0.0, s_bud = 0.0;
+    double mini = 1.0e9, maxi = 0.0;                 /* images/s : la ligne la plus lente, la plus rapide */
+
+    t_init(&J, 16384);
+    t_ligne(&J, "Gaia " GV_VERSION " - performance max (le ciel et les etoiles seuls, tout l'ecran, aussi vite que possible)");
+    t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
+    pf_infos(&J);
+    taille = lire_catalogue(&bloc, &source);
+    if (taille < 0 || ciel_ouvrir(&ciel, bloc, taille) != 0) { t_ligne(&J, MSG_CATALOGUE); ecrire(); return 1; }
+    t_ajout(&J, "Donnees : "); t_ajout(&J, source); t_ajout(&J, ", "); t_entier(&J, (long)ciel.ne); t_ligne(&J, " etoiles");
+    pf_ecran_plein(&W, &H, &facteur);
+    p.W = W; p.H = H; p.champ = champ; p.magLimite = 10.0f; p.budget = 20000; p.K = (int)ciel.K; p.ciel = 1; p.lueurs = 0;
+    p.anim = 1;
+    if (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1))) {
+        t_ligne(&J, "Memoire insuffisante pour l'image."); ecrire(); ciel_fermer(&ciel); return 1;
+    }
+    t_ajout(&J, "Image calculee : "); t_entier(&J, W); t_ajout(&J, " x "); t_entier(&J, H);
+    t_ajout(&J, " ; a l'ecran : "); t_entier(&J, W * facteur); t_ajout(&J, " x "); t_entier(&J, H * facteur);
+    t_ajout(&J, facteur > 1 ? " (2 x 2 points d'ecran par point calcule)" : " (un point d'ecran par point calcule)");
+    t_ligne(&J, r.images_externes ? " ; images dessinees dans la memoire de l'affichage" : " ; images recopiees vers l'affichage");
+    t_ligne(&J, "Cadence : 15 images/s au moins (le nombre d'etoiles s'adapte, cible 20), 30 au plus ; pas de halos, pas de texte.");
+    t_ligne(&J, "PERF temps_s images_s plus_longue_ms etoiles fond_ms etoiles_ms affichage_ms");
+    ecrire();
+
+    tour.pos[0] = tour.pos[1] = tour.pos[2] = 0.0f;
+    tour.dir[0] = -0.88f; tour.dir[1] = 0.21f; tour.dir[2] = -0.40f; normer(tour.dir);
+    tour_commencer(&tour, 0, 0.0);
+    t0 = pf_secondes();
+    tour_avancer(&tour, 0.0, &cam);
+    anim_ciel(&r, &ciel, &cam, champ, 1, 0, H);
+    anim_echanger(&r);
+    camCiel = cam;
+    debutLigne = pf_secondes();
+    for (;;) {
+        double tc, dt;
+        int arret;
+        debutImage = pf_secondes();
+        maintenant = debutImage - t0;
+        part = tour_avancer(&tour, maintenant, &cam);
+        tc = pf_secondes();                          /* le fond : comme l'animation (dégradé en rotation, par morceaux en trajet) */
+        if (part < 0.0f) { anim_ciel(&r, &ciel, &cam, champ, 0, 0, H); anim_echanger(&r); rangee = 0; }
+        else {
+            int y0, y1;
+            if (rangee == 0) {
+                camCiel = cam;
+                if (t_tranche > 0.25 / 20.0 && tranches < 8) tranches++;
+                else if (t_tranche < 0.10 / 20.0 && tranches > 2) tranches--;
+                t_tranche = 0.0;
+            }
+            y0 = (int)((long)H * rangee / tranches) & ~7;
+            y1 = rangee == tranches - 1 ? H : (int)((long)H * (rangee + 1) / tranches) & ~7;
+            anim_ciel(&r, &ciel, &camCiel, champ * (1.0f - 0.06f * part), 1, y0, y1);
+            if (++rangee == tranches) { anim_echanger(&r); rangee = 0; }
+        }
+        dt = pf_secondes() - tc;
+        if (part >= 0.0f && dt > t_tranche) t_tranche = dt;
+        s_ciel += dt;
+        r.p.budget = (int)budgetf;
+        anim_image(&r, &ciel, &cam, &tm);
+        s_et += tm.selection + tm.etoiles + tm.ecran;
+        tc = pf_secondes();
+        pf_afficher(r.image, W, H);
+        s_aff += pf_secondes() - tc;
+        s_bud += (double)r.p.budget;
+        iv = pf_secondes() - debutImage;             /* le travail d'une image, sans l'attente */
+        if (iv > 1.0 / 18.0) budgetf *= 0.85;        /* sous 18 images/s : moins d'étoiles ; au-dessus de 24 : plus */
+        else if (iv < 1.0 / 24.0) budgetf *= 1.06;
+        if (budgetf < 300.0) budgetf = 300.0;
+        if (budgetf > 300000.0) budgetf = 300000.0;
+        arret = pf_interrompu();
+        while (!arret && pf_secondes() - debutImage < 1.0 / 30.0) arret = pf_interrompu();      /* 30 images/s au plus */
+        iv = pf_secondes() - debutImage;
+        if (iv > pire) pire = iv;
+        if (iv > 1.0 / 15.0) n_lentes++;
+        image++; n++;
+        if (arret || pf_secondes() - debutLigne >= pasLigne) {
+            double d = pf_secondes() - debutLigne, ips = d > 0.0 ? (double)n / d : 0.0;
+            if (n > 0) {
+                if (ips < mini) mini = ips;
+                if (ips > maxi) maxi = ips;
+                t_ajout(&J, "PERF "); t_entier(&J, (long)(pf_secondes() - t0)); t_ajout(&J, " "); t_reel(&J, ips, 1);
+                t_ajout(&J, " "); t_reel(&J, pire * 1000.0, 0); t_ajout(&J, " "); t_entier(&J, (long)(s_bud / (double)n));
+                t_ajout(&J, " "); t_reel(&J, s_ciel * 1000.0 / (double)n, 1); t_ajout(&J, " "); t_reel(&J, s_et * 1000.0 / (double)n, 1);
+                t_ajout(&J, " "); t_reel(&J, s_aff * 1000.0 / (double)n, 1); t_ligne(&J, "");
+                ecrire();
+            }
+            if (pf_secondes() - t0 > 300.0) pasLigne = 60.0;
+            n = 0; pire = 0.0; s_ciel = s_et = s_aff = s_bud = 0.0;
+            debutLigne = pf_secondes();
+        }
+        if (arret) break;
+    }
+    t_ligne(&J, "");
+    t_ajout(&J, "Performance max : "); t_entier(&J, image); t_ajout(&J, " images en "); t_reel(&J, pf_secondes() - t0, 0);
+    t_ajout(&J, " s ; images/s par ligne : de "); t_reel(&J, mini < 1.0e8 ? mini : 0.0, 1); t_ajout(&J, " a "); t_reel(&J, maxi, 1);
+    t_ajout(&J, " ; images de plus de 67 ms : "); t_entier(&J, n_lentes); t_ligne(&J, "");
+    t_ligne(&J, "Arrete par l'utilisateur. Fin normale.");
+    ecrire();
     rendu_detruire(&r);
     ciel_fermer(&ciel);
     return 0;

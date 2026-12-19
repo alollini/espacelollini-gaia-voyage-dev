@@ -1,5 +1,5 @@
 /* GaiaVoyage — coque Linux de la sonde (0.14) : sans fenêtre, pour les essais (journal et images PPM).
-   Usage : ./sonde_linux dossier secondes   (le dossier contient GaiaPetit.bin) */
+   Usage : ./sonde_linux dossier secondes [perf | une]   (le dossier contient GaiaPetit.bin) */
 #define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +49,7 @@ double pf_vecteurs(long n) { (void)n; return 0.0; }
 int pf_essais(const Essai **l) { *l = 0; return 0; }
 void pf_empreintes(void *t) { (void)t; }
 void pf_ecran(int *w, int *h) { *w = 960; *h = 540; }
+void pf_ecran_plein(int *w, int *h, int *f) { *w = 960; *h = 600; *f = 2; }     /* comme un écran de 1920 × 1200 */
 unsigned int *pf_image(int w, int h, int k) { (void)w; (void)h; (void)k; return 0; }
 double pf_secondes2(void) { struct timespec t; clock_gettime(CLOCK_REALTIME, &t); return (double)t.tv_sec + 1e-9 * (double)t.tv_nsec; }
 const char *pf_nom_horloge2(void) { return "CLOCK_REALTIME"; }
@@ -56,5 +57,7 @@ const char *pf_nom_horloge2(void) { return "CLOCK_REALTIME"; }
 int main(int argc, char **argv) {
     if (argc > 1) snprintf(dossier, sizeof dossier, "%s", argv[1]);
     if (argc > 2) fin = atof(argv[2]);
+    if (argc > 3 && !strcmp(argv[3], "perf")) return sonde_performance();     /* r23 : ./sonde_linux dossier secondes perf */
+    if (argc > 3 && !strcmp(argv[3], "une")) sonde_passes_max = 1;            /* une passe, puis fin (enchaînement) */
     return sonde_lancer();
 }

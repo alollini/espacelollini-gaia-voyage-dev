@@ -33,7 +33,7 @@ final class Jeu {
         d.withUnsafeBytes { (b: UnsafeRawBufferPointer) in
             tableCRC.withUnsafeBufferPointer { t in
                 for i in 0..<b.count {
-                    let x: UInt8 = (i >= zeroA && i < zeroA + 4) ? 0 : b[i]
+                    let x: UInt8 = (zeroA >= 0 && i >= zeroA && i < zeroA + 4) ? 0 : b[i]
                     c = t[Int((c ^ UInt32(x)) & 0xFF)] ^ (c >> 8)
                 }
             }
