@@ -128,7 +128,7 @@ vec2 lire_texte(int qui, ivec2 p) { return qui == 0 ? texelFetch(t_texte0, p, 0)
 
 // ---- uniformes : tableaux de vec4 (sokol les envoie d'un bloc), relus en structures
 #if !defined(A_UF) && !defined(ETAPE_FS_AFFICHAGE) && !defined(ETAPE_EFFACER) && !defined(ETAPE_RAZ)
-uniform vec4 U[30];
+uniform vec4 U[35];
 Uniformes lire_u() {
     Uniformes u;
     u.pos = U[0]; u.droite = U[1]; u.haut = U[2]; u.avant = U[3];
@@ -139,6 +139,7 @@ Uniformes lire_u() {
     u.p13 = U[23]; u.p14 = U[24]; u.p15 = U[25]; u.p16 = U[26];
     u.n2 = floatBitsToUint(U[27]);
     u.p17 = U[28]; u.p18 = U[29];
+    u.p19 = U[30]; u.b0 = U[31]; u.b1 = U[32]; u.b2 = U[33]; u.b3 = U[34];
     return u;
 }
 #endif

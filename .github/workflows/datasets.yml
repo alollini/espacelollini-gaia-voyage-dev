@@ -4,6 +4,9 @@
 # n'est publié (fichiers gardés 3 jours). Les jeux ne changent presque jamais : une seule version suffit tant que les
 # données ne changent pas (nouvelle révision seulement si le catalogue change).
 # ciel.bin (129 Mo) vient de la branche « donnees » (deux morceaux de 64 Mo, contrôlés par SHA256SUMS).
+# r23 : le workflow « build » appelle celui-ci (workflow_call) : il y prend MINIMAL.dataset (mis dans chaque paquet)
+# et TEST.dataset (sonde Mac OS 9), et, avec « Publish Release », il publie « donnees-N » si elle n'existe pas encore
+# (si_absente) : un seul geste pour une version complète ; les jeux ne sont pas renvoyés à chaque version.
 name: datasets
 
 on:
@@ -12,9 +15,21 @@ on:
       revision:
         description: "Révision des données (donnees-N)"
         type: string
-        default: "1"
+        default: "2"
       publish:
         description: "Publish Release"
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+        default: "2"
+      publish:
+        type: boolean
+        default: false
+      si_absente:
+        description: "ne publier que si la version donnees-N n'existe pas encore"
         type: boolean
         default: false
 
@@ -44,6 +59,14 @@ jobs:
           name: jeux
           path: jeux/*
           retention-days: 3
+      # pour les paquets des applications (MINIMAL) et de la sonde Mac OS 9 (TEST) : sans les 143 Mo de MEDIUM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jeu-minimal
+          path: |
+            jeux/MINIMAL.dataset
+            jeux/TEST.dataset
+          retention-days: 3
 
   publier:
     name: Publication
@@ -52,13 +75,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Déjà publiée ?
+        id: deja
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.si_absente }}" = "true" ] && gh release view "donnees-${{ inputs.revision }}" > /dev/null 2>&1; then
+            echo "oui=1" >> "$GITHUB_OUTPUT"
+            echo "La version donnees-${{ inputs.revision }} existe déjà : rien à publier."
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.deja.outputs.oui != '1'
         with: { name: jeux, path: jeux }
       - name: Étiquette donnees-${{ inputs.revision }} signée (Verified)
+        if: steps.deja.outputs.oui != '1'
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: bash .github/signer_etiquette.sh "donnees-${{ inputs.revision }}"
       - name: Version donnees-${{ inputs.revision }}
+        if: steps.deja.outputs.oui != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

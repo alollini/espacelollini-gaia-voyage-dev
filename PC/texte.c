@@ -41,6 +41,7 @@ static int charger(Police *p, const char *chemin) {
 
 int texte_polices(const char *dossier) {
     char c[1200];
+    if (inter.ok) return 0;                               /* r23 : déjà chargées (fenêtre de choix du jeu) */
     snprintf(c, sizeof c, "%s/polices/Inter-Regular.otf", dossier);
     int r = charger(&inter, c);
     snprintf(c, sizeof c, "%s/Marque/ESA.otf", dossier);

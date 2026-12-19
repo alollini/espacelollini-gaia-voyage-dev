@@ -15,7 +15,8 @@ enum { SORTIE_OK = 0, SORTIE_ARGUMENTS = 1, SORTIE_DONNEES = 2, SORTIE_GRAPHIQUE
    gpu : nom du processeur graphique (GL_RENDERER, ou adaptateur DXGI) ; app : 1 = app d'essai (touches, aide,
    annonces complètes), 0 = économiseur ; journal_suivi : une ligne de mesures toutes les 10 s au journal.
    Renvoie SORTIE_OK, ou le code de sortie (le message est déjà au journal). */
-int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal_suivi);
+/* jeu : 0 à 3 (TEST, MINIMAL, MEDIUM, ENORME : choisi dans la fenêtre de choix), ou -1 : choix automatique */
+int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal_suivi, int jeu);
 /* Une image : la définition de l'écran (pixels) et sa chaîne d'échange (sokol) ; renvoie SORTIE_OK. */
 int rendu_image(int largeur, int hauteur, const sg_swapchain *ecran);
 /* Une touche (app d'essai) : renvoie 1 s'il faut quitter. */

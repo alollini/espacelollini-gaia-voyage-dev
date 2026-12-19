@@ -24,7 +24,9 @@ final class Delegue: NSObject, NSApplicationDelegate {
         let u = dossier.appendingPathComponent("videos.txt")
         if FileManager.default.fileExists(atPath: u.path) {
             let res = Ressources(paquet: .main, dossier: dossier)
-            if let r = try? Rendu(device: MTLCreateSystemDefaultDevice(), format: .bgra8Unorm, ressources: res, apercu: false) {
+            let grand = Jeu.chercher(res).lastIndex { $0.jeu != nil }          // r23 : tournage : le plus grand jeu présent
+            if let r = try? Rendu(device: MTLCreateSystemDefaultDevice(), format: .bgra8Unorm, ressources: res, apercu: false,
+                                  jeu: grand) {
                 let t = Tournage(fichier: u, rendu: r, ressources: res)
                 if !t.plan.aFaire().isEmpty || !t.plan.erreurs.isEmpty {
                     let f = FenetreTournage(tournage: t)
@@ -42,7 +44,8 @@ final class Delegue: NSObject, NSApplicationDelegate {
         fenetre.hasShadow = false
         // réglages et destinations : lus d'abord dans le dossier qui contient l'app (le dossier du projet)
         let res = Ressources(paquet: .main, dossier: Bundle.main.bundleURL.deletingLastPathComponent())
-        let vue = VueGaia(frame: NSRect(origin: .zero, size: ecran.frame.size), ressources: res, apercu: false)
+        let jeu = choisirJeu(res)                              // r23 : quel jeu de données ? (nil : choix automatique)
+        let vue = VueGaia(frame: NSRect(origin: .zero, size: ecran.frame.size), ressources: res, apercu: false, jeu: jeu)
         vue.autoresizingMask = [.width, .height]
         fenetre.contentView = vue
         fenetre.setFrame(ecran.frame, display: true)
@@ -57,6 +60,36 @@ final class Delegue: NSObject, NSApplicationDelegate {
             a.runModal()
             NSApp.terminate(nil)
         }
+    }
+
+    // r23 : jeu de données. Un seul jeu et rien d'abîmé : on part avec lui. Plusieurs jeux, ou un fichier refusé :
+    // la question (un bouton par jeu ; Entrée : le dernier choisi ; Échap : quitter). Aucun jeu lisible : la vue
+    // ne démarrera pas et le message d'erreur l'explique (plus bas).
+    private func choisirJeu(_ res: Ressources) -> Int? {
+        Langue.charger(res.url("langues.txt"))
+        Langue.choisir(Reglages.lire(res.url("reglages.txt")).langue)
+        let vus = Jeu.chercher(res)
+        let bons = vus.indices.filter { vus[$0].jeu != nil }
+        let refuses = vus.contains { $0.etat != .bon && $0.etat != .absent }
+        if bons.isEmpty { return nil }
+        if bons.count == 1 && !refuses { return bons[0] }
+        let dernier = UserDefaults.standard.string(forKey: "GaiaVoyage.jeu").flatMap { Jeu.noms.firstIndex(of: $0) }
+        let defaut = dernier.flatMap { bons.contains($0) ? $0 : nil } ?? (Jeu.automatique(vus, niveau: 1) ?? bons[0])
+        let ordre = [defaut] + bons.reversed().filter { $0 != defaut }
+        let a = NSAlert()
+        a.messageText = "GaiaVoyage r23 - " + Langue.t("Jeu de données")
+        let refus = Jeu.explication(vus)
+        a.informativeText = (refus.isEmpty ? "" : refus + "\n\n") + Langue.t("Choisir le jeu de données à utiliser.")
+        for i in ordre {
+            a.addButton(withTitle: Jeu.noms[i] + "  -  " + String(Int(vus[i].mo.rounded())) + " " + Langue.t("Mo"))
+        }
+        let q = a.addButton(withTitle: Langue.t("Quitter"))
+        q.keyEquivalent = "\u{1b}"                              // Échap
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        let r = a.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
+        if r < 0 || r >= ordre.count { exit(0) }
+        UserDefaults.standard.set(Jeu.noms[ordre[r]], forKey: "GaiaVoyage.jeu")
+        return ordre[r]
     }
 
     // Barre des menus et Dock cachés tant que l'app est au premier plan ; pointeur caché jusqu'au prochain mouvement.
@@ -80,7 +113,9 @@ if let i = arguments.firstIndex(of: "--tournage"), i + 1 < arguments.count {
     guard let dev = MTLCreateSystemDefaultDevice() else { print("Metal indisponible"); exit(3) }
     print("GaiaVoyage : tournage sans fenêtre, processeur graphique : \(dev.name)")
     do {
-        let r = try Rendu(device: dev, format: .bgra8Unorm, ressources: res, apercu: false)
+        let grand = Jeu.chercher(res).lastIndex { $0.jeu != nil }              // r23 : le plus grand jeu présent
+        let r = try Rendu(device: dev, format: .bgra8Unorm, ressources: res, apercu: false, jeu: grand)
+        print("GaiaVoyage : jeu de données \(r.jeu.nom), \(r.etoilesCatalogue) étoiles")
         let t = Tournage(fichier: u, rendu: r, ressources: res)
         if let j = arguments.firstIndex(of: "--format"), j + 1 < arguments.count { t.formatSortie = min(max(Int(arguments[j + 1]) ?? 0, 0), 2) }
         if arguments.contains("--verifier") {                // le plan lu et la durée des parcours, sans rien calculer

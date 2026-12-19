@@ -138,3 +138,23 @@ Edge of the catalogue, towards Scorpius | Bord du catalogue, vers le Scorpion | 
 Hercules Cluster (M13) | Amas d'Hercule (M13) | Cúmulo de Hércules (M13) | Herkuleshaufen (M13) | Ammasso di Ercole (M13)
 Omega Centauri | Oméga du Centaure | Omega Centauri | Omega Centauri | Omega Centauri
 47 Tucanae | 47 Toucan | 47 Tucanae | 47 Tucanae | 47 Tucanae
+
+# --- r23 : jeux de données (fenêtre de choix au lancement de l'app, messages)
+Data set | Jeu de données | Conjunto de datos | Datensatz | Set di dati
+MB | Mo | MB | MB | MB
+too old for this version: download the current revision | trop ancien pour cette version : télécharger la révision actuelle | demasiado antiguo para esta versión: descargue la revisión actual | zu alt für diese Version: aktuelle Revision herunterladen | troppo vecchio per questa versione: scaricare la revisione attuale
+this data set has no catalogue for GaiaVoyage | ce jeu ne contient pas de catalogue pour GaiaVoyage | este conjunto no contiene catálogo para GaiaVoyage | dieser Datensatz enthält keinen Katalog für GaiaVoyage | questo set non contiene un catalogo per GaiaVoyage
+damaged or incomplete file: download it again | fichier abîmé ou incomplet : le télécharger de nouveau | archivo dañado o incompleto: descárguelo de nuevo | Datei beschädigt oder unvollständig: erneut herunterladen | file danneggiato o incompleto: scaricarlo di nuovo
+No data set next to GaiaVoyage. | Aucun jeu de données à côté de GaiaVoyage. | No hay ningún conjunto de datos junto a GaiaVoyage. | Kein Datensatz neben GaiaVoyage. | Nessun set di dati accanto a GaiaVoyage.
+Download MINIMAL.dataset or MEDIUM.dataset: | Télécharger MINIMAL.dataset ou MEDIUM.dataset : | Descargue MINIMAL.dataset o MEDIUM.dataset: | MINIMAL.dataset oder MEDIUM.dataset herunterladen: | Scaricare MINIMAL.dataset o MEDIUM.dataset:
+then put it in the GaiaVoyage folder and start again. | puis le poser dans le dossier de GaiaVoyage et relancer. | luego colóquelo en la carpeta de GaiaVoyage y vuelva a iniciar. | dann in den GaiaVoyage-Ordner legen und neu starten. | poi metterlo nella cartella di GaiaVoyage e riavviare.
+Esc or click: quit. | Échap ou clic : quitter. | Esc o clic: salir. | Esc oder Klick: Beenden. | Esc o clic: esci.
+Choose: press the number key, or click the line. | Choisir : touche du chiffre, ou clic sur la ligne. | Elegir: tecla del número, o clic en la línea. | Auswahl: Zifferntaste oder Klick auf die Zeile. | Scegliere: tasto del numero, o clic sulla riga.
+Enter: %1. Esc: quit. | Entrée : %1. Échap : quitter. | Intro: %1. Esc: salir. | Eingabe: %1. Esc: Beenden. | Invio: %1. Esc: esci.
+Esc: quit. | Échap : quitter. | Esc: salir. | Esc: Beenden. | Esc: esci.
+Yes: %1 (%2 MB) | Oui : %1 (%2 Mo) | Sí: %1 (%2 MB) | Ja: %1 (%2 MB) | Sì: %1 (%2 MB)
+No: %1 (%2 MB) | Non : %1 (%2 Mo) | No: %1 (%2 MB) | Nein: %1 (%2 MB) | No: %1 (%2 MB)
+No: another data set | Non : un autre jeu | No: otro conjunto | Nein: ein anderer Datensatz | No: un altro set
+Cancel: quit | Annuler : quitter | Cancelar: salir | Abbrechen: Beenden | Annulla: esci
+Quit | Quitter | Salir | Beenden | Esci
+Choose the data set to use. | Choisir le jeu de données à utiliser. | Elija el conjunto de datos que desea usar. | Datensatz auswählen. | Scegliere il set di dati da usare.

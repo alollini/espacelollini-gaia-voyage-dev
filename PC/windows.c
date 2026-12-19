@@ -305,6 +305,66 @@ static int termine_par(const wchar_t *s, const wchar_t *fin) {
     return a >= b && _wcsicmp(s + a - b, fin) == 0;
 }
 
+/* ---------------------------------------------------------------- r23 : choix du jeu de données (app)
+   Un seul jeu et rien d'abîmé : on part avec lui. Sinon la boîte standard de Windows : Oui = le jeu proposé (le
+   dernier choisi), Non = un autre, Annuler = quitter ; les fichiers refusés y sont expliqués. Aucun jeu lisible :
+   le message, puis fin. Rend 0 à 3, ou -2 pour quitter. */
+static int question_jeux(void) {
+    JeuVu vus[JEUX_N];
+    int defaut;
+    jeux_chercher(dossier, vus);
+    int jeu = jeux_question(vus, dossier, &defaut);
+    if (jeu >= 0) return jeu;
+    char c[sizeof dossier + 40], t[4096], mo[32], a[200];
+    Reglages rg;
+    snprintf(c, sizeof c, "%s/reglages.txt", dossier); reglages_defaut(&rg); reglages_lire(&rg, c);
+    snprintf(c, sizeof c, "%s/langues.txt", dossier); langue_charger(c); langue_choisir(rg.langue);
+    wchar_t w[4096];
+    size_t k = 0;
+    t[0] = 0;
+    for (int i = 0; i < JEUX_N; i++)
+        if (vus[i].etat > 1 && k < sizeof t - 300)
+            k += (size_t)snprintf(t + k, sizeof t - k, "%s.dataset : %s\n", JEUX_NOMS[i], jeu_raison(vus[i].etat));
+    if (k) k += (size_t)snprintf(t + k, sizeof t - k, "\n");
+    int ordre[JEUX_N], m = 0;
+    if (defaut >= 0) ordre[m++] = defaut;
+    for (int i = JEUX_N - 1; i >= 0; i--) if (vus[i].etat == 0 && i != defaut) ordre[m++] = i;
+    if (m == 0) {
+        char lignes[16][160];
+        int ligneJeu[16], nv, n = jeux_lignes(vus, defaut, lignes, ligneJeu, &nv);
+        for (int i = 2; i < n - 2 && k < sizeof t - 200; i++)
+            if (ligneJeu[i] < 0 && lignes[i][0] != ' ') k += (size_t)snprintf(t + k, sizeof t - k, "%s\n", lignes[i]);
+        journal("%s", t);
+        vers_large(t, w, 4096);
+        MessageBoxW(0, w, L"GaiaVoyage", MB_OK | MB_ICONWARNING);
+        return -2;
+    }
+    for (int q = 0; q < m; q++) {
+        int i = ordre[q];
+        size_t e = k;
+        if (m == 1) {
+            e += (size_t)snprintf(t + e, sizeof t - e, "%s  -  %s %s", JEUX_NOMS[i], nombre(mo, sizeof mo, floor(vus[i].mo + 0.5)), L("Mo"));
+            vers_large(t, w, 4096);
+            return MessageBoxW(0, w, L"GaiaVoyage", MB_OKCANCEL | MB_ICONINFORMATION) == IDOK ? i : -2;
+        }
+        if (q == m - 1) return i;                      /* Non à tous les autres : il ne reste que lui */
+        e += (size_t)snprintf(t + e, sizeof t - e, "%s\n\n", L("Choisir le jeu de donn\xc3\xa9""es \xc3\xa0 utiliser."));
+        e += (size_t)snprintf(t + e, sizeof t - e, "%s\n", Lf(a, sizeof a, "Oui : %1 (%2 Mo)", JEUX_NOMS[i],
+                                                             nombre(mo, sizeof mo, floor(vus[i].mo + 0.5)), 0));
+        if (q == m - 2) {
+            int d = ordre[m - 1];
+            e += (size_t)snprintf(t + e, sizeof t - e, "%s\n", Lf(a, sizeof a, "Non : %1 (%2 Mo)", JEUX_NOMS[d],
+                                                                 nombre(mo, sizeof mo, floor(vus[d].mo + 0.5)), 0));
+        } else e += (size_t)snprintf(t + e, sizeof t - e, "%s\n", L("Non : un autre jeu"));
+        snprintf(t + e, sizeof t - e, "%s", L("Annuler : quitter"));
+        vers_large(t, w, 4096);
+        int r = MessageBoxW(0, w, L"GaiaVoyage", MB_YESNOCANCEL | MB_ICONQUESTION);
+        if (r == IDYES) return i;
+        if (r != IDNO) return -2;
+    }
+    return -2;
+}
+
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
     (void)prec; (void)ligne; (void)montrer;
     QueryPerformanceFrequency(&frequence);
@@ -323,7 +383,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
     int argc = 0;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     HWND parent = 0;
-    int reglages = scr && argc < 2, processeur = 0;
+    int reglages = scr && argc < 2, processeur = 0, jeu = -1;
     double duree = 0;
     char ed[32];
     if (GetEnvironmentVariableA("GAIAVOYAGE_DUREE", ed, sizeof ed) > 0) duree = atof(ed);
@@ -342,6 +402,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
             duree = wcstod(argv[++i], &fin);
             if (*fin || duree < 0) { journal("--duree : nombre de secondes illisible"); return SORTIE_ARGUMENTS; }
         } else if (!wcscmp(a, L"--processeur")) processeur = 1;
+        else if (!wcscmp(a, L"--jeu") && i + 1 < argc) {            /* r23 : sans question (essais) : --jeu MEDIUM */
+            char nom[40];
+            vers_utf8(argv[++i], nom, sizeof nom);
+            for (int k = 0; k < JEUX_N; k++) if (!strcmp(nom, JEUX_NOMS[k])) jeu = k;
+            if (jeu < 0) { journal("--jeu : TEST, MINIMAL, MEDIUM ou ENORME"); return SORTIE_ARGUMENTS; }
+        }
         else if (!wcscmp(a, L"--version")) { journal("GaiaVoyage %s", GV_VERSION_PC); return SORTIE_OK; }
         else journal("option inconnue, ignoree");
     }
@@ -385,6 +451,12 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
         return SORTIE_OK;
     }
 
+    if (mode == M_APP && jeu < 0) {                    /* r23 : quel jeu de données ? (l'économiseur choisit seul) */
+        jeu = question_jeux();
+        if (jeu == -2) { journal("fin : pas de jeu de donnees choisi"); return SORTIE_DONNEES; }
+        jeu_retenir(dossier, jeu);
+    }
+
     /* écran principal (économiseur et app) */
     RECT r = { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) };
     largeur = r.right; hauteur = r.bottom;
@@ -413,7 +485,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
         env.d3d11.device = appareil;
         env.d3d11.device_context = contexte;
         double tc = pf_secondes();
-        code = rendu_creer(&env, nomGPU, mode == M_APP, mode == M_APP || duree > 0);
+        code = rendu_creer(&env, nomGPU, mode == M_APP, mode == M_APP || duree > 0, jeu);
         if (code != SORTIE_OK) rendu_detruire();
         else journal("rendu pret en %.1f s ; fenetre %dx%d", pf_secondes() - tc, largeur, hauteur);
     }

@@ -14,3 +14,7 @@ Outils/essais_shaders/gv_exec.cpp
 *.ppm
 construit/
 PC/shaders_gen.h
+# r23 : jeux de données (versions « donnees-N » ; Outils/fabriquer_datasets.py)
+jeux/
+*.dataset
+jeu.txt

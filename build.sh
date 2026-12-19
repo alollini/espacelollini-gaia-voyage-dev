@@ -17,6 +17,17 @@ installer_economiseur() {
   mkdir -p "$HOME/Library/Screen Savers"
   rm -rf "$HOME/Library/Screen Savers/GaiaVoyage.saver"
   cp -R GaiaVoyage.saver "$HOME/Library/Screen Savers/"
+  # r23 : les jeux de données posés dans ce dossier (MEDIUM.dataset…) suivent l'économiseur : macOS ne le laisse
+  # lire que dans son propre paquet. MINIMAL.dataset y est déjà.
+  AJOUT=""
+  for j in ./*.dataset; do
+    [ -f "$j" ] || continue
+    cp "$j" "$HOME/Library/Screen Savers/GaiaVoyage.saver/Contents/Resources/" && AJOUT="$AJOUT $(basename "$j")"
+  done
+  if [ -n "$AJOUT" ]; then
+    codesign --force --sign - "$HOME/Library/Screen Savers/GaiaVoyage.saver" 2>/dev/null || true
+    echo "Jeux de données copiés dans l'économiseur :$AJOUT"
+  fi
   # macOS garde l'ancienne version en mémoire : on arrête les deux processus qui la retiennent
   killall legacyScreenSaver 2>/dev/null || true
   killall WallpaperAgent 2>/dev/null || true
@@ -33,12 +44,14 @@ if [ ! -d Sources ]; then                       # version publiée : déjà cons
   echo "Prêt. Pour essayer : double-cliquer sur GaiaVoyage.app (plein écran ; H ou ? : l'aide ; Q pour quitter)."
   exit 0
 fi
-# 0.16 : ciel.bin (129 Mo) dépasse la limite de 100 Mio par fichier de GitHub : il n'est pas dans le dépôt ; il
-# est dans le zip. Sans lui, rien à construire : on le dit tout de suite.
-if [ ! -f Donnees/ciel.bin ]; then
-  echo "Donnees/ciel.bin manque (129 Mo) : il est dans le zip de GaiaVoyage (trop gros pour le dépôt GitHub :"
-  echo "100 Mio au plus par fichier). Le mettre dans le dossier Donnees, puis relancer."
-  exit 1
+# r23 : les données ne sont plus dans l'app : elles sont dans des jeux à part (TEST, MINIMAL, MEDIUM.dataset : version
+# « donnees-N » sur GitHub, ou Outils/fabriquer_datasets.py). MINIMAL.dataset (16 Mo) est mis dans l'app et dans
+# l'économiseur s'il est dans le dossier jeux (ou ici) ; les autres se posent à côté de l'app.
+MINIMAL=""
+for j in jeux/MINIMAL.dataset ./MINIMAL.dataset; do if [ -z "$MINIMAL" ] && [ -f "$j" ]; then MINIMAL="$j"; fi; done
+if [ -z "$MINIMAL" ]; then
+  echo "ATTENTION : MINIMAL.dataset absent (dossier jeux) : l'app et l'économiseur seront sans jeu de données ;"
+  echo "            en poser un à côté de l'app (version « donnees-N » sur GitHub)."
 fi
 
 OPTIONS="-O -swift-version 5 -module-name GaiaVoyage"
@@ -81,9 +94,8 @@ universel() {
     mv "$2.arm64" "$2"
   fi
 }
-COMMUNS="Sources/Reglages.swift Sources/Langue.swift Sources/Materiel.swift Sources/Images.swift Sources/Ciel.swift Sources/Nebuleuses.swift Sources/Voyage.swift Sources/Texte.swift Sources/Rendu.swift Sources/Bandeau.swift Sources/VueGaia.swift"
-RESSOURCES="Sources/GaiaVoyage.metal Donnees/ciel.bin Donnees/nebuleuses.bin Donnees/voie_lactee.webp Donnees/voie_lactee.png Donnees/halpha.png Donnees/centre_galactique.jpg Donnees/centre_galactique.txt destinations.txt langues.txt reglages.txt"
-# (0.12 : voie_lactee.png, l'original sans perte, ne sert que sous Catalina, qui ne lit pas le WebP)
+COMMUNS="Sources/Reglages.swift Sources/Langue.swift Sources/Materiel.swift Sources/Images.swift Sources/Jeu.swift Sources/Ciel.swift Sources/Nebuleuses.swift Sources/Voyage.swift Sources/Texte.swift Sources/Rendu.swift Sources/Bandeau.swift Sources/VueGaia.swift"
+RESSOURCES="Sources/GaiaVoyage.metal destinations.txt langues.txt reglages.txt $MINIMAL"
 
 plist() {   # $1 = type (APPL ou BNDL), $2 = identifiant, $3 = classe principale
 cat <<EOF
@@ -94,8 +106,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>0.20</string>
-  <key>CFBundleVersion</key><string>20</string>
+  <key>CFBundleShortVersionString</key><string>23</string>
+  <key>CFBundleVersion</key><string>23</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>

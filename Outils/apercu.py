@@ -21,7 +21,21 @@ P = dict(                              # valeurs par défaut (identiques à regl
     complement=1.0, complement_rayon_AL=300.0, complement_cellule_AL=30.0,
     extinction_kpc=0.7, nebuleuses=12.0, nebuleuses_pas=128, luminosite=0,
     voie_lactee=25.6, voie_lactee_rayon_AL=35000.0, voie_lactee_couleur=0.75, voie_lactee_decalage=-2.0,
-    rougeur=0.5, halpha=0.10)          # 0.7
+    rougeur=0.5, halpha=0.10,          # 0.7
+    # r23 : règles du jeu de données (entrée « regles » ; ici : MEDIUM avant r23 = tous les halos, DR4 entier)
+    halo_bv=9.0, halo_absolue=-99.0, halo_mag=-99.0, complement_jeu=1.0, complement_mag=99.0,
+    complement_soleil_pc=0.0, complement_absolue=-99.0, complement_bulle_pc=0.0, bulles=())
+
+def lire_regles(chemin):               # entrée « regles » d'un jeu (texte « cle = valeur », « bulle = x y z »)
+    r = dict(bulles=[])
+    for l in open(chemin, encoding='ascii'):
+        l = l.split('#')[0]
+        if '=' not in l: continue
+        k, v = [x.strip() for x in l.split('=', 1)]
+        if k == 'bulle': r['bulles'].append([float(x) for x in v.split()])
+        elif k == 'complement': r['complement_jeu'] = float(v)
+        else: r[k] = float(v)
+    return r
 
 def reglage_lumineux(p):                # luminosité (flèches) : exposition × 1,25 et gamma × 0,97 par cran
     gamma = 0.97**p.get('luminosite', 0)
@@ -236,7 +250,8 @@ class Image_:
 def complement(ciel, pos, p):
     # Même loi que le noyau « complement » du shader (tirages numpy au lieu de PCG).
     fdl = ciel['fdl']; S = p['complement_cellule_AL']*PC; R = p['complement_rayon_AL']*PC
-    rho0 = ciel['rho']*p['complement']; N = int(math.ceil(R/S)) + 1
+    rho0 = ciel['rho']*p['complement']*p.get('complement_jeu', 1.0); N = int(math.ceil(R/S)) + 1
+    r23 = fdl[0, 0] < 0                 # table r23 (M -5 à 17,5, quantiles au cube, géantes en colonne 3)
     c0 = np.floor(pos/S).astype(int)
     pts, mv, bv, lr = [], [], [], []
     for ix in range(-N, N + 1):
@@ -250,11 +265,14 @@ def complement(ciel, pos, p):
                 n = int(rho*S**3 + g.random())
                 a = g.random((n, 7))
                 p3 = coin + S*a[:, :3]
-                x = a[:, 3]*63.0; i = np.minimum(x.astype(int), 62); fr = x - i
+                x = (np.cbrt(a[:, 3]) if r23 else a[:, 3])*63.0; i = np.minimum(x.astype(int), 62); fr = x - i
                 t = fdl[i]*(1 - fr[:, None]) + fdl[i + 1]*fr[:, None]
                 nb = a[:, 4] < ciel['fnb']
-                m = np.where(nb, 11.0 + 4.5*a[:, 3], t[:, 0]); b = np.where(nb, 0.5*a[:, 5], t[:, 1] + 0.08*(a[:, 5] - 0.5))
-                l = np.where(nb, -6.3, t[:, 2])
+                ge = ~nb & (a[:, 6] < t[:, 3])                                # r23 : géante rouge
+                m = np.where(nb, 11.0 + 4.5*a[:, 3], t[:, 0])
+                b = np.where(nb, 0.5*a[:, 5], np.where(ge, np.clip(1.05 - 0.09*m, 0.85, 1.4) + 0.3*(a[:, 5] - 0.5),
+                                                       t[:, 1] + 0.08*(a[:, 5] - 0.5)))
+                l = np.where(nb, -6.3, np.where(ge, 0.593 - 0.6644*(m - 4.83), t[:, 2]))
                 pts.append(p3); mv.append(m); bv.append(b); lr.append(l)
     p3 = np.concatenate(pts); m = np.concatenate(mv); b = np.concatenate(bv); l = np.concatenate(lr)
     dcam = np.linalg.norm(p3 - pos, axis=1); dsol = np.maximum(np.linalg.norm(p3, axis=1), 1.0)
@@ -264,6 +282,14 @@ def complement(ciel, pos, p):
     sig = 0.01*np.power(40.0, np.maximum(gsol - 13.0, 0)/7.0)
     prec = np.where(gsol < lim, pbr, pfa)
     dans_catalogue = (gsol < 20.7) & (dsol < 1000.0*prec/sig)
+    # r23 : le jeu de données n'a gardé qu'une partie de ces étoiles (règles de reduire_ciel.py) ; les bulles :
+    # les 4 destinations les plus proches de la caméra (comme le shader)
+    garde = (m + 5*np.log10(dsol*0.1) <= p.get('complement_mag', 99)) | (dsol <= p.get('complement_soleil_pc', 0)) \
+            | (m <= p.get('complement_absolue', -99))
+    bl = sorted(p.get('bulles', ()), key=lambda q: float(np.sum((np.asarray(q) - pos)**2)))[:4]
+    for q in bl:
+        garde |= np.sum((p3 - np.asarray(q))**2, axis=1) <= p.get('complement_bulle_pc', 0)**2
+    dans_catalogue &= garde
     fondu = doux((R - dcam)/(0.3*R))
     ok = (dcam <= R) & ~dans_catalogue & (fondu > 0.001)
     me = m[ok] - 2.5*np.log10(fondu[ok])
@@ -318,12 +344,19 @@ def rendu(ciel, cam, cam_av, W, H, p=P, avec_complement=True, stats=None):
     g = np.where(diff, 1.0, np.clip(10**(0.4*(p['halo_lum_ref'] - M)*p['halo_lum']), 1.0, p['halo_lum_max']))
     l = np.sqrt(g)
     w0 = flux*max(1 - p['halo1_poids'] - p['halo2_poids'], 0)
+    # r23 : halos selon la règle du jeu de données (couleur, luminosité, éclat à l'écran) ; cœur inchangé
+    avec_halo = (ci/255*2.4 - 0.4 < p.get('halo_bv', 9)) | (M < p.get('halo_absolue', -99)) | (mapp < p.get('halo_mag', -99))
+    g = np.where(avec_halo, g, 0.0)
     brillante = (w0/(2*math.pi*var0) > 0.15*seuil) | (D > 1.0)
     m = 400
     vis = (np.maximum(q0[:, 0], q1[:, 0]) > -m) & (np.minimum(q0[:, 0], q1[:, 0]) < W + m) & \
           (np.maximum(q0[:, 1], q1[:, 1]) > -m) & (np.minimum(q0[:, 1], q1[:, 1]) < H + m) & (flux >= coupure*seuil)
     if stats is not None:
         stats['brillantes'] = int((vis & brillante).sum()); stats['points'] = int((vis & ~brillante).sum())
+        ph = flux*p['halo1_poids']*g/(2*math.pi*(var0 + p['halo1_sigma']**2*l))        # halos dessinés et leur surface
+        hv = vis & brillante & (ph > seuil*0.2)
+        stats['halos'] = int(hv.sum())
+        stats['halos_px'] = int((4*2*(var0 + p['halo1_sigma']**2*l)*np.log(np.maximum(ph/(seuil*0.2), 1.0)))[hv].sum())
     # étoiles faibles : lumière déposée directement (0.6 : 4 pixels, ou 1 seul sous 0,1 × seuil)
     pt = vis & ~brillante & (flux >= 0.1*seuil); p1_ = vis & ~brillante & (flux < 0.1*seuil)
     img.points(q1[pt], flux[pt][:, None]*col[pt])

@@ -30,6 +30,7 @@ typedef struct {
     F4 p13, p14, p15, p16;
     U4 n2;                  /* n2.z (Windows, Linux) : fils par rangée de la grille du tri */
     F4 p17, p18;
+    F4 p19, bulles[4];            /* r23 : règles du jeu pour le complément ; 4 bulles les plus proches de la caméra */
 } Uniformes;
 typedef struct { F4 c, col, p, e, r, m, s, o1, o2; } DisqueU;
 typedef struct {
@@ -39,7 +40,7 @@ typedef struct {
     F4 fn0, fn1, fn2, fn3, fn4, fn5, fn6, fn7;
     F4 cs0, cs1, cs2, cs3, cs4, cs5, cs6;
 } UniformesFinal;
-typedef char verif_u[sizeof(Uniformes) == 480 ? 1 : -1];
+typedef char verif_u[sizeof(Uniformes) == 560 ? 1 : -1];
 typedef char verif_uf[sizeof(UniformesFinal) == 752 ? 1 : -1];
 
 /* ================================================================ programmes (shaders) et leurs liaisons
@@ -60,27 +61,27 @@ typedef struct {
 
 enum { P_RAZ, P_BORNER, P_EFFACER, P_COMPLEMENT, P_TRIER, P_CHAUD, P_CHAUD_TOTAL, P_GAL, P_LUEUR, P_ETOILE, P_AIGR,
        P_REFL, P_DISQUE, P_NEB, P_FINAL, P_AFF, N_PROG };
-#define U30(e) { e, "U", 30, 0 }
+#define U35(e) { e, "U", 35, 0 }
 static const DProg PROGS[N_PROG] = {
     [P_RAZ] = { "raz", 0, 0, "RAZ", .tampons = { { C_, R_ARGS, 1, 0, 0 } } },
-    [P_BORNER] = { "borner", 0, 0, "BORNER", { U30(C_) }, { { C_, R_ARGS, 1, 0, 0 } } },
+    [P_BORNER] = { "borner", 0, 0, "BORNER", { U35(C_) }, { { C_, R_ARGS, 1, 0, 0 } } },
     [P_EFFACER] = { "effacer", 0, 0, "EFFACER", { { C_, "EF", 1, 0 } }, { { C_, R_ACC, 1, 1, 1 } } },
-    [P_COMPLEMENT] = { "complement", 0, 0, "COMPLEMENT", { U30(C_) },
+    [P_COMPLEMENT] = { "complement", 0, 0, "COMPLEMENT", { U35(C_) },
         { { C_, R_ARGS, 1, 0, 0 }, { C_, R_FDL, 0, 4, 4 }, { C_, R_COMP, 1, 7, 2 } } },
-    [P_TRIER] = { "trier", 0, 0, "TRIER", { U30(C_) },
+    [P_TRIER] = { "trier", 0, 0, "TRIER", { U35(C_) },
         { { C_, R_ARGS, 1, 0, 0 }, { C_, R_ACC, 1, 1, 1 }, { C_, R_CAT, 0, 2, 2 }, { C_, R_LUT, 0, 3, 3 },
           { C_, R_FEUILLES, 0, 5, 5 }, { C_, R_SEL, 0, 6, 6 }, { C_, R_COMP, 0, 7, 7 }, { C_, R_RAYONS, 0, 8, 8 },
           { C_, R_TABLES, 0, 9, 9 }, { C_, R_BRILL, 1, 10, 3 }, { C_, R_AIGR, 1, 11, 4 }, { C_, R_REFL, 1, 12, 5 } } },
     [P_CHAUD] = { "point_chaud", 0, 0, "POINT_CHAUD", { { C_, "UF", 47, 0 } }, { { C_, R_PARTS, 1, 2, 6 } } },
     [P_CHAUD_TOTAL] = { "point_chaud_total", 0, 0, "POINT_CHAUD_TOTAL", { { C_, "UF", 47, 0 } }, { { C_, R_PARTS, 1, 2, 6 } } },
-    [P_GAL] = { "galaxies", "VS_GALAXIE", "FS_TACHE", 0, { U30(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_GAL, 0, 13, 13 } } },
-    [P_LUEUR] = { "lueurs", "VS_LUEUR", "FS_TACHE", 0, { U30(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_LUEURS, 0, 13, 13 } } },
-    [P_ETOILE] = { "etoiles", "VS_ETOILE", "FS_TACHE", 0, { U30(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_BRILL, 0, 13, 13 } } },
-    [P_AIGR] = { "aigrettes", "VS_AIGRETTE", "FS_TACHE", 0, { U30(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_AIGR, 0, 13, 13 } } },
-    [P_REFL] = { "reflets", "VS_REFLET", "FS_REFLET", 0, { U30(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_REFL, 0, 13, 13 } } },
+    [P_GAL] = { "galaxies", "VS_GALAXIE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_GAL, 0, 13, 13 } } },
+    [P_LUEUR] = { "lueurs", "VS_LUEUR", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_LUEURS, 0, 13, 13 } } },
+    [P_ETOILE] = { "etoiles", "VS_ETOILE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_BRILL, 0, 13, 13 } } },
+    [P_AIGR] = { "aigrettes", "VS_AIGRETTE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_AIGR, 0, 13, 13 } } },
+    [P_REFL] = { "reflets", "VS_REFLET", "FS_REFLET", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_REFL, 0, 13, 13 } } },
     [P_DISQUE] = { "disque", "VS_DISQUE", "FS_DISQUE", 0,
-        { U30(V_), { V_, "DQ", 9, 1 }, U30(F_), { F_, "DQ", 9, 1 } } },
-    [P_NEB] = { "nebuleuse", "VS_ECRAN", "FS_NEBULEUSE", 0, { U30(F_), { F_, "NB", 12, 1 } }, { { 0 } },
+        { U35(V_), { V_, "DQ", 9, 1 }, U35(F_), { F_, "DQ", 9, 1 } } },
+    [P_NEB] = { "nebuleuse", "VS_ECRAN", "FS_NEBULEUSE", 0, { U35(F_), { F_, "NB", 12, 1 } }, { { 0 } },
         { { F_, X_IMG, 16, 0, "t_img", 0 }, { F_, X_BRUIT, 17, 1, "t_bruit", 1 } },
         { { F_, E_IMG, 0 }, { F_, E_BRUIT, 1 } } },
     [P_FINAL] = { "final", "VS_ECRAN", "FS_FINAL", 0, { { F_, "UF", 47, 0 } },
@@ -98,6 +99,7 @@ static struct {
     char dossier[1024], gpu[256];
     int app, journalSuivi;
     Reglages r;
+    Jeu jeu;                      /* r23 : le jeu de données ouvert (jeu.c) et ses règles */
     Ciel ciel;
     Nebuleuses nebs; int avecNebs;
     Destination *dest; int ndest;
@@ -464,12 +466,12 @@ static void dates(long d[3]) {
 /* 0.12 : chaque étoile de destinations.txt posée exactement sur son point du catalogue (voir Rendu.surCatalogue).
    Le catalogue n'est plus en mémoire après l'envoi au GPU : il est relu le temps de la recherche. */
 static void sur_catalogue(Destination *d, int n) {
-    char c[1200];
     int relu = 0;
     if (!S.ciel.bloc) {
         Ciel t;
-        chemin(c, sizeof c, "Donnees/ciel.bin");
-        if (ciel_ouvrir(&t, c) != 0) return;
+        size_t tc;
+        uint8_t *dc = jeu_lire(&S.jeu, "ciel", "ciel-5", &tc);
+        if (ciel_ouvrir(&t, dc, tc) != 0) return;
         S.ciel.bloc = t.bloc; S.ciel.etoiles = t.etoiles; S.ciel.rayons = t.rayons;
         free(t.centres); free(t.centresEtoiles); free(t.rayonsFeuilles); free(t.dispersions); free(t.nombres);
         free(t.debuts); free(t.diffuses); free(t.tables); free(t.lumieres); free(t.couleursLueur); free(t.centresF);
@@ -527,13 +529,18 @@ static void relire(void) {
     S.cleBandeau[0] = 0;
 }
 
+/* r23 : plafond d'images par seconde : celui du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30),
+   sauf si reglages.txt en donne un (images_par_seconde > 0) */
+static double cadence(void) { return S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : S.jeu.cadenceMax; }
+
 /* ================================================================ création */
 static void charger_textures(void) {
-    char c[1200];
     int w, h;
+    size_t td;
     /* Voie lactée (PNG : le WebP du Mac n'est pas lu ici), voile H-alpha (canal rouge), centre galactique */
-    chemin(c, sizeof c, "Donnees/voie_lactee.png");
-    uint8_t *px = image_lire(c, &w, &h);
+    uint8_t *d = jeu_lire(&S.jeu, "voie_lactee_png", "png", &td);
+    uint8_t *px = d ? image_decoder(d, td, &w, &h) : 0;
+    free(d);
     if (px) {
         int nm; size_t t;
         uint8_t *m = image_mips_rgba8(px, w, h, 0, &nm, &t);
@@ -541,8 +548,9 @@ static void charger_textures(void) {
         free(m); free(px);
     }
     for (int k = 0; k < 2; k++) {
-        chemin(c, sizeof c, k == 0 ? "Donnees/halpha.png" : "Donnees/centre_galactique.jpg");
-        px = image_lire(c, &w, &h);
+        d = k == 0 ? jeu_lire(&S.jeu, "halpha", "png", &td) : jeu_lire(&S.jeu, "centre_galactique", "jpeg", &td);
+        px = d ? image_decoder(d, td, &w, &h) : 0;
+        free(d);
         if (!px) continue;
         for (int i = 0; i < w * h; i++) px[i] = px[4 * i];
         int nm; size_t t;
@@ -553,28 +561,29 @@ static void charger_textures(void) {
         }
         free(m); free(px);
     }
-    /* projection du centre galactique (centre_galactique.txt : h1, h2, c, texel) */
-    chemin(c, sizeof c, "Donnees/centre_galactique.txt");
-    FILE *f = S.img[X_CG].id ? fopen(c, "r") : 0;
+    /* projection du centre galactique (entrée centre_galactique_txt : h1, h2, c, texel) */
+    d = S.img[X_CG].id ? jeu_lire(&S.jeu, "centre_galactique_txt", "texte", &td) : 0;
     int lus = 0;
-    if (f) {
+    for (size_t i = 0; d && i < td; ) {
         char l[512];
-        while (fgets(l, sizeof l, f)) {
-            if (l[0] == '#') continue;
-            float a, b, d;
-            double t;
-            if (sscanf(l, " h1 = %f %f %f", &a, &b, &d) == 3) { S.cgH1[0] = a; S.cgH1[1] = b; S.cgH1[2] = d; lus |= 1; }
-            else if (sscanf(l, " h2 = %f %f %f", &a, &b, &d) == 3) { S.cgH2[0] = a; S.cgH2[1] = b; S.cgH2[2] = d; lus |= 2; }
-            else if (sscanf(l, " c = %f %f %f", &a, &b, &d) == 3) { S.cgC[0] = a; S.cgC[1] = b; S.cgC[2] = d; lus |= 4; }
-            else if (sscanf(l, " texel = %lf", &t) == 1 && t > 0) { S.cgTexel = t; lus |= 8; }
-        }
-        fclose(f);
+        size_t n = 0;
+        while (i < td && d[i] != '\n') { if (n < sizeof l - 1) l[n++] = (char)d[i]; i++; }
+        i++;
+        l[n] = 0;
+        if (l[0] == '#') continue;
+        float a, b, e;
+        double t;
+        if (sscanf(l, " h1 = %f %f %f", &a, &b, &e) == 3) { S.cgH1[0] = a; S.cgH1[1] = b; S.cgH1[2] = e; lus |= 1; }
+        else if (sscanf(l, " h2 = %f %f %f", &a, &b, &e) == 3) { S.cgH2[0] = a; S.cgH2[1] = b; S.cgH2[2] = e; lus |= 2; }
+        else if (sscanf(l, " c = %f %f %f", &a, &b, &e) == 3) { S.cgC[0] = a; S.cgC[1] = b; S.cgC[2] = e; lus |= 4; }
+        else if (sscanf(l, " texel = %lf", &t) == 1 && t > 0) { S.cgTexel = t; lus |= 8; }
     }
+    free(d);
     S.avecCentre = lus == 15;
     for (int i = X_VL; i <= X_CG; i++) if (S.img[i].id) S.vx[i] = vue_texture(S.img[i]);
 }
 
-int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal_suivi) {
+int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal_suivi, int jeu) {
     memset(&S, 0, sizeof S);
     snprintf(S.dossier, sizeof S.dossier, "%s", pf_dossier());
     snprintf(S.gpu, sizeof S.gpu, "%s", gpu ? gpu : "?");
@@ -598,21 +607,39 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     if (!sg_isvalid()) { journal("sokol_gfx n'a pas demarre"); return SORTIE_GRAPHIQUE; }
     if (!sg_query_features().compute) { journal("calcul sur le GPU indisponible (OpenGL 4.3 ou Direct3D 11 requis)"); return SORTIE_GRAPHIQUE; }
 
-    /* catalogue */
-    chemin(c, sizeof c, "Donnees/ciel.bin");
-    int e = ciel_ouvrir(&S.ciel, c);
-    if (e) {
-        journal("ciel.bin illisible (erreur %d) : %s (version 5 attendue, celle livree avec la 0.12)", e, c);
-        return SORTIE_DONNEES;
-    }
-    chemin(c, sizeof c, "Donnees/nebuleuses.bin");
-    S.avecNebs = nebuleuses_lire(&S.nebs, c) == 0;
+    /* jeu de données (r23) : celui choisi dans la fenêtre de choix, sinon selon le niveau de qualité de départ */
     S.puissance = puissance_estimee(S.gpu);
     int appris = pf_lire_niveau(S.gpu);
     int nDepart = S.r.qualite >= 1 ? (int)floor(S.r.qualite + 0.5) - 1 : (appris >= 0 ? appris : niveau_depart(S.puissance));
     S.niveauQualite = (int)borne(nDepart, 0, 9);
-    journal("# GaiaVoyage %s - %s, puissance estimee %.2f, niveau de depart %d, catalogue %d etoiles, %d nebuleuses",
-            GV_VERSION_PC, S.gpu, S.puissance, S.niveauQualite + 1, S.ciel.ne, S.avecNebs ? S.nebs.n : 0);
+    JeuVu vus[JEUX_N];
+    jeux_chercher(S.dossier, vus);
+    for (int i = 0; i < JEUX_N; i++)
+        if (vus[i].etat > 1) journal("%s.dataset refuse (etat %d : 2 abime ou incomplet, 3 trop ancien, 4 sans catalogue)", JEUX_NOMS[i], vus[i].etat);
+    if (jeu < 0 || jeu >= JEUX_N || vus[jeu].etat != 0) jeu = jeu_automatique(vus, S.niveauQualite);
+    if (jeu < 0) {
+        journal("aucun jeu de donnees lisible a cote du programme (%s) : telecharger MINIMAL.dataset ou MEDIUM.dataset "
+                "(github.com/alollini/espacelollini-gaia-voyage-dev, Releases) et le poser dans ce dossier", S.dossier);
+        return SORTIE_DONNEES;
+    }
+    snprintf(c, sizeof c, "%s/%s.dataset", S.dossier, JEUX_NOMS[jeu]);
+    if (jeu_ouvrir(&S.jeu, c) != 0) { journal("%s : illisible", c); return SORTIE_DONNEES; }
+    /* catalogue */
+    size_t td;
+    uint8_t *dj = jeu_lire(&S.jeu, "ciel", "ciel-5", &td);
+    int e = ciel_ouvrir(&S.ciel, dj, td);
+    if (e) {
+        journal("%s : catalogue illisible (erreur %d ; 1 = entree abimee, a telecharger de nouveau)", c, e);
+        return SORTIE_DONNEES;
+    }
+    dj = jeu_lire(&S.jeu, "nebuleuses", "neb-3", &td);
+    S.avecNebs = dj && nebuleuses_lire(&S.nebs, dj, td) == 0;
+    char pl[64] = "pas de plafond d'images";
+    if (cadence() > 0) snprintf(pl, sizeof pl, "%s%.0f images/s au plus", S.r.imagesParSeconde > 0 ? "reglage : " : "", cadence());
+    journal("# GaiaVoyage %s - %s, puissance estimee %.2f, niveau de depart %d, jeu %s (revision %d, %.0f Mo) : %d etoiles, "
+            "%d nebuleuses ; %s ; halos %s", GV_VERSION_PC, S.gpu, S.puissance, S.niveauQualite + 1, S.jeu.nom,
+            S.jeu.revision, S.jeu.mo, S.ciel.ne, S.avecNebs ? S.nebs.n : 0, pl,
+            S.r.halosJeu > 0 ? "selon le jeu" : "pour toutes les etoiles (halos_jeu = 0)");
 
     /* programmes */
     if (sg_query_backend() == SG_BACKEND_D3D11) cache_lire();
@@ -712,7 +739,7 @@ void rendu_detruire(void) {
     S.dest = 0; S.idx = 0; S.mLim0 = 0; S.selCPU = 0; S.lueursCPU = 0; S.imNebs = 0; S.vxNebs = 0;
 }
 
-double rendu_intervalle(void) { return S.r.imagesParSeconde > 0 ? 1.0 / S.r.imagesParSeconde : 0; }
+double rendu_intervalle(void) { return cadence() > 0 ? 1.0 / cadence() : 0; }
 
 /* ================================================================ touches (app d'essai ; voir VueGaia.keyDown) */
 static void luminosite(int delta) {
@@ -1266,9 +1293,11 @@ static void changer_niveau(int n, double t) {
 
 static void surveiller(double t) {
     if (S.r.qualite >= 1 || t <= S.finEchauffement) { S.secondesLentes = 0; S.secondesAises = 0; return; }
-    double cible = S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : 60;
-    S.secondesLentes = S.ips < 0.9 * cible ? S.secondesLentes + 1 : 0;
-    S.secondesAises = S.ips >= 0.97 * cible ? S.secondesAises + 1 : 0;
+    /* r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
+       30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond */
+    double aise = cadence() > 0 ? cadence() : 60, lente = S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : fmin(aise, 30);
+    S.secondesLentes = S.ips < 0.9 * lente ? S.secondesLentes + 1 : 0;
+    S.secondesAises = S.ips >= 0.97 * aise ? S.secondesAises + 1 : 0;
     if (S.essai) {
         if (S.secondesLentes >= 2) {
             changer_niveau(S.essaiPrecedent, t); S.essai = 0; S.attenteEssai = fmin(S.attenteEssai * 2, 600);
@@ -1465,15 +1494,35 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     u.p4 = f4(r->haloLum, r->haloLumRef, r->haloLumMax, r->contraste);
     u.p5 = f4(q->effets ? r->aigrettes : 0, r->aigrettesLongueur * ech, r->aigrettesMagnitude, r->aigrettesAngle * M_PI / 180);
     u.p6 = f4(q->effets ? r->reflets : 0, r->refletsMagnitude, k * ech * ech, r->rougeur);
-    u.p7 = f4(cellule, rayonC, S.ciel.densiteLocale * r->complement * q->complement, S.ciel.catalogueLimite);
+    u.p7 = f4(cellule, rayonC, S.ciel.densiteLocale * r->complement * q->complement * S.jeu.complement, S.ciel.catalogueLimite);
     u.p8 = f4(r->extinctionKpc / 1000, S.ciel.partNainesBlanches, S.ciel.precisionFaibles, S.ciel.precisionBrillantes);
     u.p9 = objet.p9; u.p10 = objet.p10;
     u.p11 = f4(objet.p11.x, objet.p11.y, ech, objet.p11.w);
     u.p12 = f4(cam.pos.x - av.pos.x, cam.pos.y - av.pos.y, cam.pos.z - av.pos.z, S.hn);
     u.n0 = (U4){ (uint32_t)lues, (uint32_t)S.capaciteTaches, MAX_COMPLEMENT, (uint32_t)demiGrille };
     u.n1 = (U4){ (uint32_t)nSel, (uint32_t)W, (uint32_t)H, objet.motVise };
-    u.p13 = f4(objet.p13.x, fmax(r->saturationHalos, 0), objet.p13.z, 0);
+    /* r23 : halos selon les règles du jeu (p13.x : plus bleue que ; p13.w : plus lumineuse que ; p18.w : plus
+       brillante à l'écran que), sauf halos_jeu = 0 (toutes les étoiles, comme avant) */
+    int hj = r->halosJeu > 0;
+    u.p13 = f4(hj ? S.jeu.haloBV : 9, fmax(r->saturationHalos, 0), objet.p13.z, hj ? S.jeu.haloAbsolue : -99);
     u.p14 = objet.p14; u.p15 = objet.p15; u.p16 = objet.p16; u.n2 = objet.n2; u.p17 = objet.p17; u.p18 = objet.p18;
+    u.p18.w = (float)(hj ? S.jeu.haloMag : -99);
+    /* r23 : ce que le catalogue du jeu a gardé de Gaia DR4 (le complément comble le reste) ; les 4 bulles les
+       plus proches de la caméra (w = 1 : bulle présente) */
+    u.p19 = f4(S.jeu.compMag, S.jeu.compSoleil, S.jeu.compAbsolue, S.jeu.compBulle);
+    {
+        F4 *b4 = u.bulles;
+        double d4[4] = { 1e300, 1e300, 1e300, 1e300 };
+        for (int i = 0; i < 4; i++) b4[i] = f4(0, 0, 0, 0);
+        for (int i = 0; i < S.jeu.nbulles && S.jeu.compBulle > 0; i++) {
+            const float *q3 = S.jeu.bulles[i];
+            double dx = q3[0] - cam.pos.x, dy = q3[1] - cam.pos.y, dz = q3[2] - cam.pos.z, d2 = dx * dx + dy * dy + dz * dz;
+            int k = 3;
+            if (d2 >= d4[3]) continue;
+            while (k > 0 && d4[k - 1] > d2) { d4[k] = d4[k - 1]; b4[k] = b4[k - 1]; k--; }
+            d4[k] = d2; b4[k] = f4(q3[0], q3[1], q3[2], 1);
+        }
+    }
 
     /* ---------- calcul : étoiles faibles à zéro, compteurs à zéro, complément procédural, tri des étoiles */
     if (nSel > 0) sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.selCPU, (size_t)nSel * 8 }, .dst.buffer = S.tampon[R_SEL] });

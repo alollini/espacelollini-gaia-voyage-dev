@@ -19,6 +19,8 @@ private struct Uniformes {
     var p14, p15, p16: SIMD4<Float>   // 0.15 : compagnons (étoiles principales 1 et 2) : position et halos, cœurs, tailles
     var n2: SIMD4<UInt32>      // 0.15 : mots des compagnons
     var p17, p18: SIMD4<Float> // 0.16 : rayon du disque (px) des étoiles principales 0, 1, 2 ; apparition du disque
+    var p19: SIMD4<Float>      // r23 : ce que le catalogue du jeu a gardé de Gaia DR4 (complément : voir le shader)
+    var b0, b1, b2, b3: SIMD4<Float>   // r23 : les 4 bulles les plus proches de la caméra
 }
 // Étoile résolue (struct Disque du shader) : centre en rayons de l'étoile (repère caméra), couleur et éclat,
 // cellules / temps / bord / irrégularité, carré à dessiner (px) et apparition, rotation
@@ -112,27 +114,47 @@ final class Rendu: NSObject, MTKViewDelegate {
     var changementDefinition: (() -> Void)?       // la vue recalcule la taille de son image
     let estApp = Bundle.main.bundleIdentifier?.hasSuffix(".essai") == true
     var etoilesCatalogue: Int { ciel.nEtoiles }
+    let jeu: Jeu                                  // r23 : le jeu de données ouvert et ses règles
+    // r23 : plafond d'images par seconde : celui du jeu (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30), sauf
+    // si reglages.txt en donne un (images_par_seconde > 0)
+    var cadence: Double { reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : jeu.cadenceMax }
     private var journal: FileHandle?, tJournal: CFTimeInterval = 0
 
-    enum Erreur: Error { case donnees(String) }
+    enum Erreur: Error, CustomStringConvertible {
+        case donnees(String)
+        var description: String { if case .donnees(let m) = self { return m }; return "" }   // r23 : le message seul
+    }
 
-    convenience init(vue: MTKView, ressources res: Ressources, apercu: Bool) throws {
-        try self.init(device: vue.device, format: vue.colorPixelFormat, ressources: res, apercu: apercu)
+    convenience init(vue: MTKView, ressources res: Ressources, apercu: Bool, jeu: Int? = nil) throws {
+        try self.init(device: vue.device, format: vue.colorPixelFormat, ressources: res, apercu: apercu, jeu: jeu)
     }
 
     // 0.20 : sans vue (tournage des vidéos : aucune fenêtre n'affiche ce rendu)
-    init(device: MTLDevice?, format: MTLPixelFormat, ressources res: Ressources, apercu: Bool) throws {
+    // r23 : jeu = rang du jeu de données demandé (Jeu.noms) ; nil : choix automatique selon le niveau de qualité
+    init(device: MTLDevice?, format: MTLPixelFormat, ressources res: Ressources, apercu: Bool, jeu voulu: Int? = nil) throws {
         guard let dev = device, let q = dev.makeCommandQueue() else { throw Erreur.donnees("Metal indisponible") }
         self.device = dev; file = q; ressources = res; self.apercu = apercu
         let m = Materiel.detecter(dev)                        // (locale : self n'est pas encore prêt)
         materiel = m
         guard let uS = res.url("GaiaVoyage.metal") else { throw Erreur.donnees("GaiaVoyage.metal introuvable") }
-        guard let uC = res.url("ciel.bin"), let c = Ciel(url: uC, device: dev) else {
-            throw Erreur.donnees("ciel.bin illisible (version 5 attendue : celle livrée avec la 0.12)")
+        // r23 : jeu de données. Réglages et langue lus dès maintenant : le choix automatique suit le niveau de
+        // qualité de départ, et les messages sont dans la langue de l'utilisateur.
+        let regJ = Reglages.lire(res.url("reglages.txt"))
+        Langue.charger(res.url("langues.txt"))
+        Langue.choisir(regJ.langue)
+        let apprisJ = UserDefaults.standard.object(forKey: "GaiaVoyage.niveau." + m.nom) as? Int
+        let nivJ = regJ.qualite >= 1 ? Int(regJ.qualite.rounded()) - 1 : (apprisJ ?? m.niveauDepart)
+        guard let j = Jeu.pour(res, voulu: voulu, niveau: min(max(nivJ, 0), 9)) else {
+            throw Erreur.donnees(Jeu.explication(Jeu.chercher(res)))
+        }
+        jeu = j
+        guard let dC = j.donnees("ciel", format: "ciel-5"), let c = Ciel(donnees: dC, device: dev) else {
+            throw Erreur.donnees(j.nom + ".dataset : " + Jeu.raison(.abime))
         }
         ciel = c
-        // nebuleuses.bin est facultatif : sans lui, pas de nébuleuses en volume
-        let nebs = res.url("nebuleuses.bin").flatMap { Nebuleuses(url: $0, device: dev, file: q) }
+        NSLog("GaiaVoyage : jeu %@ (révision %ld, %.0f Mo), %ld étoiles", j.nom, j.revision, j.mo, c.nEtoiles)
+        // les nébuleuses sont facultatives : sans elles, pas de nébuleuses en volume
+        let nebs = j.donnees("nebuleuses", format: "neb-3").flatMap { Nebuleuses(donnees: $0, device: dev, file: q) }
         nebuleuses = nebs
         // Shaders compilés ici : en cas d'erreur, le message de Metal remonte tel quel (à copier-coller).
         // 0.12 : sans fonctions de groupe SIMD (processeurs graphiques de la famille Mac 1 : Intel HD 4000 de 2012,
@@ -226,10 +248,10 @@ final class Rendu: NSObject, MTKViewDelegate {
         textureVide = tv; noir = tn
         // la carte de la Voie lactée est facultative : sans elle, ciel noir entre les étoiles (comme en 0.4)
         // 0.11 : WebP ; 0.12 : si le WebP n'est pas lisible (macOS 10.15 ne le lit pas), l'original PNG
-        voieLactee = res.url("voie_lactee.webp").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
-            ?? res.url("voie_lactee.png").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
-        halpha = res.url("halpha.png").flatMap { Rendu.chargerHalpha($0, device: dev, file: q) }
-        centre = Rendu.chargerCentre(res, device: dev, file: q)
+        voieLactee = j.donnees("voie_lactee", format: "webp").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
+            ?? j.donnees("voie_lactee_png", format: "png").flatMap { Rendu.chargerVoieLactee($0, device: dev, file: q) }
+        halpha = j.donnees("halpha", format: "png").flatMap { Rendu.chargerHalpha($0, device: dev, file: q) }
+        centre = Rendu.chargerCentre(j, device: dev, file: q)
         let pl = c.lut.contents().bindMemory(to: Float.self, capacity: 1024)
         couleurs = (0..<256).map { SIMD3<Float>(pl[4 * $0], pl[4 * $0 + 1], pl[4 * $0 + 2]) }
         reglages = reg
@@ -244,10 +266,11 @@ final class Rendu: NSObject, MTKViewDelegate {
     // Voile H-alpha (0.7) : intensité sur un octet (canal rouge du PNG), même projection que la Voie lactée
     // 0.9 : centre galactique : centre_galactique.jpg (gris, un octet) et centre_galactique.txt (projection),
     // préparés par Outils/preparer_centre_galactique.py ; même chargement que le voile H-alpha
-    private static func chargerCentre(_ res: Ressources, device: MTLDevice, file: MTLCommandQueue)
+    private static func chargerCentre(_ jeu: Jeu, device: MTLDevice, file: MTLCommandQueue)
         -> (texture: MTLTexture, h1: SIMD3<Float>, h2: SIMD3<Float>, c: SIMD3<Float>, texel: Double)? {
-        guard let ui = res.url("centre_galactique.jpg"), let ut = res.url("centre_galactique.txt"),
-              let txt = try? String(contentsOf: ut, encoding: .utf8) else { return nil }
+        guard let ui = jeu.donnees("centre_galactique", format: "jpeg"),
+              let ut = jeu.donnees("centre_galactique_txt", format: "texte") else { return nil }
+        let txt = String(decoding: ut, as: UTF8.self)
         var v: [String: [Double]] = [:]
         for ligne in txt.components(separatedBy: .newlines) where !ligne.hasPrefix("#") {
             let kv = ligne.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
@@ -262,8 +285,8 @@ final class Rendu: NSObject, MTKViewDelegate {
         return (t, h1, h2, c, texel)
     }
 
-    private static func chargerHalpha(_ url: URL, device: MTLDevice, file: MTLCommandQueue) -> MTLTexture? {
-        guard let d = try? Data(contentsOf: url), let im = decoderImage(d) else { return nil }
+    private static func chargerHalpha(_ d: Data, device: MTLDevice, file: MTLCommandQueue) -> MTLTexture? {
+        guard let im = decoderImage(d) else { return nil }
         let w = im.largeur, h = im.hauteur
         var r = [UInt8](repeating: 0, count: w * h)
         for i in 0..<(w * h) { r[i] = im.pixels[4 * i] }
@@ -283,8 +306,8 @@ final class Rendu: NSObject, MTKViewDelegate {
 
     // Carte de la Voie lactée : image PNG sans perte (7,8 Mo au lieu de 32 ; WebP en 0.6-0.7), ligne du haut = pôle nord galactique.
     // Pixels lus tels quels, sans conversion de couleur ; versions réduites calculées par le GPU.
-    private static func chargerVoieLactee(_ url: URL, device: MTLDevice, file: MTLCommandQueue) -> MTLTexture? {
-        guard let d = try? Data(contentsOf: url), let im = decoderImage(d) else { return nil }
+    private static func chargerVoieLactee(_ d: Data, device: MTLDevice, file: MTLCommandQueue) -> MTLTexture? {
+        guard let im = decoderImage(d) else { return nil }
         let w = im.largeur, h = im.hauteur
         let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: w, height: h, mipmapped: true)
         desc.usage = [.shaderRead, .renderTarget]          // renderTarget : pour generateMipmaps, par prudence
@@ -1053,9 +1076,12 @@ final class Rendu: NSObject, MTKViewDelegate {
     // sa fréquence quand il a de la marge, son temps de calcul paraît alors plein.
     private func surveiller(_ t: CFTimeInterval) {
         guard reglages.qualite < 1, !apercu, t > finEchauffement else { secondesLentes = 0; secondesAises = 0; return }
-        let cible = reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : 60
-        secondesLentes = imagesParSeconde < 0.9 * cible ? secondesLentes + 1 : 0
-        secondesAises = imagesParSeconde >= 0.97 * cible ? secondesAises + 1 : 0
+        // r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
+        // 30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond
+        let aise = cadence > 0 ? cadence : 60
+        let lente = reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : min(aise, 30)
+        secondesLentes = imagesParSeconde < 0.9 * lente ? secondesLentes + 1 : 0
+        secondesAises = imagesParSeconde >= 0.97 * aise ? secondesAises + 1 : 0
         if let e = essai {
             if secondesLentes >= 2 {
                 changerNiveau(e.precedent, t); essai = nil; attenteEssai = min(attenteEssai * 2, 600)
@@ -1097,7 +1123,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             journal = try? FileHandle(forWritingTo: u)
             journal?.seekToEndOfFile()
-            let entete = "\n# GaiaVoyage 0.20 — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
+            let entete = "\n# GaiaVoyage r23, jeu \(jeu.nom) — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
                 + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
                 + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; étape\n"
             journal?.write(entete.data(using: .utf8)!)
@@ -1249,13 +1275,17 @@ final class Rendu: NSObject, MTKViewDelegate {
                               contraste: r.contraste, tailleRef: r.tailleRefAL * PC_PAR_AL * ech, dMax: r.diametreMax * ech)
         let objet = cibles(cam, W: W, H: H, focale: focale, temps: temps, pinceau: pinceau)
         let p6 = SIMD4<Float>(q.effets ? Float(r.reflets) : 0, Float(r.refletsMagnitude), Float(k * ech * ech), Float(r.rougeur))
-        let p7 = SIMD4<Float>(Float(cellule), Float(rayonC), ciel.densiteLocale * Float(r.complement * q.complement),
-                              ciel.catalogueLimite)
+        let p7 = SIMD4<Float>(Float(cellule), Float(rayonC),
+                              ciel.densiteLocale * Float(r.complement * q.complement * jeu.complement), ciel.catalogueLimite)
         let p8 = SIMD4<Float>(Float(r.extinctionKpc / 1000), ciel.partNainesBlanches, ciel.precisionFaibles,
                               ciel.precisionBrillantes)
         let n0 = SIMD4<UInt32>(UInt32(lues), UInt32(capaciteTaches), UInt32(Ciel.maxComplement), UInt32(demiGrille))
         let n1 = SIMD4<UInt32>(UInt32(nSel), UInt32(W), UInt32(H), objet.motVise)
         let n2 = objet.n2
+        // r23 : halos selon les règles du jeu (plus bleue que, plus lumineuse que, plus brillante à l'écran que),
+        // sauf halos_jeu = 0 (toutes les étoiles, comme avant) ; bulles du jeu les plus proches de la caméra
+        let hj = r.halosJeu > 0
+        let bl = jeu.bullesProches(cam.pos)
         var u = Uniformes(
             pos: f4(cam.pos), droite: f4(cam.droite), haut: f4(cam.haut), avant: f4(cam.avant),
             posAv: f4(av.pos), droiteAv: f4(av.droite), hautAv: f4(av.haut), avantAv: f4(av.avant),
@@ -1265,10 +1295,13 @@ final class Rendu: NSObject, MTKViewDelegate {
             p12: SIMD4<Float>(Float(cam.pos.x - av.pos.x), Float(cam.pos.y - av.pos.y), Float(cam.pos.z - av.pos.z),
                               Float(neb?.height ?? (H + 1) / 2)),
             n0: n0, n1: n1,
-            p13: SIMD4<Float>(objet.p13.x, Float(max(r.saturationHalos, 0)), objet.p13.z, 0),
+            p13: SIMD4<Float>(Float(hj ? jeu.haloBV : 9), Float(max(r.saturationHalos, 0)), objet.p13.z,
+                              Float(hj ? jeu.haloAbsolue : -99)),
             p14: objet.p14, p15: objet.p15, p16: objet.p16, n2: n2,
             p17: SIMD4<Float>(objet.p17.x, objet.p17.y, objet.p17.z, Float((hors?.sousImage ?? 0) % 65536)),
-            p18: objet.p18)
+            p18: SIMD4<Float>(objet.p18.x, objet.p18.y, objet.p18.z, Float(hj ? jeu.haloMag : -99)),
+            p19: SIMD4<Float>(Float(jeu.compMag), Float(jeu.compSoleil), Float(jeu.compAbsolue), Float(jeu.compBulle)),
+            b0: bl[0], b1: bl[1], b2: bl[2], b3: bl[3])
         let tailleU = MemoryLayout<Uniformes>.stride
         let st = stats[Int(image % 3)]
 

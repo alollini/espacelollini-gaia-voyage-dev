@@ -24,7 +24,8 @@ final class VueGaia: MTKView {
         return l
     }
 
-    init(frame: CGRect, ressources: Ressources, apercu: Bool) {
+    // jeu : rang du jeu de données choisi dans la fenêtre de l'app (Jeu.noms), ou nil : choix automatique
+    init(frame: CGRect, ressources: Ressources, apercu: Bool, jeu: Int? = nil) {
         super.init(frame: frame, device: MTLCreateSystemDefaultDevice())
         colorPixelFormat = .bgra8Unorm          // on écrit nous-mêmes les valeurs sRGB (avec tramage)
         framebufferOnly = true
@@ -33,7 +34,7 @@ final class VueGaia: MTKView {
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         marquerSRGB()
         do {
-            let r = try Rendu(vue: self, ressources: ressources, apercu: apercu)
+            let r = try Rendu(vue: self, ressources: ressources, apercu: apercu, jeu: jeu)
             rendu = r
             delegate = r
             r.changementDefinition = { [weak self] in                 // niveau de qualité changé : après l'image
@@ -73,7 +74,8 @@ final class VueGaia: MTKView {
     func appliquerReglages() {
         guard let rd = rendu else { return }
         let r = rd.reglages
-        preferredFramesPerSecond = r.imagesParSeconde > 0 ? Int(r.imagesParSeconde) : 120
+        // r23 : le plafond du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30), sauf réglage
+        preferredFramesPerSecond = rd.cadence > 0 ? Int(rd.cadence) : 120
         bandeau?.isHidden = r.bandeau <= 0
         bandeau?.version = r.bandeau >= 2 ? 2 : 1          // 1 : logo de l'ESA plein ; 2 : en lignes
         rd.bandeauVisible = !(bandeau?.isHidden ?? true)

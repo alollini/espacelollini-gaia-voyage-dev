@@ -15,8 +15,10 @@ ICI="$(pwd)"
 DEST="$HOME/.local/share/espacelollini-gaiavoyage"
 ID="espacelollini-gaiavoyage"
 
-if [ ! -x ./GaiaVoyage ] || [ ! -f Donnees/ciel.bin ]; then
-  echo "Paquet incomplet (GaiaVoyage ou Donnees/ciel.bin manque) : télécharger à nouveau la version Linux."
+# r23 : les données sont dans des jeux à part (MINIMAL.dataset est dans le paquet ; MEDIUM.dataset, 143 Mo, se
+# télécharge à part et se pose dans ce dossier : il est alors installé lui aussi)
+if [ ! -x ./GaiaVoyage ] || ! ls ./*.dataset > /dev/null 2>&1; then
+  echo "Paquet incomplet (GaiaVoyage ou MINIMAL.dataset manque) : télécharger à nouveau la version Linux."
   exit 1
 fi
 if [ "$1" != "installer" ]; then
@@ -32,7 +34,9 @@ if [ "$ICI" != "$DEST" ]; then
   if [ -f "$DEST/reglages.txt" ] && ! cmp -s "$DEST/reglages.txt" reglages.txt; then
     cp "$DEST/reglages.txt" "$DEST/reglages.ancien.txt"
   fi
-  cp -R GaiaVoyage Donnees Marque polices reglages.txt destinations.txt langues.txt build.sh "$DEST"/
+  rm -f "$DEST/Donnees/ciel.bin" "$DEST/Donnees/nebuleuses.bin" "$DEST/Donnees/voie_lactee.png" "$DEST/Donnees/halpha.png" \
+        "$DEST/Donnees/centre_galactique.jpg" "$DEST/Donnees/centre_galactique.txt"      # données d'avant r23 (140 Mo)
+  cp -R GaiaVoyage Donnees Marque polices reglages.txt destinations.txt langues.txt build.sh ./*.dataset "$DEST"/
   cp LISEZMOI.txt "$DEST"/ 2>/dev/null || true
 fi
 chmod +x "$DEST/GaiaVoyage"

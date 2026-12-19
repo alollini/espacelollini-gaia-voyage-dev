@@ -22,6 +22,9 @@ struct Uniformes {
     float4 p13, p14, p15, p16;
     uint4 n2;
     float4 p17, p18;
+    float4 p19;                 // r23 : ce que le catalogue du jeu a garde de Gaia DR4 : magnitude vue du Soleil, rayon
+                                // autour du Soleil (pc), magnitude absolue, rayon des bulles (pc)
+    float4 b0, b1, b2, b3;      // r23 : centres des 4 bulles les plus proches de la camera (w = 1 : presente)
 };
 
 struct Disque { float4 c, col, p, e, r, m, s, o1, o2; };
@@ -226,6 +229,11 @@ Eval evaluer(Etoile e, Uniformes u) {
     float l = pow(g, 0.5f);
     r.va = u.p1.w * l; r.vb = u.p2.y * l;
     r.w = flux * float3(max(1.0f - u.p1.z - u.p2.x, 0.0f), u.p1.z * g, u.p2.x * g);
+    // r23 : halos selon les regles du jeu de donnees : etoile plus bleue que p13.x (B-V), ou plus lumineuse que p13.w
+    // (magnitude absolue), ou plus brillante a l'ecran que p18.w ; coeur inchange ; l'etoile visee les garde toujours
+    if (!visee && !(float((k >> 16) & 0xFFu) * (2.4f / 255.0f) - 0.4f < u.p13.x || M < u.p13.w || r.mapp < u.p18.w)) {
+        r.w.y = 0.0f; r.w.z = 0.0f;
+    }
     if (visee) {
         float coeur = place == 0 ? u.p11.w : (place == 1 ? u.p16.x : u.p16.y);
         float halos = (place == 0 ? u.p9.w : (place == 1 ? u.p14.w : u.p15.w)) - 2.0f;
@@ -270,7 +278,8 @@ void cs_effacer(uint i, uint n) { if (i < n) ecrire_acc(i, 0u); }
 #endif
 
 #ifdef ETAPE_COMPLEMENT
-// Complément procédural : étoiles faibles (surtout des naines rouges) dans une sphère autour de la caméra
+// Complément procédural : étoiles que le catalogue du jeu n'a pas (surtout des naines rouges ; r23 : de toutes les
+// couleurs là où le jeu a été réduit), dans une sphère autour de la caméra
 void cs_complement(uint gid, Uniformes u) {
     int N = int(u.n0.w);
     if (N <= 0) return;
@@ -299,16 +308,24 @@ void cs_complement(uint gid, Uniformes u) {
         if (a[4] < u.p8.y) {
             M = 11.0f + 4.5f * a[3]; bv = 0.5f * a[5]; lr = -6.3f;
         } else {
-            float x = a[3] * 63.0f;
+            // r23 : table de M -5 a 17,5, quantiles au cube (lumineuses bien resolues) ; t.w : part de geantes rouges
+            float x = pow(max(a[3], 1.0e-9f), 0.3333333f) * 63.0f;
             int i = min(int(x), 62);
             float4 t = mix(lire_fdl(uint(i)), lire_fdl(uint(i + 1)), x - float(i));
             M = t.x; bv = t.y + 0.08f * (a[5] - 0.5f); lr = t.z;
+            if (a[6] < t.w) { bv = clamp(1.05f - 0.09f * M, 0.85f, 1.4f) + 0.3f * (a[5] - 0.5f); lr = 0.593f - 0.6644f * (M - 4.83f); }
         }
         float dsol = max(length(p), 1.0f);
         float Gsol = M + 5.0f * log10f_(dsol * 0.1f) + u.p8.x * dsol;
         float sig = 0.01f * pow(40.0f, max(Gsol - 13.0f, 0.0f) / 7.0f);
         float prec = Gsol < u.p7.w ? u.p8.w : u.p8.z;
-        if (Gsol < 20.7f && dsol < 1000.0f * prec / sig) continue;
+        if (Gsol < 20.7f && dsol < 1000.0f * prec / sig) {
+            // r23 : Gaia DR4 a cette etoile ; le jeu l'a-t-il gardee ? (regles de reduire_ciel.py) Sinon on la recree.
+            if (M + 5.0f * log10f_(dsol * 0.1f) <= u.p19.x || dsol <= u.p19.y || M <= u.p19.z) continue;
+            float rb = u.p19.w;
+            if ((u.b0.w > 0.5f && length(p - u.b0.xyz) <= rb) || (u.b1.w > 0.5f && length(p - u.b1.xyz) <= rb)
+                || (u.b2.w > 0.5f && length(p - u.b2.xyz) <= rb) || (u.b3.w > 0.5f && length(p - u.b3.xyz) <= rb)) continue;
+        }
         float fondu = doux((Rs - dcam) / (0.3f * Rs));
         if (fondu <= 0.001f) continue;
         float Me = M - 2.5f * log10f_(fondu);

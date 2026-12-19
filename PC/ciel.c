@@ -1,4 +1,5 @@
-/* GaiaVoyage (Windows, Linux) — catalogue ciel.bin (version 5) et nébuleuses (nebuleuses.bin, version 3).
+/* GaiaVoyage (Windows, Linux) — catalogue (ciel.bin version 5) et nébuleuses (nebuleuses.bin, version 3) : depuis
+   r23, les entrées « ciel » et « nebuleuses » du jeu de données (jeu.c), déjà en mémoire.
    Traduction de Ciel.swift et Nebuleuses.swift : mêmes formats, mêmes décodages. */
 #include "gv.h"
 #include "images.h"
@@ -9,28 +10,13 @@
 static uint32_t u32(const uint8_t *b, size_t o) { uint32_t v; memcpy(&v, b + o, 4); return v; }
 static float r32(const uint8_t *b, size_t o) { float v; memcpy(&v, b + o, 4); return v; }
 
-static uint8_t *lire_fichier(const char *chemin, size_t *taille) {
-    FILE *f = fopen(chemin, "rb");
-    if (!f) return 0;
-    fseek(f, 0, SEEK_END);
-    long n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    uint8_t *b = n > 0 ? malloc((size_t)n) : 0;
-    if (b && fread(b, 1, (size_t)n, f) != (size_t)n) { free(b); b = 0; }
-    fclose(f);
-    *taille = b ? (size_t)n : 0;
-    return b;
-}
-
 /* ================================================================ ciel.bin
    En-tête de 128 octets (« GVOY », version 5, nombres, positions des blocs, densité locale, règle de sélection),
    256 couleurs, fonction de luminosité, table des rayons, feuilles (32 octets), tables de comptage (32 × 16 bits par
    feuille), lumières (32 flottants), couleurs (32 octets), centres et dispersions (4 flottants), étoiles (8 octets),
    galaxies (48 octets). Voir Outils/preparer_donnees.py. */
-int ciel_ouvrir(Ciel *c, const char *chemin) {
+int ciel_ouvrir(Ciel *c, uint8_t *d, size_t t) {
     memset(c, 0, sizeof *c);
-    size_t t;
-    uint8_t *d = lire_fichier(chemin, &t);
     if (!d) return 1;
     if (t < 128 || memcmp(d, "GVOY", 4) != 0 || u32(d, 4) != 5) { free(d); return 2; }
     size_t ne = u32(d, 8), ng = u32(d, 12), oL = u32(d, 16), oE = u32(d, 20), oG = u32(d, 24), oF = u32(d, 28);
@@ -131,10 +117,8 @@ int ciel_jumeau(const Ciel *c, V3 p, double M, double rayon, double tol, V3 *pOu
 /* ================================================================ nebuleuses.bin
    « GVNB », version 3, nombre, côté du bruit ; un bloc de 256 octets par nébuleuse ; les photos en JPEG (sRGB) ;
    le bruit 3D (octets). */
-int nebuleuses_lire(Nebuleuses *nb, const char *chemin) {
+int nebuleuses_lire(Nebuleuses *nb, uint8_t *d, size_t t) {
     memset(nb, 0, sizeof *nb);
-    size_t t;
-    uint8_t *d = lire_fichier(chemin, &t);
     if (!d) return 1;
     if (t < 16 || memcmp(d, "GVNB", 4) != 0 || u32(d, 4) != 3) { free(d); return 2; }
     int n = (int)u32(d, 8), cb = (int)u32(d, 12);

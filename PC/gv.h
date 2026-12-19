@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "0.20"
+#define GV_VERSION_PC "r23"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -60,6 +60,7 @@ typedef struct {
     char langue[8];
     double imagesParSeconde, qualite, definitionMax, etoilesMax, tachesMax;
     double aigrettes, aigrettesLongueur, aigrettesMagnitude, aigrettesAngle, saturationHalos, trainee;
+    double halosJeu;                  /* r23 : 1 = halos selon les règles du jeu de données ; 0 = toutes les étoiles */
     double poidsEtoiles, poidsCielProfond, poidsTrousNoirs, poidsSystemes, reflets, refletsMagnitude;
     double complement, complementRayonAL, complementCelluleAL, extinctionKpc;
     double voieLactee, centreGalactique, voieLacteeCouleur, voieLacteeDecalage, voieLacteeRayonAL, halpha;
@@ -140,7 +141,7 @@ typedef struct {
     float couleurs[256][3];           /* table des couleurs (côté processeur) */
     float densiteLocale, partNainesBlanches, catalogueLimite, precisionBrillantes, precisionFaibles;
 } Ciel;
-int ciel_ouvrir(Ciel *c, const char *chemin);              /* 0 si tout va bien */
+int ciel_ouvrir(Ciel *c, uint8_t *d, size_t t);            /* d : l'entrée « ciel » du jeu (gardée par c) ; 0 si tout va bien */
 void ciel_liberer_fichier(Ciel *c);                        /* après l'envoi au GPU : seuls restent les tableaux */
 int ciel_jumeau(const Ciel *c, V3 p, double M, double rayon, double tol, V3 *pOut, uint32_t *motOut, double *Mout);
 
@@ -161,7 +162,38 @@ typedef struct {
     uint8_t *bruit;                   /* nb³ octets, puis les niveaux réduits */
     size_t tailleBruit;
 } Nebuleuses;
-int nebuleuses_lire(Nebuleuses *n, const char *chemin);     /* 0 si tout va bien */
+int nebuleuses_lire(Nebuleuses *n, uint8_t *d, size_t t);   /* d : l'entrée « nebuleuses » (libérée ici) ; 0 si tout va bien */
+
+/* ---------------------------------------------------------------- jeux de données (jeu.c ; NOM.dataset, conteneur GVDS) */
+#define JEUX_N 4                      /* TEST, MINIMAL, MEDIUM, ENORME : toujours dans cet ordre, touches 1 à 4 */
+#define JEU_ENTREES_MAX 24
+#define JEU_BULLES_MAX 256
+#define JEU_REVISION_MIN 2            /* r23 : règles dans le jeu, table de luminosité étendue */
+extern const char *const JEUX_NOMS[JEUX_N];
+typedef struct { char nom[25], format[13]; uint64_t pos, taille; uint32_t crc; } JeuEntree;
+typedef struct {
+    char chemin[1200], nom[33];
+    int revision, n;
+    double mo;                        /* taille du fichier (Mo) */
+    JeuEntree e[JEU_ENTREES_MAX];
+    /* règles (entrée « regles » ; voir Outils/fabriquer_datasets.py) */
+    double cadenceMax;                /* images par seconde au plus (0 = pas de plafond) */
+    double haloBV, haloAbsolue, haloMag;      /* halos : plus bleue que, plus lumineuse que, plus brillante à l'écran que */
+    double complement;                /* densité du complément (1 = réelle) */
+    double compMag, compSoleil, compAbsolue, compBulle;   /* ce que le catalogue du jeu a gardé de Gaia DR4 */
+    int nbulles;
+    float bulles[JEU_BULLES_MAX][3];  /* centres des bulles gardées autour des destinations (pc) */
+} Jeu;
+typedef struct { int etat; double mo; } JeuVu;            /* etat : 0 bon, 1 absent, 2 abîmé, 3 trop ancien, 4 sans catalogue */
+int jeu_ouvrir(Jeu *j, const char *chemin);
+uint8_t *jeu_lire(const Jeu *j, const char *nom, const char *format, size_t *taille);   /* malloc ; 0 : absente ou abîmée (CRC) */
+void jeux_chercher(const char *dossier, JeuVu vus[JEUX_N]);
+int jeu_automatique(const JeuVu vus[JEUX_N], int niveau);
+int jeu_dernier(const char *dossier);
+void jeu_retenir(const char *dossier, int i);
+int jeux_question(const JeuVu vus[JEUX_N], const char *dossier, int *defaut);
+const char *jeu_raison(int etat);
+int jeux_lignes(const JeuVu vus[JEUX_N], int defaut, char lignes[][160], int ligneJeu[], int *nvalides);
 
 /* ---------------------------------------------------------------- caméra et voyage (voir Voyage.swift) */
 typedef struct { V3 pos, droite, haut, avant; } Camera;

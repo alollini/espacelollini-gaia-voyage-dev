@@ -25,9 +25,9 @@ final class Nebuleuses {
     // nébuleuse (nom ; à 64 : origine, axes est, nord, visée, étendue x0 y0 lx ly ; à 128 : forme ; à 160 : largeur,
     // hauteur, position de l'image, type ; à 176 : z min, z max, échelle ; à 188 : ellipsoïde et rayon moyen ;
     // à 228 : échelle du bruit ; à 232 : taille de l'image) ; les photos en JPEG (sRGB ; WebP en 0.6-0.7) ; le bruit (octets).
-    init?(url: URL, device: MTLDevice, file: MTLCommandQueue) {
-        guard let d = try? Data(contentsOf: url, options: .alwaysMapped), d.count >= 16,
-              d.prefix(4) == Data("GVNB".utf8) else { return nil }
+    // r23 : d = l'entrée « nebuleuses » du jeu de données
+    init?(donnees d: Data, device: MTLDevice, file: MTLCommandQueue) {
+        guard d.count >= 16, d.prefix(4) == Data("GVNB".utf8) else { return nil }
         func entier(_ o: Int) -> Int { Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: UInt32.self) }) }
         func reel(_ o: Int) -> Float { d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: Float.self) } }
         func vec(_ o: Int) -> SIMD4<Float> { SIMD4(reel(o), reel(o + 4), reel(o + 8), 0) }

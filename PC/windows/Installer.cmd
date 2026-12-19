@@ -7,9 +7,12 @@ setlocal
 set "SRC=%~dp0"
 set "DEST=%LOCALAPPDATA%\Programs\GaiaVoyage"
 if not exist "%SRC%GaiaVoyage.exe" goto incomplet
-if not exist "%SRC%Donnees\ciel.bin" goto incomplet
+rem r23 : les donnees sont dans des jeux a part (MINIMAL.dataset est dans le paquet ; MEDIUM.dataset se pose a cote)
+if not exist "%SRC%*.dataset" goto incomplet
 if not exist "%DEST%" mkdir "%DEST%"
 if exist "%DEST%\reglages.txt" copy /y "%DEST%\reglages.txt" "%DEST%\reglages.ancien.txt" >nul
+rem donnees d'avant r23 (140 Mo) : retirees
+del /q "%DEST%\Donnees\ciel.bin" "%DEST%\Donnees\nebuleuses.bin" "%DEST%\Donnees\voie_lactee.png" "%DEST%\Donnees\halpha.png" "%DEST%\Donnees\centre_galactique.jpg" "%DEST%\Donnees\centre_galactique.txt" >nul 2>&1
 robocopy "%SRC%." "%DEST%" /E /NFL /NDL /NJH /NJS /NP >nul
 if errorlevel 8 goto copie
 copy /y "%DEST%\GaiaVoyage.exe" "%DEST%\GaiaVoyage.scr" >nul
@@ -24,7 +27,7 @@ echo Economiseur choisi : les parametres de l'economiseur de Windows sont ouvert
 pause
 exit /b 0
 :incomplet
-echo Paquet incomplet (GaiaVoyage.exe ou Donnees\ciel.bin manque) : telecharger a nouveau la version Windows.
+echo Paquet incomplet (GaiaVoyage.exe ou MINIMAL.dataset manque) : telecharger a nouveau la version Windows.
 pause
 exit /b 1
 :copie

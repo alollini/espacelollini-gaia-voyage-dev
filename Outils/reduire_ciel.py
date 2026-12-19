@@ -3,7 +3,7 @@
 # étoiles sont retirées, l'octree et les tables de chaque feuille sont refaits par le même code que preparer_donnees.py.
 #
 # Usage : python3 -I reduire_ciel.py ciel.bin destinations.txt sortie.bin [--mag 9] [--soleil 60] [--bulle 25]
-#                                     [--absolue -1] [--limite L]
+#                                     [--absolue -4]
 # Étoiles gardées (une seule suffit) :
 #   - plus brillantes que --mag vues du Soleil (type Hipparcos, 9 par défaut) ;
 #   - à moins de --soleil pc du Soleil (le départ du voyage) ;
@@ -11,8 +11,9 @@
 #   - de magnitude absolue plus brillante que --absolue (les repères visibles de très loin) ;
 #   - les « diffuses » (amas globulaires, galaxies en points) : elles ne sont pas des étoiles à choisir.
 # La lumière des étoiles retirées est gardée dans la lueur de la feuille voisine (Voie lactée non éteinte).
-# --limite L : magnitude limite du catalogue annoncée au complément procédural (en-tête, octet 40), pour qu'il comble
-#   ce qui manque ; sans cette option l'en-tête reste celui de MEDIUM.
+# r23 : la table de luminosité du complément est celle de preparer_donnees.fonction_luminosite_r23 (M -5 à 17,5,
+# géantes comprises) ; les règles ci-dessus sont répétées dans l'entrée « regles » du jeu (fabriquer_datasets.py),
+# pour que le complément des applications comble ce qui a été retiré.
 import sys, os, struct, math, argparse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -35,7 +36,6 @@ def main():
     ap.add_argument('ciel'); ap.add_argument('destinations'); ap.add_argument('sortie')
     ap.add_argument('--mag', type=float, default=9.0); ap.add_argument('--soleil', type=float, default=60.0)
     ap.add_argument('--bulle', type=float, default=25.0); ap.add_argument('--absolue', type=float, default=-4.0)
-    ap.add_argument('--limite', type=float, default=None)
     a = ap.parse_args()
     b = open(a.ciel, 'rb').read()
     c = apercu.lire(a.ciel)
@@ -59,8 +59,8 @@ def main():
     n_b = int((garde & ~((m_app <= a.mag) | (d <= a.soleil) | (M <= a.absolue) | dif)).sum())
     print(f'catalogue : {len(p)} étoiles ; règles seules : {n_regle} ; bulles ({len(dest)} destinations, {a.bulle} pc) '
           f'en plus : {n_b} ; gardées : {int(garde.sum())} ({100*garde.mean():.1f} %)')
-    sel = (lim if a.limite is None else a.limite, pbr, pfa)
-    taille = pd.ecrire_ciel(a.sortie, tout[garde], c['ga'], lut, fdl, rho, f_nb, sel, perdues=tout[~garde])
+    fdl, rho, f_nb = pd.fonction_luminosite_r23()
+    taille = pd.ecrire_ciel(a.sortie, tout[garde], c['ga'], lut, fdl, rho, f_nb, (lim, pbr, pfa), perdues=tout[~garde])
     print(f'{a.sortie} : {taille} octets')
 
 if __name__ == '__main__': main()

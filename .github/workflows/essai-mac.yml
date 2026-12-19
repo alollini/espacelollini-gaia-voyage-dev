@@ -5,15 +5,19 @@ name: essai-mac
 on:
   workflow_dispatch:
 jobs:
+  jeux:                                   # r23 : les jeux de données (rien n'est publié) ; MINIMAL va dans l'app
+    uses: ./.github/workflows/datasets.yml
+    with:
+      revision: "2"
+      publish: false
   essai:
+    needs: jeux
     runs-on: macos-15
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: { ref: donnees, path: _donnees }
-      - name: ciel.bin
-        run: cat _donnees/ciel.bin.morceau0 _donnees/ciel.bin.morceau1 > Donnees/ciel.bin
+      - uses: actions/download-artifact@v4
+        with: { name: jeu-minimal, path: jeux }
       - name: Shaders Metal (compilateur hors ligne)
         continue-on-error: true
         run: |

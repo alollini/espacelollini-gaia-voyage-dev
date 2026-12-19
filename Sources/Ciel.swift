@@ -1,4 +1,5 @@
-// GaiaVoyage — chargement des données : ciel.bin (couleurs, étoiles, galaxies) et destinations.txt
+// GaiaVoyage — chargement des données : catalogue (ciel.bin : couleurs, étoiles, galaxies ; r23 : entrée « ciel » du
+// jeu de données) et destinations.txt
 import Foundation
 import Metal
 import simd
@@ -33,9 +34,9 @@ final class Ciel {
     // début, nombre, drapeaux), tables de comptage (32 entiers de 16 bits par feuille), lumières (32 flottants par
     // feuille), couleurs (32 octets), centres et dispersions (4 flottants), étoiles (8 octets : positions sur 3 × 17
     // bits, magnitude d'après le rang + 16es, couleur), galaxies (48 octets). Voir Outils/preparer_donnees.py.
-    init?(url: URL, device: MTLDevice) {
-        guard let d = try? Data(contentsOf: url, options: .alwaysMapped), d.count >= 128,
-              d.prefix(4) == Data("GVOY".utf8) else { return nil }
+    // r23 : d = l'entrée « ciel » du jeu de données (Jeu.donnees), et non plus le fichier ciel.bin
+    init?(donnees d: Data, device: MTLDevice) {
+        guard d.count >= 128, d.prefix(4) == Data("GVOY".utf8) else { return nil }
         func entier(_ o: Int) -> Int { Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: UInt32.self) }) }
         func reel(_ o: Int) -> Float { d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: Float.self) } }
         guard entier(4) == 5 else { return nil }          // 0.12 : 8 octets, positions sur 17 bits (0.11 : 6, 12 bits)

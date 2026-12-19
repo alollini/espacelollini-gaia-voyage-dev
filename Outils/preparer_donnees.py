@@ -433,6 +433,30 @@ def fonction_luminosite():
     t[:, 3] = 0
     return t, total + DENSITE_NAINES_BLANCHES, DENSITE_NAINES_BLANCHES/(total + DENSITE_NAINES_BLANCHES)
 
+# r23 : la même table étendue aux étoiles lumineuses (M -5 à 3), pour que le complément ne soit plus fait que de
+# naines. Densités (étoiles/pc³ par magnitude) et part de géantes rouges (B-V > 0,8) MESUREES dans le catalogue
+# DR4 « 14M » lui-même, là où il est complet pour ces étoiles (Outils/mesurer_luminosite.py, 19 déc. 2026 : cylindre
+# de 400 pc de rayon et 120 pc d'épaisseur centré sur le Soleil). Au-delà de M = 3 : PHI, inchangé (la mesure
+# le confirme : 0,0018 par magnitude de 3 à 4, 0,0031 de 4 à 5).
+# Quantiles resserrés du côté lumineux : ligne i = quantile (i/63)³ (le shader tire x = 63 × racine cubique).
+# Colonne 3 : part de géantes rouges à cette magnitude (0 au-delà de M = 4,5).
+PHI_LUMINEUSES = [(-4.5, 5.6e-7), (-3.5, 1.7e-6), (-2.5, 5.6e-6), (-1.5, 2.0e-5), (-0.5, 6.0e-5), (0.5, 2.1e-4),
+                  (1.5, 3.2e-4), (2.5, 7.8e-4)]
+GEANTES = [(-4.5, 0.45), (-2.5, 0.50), (-1.5, 0.57), (-0.5, 0.50), (0.5, 0.57), (1.5, 0.19), (2.5, 0.09), (3.5, 0.03),
+           (4.5, 0.0)]
+def fonction_luminosite_r23():
+    pts = PHI_LUMINEUSES + PHI
+    M = np.linspace(-5.0, 17.5, 4501)
+    phi = np.interp(M, [a for a, _ in pts], [b for _, b in pts])
+    cdf = np.concatenate([[0], np.cumsum((phi[1:] + phi[:-1])/2*np.diff(M))]); total = cdf[-1]; cdf /= total
+    mq = np.interp((np.arange(64)/63.0)**3, cdf, M)
+    t = np.zeros((64, 4), dtype='<f4')
+    t[:, 0] = mq
+    t[:, 1] = np.interp(mq, MS_MV, MS_BV)
+    t[:, 2] = np.log2(10**(-0.075*(mq - 4.8)))
+    t[:, 3] = np.interp(mq, [a for a, _ in GEANTES], [b for _, b in GEANTES])
+    return t, total + DENSITE_NAINES_BLANCHES, DENSITE_NAINES_BLANCHES/(total + DENSITE_NAINES_BLANCHES)
+
 # ---------------------------------------------------------------- 2. amas globulaires (procéduraux)
 # Positions : sphère de Plummer tronquée au rayon de marée. Luminosités : mélange simple de populations
 # (géantes, branche horizontale, turnoff, séquence principale) calé sur la magnitude totale de l'amas.

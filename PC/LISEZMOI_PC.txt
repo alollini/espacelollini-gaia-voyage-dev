@@ -1,8 +1,19 @@
-GaiaVoyage 0.20 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
-==============================================================================
+GaiaVoyage r23 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+=============================================================================
 
 Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes
 destinations, mêmes images), dessiné par Direct3D 11 sous Windows et par OpenGL 4.3 sous Linux.
+
+JEUX DE DONNÉES (nouveau en r23)
+  Les étoiles ne sont plus dans le programme : elles sont dans un fichier « jeu de données » posé à côté de lui.
+    MINIMAL.dataset   16 Mo   0,86 million d'étoiles   60 images/s au plus   (dans ce paquet)
+    MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   30 images/s au plus  (à télécharger à part)
+    TEST.dataset      11 Mo   machines très lentes, pas de limite d'images   (à télécharger à part)
+  À télécharger : github.com/alollini/espacelollini-gaia-voyage-dev, Releases, version « donnees-2 ».
+  Poser le fichier dans ce dossier GaiaVoyage AVANT l'installation (ci-dessous) ; plus tard : le poser ici et
+  refaire l'installation (même commande).
+  Un seul jeu : GaiaVoyage part avec lui. Plusieurs : l'app d'essai demande lequel (le dernier choisi est proposé) ;
+  l'économiseur choisit seul, selon la carte graphique. Un fichier abîmé ou incomplet est signalé.
 
 WINDOWS (10 et 11)
   1. Extraire le zip (clic droit > Extraire tout).
@@ -20,7 +31,7 @@ LINUX (Q4OS et TDE, Debian, Ubuntu, Xfce, MATE, xscreensaver)
   GNOME, KDE Plasma, Cinnamon et Wayland n'acceptent pas d'économiseurs extérieurs : GaiaVoyage y reste une
   application (menu).
   Ligne de commande : GaiaVoyage (app d'essai), -root ou -window-id <fenêtre> (économiseur), -setup (réglages),
-  --duree <secondes> (arrêt seul, code 0), --processeur (sans carte graphique).
+  --duree <secondes> (arrêt seul, code 0), --processeur (sans carte graphique), --jeu MINIMAL (sans question).
 
 L'APP D'ESSAI (plein écran)
   H ou ? : l'aide (toutes les touches) ; flèches haut et bas : luminosité ; flèche droite : étape suivante ;
@@ -33,14 +44,16 @@ RÉGLAGES ET JOURNAL
   reglages.txt (dans le dossier installé) : les mêmes réglages que sur le Mac ; le bouton « Paramètres » (Windows)
   ou « Configurer » (TDE) l'ouvre. journal.txt : carte graphique, pilote, version d'OpenGL ou de Direct3D,
   mesures toutes les 10 secondes (app d'essai), code de sortie.
-  Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (30 par seconde),
-  comme sur le Mac ; niveaux.txt garde le dernier niveau qui a tenu.
+  Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (il baisse sous
+  30 images par seconde), comme sur le Mac ; niveaux.txt garde le dernier niveau qui a tenu.
+  images_par_seconde = 0 : le plafond est celui du jeu de données ; halos_jeu = 0 : halos pour toutes les étoiles
+  (1 : selon le jeu : aucun en TEST, étoiles bleues en MINIMAL, bleues, blanches et jaunes en MEDIUM).
   Sans carte graphique capable (OpenGL 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur
   (Mesa llvmpipe ou WARP) : lent, mais il marche.
 
 CODES DE SORTIE
-  0 tout va bien (arrêt demandé, ou fin de --duree) ; 1 option illisible ; 2 données absentes ou illisibles
-  (Donnees/ciel.bin) ; 3 affichage ou carte graphique indisponible ; 4 shaders refusés (le texte du shader est
+  0 tout va bien (arrêt demandé, ou fin de --duree) ; 1 option illisible ; 2 jeu de données absent ou illisible
+  (le journal dit lequel et pourquoi) ; 3 affichage ou carte graphique indisponible ; 4 shaders refusés (le texte du shader est
   gardé à côté du journal : erreur_shader_….txt) ; 5 carte graphique perdue en route (mémoire, pilote).
 
 CRÉDITS

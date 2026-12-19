@@ -2,7 +2,7 @@
 # (L'économiseur d'écran prend la copie faite par build.sh : reconstruire après un changement.)
 
 # --- Rythme et définition
-images_par_seconde = 30    # plafond (0 = autant que possible) ; le flou de bouger s'allonge d'autant : mouvement fluide
+images_par_seconde = 0     # 0 = le plafond du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30) ; sinon ce plafond-ci
 qualite            = 0     # 0.8 : 0 = automatique (niveau choisi selon la puce, puis selon le rythme d'images) ;
                            # 1 à 10 = niveau fixe (1 : très modeste ... 7 : M4, comme la 0.6 ... 10 : maximal)
 definition_max     = 1080  # lignes calculées au plus (0 = celles de l'écran) ; macOS agrandit jusqu'à l'écran
@@ -24,6 +24,8 @@ halo2_sigma      = 16.8
 halo_lum         = 0.35    # halos renforcés pour les étoiles très lumineuses (Pléiades, géantes) ; 0 = non
 halo_lum_ref     = 3       # magnitude absolue à partir de laquelle le renfort commence
 halo_lum_max     = 8       # renfort maximal des halos
+halos_jeu        = 1       # r23 : 1 = halos selon le jeu de données (TEST : aucun ; MINIMAL : étoiles bleues ; MEDIUM : bleues,
+                           # blanches et jaunes ; les étoiles très brillantes à l'écran les gardent) ; 0 = toutes les étoiles
 contraste        = 1.06    # 1 = physique ; plus = les étoiles brillantes ressortent davantage
 saturation       = 1.6     # 1 = couleurs physiques (très pâles) ; 2 = franches
 rougeur          = 0.5     # 0.7 : saturation en plus pour les étoiles froides (naines rouges, Bételgeuse) ; 0 = comme 0.6

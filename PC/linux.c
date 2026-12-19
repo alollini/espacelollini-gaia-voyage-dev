@@ -272,6 +272,82 @@ static int touche(XKeyEvent *e) {
 }
 
 /* ---------------------------------------------------------------- programme */
+/* ---------------------------------------------------------------- r23 : choix du jeu de données (app)
+   Petite fenêtre, texte dans la police Inter (comme les annonces) : une ligne par jeu présent. Touche du chiffre
+   (1 TEST, 2 MINIMAL, 3 MEDIUM, 4 ENORME : toujours les mêmes), clic sur la ligne, Entrée (le dernier choisi), Échap.
+   Sert aussi de message quand aucun jeu n'est lisible. Rend 0 à 3 ; -2 : quitter ; -1 : fenêtre impossible. */
+#include "texte.h"
+#include <X11/Xutil.h>
+#include <X11/keysym.h>
+static int decalage(unsigned long masque) { int n = 0; while (masque && !(masque & 1)) { masque >>= 1; n++; } return n; }
+static int fenetre_jeux(Display *dpy, const JeuVu vus[JEUX_N], int defaut) {
+    char lignes[16][160];
+    int ligneJeu[16], nv = 0;
+    int n = jeux_lignes(vus, defaut, lignes, ligneJeu, &nv);
+    int ecran = DefaultScreen(dpy), prof = DefaultDepth(dpy, ecran);
+    Visual *vis = DefaultVisual(dpy, ecran);
+    for (int i = 0; i < n; i++) pf_journal(lignes[i]);
+    if (texte_polices(dossier) != 0 || prof < 24 || vis->class != TrueColor) return nv ? -1 : -2;
+    double corps = fmax(15.0, DisplayHeight(dpy, ecran) / 1080.0 * 17.0);
+    Calque c = { 0, 0, 0 };
+    texte_annonces(&c, lignes, n, corps);
+    if (!c.px) return nv ? -1 : -2;
+    int marge = (int)(corps * 1.5), W = c.w + 2 * marge, H = c.h + 2 * marge, il = (int)ceil(corps * 1.45);
+    uint32_t *px = malloc((size_t)W * (size_t)H * 4);
+    if (!px) { calque_liberer(&c); return nv ? -1 : -2; }
+    int dr = decalage(vis->red_mask), dv = decalage(vis->green_mask), db = decalage(vis->blue_mask);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        int cx = x - marge, cy = y - marge;
+        int a = cx >= 0 && cy >= 0 && cx < c.w && cy < c.h ? c.px[2 * (cy * c.w + cx) + 1] : 0;
+        uint32_t r = (uint32_t)(16 + (230 - 16) * a / 255), v = (uint32_t)(18 + (230 - 18) * a / 255), b = (uint32_t)(24 + (230 - 24) * a / 255);
+        px[y * W + x] = (r << dr) | (v << dv) | (b << db);
+    }
+    calque_liberer(&c);
+    XImage *im = XCreateImage(dpy, vis, (unsigned)prof, ZPixmap, 0, (char *)px, (unsigned)W, (unsigned)H, 32, 0);
+    if (!im) { free(px); return nv ? -1 : -2; }
+    Window racine = RootWindow(dpy, ecran);
+    Window w = XCreateSimpleWindow(dpy, racine, (DisplayWidth(dpy, ecran) - W) / 2, (DisplayHeight(dpy, ecran) - H) / 2,
+                                   (unsigned)W, (unsigned)H, 0, 0, BlackPixel(dpy, ecran));
+    XStoreName(dpy, w, "GaiaVoyage");
+    XSizeHints sh;
+    memset(&sh, 0, sizeof sh);
+    sh.flags = PMinSize | PMaxSize | PPosition;
+    sh.min_width = sh.max_width = W; sh.min_height = sh.max_height = H;
+    sh.x = (DisplayWidth(dpy, ecran) - W) / 2; sh.y = (DisplayHeight(dpy, ecran) - H) / 2;
+    XSetWMNormalHints(dpy, w, &sh);
+    Atom fermer = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
+    XSetWMProtocols(dpy, w, &fermer, 1);
+    XSelectInput(dpy, w, ExposureMask | KeyPressMask | ButtonPressMask);
+    XMapRaised(dpy, w);
+    GC gc = XCreateGC(dpy, w, 0, 0);
+    int choix = -3;
+    while (choix == -3 && !arreter) {
+        XEvent ev;
+        XNextEvent(dpy, &ev);
+        if (ev.type == Expose) XPutImage(dpy, w, gc, im, 0, 0, 0, 0, (unsigned)W, (unsigned)H);
+        else if (ev.type == ClientMessage && (Atom)ev.xclient.data.l[0] == fermer) choix = -2;
+        else if (ev.type == ButtonPress) {
+            int k = (ev.xbutton.y - marge - 6) / il;
+            if (nv == 0) choix = -2;
+            else if (ev.xbutton.y >= marge + 6 && k >= 0 && k < n && ligneJeu[k] >= 0) choix = ligneJeu[k];
+        } else if (ev.type == KeyPress) {
+            for (int niveau = 0; niveau < 2 && choix == -3; niveau++) {      /* AZERTY : les chiffres sont avec Maj */
+                KeySym s = XLookupKeysym(&ev.xkey, niveau);
+                int i = s >= XK_1 && s <= XK_4 ? (int)(s - XK_1) : (s >= XK_KP_1 && s <= XK_KP_4 ? (int)(s - XK_KP_1) : -1);
+                if (i >= 0 && vus[i].etat == 0) choix = i;
+                else if (s == XK_Escape || s == XK_q || s == XK_Q) choix = -2;
+                else if ((s == XK_Return || s == XK_KP_Enter) && nv == 0) choix = -2;
+                else if ((s == XK_Return || s == XK_KP_Enter) && defaut >= 0 && vus[defaut].etat == 0) choix = defaut;
+            }
+        }
+    }
+    XFreeGC(dpy, gc);
+    XDestroyImage(im);                                /* libère aussi px */
+    XDestroyWindow(dpy, w);
+    XSync(dpy, False);
+    return choix == -3 ? -2 : choix;
+}
+
 int main(int argc, char **argv) {
     /* dossier du programme : réglages, données, journal */
     ssize_t l = readlink("/proc/self/exe", dossier, sizeof dossier - 1);
@@ -279,7 +355,7 @@ int main(int argc, char **argv) {
     else snprintf(dossier, sizeof dossier, ".");
     ouvrir_journal();
 
-    int app = 1, racine = 0, reglages = 0, processeur = 0;
+    int app = 1, racine = 0, reglages = 0, processeur = 0, jeu = -1;
     Window cible = 0;
     double duree = 0;
     const char *ed = getenv("GAIAVOYAGE_DUREE");
@@ -298,6 +374,11 @@ int main(int argc, char **argv) {
             duree = strtod(argv[++i], &fin);
             if (*fin || duree < 0) { journal("--duree : nombre de secondes illisible (%s)", argv[i]); return SORTIE_ARGUMENTS; }
         } else if (!strcmp(a, "--processeur")) processeur = 1;
+        else if (!strcmp(a, "--jeu") && i + 1 < argc) {            /* r23 : sans question (essais) : --jeu MEDIUM */
+            i++;
+            for (int k = 0; k < JEUX_N; k++) if (!strcmp(argv[i], JEUX_NOMS[k])) jeu = k;
+            if (jeu < 0) { journal("--jeu : TEST, MINIMAL, MEDIUM ou ENORME (%s)", argv[i]); return SORTIE_ARGUMENTS; }
+        }
         else if (!strcmp(a, "--version")) { printf("GaiaVoyage %s\n", GV_VERSION_PC); return SORTIE_OK; }
         else journal("option inconnue, ignoree : %s", a);
     }
@@ -342,6 +423,23 @@ int main(int argc, char **argv) {
             apercu(dpy, cible);
             XCloseDisplay(dpy);
             return SORTIE_OK;
+        }
+    }
+    /* r23 : jeu de données. App : un seul jeu, on part ; plusieurs, ou un fichier abîmé, ou aucun : la fenêtre de
+       choix. Économiseur : choix automatique (rendu_creer), les refus au journal. */
+    if (app && !cible && jeu < 0) {
+        JeuVu vus[JEUX_N];
+        char c[PATH_MAX + 32];
+        Reglages rg;
+        int defaut;
+        jeux_chercher(dossier, vus);
+        jeu = jeux_question(vus, dossier, &defaut);
+        if (jeu < 0) {
+            snprintf(c, sizeof c, "%s/reglages.txt", dossier); reglages_defaut(&rg); reglages_lire(&rg, c);
+            snprintf(c, sizeof c, "%s/langues.txt", dossier); langue_charger(c); langue_choisir(rg.langue);
+            jeu = fenetre_jeux(dpy, vus, defaut);
+            if (jeu == -2) { journal("fin : pas de jeu de donnees choisi"); XCloseDisplay(dpy); return defaut < 0 ? SORTIE_DONNEES : SORTIE_OK; }
+            if (jeu >= 0) jeu_retenir(dossier, jeu);
         }
     }
     journal_pilotes();
@@ -421,7 +519,7 @@ int main(int argc, char **argv) {
     env.defaults.depth_format = SG_PIXELFORMAT_NONE;
     env.defaults.sample_count = 1;
     double tCreer = pf_secondes();
-    int r = rendu_creer(&env, rend ? rend : "?", app, app || duree > 0);
+    int r = rendu_creer(&env, rend ? rend : "?", app, app || duree > 0, jeu);
     if (r != SORTIE_OK) {
         rendu_detruire();
         glx.makeCurrent(dpy, None, 0); glx.destroyContext(dpy, ctx);

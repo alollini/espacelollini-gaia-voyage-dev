@@ -53,9 +53,9 @@ void reglages_defaut(Reglages *r) {
     r->haloLum = 0.35; r->haloLumRef = 3; r->haloLumMax = 8; r->contraste = 1.06; r->saturation = 1.6;
     r->rougeur = 0.5; r->diametreMax = 5; r->tailleRefAL = 3; r->seuil = 0.001; r->champ = 60; r->luminosite = 6;
     strcpy(r->langue, "en");
-    r->imagesParSeconde = 30; r->qualite = 0; r->definitionMax = 1080; r->etoilesMax = 0; r->tachesMax = 2000000;
+    r->imagesParSeconde = 0; r->qualite = 0; r->definitionMax = 1080; r->etoilesMax = 0; r->tachesMax = 2000000;
     r->aigrettes = 0.002; r->aigrettesLongueur = 14; r->aigrettesMagnitude = 0; r->aigrettesAngle = 45;
-    r->saturationHalos = 1; r->trainee = 1;
+    r->saturationHalos = 1; r->trainee = 1; r->halosJeu = 1;
     r->poidsEtoiles = 3; r->poidsCielProfond = 2; r->poidsTrousNoirs = 1; r->poidsSystemes = 1;
     r->reflets = 0.012; r->refletsMagnitude = -1.5;
     r->complement = 1; r->complementRayonAL = 300; r->complementCelluleAL = 30; r->extinctionKpc = 0.7;
@@ -84,7 +84,7 @@ static const struct { const char *nom; size_t o; } NOMS_REGLAGES[] = {
     CHAMP("images_par_seconde", imagesParSeconde), CHAMP("definition_max", definitionMax),
     CHAMP("etoiles_max", etoilesMax), CHAMP("taches_max", tachesMax), CHAMP("aigrettes", aigrettes),
     CHAMP("aigrettes_longueur", aigrettesLongueur), CHAMP("aigrettes_magnitude", aigrettesMagnitude),
-    CHAMP("aigrettes_angle", aigrettesAngle), CHAMP("saturation_halos", saturationHalos), CHAMP("trainee", trainee),
+    CHAMP("aigrettes_angle", aigrettesAngle), CHAMP("saturation_halos", saturationHalos), CHAMP("trainee", trainee), CHAMP("halos_jeu", halosJeu),
     CHAMP("poids_etoiles", poidsEtoiles), CHAMP("poids_ciel_profond", poidsCielProfond),
     CHAMP("poids_trous_noirs", poidsTrousNoirs), CHAMP("poids_systemes", poidsSystemes), CHAMP("reflets", reflets),
     CHAMP("reflets_magnitude", refletsMagnitude), CHAMP("complement", complement),

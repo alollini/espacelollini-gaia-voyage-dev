@@ -1,16 +1,19 @@
 #!/bin/bash
 # GaiaVoyage (Windows, Linux) : construit le programme et son paquet (dossier GaiaVoyage prêt à être zippé).
-#   bash PC/construire.sh linux   [dossier]   -> [dossier]/GaiaVoyage : programme Linux x86_64 (gcc, X11)
-#   bash PC/construire.sh windows [dossier]   -> [dossier]/GaiaVoyage : GaiaVoyage.exe (MinGW-w64)
-# Dossier par défaut : construit (à la racine du dépôt). Donnees/ciel.bin doit être là (branche « donnees »).
+#   bash PC/construire.sh linux   [dossier] [jeux]  -> [dossier]/GaiaVoyage : programme Linux x86_64 (gcc, X11)
+#   bash PC/construire.sh windows [dossier] [jeux]  -> [dossier]/GaiaVoyage : GaiaVoyage.exe (MinGW-w64)
+# Dossier par défaut : construit (à la racine du dépôt).
+# r23 : les données ne sont plus dans le paquet, sauf MINIMAL.dataset (16 Mo), pris dans le dossier [jeux] (par
+# défaut : jeux, à la racine du dépôt ; fichiers de la version « donnees-N », ou faits par Outils/fabriquer_datasets.py).
+# Les autres jeux (MEDIUM...) se posent à côté du programme.
 set -e
 cd "$(dirname "$0")/.."
 CIBLE="$1"
 SORTIE="${2:-construit}"
 P="$SORTIE/GaiaVoyage"
-if [ ! -f Donnees/ciel.bin ]; then echo "Donnees/ciel.bin manque (branche « donnees »)"; exit 1; fi
+JEUX="${3:-jeux}"
 python3 PC/embarquer.py
-COMMUNS="PC/rendu.c PC/texte.c PC/commun.c PC/ciel.c PC/voyage.c PC/images.c"
+COMMUNS="PC/rendu.c PC/texte.c PC/commun.c PC/ciel.c PC/jeu.c PC/voyage.c PC/images.c"
 OPTIONS="-std=gnu11 -O2 -DNDEBUG -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers -IPC -IPC/ext"
 rm -rf "$P"
 mkdir -p "$P/Donnees" "$P/Marque" "$P/polices"
@@ -28,8 +31,9 @@ case "$CIBLE" in
     ;;
   *) echo "usage : bash PC/construire.sh linux|windows [dossier]"; exit 1 ;;
 esac
-cp Donnees/ciel.bin Donnees/nebuleuses.bin Donnees/voie_lactee.png Donnees/halpha.png Donnees/centre_galactique.jpg \
-   Donnees/centre_galactique.txt Donnees/apercu.jpg "$P/Donnees/"
+cp Donnees/apercu.jpg "$P/Donnees/"                       # vignette de l'aperçu des réglages (le reste : dans le jeu)
+if [ -f "$JEUX/MINIMAL.dataset" ]; then cp "$JEUX/MINIMAL.dataset" "$P/"
+else echo "ATTENTION : $JEUX/MINIMAL.dataset absent : paquet sans jeu de données (à poser à côté du programme)"; fi
 cp Marque/ESA.otf "$P/Marque/"
 cp PC/polices/Inter-Regular.otf PC/polices/OFL.txt "$P/polices/"
 cp reglages.txt destinations.txt langues.txt "$P/"

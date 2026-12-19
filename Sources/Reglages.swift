@@ -21,7 +21,8 @@ struct Reglages {
     var luminosite = 6.0            // niveau choisi avec les flèches haut et bas (0 à 15 ; 0.10 : 6 par défaut)
     var langue = "en"               // 0.10 : en, fr, es, de, it (ordre du site), ou auto (langue du Mac) ; touche L
     // Rythme et définition
-    var imagesParSeconde = 30.0     // plafond d'images par seconde (0 = autant que possible)
+    var imagesParSeconde = 0.0      // plafond d'images par seconde ; r23 : 0 = celui du jeu de données
+    var halosJeu = 1.0              // r23 : 1 = halos selon les règles du jeu de données ; 0 = toutes les étoiles
     var qualite = 0.0               // 0.8 : 0 = automatique (selon la puce, puis selon le rythme) ; 1 à 10 = niveau fixe
     var definitionMax = 1080.0      // lignes calculées au plus (0 = celles de l'écran) ; macOS agrandit jusqu'à l'écran
     var etoilesMax = 0.0            // plafond d'étoiles lues par image (0 = celui du niveau de qualité)
@@ -89,7 +90,7 @@ struct Reglages {
         "halo2_sigma": \.halo2Sigma, "halo_lum": \.haloLum, "halo_lum_ref": \.haloLumRef,
         "halo_lum_max": \.haloLumMax, "contraste": \.contraste, "saturation": \.saturation,
         "diametre_max": \.diametreMax, "taille_ref_AL": \.tailleRefAL, "seuil": \.seuil, "champ": \.champ,
-        "luminosite": \.luminosite, "images_par_seconde": \.imagesParSeconde, "definition_max": \.definitionMax,
+        "luminosite": \.luminosite, "images_par_seconde": \.imagesParSeconde, "halos_jeu": \.halosJeu, "definition_max": \.definitionMax,
         "etoiles_max": \.etoilesMax, "taches_max": \.tachesMax,
         "aigrettes": \.aigrettes, "aigrettes_longueur": \.aigrettesLongueur,
         "aigrettes_magnitude": \.aigrettesMagnitude, "aigrettes_angle": \.aigrettesAngle,

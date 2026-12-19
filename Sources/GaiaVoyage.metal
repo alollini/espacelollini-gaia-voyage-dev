@@ -39,7 +39,8 @@ struct Uniformes {
                  // w = hauteur de l'image des nébuleuses (px)
     uint4  n0;   // étoiles du catalogue à lire, capacité de la liste des taches, capacité du complément, demi-largeur de la grille du complément
     uint4  n1;   // nombre de feuilles lues, largeur et hauteur de l'image (px), mot de l'étoile visée (magnitude, couleur, rayon)
-    float4 p13;  // 0.13 : x = - (0.14 : la croix et Roman se décident ici, selon la distance) ;
+    float4 p13;  // r23 : x = halos : seulement les étoiles plus bleues que cet indice B-V ; w = ou plus lumineuses
+                 // que cette magnitude absolue (règles du jeu de données) ;
                  // y = force de la saturation des halos (réglage, 1 = normale, 0 = couleurs d'avant) ;
                  // z = saturation des halos de l'étoile visée (0 à 1 ; 0.15 : avec Roman, selon la distance) ; w = -
     float4 p14;  // 0.15 : compagnon 1 (étoile principale 1) : comme p9 ; p15 : compagnon 2
@@ -48,6 +49,10 @@ struct Uniformes {
     uint4  n2;   // 0.15 : mots des compagnons 1 et 2 (comme n1.w)
     float4 p17;  // 0.16 : rayon du disque (px de calcul) des étoiles principales 0, 1, 2 (0 = pas de disque) ; w = -
     float4 p18;  // 0.16 : apparition de leur disque (transition T, 0 à 1) : leur tache s'efface d'autant DEVANT le disque
+                 // r23 : w = halos : magnitude à l'écran sous laquelle une étoile les garde toujours
+    float4 p19;  // r23 : ce que le catalogue du jeu de données a gardé de Gaia DR4 : magnitude vue du Soleil, rayon
+                 // autour du Soleil (pc), magnitude absolue, rayon des bulles autour des destinations (pc)
+    float4 b0, b1, b2, b3;   // r23 : centres des 4 bulles les plus proches de la caméra (w = 1 : présente)
 };
 
 struct Etoile  { packed_float3 p; uint k; };                                   // 16 octets (forme décodée)
@@ -282,6 +287,11 @@ static Eval evaluer(Etoile e, constant Uniformes& u) {
     float l = powr(g, 0.5f);                                             // halos plus larges : variance × √g
     r.va = u.p1.w * l; r.vb = u.p2.y * l;
     r.w = flux * float3(max(1.0f - u.p1.z - u.p2.x, 0.0f), u.p1.z * g, u.p2.x * g);
+    // r23 : halos selon les règles du jeu de données : étoile plus bleue que p13.x (B-V), ou plus lumineuse que
+    // p13.w (magnitude absolue), ou plus brillante à l'écran que p18.w ; cœur inchangé ; l'étoile visée les garde
+    if (!visee && !(float((k >> 16) & 0xFFu) * (2.4f / 255.0f) - 0.4f < u.p13.x || M < u.p13.w || r.mapp < u.p18.w)) {
+        r.w.y = 0.0f; r.w.z = 0.0f;
+    }
     if (visee) {                                  // le disque apparaît : coeur effacé d'abord, halos plus tard
         float coeur = place == 0 ? u.p11.w : (place == 1 ? u.p16.x : u.p16.y);
         float halos = (place == 0 ? u.p9.w : (place == 1 ? u.p14.w : u.p15.w)) - 2.0f;
@@ -316,8 +326,8 @@ kernel void borner(device uint* a [[buffer(0)]], constant Uniformes& u [[buffer(
     a[5] = min(a[5], u.n0.y);                            // la liste des taches a une taille fixe
 }
 
-// Complément procédural : étoiles faibles (Mv 3 à 17, surtout des naines rouges) dans une sphère autour de la
-// caméra. Chaque cellule de l'espace a toujours les mêmes étoiles (graine = ses coordonnées) : rien ne
+// Complément procédural : les étoiles que le catalogue du jeu de données n'a pas (surtout des naines rouges ; r23 :
+// de toutes les couleurs, Mv -5 à 17, là où le jeu a été réduit : MINIMAL, TEST), dans une sphère autour de la caméra. Chaque cellule de l'espace a toujours les mêmes étoiles (graine = ses coordonnées) : rien ne
 // « saute » quand on avance. On n'ajoute QUE les étoiles trop faibles pour être dans le catalogue réel
 // vues depuis la Terre : vu du Soleil, le ciel reste celui du catalogue.
 kernel void complement(uint gid [[thread_position_in_grid]],
@@ -352,11 +362,14 @@ kernel void complement(uint gid [[thread_position_in_grid]],
         float M, bv, lr;
         if (a[4] < u.p8.y) {                         // naine blanche
             M = 11.0f + 4.5f * a[3]; bv = 0.5f * a[5]; lr = -6.3f;
-        } else {                                     // séquence principale, tirée dans la fonction de luminosité
-            float x = a[3] * 63.0f;
+        } else {                                     // tirée dans la fonction de luminosité
+            // r23 : table de M -5 à 17,5, quantiles au cube (étoiles lumineuses bien résolues) ; t.w : part de
+            // géantes rouges à cette magnitude (mesurée dans le catalogue : Outils/mesurer_luminosite.py)
+            float x = powr(max(a[3], 1.0e-9f), 0.3333333f) * 63.0f;
             int i = min(int(x), 62);
             float4 t = mix(fdl[i], fdl[i + 1], x - float(i));
             M = t.x; bv = t.y + 0.08f * (a[5] - 0.5f); lr = t.z;
+            if (a[6] < t.w) { bv = clamp(1.05f - 0.09f * M, 0.85f, 1.4f) + 0.3f * (a[5] - 0.5f); lr = 0.593f - 0.6644f * (M - 4.83f); }
         }
         // Le catalogue réel (Gaia DR4 14M) contient-il déjà cette étoile ? Il garde les étoiles dont l'erreur de
         // parallaxe est sous 20 % (G < 13,1) ou sous 1 % (plus faibles). Erreur estimée : 0,01 mas jusqu'à G = 13,
@@ -365,7 +378,15 @@ kernel void complement(uint gid [[thread_position_in_grid]],
         float Gsol = M + 5.0f * log10(dsol * 0.1f) + u.p8.x * dsol;
         float sig = 0.01f * powr(40.0f, max(Gsol - 13.0f, 0.0f) / 7.0f);
         float prec = Gsol < u.p7.w ? u.p8.w : u.p8.z;
-        if (Gsol < 20.7f && dsol < 1000.0f * prec / sig) continue;
+        if (Gsol < 20.7f && dsol < 1000.0f * prec / sig) {
+            // r23 : Gaia DR4 a cette étoile ; le jeu de données l'a-t-il gardée ? (règles de reduire_ciel.py :
+            // brillante vue du Soleil, proche du Soleil, très lumineuse, ou dans la bulle d'une destination)
+            // Sinon on la recrée ici : le complément comble ce que le jeu a retiré.
+            if (M + 5.0f * log10(dsol * 0.1f) <= u.p19.x || dsol <= u.p19.y || M <= u.p19.z) continue;
+            float rb = u.p19.w;
+            if ((u.b0.w > 0.5f && length(p - u.b0.xyz) <= rb) || (u.b1.w > 0.5f && length(p - u.b1.xyz) <= rb)
+                || (u.b2.w > 0.5f && length(p - u.b2.xyz) <= rb) || (u.b3.w > 0.5f && length(p - u.b3.xyz) <= rb)) continue;
+        }
         float fondu = doux((Rs - dcam) / (0.3f * Rs));   // apparition progressive au bord de la sphère
         if (fondu <= 0.001f) continue;
         float Me = M - 2.5f * log10(fondu);
