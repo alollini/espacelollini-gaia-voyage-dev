@@ -53,6 +53,7 @@ void pf_ecran_plein(int *w, int *h, int *f) { *w = 960; *h = 600; *f = 2; }     
 unsigned int *pf_image(int w, int h, int k) { (void)w; (void)h; (void)k; return 0; }
 double pf_secondes2(void) { struct timespec t; clock_gettime(CLOCK_REALTIME, &t); return (double)t.tv_sec + 1e-9 * (double)t.tv_nsec; }
 const char *pf_nom_horloge2(void) { return "CLOCK_REALTIME"; }
+const char *pf_note_affichage(void) { return ""; }
 
 int main(int argc, char **argv) {
     if (argc > 1) snprintf(dossier, sizeof dossier, "%s", argv[1]);

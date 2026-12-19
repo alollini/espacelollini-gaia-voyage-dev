@@ -706,67 +706,104 @@ static int toucher(Rendu *r, int x, int y) {
     return 1;
 }
 
-/* étoile faible : 4 pixels, poids sur 8 bits ; I : lumière × 4 096 × 256 par composante */
+/* étoile faible : 4 pixels, poids sur 8 bits ; I : lumière × 4 096 × 256 par composante.
+   r24 : ce sont les pixels touchés qui coûtent (fond à recalculer, tons, effacement à l'image suivante), pas les
+   étoiles : une étoile très faible (moins de 2 à 3 niveaux de l'écran) va tout entière dans le pixel le plus proche,
+   et un coin dont la part ne se verrait pas n'est pas touché. */
+#define P16_UN (long)(0.012f * 4096.0f * 256.0f)
+#define P16(dx, dy, poids) do { w = (poids) >> 8; \
+        if ((Im * w >> 16) >= 16 && toucher(r, ix + (dx), iy + (dy))) { u16 *a = r->acc16 + 3 * ((long)(iy + (dy)) * W + ix + (dx)); \
+            a[0] = sat16(a[0] + (Ir * w >> 16)); a[1] = sat16(a[1] + (Ig * w >> 16)); a[2] = sat16(a[2] + (Ib * w >> 16)); } } while (0)
 static void point16(Rendu *r, float x, float y, long Ir, long Ig, long Ib) {
     int W = r->p.W, H = r->p.H, ix, iy;
-    long fx, fy, w;
-    u16 *a;
+    long fx, fy, w, Im = Ir > Ig ? Ir : Ig;
+    if (Ib > Im) Im = Ib;
+    if (Im < P16_UN) {                                 /* très faible : un seul pixel, toute sa lumière */
+        ix = (int)m_floor(x); iy = (int)m_floor(y);
+        if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
+        if (toucher(r, ix, iy)) {                      /* (sans seuil : ces lumières s'additionnent) */
+            u16 *a = r->acc16 + 3 * ((long)iy * W + ix);
+            a[0] = sat16(a[0] + (Ir >> 8)); a[1] = sat16(a[1] + (Ig >> 8)); a[2] = sat16(a[2] + (Ib >> 8));
+        }
+        return;
+    }
     x -= 0.5f; y -= 0.5f;
     ix = (int)m_floor(x); iy = (int)m_floor(y);
     if (ix < -1 || iy < -1 || ix >= W || iy >= H) return;
     fx = (long)((x - (float)ix) * 256.0f); fy = (long)((y - (float)iy) * 256.0f);
     if (iy >= 0) {
-        a = r->acc16 + 3 * ((long)iy * W + ix);
-        if (ix >= 0 && toucher(r, ix, iy)) { w = (256 - fx) * (256 - fy) >> 8; a[0] = sat16(a[0] + (Ir * w >> 16)); a[1] = sat16(a[1] + (Ig * w >> 16)); a[2] = sat16(a[2] + (Ib * w >> 16)); }
-        if (ix + 1 < W && toucher(r, ix + 1, iy)) { w = fx * (256 - fy) >> 8; a[3] = sat16(a[3] + (Ir * w >> 16)); a[4] = sat16(a[4] + (Ig * w >> 16)); a[5] = sat16(a[5] + (Ib * w >> 16)); }
+        if (ix >= 0) P16(0, 0, (256 - fx) * (256 - fy));
+        if (ix + 1 < W) P16(1, 0, fx * (256 - fy));
     }
     if (iy + 1 < H) {
-        a = r->acc16 + 3 * ((long)(iy + 1) * W + ix);
-        if (ix >= 0 && toucher(r, ix, iy + 1)) { w = (256 - fx) * fy >> 8; a[0] = sat16(a[0] + (Ir * w >> 16)); a[1] = sat16(a[1] + (Ig * w >> 16)); a[2] = sat16(a[2] + (Ib * w >> 16)); }
-        if (ix + 1 < W && toucher(r, ix + 1, iy + 1)) { w = fx * fy >> 8; a[3] = sat16(a[3] + (Ir * w >> 16)); a[4] = sat16(a[4] + (Ig * w >> 16)); a[5] = sat16(a[5] + (Ib * w >> 16)); }
+        if (ix >= 0) P16(0, 1, (256 - fx) * fy);
+        if (ix + 1 < W) P16(1, 1, fx * fy);
     }
 }
 
-/* étoile brillante, sans halo : une tache gaussienne de 5 × 5 pixels, plus large quand elle est plus brillante */
+/* étoile brillante, sans halo : une tache gaussienne précalculée. r24 (demande d'Alex : les sauts de taille se
+   voyaient, et de près l'étoile ne grandissait plus) : 16 largeurs au lieu de 3, de 0,5 à 2,9 pixels d'écart-type,
+   chacune 12,5 % plus large que la précédente (le saut ne se voit plus) ; la largeur suit l'éclat (F puissance 0,21,
+   comme avant en moyenne) jusqu'à F = 4 096 (avant : 64) : de près, l'étoile devient un disque blanc au bord doux.
+   La première largeur (0,5) est celle du point de 4 pixels : pas de saut non plus à l'apparition de la tache.
+   Plus léger : un pixel dont la part de lumière ne se verrait pas n'est pas touché (avant : 25 pixels toujours). */
+#define T16_NIV 16
+#define T16_DEMI 8
 static void tache16(Rendu *r, float x, float y, float F, const float col[3]) {
-    static u8 noyaux[3][4][5];                         /* 3 largeurs × 4 positions au quart de pixel × 5 ; somme 256 */
-    static int pret = 0;
-    int W = r->p.W, H = r->p.H, ix, iy, px, py, a, b, lvl;
-    long I[3];
-    float ech = (float)H / 1080.0f;
-    if (!pret) {
-        const float sig[3] = {0.60f, 0.95f, 1.40f};
-        int s, q, k;
-        for (s = 0; s < 3; s++) for (q = 0; q < 4; q++) {
-            float g[5], t = 0.0f, o = ((float)q + 0.5f) / 4.0f - 0.5f;
-            int acc = 0;
-            for (k = 0; k < 5; k++) { float d = (float)(k - 2) - o; g[k] = m_exp(-0.5f * d * d / (sig[s] * sig[s])); t += g[k]; }
-            for (k = 0; k < 5; k++) { noyaux[s][q][k] = (u8)(g[k] / t * 255.0f + 0.5f); acc += noyaux[s][q][k]; }
-            noyaux[s][q][2] = (u8)(noyaux[s][q][2] + (255 - acc));   /* somme exacte 255 */
+    static u8 noyaux[T16_NIV][4][2 * T16_DEMI + 1];     /* largeurs × 4 positions au quart de pixel ; somme 255 */
+    static u8 demi[T16_NIV];
+    static float seuilF[T16_NIV];                      /* éclat à partir duquel on prend la largeur i */
+    static int pret = 0;                               /* hauteur d'image pour laquelle les tables sont faites */
+    int W = r->p.W, H = r->p.H, ix, iy, px, py, a, b, lvl, d;
+    u32 I[3], Im;
+    if (pret != H) {
+        float ech = (float)H / 1080.0f, k = ech < 0.75f ? 0.85f : 1.0f, sig = 0.5f;
+        int s, q, t;
+        for (s = 0; s < T16_NIV; s++, sig *= 1.125f) {
+            int n = (int)(2.5f * sig + 0.999f);
+            if (n < 2) n = 2;
+            if (n > T16_DEMI) n = T16_DEMI;
+            demi[s] = (u8)n;
+            /* largeur visée : 0,5 × k × (F / 0,5)^0,21 ; on passe à la largeur i à mi-chemin (en rapport) de i - 1 */
+            seuilF[s] = s == 0 ? 0.0f : 0.5f * m_pow(sig / (0.5f * k * 1.0607f), 1.0f / 0.21f);
+            for (q = 0; q < 4; q++) {
+                float g[2 * T16_DEMI + 1], tot = 0.0f, o = ((float)q + 0.5f) / 4.0f - 0.5f;
+                int acc = 0;
+                for (t = 0; t <= 2 * n; t++) { float e = (float)(t - n) - o; g[t] = m_exp(-0.5f * e * e / (sig * sig)); tot += g[t]; }
+                for (t = 0; t <= 2 * n; t++) { noyaux[s][q][t] = (u8)(g[t] / tot * 255.0f + 0.5f); acc += noyaux[s][q][t]; }
+                noyaux[s][q][n] = (u8)(noyaux[s][q][n] + (255 - acc));   /* somme exacte 255 */
+            }
         }
-        pret = 1;
+        pret = H;
     }
-    if (F > 64.0f) F = 64.0f;                         /* au-delà, tout est blanc de toute façon */
-    lvl = F < 3.0f ? 0 : (F < 16.0f ? 1 : 2);
-    if (ech < 0.75f && lvl > 0) lvl--;
-    I[0] = (long)(F * col[0] * 4096.0f); I[1] = (long)(F * col[1] * 4096.0f); I[2] = (long)(F * col[2] * 4096.0f);
+    if (F > 4096.0f) F = 4096.0f;
+    for (lvl = 0; lvl + 1 < T16_NIV && F >= seuilF[lvl + 1]; lvl++) { }
+    d = demi[lvl];
+    I[0] = (u32)(F * col[0] * 4096.0f); I[1] = (u32)(F * col[1] * 4096.0f); I[2] = (u32)(F * col[2] * 4096.0f);
+    Im = I[0] > I[1] ? I[0] : I[1]; if (I[2] > Im) Im = I[2];
+    I[0] >>= 8; I[1] >>= 8; I[2] >>= 8; Im >>= 8;
+    if (I[0] > 65535u) I[0] = 65535u;                  /* × poids (<= 65 025) : tient sur 32 bits */
+    if (I[1] > 65535u) I[1] = 65535u;
+    if (I[2] > 65535u) I[2] = 65535u;
+    if (Im > 65535u) Im = 65535u;
     x -= 0.5f; y -= 0.5f;
     ix = (int)m_floor(x); iy = (int)m_floor(y);
     px = (int)((x - (float)ix) * 4.0f); py = (int)((y - (float)iy) * 4.0f);
     if (px > 3) px = 3;
     if (py > 3) py = 3;
-    for (b = 0; b < 5; b++) {
-        int yy = iy - 2 + b;
-        long wy = noyaux[lvl][py][b];
+    for (b = 0; b <= 2 * d; b++) {
+        int yy = iy - d + b;
+        u32 wy = noyaux[lvl][py][b];
         if (yy < 0 || yy >= H || wy == 0) continue;
-        for (a = 0; a < 5; a++) {
-            int xx = ix - 2 + a;
-            long w = wy * noyaux[lvl][px][a];          /* sur 16 bits */
+        for (a = 0; a <= 2 * d; a++) {
+            int xx = ix - d + a;
+            u32 w = wy * noyaux[lvl][px][a], v;       /* sur 16 bits */
             u16 *o;
-            if (xx < 0 || xx >= W || w == 0 || !toucher(r, xx, yy)) continue;
+            if (xx < 0 || xx >= W || (Im * w >> 8) < 16u || !toucher(r, xx, yy)) continue;   /* part invisible */
             o = r->acc16 + 3 * ((long)yy * W + xx);
-            o[0] = sat16(o[0] + ((I[0] >> 8) * w >> 8)); o[1] = sat16(o[1] + ((I[1] >> 8) * w >> 8));   /* < 2^31 */
-            o[2] = sat16(o[2] + ((I[2] >> 8) * w >> 8));
+            v = o[0] + (I[0] * w >> 8); o[0] = (u16)(v > 65535u ? 65535u : v);
+            v = o[1] + (I[1] * w >> 8); o[1] = (u16)(v > 65535u ? 65535u : v);
+            v = o[2] + (I[2] * w >> 8); o[2] = (u16)(v > 65535u ? 65535u : v);
         }
     }
 }
@@ -774,7 +811,7 @@ static void tache16(Rendu *r, float x, float y, float F, const float col[3]) {
 void anim_image(Rendu *r, const Ciel *c, const Camera *cam, Temps *tm) {
     int W = r->p.W, H = r->p.H, i, k;
     long np = (long)W * H, total, j;
-    float f = r->focale, marge = 4.0f, Fmin = FMIN_PART * r->seuil;
+    float f = r->focale, marge = 9.0f, Fmin = FMIN_PART * r->seuil;   /* r24 : taches jusqu'à 8 px de rayon */
     double t0 = pf_secondes(), t1, t2, t3;
     total = choisir(r, c, cam);
     t1 = pf_secondes();

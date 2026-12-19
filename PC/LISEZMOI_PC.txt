@@ -1,4 +1,4 @@
-GaiaVoyage r24 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+GaiaVoyage r25 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
 =============================================================================
 
 Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes
@@ -45,7 +45,7 @@ RÉGLAGES ET JOURNAL
   ou « Configurer » (TDE) l'ouvre. journal.txt : carte graphique, pilote, version d'OpenGL ou de Direct3D,
   mesures toutes les 10 secondes (app d'essai), code de sortie.
   Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (il baisse sous
-  30 images par seconde), comme sur le Mac ; niveaux-r24.txt garde le dernier niveau qui a tenu.
+  30 images par seconde), comme sur le Mac ; niveaux-r25.txt garde le dernier niveau qui a tenu.
   images_par_seconde = 0 : le plafond est celui du jeu de données ; halos_jeu = 0 : halos pour toutes les étoiles
   (1 : selon le jeu : aucun en TEST, étoiles bleues en MINIMAL, bleues, blanches et jaunes en MEDIUM).
   Sans carte graphique capable (OpenGL 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur

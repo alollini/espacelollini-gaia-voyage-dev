@@ -925,9 +925,16 @@ int sonde_performance(void) {
         s_aff += pf_secondes() - tc;
         s_bud += (double)r.p.budget;
         iv = pf_secondes() - debutImage;             /* le travail d'une image, sans l'attente */
-        if (iv > 1.0 / 18.0) budgetf *= 0.85;        /* sous 18 images/s : moins d'étoiles ; au-dessus de 24 : plus */
-        else if (iv < 1.0 / 24.0) budgetf *= 1.06;
-        if (budgetf < 300.0) budgetf = 300.0;
+        /* sous 18 images/s : moins d'étoiles ; au-dessus de 24 : plus. r25 (journaux du 19 déc. : sur le Mac Pro 2013
+           il ne restait que 300 étoiles alors que le fond et l'affichage prenaient 50 ms sur 60) : on ne retire des
+           étoiles que si elles pèsent (plus du quart de l'image) ; si elles ne pèsent presque rien (moins de 15 %),
+           on en remet ; jamais moins de 3 000. */
+        {
+            double et = tm.selection + tm.etoiles + tm.ecran;
+            if (iv > 1.0 / 18.0) { if (et > 0.25 * iv) budgetf *= 0.85; else if (et < 0.15 * iv) budgetf *= 1.03; }
+            else if (iv < 1.0 / 24.0) budgetf *= 1.06;
+        }
+        if (budgetf < 3000.0) budgetf = 3000.0;
         if (budgetf > 300000.0) budgetf = 300000.0;
         arret = pf_interrompu();
         while (!arret && pf_secondes() - debutImage < 1.0 / 30.0) arret = pf_interrompu();      /* 30 images/s au plus */
@@ -953,6 +960,7 @@ int sonde_performance(void) {
         if (arret) break;
     }
     t_ligne(&J, "");
+    if (pf_note_affichage()[0]) t_ligne(&J, pf_note_affichage());
     t_ajout(&J, "Performance max : "); t_entier(&J, image); t_ajout(&J, " images en "); t_reel(&J, pf_secondes() - t0, 0);
     t_ajout(&J, " s ; images/s par ligne : de "); t_reel(&J, mini < 1.0e8 ? mini : 0.0, 1); t_ajout(&J, " a "); t_reel(&J, maxi, 1);
     t_ajout(&J, " ; images de plus de 67 ms : "); t_entier(&J, n_lentes); t_ligne(&J, "");

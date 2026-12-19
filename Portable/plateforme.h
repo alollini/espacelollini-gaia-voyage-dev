@@ -33,6 +33,7 @@ int sonde_etape(const char *nom);                   /* fourni par la sonde : ét
                                                        0 si elle a planté au passage précédent (à sauter) */
 void pf_empreintes(void *texte);                    /* empreintes propres (estimations fres, AltiVec…) au journal */
 void pf_ecran(int *w, int *h);                      /* taille de l'image animée (plein écran, au plus 960 × 540) */
+const char *pf_note_affichage(void);               /* r25 : une ligne pour le journal (voie d'affichage choisie), ou "" */
 void pf_ecran_plein(int *w, int *h, int *facteur);  /* r23 : « performance max » : tout l'écran, sans texte ; au-delà
                                                        de 960 × 540, l'image calculée a la moitié de sa taille et
                                                        chaque point en couvre 2 × 2 à l'écran (facteur 2) */

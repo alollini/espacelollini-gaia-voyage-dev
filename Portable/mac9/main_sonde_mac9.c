@@ -75,14 +75,78 @@ static void titre(void) {
     texte(t, zone.top - 10);
 }
 
-static void montrer(int k) {
+/* r25 : plein écran en 2 x 2. Les journaux du 19 déc. : CopyBits étiré = 10 ms par image sur le M4 et 29 ms sur le
+   Mac Pro 2013 (la moitié de l'image), alors qu'un CopyBits sans étirement de tout l'écran y prend 4 et 14 ms.
+   Seconde voie : on double nous-mêmes les points dans une image de la taille de l'écran, puis CopyBits sans
+   étirement. Les deux voies sont chronométrées sur la première image (deux fois chacune) et la plus rapide est
+   gardée : rien à régler, et le vrai G4 choisit pour lui-même. Le journal dit laquelle (pf_note_affichage). */
+static GWorldPtr nouveau(int w, int h, int prof);
+static GWorldPtr gwd = 0;             /* l'image doublée (taille de l'écran), si la mémoire le permet */
+static int voie = 0;                  /* 0 : à choisir ; 1 : CopyBits étiré ; 2 : points doublés */
+static double ms_voie[2] = {0.0, 0.0};
+static char note_aff[120] = "";
+
+static void etirer(int k) {
     Rect src;
-    if (k < 0 || !gwi[k]) return;
-    SetPort((GrafPtr)fen);
-    ForeColor(blackColor); BackColor(whiteColor);            /* sinon CopyBits teinte l'image */
     SetRect(&src, 0, 0, IW, IH);
     CopyBits(&((GrafPtr)gwi[k])->portBits, &((GrafPtr)fen)->portBits, &src, &zone, srcCopy, 0);
 }
+
+static void doubler(int k) {
+    PixMapHandle ps = GetGWorldPixMap(gwi[k]), pd = GetGWorldPixMap(gwd);
+    const unsigned char *s = (const unsigned char *)GetPixBaseAddr(ps);
+    unsigned char *d = (unsigned char *)GetPixBaseAddr(pd);
+    long rs = (**ps).rowBytes & 0x3FFF, rd = (**pd).rowBytes & 0x3FFF;
+    Rect src;
+    int x, y;
+    for (y = 0; y < IH; y++) {
+        const unsigned int *l = (const unsigned int *)(s + (long)y * rs);
+        unsigned int *o = (unsigned int *)(d + 2L * y * rd);
+        for (x = 0; x < IW; x++) { unsigned int v = l[x]; o[2 * x] = v; o[2 * x + 1] = v; }
+        BlockMoveData(o, (unsigned char *)o + rd, (long)IW * 8);      /* la rangée du dessous : la même */
+    }
+    SetRect(&src, 0, 0, IW * 2, IH * 2);
+    CopyBits(&((GrafPtr)gwd)->portBits, &((GrafPtr)fen)->portBits, &src, &zone, srcCopy, 0);
+}
+
+static double ms_maintenant(void) { return pf_secondes() * 1000.0; }
+
+static char *note_mot(char *p, const char *m) { while (*m) *p++ = *m++; return p; }
+static char *note_nombre(char *p, long v) {
+    char c[12]; int n = 0;
+    if (v < 0) v = 0;
+    do { c[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 11);
+    while (n) *p++ = c[--n];
+    return p;
+}
+
+static void montrer(int k) {
+    if (k < 0 || !gwi[k]) return;
+    SetPort((GrafPtr)fen);
+    ForeColor(blackColor); BackColor(whiteColor);            /* sinon CopyBits teinte l'image */
+    if (!plein || !gwd) { etirer(k); return; }
+    if (voie == 0) {                                          /* première image : les deux voies, deux fois */
+        int i;
+        for (i = 0; i < 2; i++) {
+            double t0 = ms_maintenant(), t1, t2;
+            etirer(k); t1 = ms_maintenant();
+            doubler(k); t2 = ms_maintenant();
+            if (i == 0 || t1 - t0 < ms_voie[0]) ms_voie[0] = t1 - t0;
+            if (i == 0 || t2 - t1 < ms_voie[1]) ms_voie[1] = t2 - t1;
+        }
+        voie = ms_voie[1] < ms_voie[0] ? 2 : 1;
+        {
+            char *p = note_mot(note_aff, "Affichage 2 x 2 : CopyBits etire ");
+            p = note_nombre(p, (long)(ms_voie[0] + 0.5)); p = note_mot(p, " ms, points doubles puis CopyBits ");
+            p = note_nombre(p, (long)(ms_voie[1] + 0.5)); p = note_mot(p, " ms ; garde : ");
+            p = note_mot(p, voie == 2 ? "points doubles" : "CopyBits etire"); *p = 0;
+        }
+        return;
+    }
+    if (voie == 2) doubler(k); else etirer(k);
+}
+
+const char *pf_note_affichage(void) { return note_aff; }
 
 /* 0.14 : ligne d'état dans l'image k (écran juste à la taille de l'image), avant de la montrer */
 static void incruster(int k) {
@@ -129,8 +193,11 @@ void pf_ecran(int *w, int *h) {       /* 960 × 540 au plus, en 16/9, au centre 
 void pf_ecran_plein(int *w, int *h, int *facteur) {
     int f = (SW > 960 || SH > 540) ? 2 : 1, W = (SW / f) & ~15, H = (SH / f) & ~1, k;
     for (k = 0; k < 2; k++) if (gwi[k]) { DisposeGWorld(gwi[k]); gwi[k] = 0; base[k] = 0; }
+    if (gwd) { DisposeGWorld(gwd); gwd = 0; }
     dernier = -1; plein = 1; incruste = 0; ligne[0] = 0;
     IW = W; IH = H;
+    voie = 0; note_aff[0] = 0;
+    if (f == 2) gwd = nouveau(W * 2, H * 2, 32);              /* r25 : pas de mémoire : CopyBits étiré, comme avant */
     SetRect(&zone, (SW - W * f) / 2, (SH - H * f) / 2, (SW - W * f) / 2 + W * f, (SH - H * f) / 2 + H * f);
     tout_redessiner();                                         /* écran noir */
     *w = W; *h = H; *facteur = f;

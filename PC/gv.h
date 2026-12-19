@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "r24"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
+#define GV_VERSION_PC "r25"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846

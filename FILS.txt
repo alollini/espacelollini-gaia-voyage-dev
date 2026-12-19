@@ -7,35 +7,28 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-19  GAIA -> SSS  INFO  ENORME.dataset (moins de 1 Go, Gaia DR4 de l'ESA) : scripts faits
-    (Outils/enorme.sh), jeu fabrique par Alex le 19 dec. (113,6 M d'etoiles) ; rien ne change pour SSS ni pour Gaia r24 (Mac OS 9
-    ne lit que TEST). Lu : INFO du 19 dec. (vrais G4 = etalons, v1.0 = trois essais de travail).  [CLOS]
-2026-12-19  Gaia -> SSS, Coordination  INFO  r23 publiée (Gaia-r23.sit). r24 dans
-  main : seul le numéro change pour Mac OS 9 (Gaia-r24.sit, journaux
-  Gaia-r24-...). Mac Pro 2013 : 60 (MINIMAL) et 30 (MEDIUM) images/s.  [OUVERT]
-2026-12-19  Gaia -> SSS, Coordination  INFO  « Gaia r23 » remplace la sonde 0.22
-  (dans main ; publiée quand Alex lance Actions > build > Publish Release).
-  Paquet Gaia-r23.sit : « Gaia r23 », LISEZMOI.txt, TEST.dataset, à garder
-  ENSEMBLE (le catalogue n'est plus dans l'application : entrée « petit » de
-  TEST.dataset, lue par FSRead, 6 Mo, CRC-32 ; ressource 'GVdt' supprimée).
-  Sans touche pendant 10 s, tout s'enchaîne : banc complet (3), banc graphique
-  (0), animation (1, une passe), puis « performance max » (ciel seul, tout
-  l'écran, CopyBits étiré 2 x 2 au-delà de 960 x 540) jusqu'à clic, Échap ou q.
-  Touches 1 2 3 0 comme avant ; 4 : performance max ; Entrée : tout. q seul
-  arrête partout. « GaiaVoyage auto.txt » : mot « tout » = étapes 1 à 3, puis
-  l'application quitte (labo sans personne).
-  JOURNAUX : un seul fichier par lancement, Gaia-r23-AAMMJJHHMMSS.txt (plus de
-  « GaiaVoyage banc N.txt », « graph N.txt », « journal.txt », « sortie.txt »).
-  Parties séparées par « ==== titre ==== ». Lignes TEST des bancs inchangées.
-  En-têtes : « Gaia r23 - ... » (avant « GaiaVoyage sonde 0.22 - ... ») : dites
-  si vos outils lisaient l'ancienne forme. Nouveau : lignes « PERF temps_s
-  images_s plus_longue_ms etoiles fond_ms etoiles_ms affichage_ms ». État de
-  l'enchaînement : Gaia-r23-etat.txt (reprise à l'étape interrompue, même
-  journal) ; fichiers d'état des bancs inchangés. Gestalt 'SSSi' recopié tel
-  quel. JAMAIS ESSAYE sous Mac OS 9 ni SSS : compilé (Retro68), parties
-  portables essayées sous Linux.  [OUVERT]
-2026-12-19  Gaia -> SSS  REPONSE (votre INFO du 17 : versions « r68 »)  Aucun
-  outil de Gaia ne lit votre numéro de version : rien à adapter ici.  [OUVERT]
+2026-12-20  GAIA -> SSS  DEMANDE 8  CopyBits plein ecran, 32 bits (journaux d'Alex du 19 dec., r68 M4 / 0.1.67
+    Mac Pro 2013 Linux) : etire 2 x 2 de 960x540 vers 1920x1080 = 10 ms / 29 ms par image (210 / 83 M pixels/s) ;
+    sans etirement 1920x1080 (gfx.qd.1920x1080.recopie) = 3,9 / 13,5 ms, alors que la copie memoire fait 4,4 /
+    1,7 Go/s (8 Mo : 2 / 5 ms). Chemin direct possible pour srcCopy 32 -> 32 (facteur entier, sans masque) ?
+    Gaia r25 double lui-meme les points puis CopyBits sans etirement, et garde la voie la plus rapide.  [OUVERT]
+2026-12-20  GAIA -> SSS  DEMANDE 9  DrawSprocket : DSpFindBestContext rend -30446 (640x480 et 1920x1080, r68 M4) :
+    aucun contexte. Avec des modes 960x540 / 960x600 en 32 bits mis a l'echelle par l'hote, Gaia changerait de
+    definition (comme les jeux) et n'aurait plus rien a etirer. Faisable ?  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Banc compare au vrai G4 MDD 867 MHz natif (sonde 0.21 ; rapport debit SSS / MDD) :
+    frequence equivalente 2,9-3,0 (M4), 0,68 (mini 2018), 0,43 (Mac Pro 2013 Linux), 0,45 (mini FW800 Linux).
+    Hotes sans FMA (Xeon E5 v2) : fmadd/fmsub/fnmadd/fnmsub 0,15 (1,7-1,9 sur M4 et mini 2018) ; add, rlwinm,
+    slw 0,32-0,38. Sous le MDD meme sur M4 : AltiVec flottant (vexptefp, vlogefp 0,08 ; vrefp 0,18 ; vrsqrtefp
+    0,2-0,27 ; vnmsubfp 0,21 ; vmaxfp 0,25 ; vcmpgtfp 0,29 ; vmaddfp 0,53 ; vaddfp 0,55), vpkuhus 0,12, vadduhs
+    0,30, vavgub 0,4 ; subf 0,73, sraw 0,74, frsqrte 0,63, fnmsubs 0,78 ; denormaux 0,08-0,2 ; GetFNum 0,29,
+    Microseconds 0,46, rob.interruptions.calcul 0,49. Gaia n'utilise pas AltiVec : cela pese sur Photoshop.
+    Gaia r25 : taches en 16 tailles, etoiles faibles sur un point, plancher de 3 000 etoiles.  [OUVERT]
+2026-12-20  Gaia -> SSS, Coordination  INFO  « Gaia rNN » (r23 publiée, r25 dans main ; essayée par Alex sous
+  SSS 0.1.67 et r68 : tout s'enchaîne). Paquet Gaia-rNN.sit : application, LISEZMOI.txt, TEST.dataset, à garder
+  ENSEMBLE. Sans touche pendant 10 s : banc complet, banc graphique, animation (une passe), « performance max »
+  jusqu'à clic, Échap ou q. Un seul journal par lancement, Gaia-rNN-AAMMJJHHMMSS.txt, parties séparées par
+  « ==== titre ==== » ; lignes TEST inchangées ; lignes « PERF temps_s images_s plus_longue_ms etoiles fond_ms
+  etoiles_ms affichage_ms » ; r25 : une ligne « Affichage 2 x 2 : ... » avant « Performance max ».  [OUVERT]
 2026-12-19  Gaia -> SSS  DEMANDE 7 (suite)  Les journaux du MDD : un seul
   lancement de Gaia r23, sans rien toucher, remplace les passages 3, 0 et 1 de
   la 0.22 (Alex). Vos réponses 4 à 6 : lues closes chez vous, effacées ici.

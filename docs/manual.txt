@@ -195,6 +195,16 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   et de Roman) ; croix -> Roman était déjà un remplacement. Étoile principale inchangée.
   Journal Mac : colonne « taches ». Lancement d'ENORME sur le M4 : 3 s (mesure d'Alex).
   Objectif d'Alex pour l'économiseur : 9 ms par image à 30 i/s. Non mesuré sur une vraie carte.
+- 2026-12-20 r25 (numéro changé : la r24 essayée par Alex le 19 n'avait pas ces changements).
+  Journaux d'Alex (MDD natif en sonde 0.21 : banc processeur seul ; SSS 0.1.67 et r68 sur M4,
+  Mac Pro 2013, mini 2018, mini FW800). Gaia Mac OS 9 : ce sont les points touchés qui coûtent
+  (fond recalculé, tons, effacement), pas les taches (150 par image) : étoile très faible sur
+  un seul point (pixels touchés ÷ 2 à 3 ; sous Linux, étoiles 9,6 -> 6,1 ms) ; taches en 16
+  largeurs (0,5 à 2,9 px, × 1,125) au lieu de 3, jusqu'à F = 4 096 ; plein écran 2 x 2 : deux
+  voies d'affichage chronométrées, la plus rapide gardée (CopyBits étiré : 10 ms M4, 29 ms
+  Mac Pro) ; plancher de 3 000 étoiles et étoiles retirées seulement si elles pèsent > 25 %.
+  Non essayé sous Mac OS 9 (compilé seulement). Reste : le fond (9 à 25 ms), choisir (9 ms sur
+  Mac Pro), changement de définition par DrawSprocket (demande 9 à SSS), Gaia r25 sur le MDD.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
