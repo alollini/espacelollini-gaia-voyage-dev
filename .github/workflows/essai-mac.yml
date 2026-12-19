@@ -4,6 +4,9 @@
 name: essai-mac
 on:
   workflow_dispatch:
+# (le workflow « datasets » appelé ici demande ce droit pour son travail de publication, qui ne tourne pas ici)
+permissions:
+  contents: write
 jobs:
   jeux:                                   # r23 : les jeux de données (rien n'est publié) ; MINIMAL va dans l'app
     uses: ./.github/workflows/datasets.yml
