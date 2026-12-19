@@ -154,3 +154,18 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   renvoie très probablement au rendu processeur (llvmpipe). A confirmer par journal.txt (GL_RENDERER, GL_VERSION).
   Variante OpenGL 3.3/4.2 sans calcul sur la carte : chantier à faire après les datasets.
 - Journal : 2026-12-18 datasets (format, MINIMAL, workflow).
+
+DECISIONS r23 (Alex, 19 déc.) — complément (filler), cadence, halos ; à réaliser dans cet ordre
+- Complément calculé à la volée (GPU, cellules de 30 AL, graine = cellule) ; règle « étoile déjà au catalogue ? »
+  prise sur les limites DU DATASET chargé (en-tête : selection, + densité, + halo, + cadence) ; tirage M -4 à 17.
+  Densité : ENORME x0,2 (presque rien près du Soleil), MEDIUM x1 (surtout naines rouges), MINIMAL x0,5 et TEST x0,3
+  (étoiles de toutes couleurs, fréquences du catalogue).
+- Halos du complément selon la couleur (un test dans eval, un seuil B-V par dataset) : ENORME : pas de halo aux
+  naines rouges (B-V > 1,4) ; MEDIUM : halo seulement jaunes/blanches/bleues (B-V < 0,9) ; MINIMAL : bleues
+  seulement (B-V < 0,3) ; TEST : aucun. Catalogue réel : halos inchangés.
+- Cadence maximale : TEST illimitée, MINIMAL 60, MEDIUM 30, ENORME 30 i/s (lue dans le dataset).
+- r23 : lecteur GVDS, choix du dataset, nom « GaiaVoyage r23 » / « Gaia r23 », journaux Gaia-r23-AAMMJJHHMMSS.txt,
+  séquence sans intervention de la sonde, workflow de publication (signé).
+- ENORME : Alex le fabrique sur le Mac mini M4 (700 Go libres) ; scripts de téléchargement (budget disque, reprise) et de
+  conversion octant par octant à écrire ; source à choisir : Gaia Sky 856M (108,5 Go) ou archive DR4 (à vérifier).
+- Journal : 2026-12-19 décisions r23 notées, rien de codé encore.
