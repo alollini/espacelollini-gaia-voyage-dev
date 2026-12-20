@@ -5,6 +5,7 @@ import MetalKit
 final class VueGaia: MTKView {
     private(set) var rendu: Rendu?
     private(set) var erreur: String?
+    private var annonces: Annonces?            // r26 : nom de la destination, distance : à la définition de l'écran
     private var bandeau: Bandeau?              // ligne du bas : logo de l'ESA, GAIA DR4, by EspaceLollini.com, i/s
     private var minuterie: Timer?
     private var aideVisible = false            // 0.9 : touches H ou ? (app de test) : aide et mesures, à droite
@@ -44,10 +45,24 @@ final class VueGaia: MTKView {
                 let b = Bandeau(ressources: ressources)
                 addSubview(b)
                 bandeau = b
+                let an = Annonces(frame: .zero)
+                an.wantsLayer = true
+                an.alphaValue = 0
+                addSubview(an)
+                annonces = an
+                r.surAnnonces = { [weak self] lignes, opacite in
+                    guard let self = self, let an = self.annonces else { return }
+                    an.montrer(lignes, corps: CGFloat(self.rendu?.reglages.tailleTexte ?? 17) * self.bounds.height / 1080,
+                               opacite: CGFloat(opacite))
+                }
                 minuterie = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
                     guard let self = self else { return }
                     // app de test : réglages relus dès que reglages.txt ou destinations.txt est enregistré (0.9)
                     if let rd = self.rendu, rd.estApp, rd.fichiersModifies() { self.appliquerReglages() }
+                    // r26 : pointeur caché de nouveau dès que la souris ne bouge plus (il restait visible : Catalina)
+                    if let rd = self.rendu, rd.estApp, NSApp.isActive, self.window?.isKeyWindow == true {
+                        NSCursor.setHiddenUntilMouseMoves(true)
+                    }
                     self.majBandeau()
                 }
             }
@@ -93,6 +108,10 @@ final class VueGaia: MTKView {
         // le bandeau occupe le bas de l'écran (0.9 : et l'aide au-dessus, à droite) ; ses tailles suivent la hauteur
         bandeau?.frame = NSRect(x: 0, y: 0, width: bounds.width, height: (0.40 * bounds.height).rounded(.up))
         bandeau?.hauteurEcran = bounds.height
+        // annonces : en bas à gauche, au-dessus du bandeau s'il est là (0,055 E, comme dans l'image avant r26)
+        let bas = (bandeau?.isHidden ?? true) ? 0 : (0.055 * bounds.height).rounded()
+        annonces?.frame = NSRect(x: 0, y: bas, width: (0.75 * bounds.width).rounded(), height: (0.30 * bounds.height).rounded())
+        annonces?.hauteurEcran = bounds.height
     }
 
     // Une fois par seconde. Économiseur (0.20) : rien après by EspaceLollini.com (le plaisir des yeux d'abord).

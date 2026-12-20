@@ -4,11 +4,12 @@
 // Dessiné par AppKit par-dessus l'image Metal : il reste net à la définition native de l'écran, même quand les
 // étoiles sont calculées en 1 080 lignes puis agrandies. Redessiné une fois par seconde au plus : coût négligeable.
 //
-// Police : Marque/ESA.otf (dossier du projet, ou sa copie dans l'app et l'économiseur). Ses minuscules « r » et
-// « e » donnent chacune le logo complet de l'ESA (« r » plein, « e » en lignes) ; ses capitales écrivent GAIA DR4.
-// Sans elle : un logo en image (png, pdf…) s'il y en a un dans Marque, et le titre en police système.
-// Tout est placé d'après les mesures exactes des glyphes (CoreText) : logo posé sur la marge du bas, capitales du
-// titre centrées sur la hauteur du logo, petite ligne sur la même ligne de base.
+// r26 (demande d'Alex) : le logo de l'ESA et « GAIA DR4 » sont une image (Marque/logo1.png plein, logo2.png en lignes,
+// faites par Outils/faire_logo.py à partir de la police de l'ESA, qui n'est plus livrée avec l'application).
+// L'image fait LOGO_HAUT points de haut pour un logo de 0,034 E ; la ligne de base de son titre est à LOGO_BASE
+// points du bas : « by EspaceLollini.com » s'écrit à la suite, sur cette ligne.
+// r26 : les annonces (nom de la destination, distance) sont dessinées ici aussi (vue Annonces), à la définition de
+// l'écran : elles étaient composées dans l'image calculée, donc floues quand elle est agrandie (540 lignes).
 import AppKit
 import CoreText
 
@@ -18,23 +19,16 @@ final class Bandeau: NSView {
     var etoiles = "" { didSet { if etoiles != oldValue { needsDisplay = true } } }
     var version = 1 { didSet { if version != oldValue { needsDisplay = true } } }   // 1 = logo plein, 2 = en lignes
     var aide: [(touche: String, quoi: String)] = [] { didSet { needsDisplay = true } }  // de haut en bas
-    private var logo: NSImage?                   // logo en image (seulement sans la police de l'ESA)
-    private var police: CTFontDescriptor?        // police de l'ESA, si trouvée dans Marque
+    private var logos: [Int: NSImage] = [:]      // 1 : logo plein, 2 : logo en lignes (avec « GAIA DR4 »)
+    static let logoHaut: CGFloat = 241, logoBase: CGFloat = 61.5     // donnés par Outils/faire_logo.py
 
     init(ressources: Ressources) {
         super.init(frame: .zero)
         wantsLayer = true
         for u in Bandeau.fichiers(ressources) {
-            switch u.pathExtension.lowercased() {
-            case "png", "pdf", "tif", "tiff", "jpg", "jpeg", "heic", "svg":
-                if logo == nil { logo = NSImage(contentsOf: u) }
-            case "otf", "ttf", "ttc", "otc":
-                guard police == nil,
-                      let ds = CTFontManagerCreateFontDescriptorsFromURL(u as CFURL) as? [CTFontDescriptor], !ds.isEmpty
-                else { continue }
-                police = ds[0]                    // utilisée directement : rien à installer dans le système
-            default: continue
-            }
+            let n = u.lastPathComponent.lowercased()
+            if n == "logo1.png" { logos[1] = NSImage(contentsOf: u) }
+            if n == "logo2.png" { logos[2] = NSImage(contentsOf: u) }
         }
     }
     required init?(coder: NSCoder) { nil }
@@ -76,34 +70,24 @@ final class Bandeau: NSView {
         // halo sombre : lisible sur la Voie lactée
         ctx.setShadow(offset: .zero, blur: 0.004 * E, color: CGColor(gray: 0, alpha: 0.85))
 
-        let fTitre: CTFont = police.map { CTFontCreateWithFontDescriptor($0, corpsTitre, nil) }
-                             ?? NSFont.systemFont(ofSize: corpsTitre, weight: .semibold) as CTFont
         let fPetit = NSFont.systemFont(ofSize: 0.0135 * E) as CTFont
-        var x = marge, hautLogo = hLogo
-
-        if let p = police {
-            // Logo : le glyphe s'étend de -0,17 à +0,63 em (0,8 em de haut) ; corps = hauteur voulue / 0,8.
-            // On mesure le glyphe pour le poser exactement : bas sur la marge, bord gauche sur x.
-            let f = CTFontCreateWithFontDescriptor(p, hLogo / 0.8, nil)
-            var car = [UniChar](version == 2 ? "e".utf16 : "r".utf16), g = [CGGlyph](repeating: 0, count: 1)
-            if CTFontGetGlyphsForCharacters(f, &car, &g, 1), g[0] != 0 {
-                let b = CTFontGetBoundingRectsForGlyphs(f, .horizontal, &g, nil, 1)
-                let l = ligne(version == 2 ? "e" : "r", f, 0.95)
-                ctx.textPosition = CGPoint(x: x - b.minX, y: marge - b.minY)
-                CTLineDraw(l, ctx)
-                x += b.width + 0.016 * E
-                hautLogo = b.height
-            }
-        } else if let im = logo, im.size.height > 0 {
-            let l = hLogo * im.size.width / im.size.height
+        var x = marge
+        let k = hLogo / Bandeau.logoHaut                    // points de l'écran par point de l'image
+        var base = marge + Bandeau.logoBase * k
+        if let im = logos[version] ?? logos[1] ?? logos[2], im.size.height > 0 {
+            let p = NSGraphicsContext.current?.imageInterpolation
+            NSGraphicsContext.current?.imageInterpolation = .high
+            let l = im.size.width * k * Bandeau.logoHaut / im.size.height
             im.draw(in: NSRect(x: x, y: marge, width: l, height: hLogo))
-            x += l + 0.012 * E
+            if let p = p { NSGraphicsContext.current?.imageInterpolation = p }
+            x += l + 0.45 * corpsTitre
+        } else {                                            // sans image : le titre en police système
+            let fTitre = NSFont.systemFont(ofSize: corpsTitre, weight: .semibold) as CTFont
+            base = marge + (hLogo - CTFontGetCapHeight(fTitre)) / 2
+            let titre = ligne("GAIA DR4", fTitre, 0.95, 0.12 * corpsTitre)
+            ctx.textPosition = CGPoint(x: x, y: base); CTLineDraw(titre, ctx)
+            x += largeur(titre) + 0.45 * corpsTitre
         }
-        // ligne de base commune : les capitales du titre centrées sur la hauteur du logo
-        let base = marge + (hautLogo - CTFontGetCapHeight(fTitre)) / 2
-        let titre = ligne("GAIA DR4", fTitre, 0.95, police == nil ? 0.12 * corpsTitre : 0.04 * corpsTitre)
-        ctx.textPosition = CGPoint(x: x, y: base); CTLineDraw(titre, ctx)
-        x += largeur(titre) + 0.45 * corpsTitre
         let by = ligne("by EspaceLollini.com", fPetit, 0.82)
         ctx.textPosition = CGPoint(x: x, y: base); CTLineDraw(by, ctx)
         if !etoiles.isEmpty {
@@ -129,6 +113,41 @@ final class Bandeau: NSView {
                 CTLineDraw(q, ctx)
                 y += pas
             }
+        }
+    }
+}
+
+// Annonces (r26) : nom de la destination, distance qui reste, messages (luminosité, pause...) : en bas à gauche,
+// au-dessus du bandeau, en Lucida Grande comme avant, à la définition de l'écran. Redessinées seulement quand le
+// texte change ; le fondu est celui de la vue (alphaValue), sans redessin.
+final class Annonces: NSView {
+    private var lignes: [String] = []
+    private var corps: CGFloat = 20
+    var hauteurEcran: CGFloat = 1080 { didSet { if hauteurEcran != oldValue { needsDisplay = true } } }
+    override var isOpaque: Bool { false }
+    override func hitTest(_ p: NSPoint) -> NSView? { nil }
+
+    func montrer(_ l: [String], corps c: CGFloat, opacite: CGFloat) {
+        if l != lignes || abs(c - corps) > 0.01 { lignes = l; corps = c; needsDisplay = true }
+        let a = lignes.isEmpty ? 0 : opacite
+        if abs(alphaValue - a) > 0.004 { alphaValue = a }
+    }
+
+    override func draw(_ r: NSRect) {
+        guard let ctx = NSGraphicsContext.current?.cgContext, !lignes.isEmpty else { return }
+        let police = NSFont(name: "Lucida Grande", size: corps) ?? NSFont.systemFont(ofSize: corps)
+        let a: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): police as CTFont,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 1, alpha: 1)]
+        let interligne = ceil(corps * 1.45), marge = (28 * hauteurEcran / 1080).rounded()
+        ctx.saveGState()
+        defer { ctx.restoreGState() }
+        ctx.textMatrix = .identity
+        ctx.setShadow(offset: .zero, blur: corps * 0.18, color: CGColor(gray: 0, alpha: 0.85))
+        for (i, l) in lignes.enumerated() {
+            let t = CTLineCreateWithAttributedString(NSAttributedString(string: l, attributes: a) as CFAttributedString)
+            ctx.textPosition = CGPoint(x: marge, y: marge - police.descender + CGFloat(lignes.count - 1 - i) * interligne)
+            CTLineDraw(t, ctx)
         }
     }
 }

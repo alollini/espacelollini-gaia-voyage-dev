@@ -66,3 +66,9 @@ set_target_properties(GaiaSonde PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
 set_source_files_properties(essais_altivec.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec;-fno-tree-vectorize")
 # 0.15 : banc pour ShapeShiftShaver ; pas de vectorisation automatique (des tâches tournent sous interruption)
 set_source_files_properties(banc_sss.c instructions.c PROPERTIES COMPILE_OPTIONS "-maltivec;-mvrsave;-Wa,-maltivec;-fno-tree-vectorize")
+# r26 : le noyau de l'animation (noyau.c) sans multiplication-addition fusionnée (fmadds). Journaux du 19 et du
+# 20 déc. : sous SSS, sur les processeurs Intel sans FMA (Xeon E5 v2, Core i7-3720QM), fmadds prend 35 ns contre 5
+# pour fmuls et autant pour fadds (0,15 fois le vrai G4) ; le choix des feuilles, la projection des étoiles et le
+# fond du ciel en sont faits. Coût sur un vrai G4 : une instruction de plus par produit-somme (quelques %). Les
+# bancs et les empreintes (sonde.c, banc_sss.c, instructions.c) ne changent pas : ils mesurent toujours fmadd.
+set_source_files_properties(../noyau.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")

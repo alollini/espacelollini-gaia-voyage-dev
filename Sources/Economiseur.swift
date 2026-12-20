@@ -13,6 +13,7 @@ import MetalKit
 @objc(GaiaVoyageView)
 final class GaiaVoyageView: ScreenSaverView {
     private var vue: VueGaia?
+    private var vignette = false
     private static var active: GaiaVoyageView?
 
     override init?(frame: NSRect, isPreview: Bool) {
@@ -20,7 +21,10 @@ final class GaiaVoyageView: ScreenSaverView {
         animationTimeInterval = 1.0
         // Bundle(for:) et non Bundle.main : Bundle.main serait celui de legacyScreenSaver
         let paquet = Bundle(for: GaiaVoyageView.self)
-        if isPreview {                   // vignette : une image fixe, ni Metal, ni données chargées
+        // r26 : sous Catalina, isPreview est toujours vrai (défaut connu de macOS 10.15) : l'économiseur ne montrait
+        // que l'image fixe. La vignette des Préférences est petite : on se fie aussi à la taille.
+        vignette = isPreview && frame.width <= 640 && frame.height <= 480
+        if vignette {                    // vignette : une image fixe, ni Metal, ni données chargées
             let fond = NSView(frame: bounds)
             let calque = CALayer()       // calque fourni par nous : AppKit ne dessine jamais par-dessus
             calque.backgroundColor = CGColor(gray: 0, alpha: 1)
@@ -56,7 +60,7 @@ final class GaiaVoyageView: ScreenSaverView {
     }
 
     @objc private func seraArrete(_ n: Notification) {
-        if !isPreview { exit(0) }        // libère le GPU immédiatement ; macOS relancera le processus
+        if !vignette { exit(0) }        // libère le GPU immédiatement ; macOS relancera le processus
     }
 
     override func startAnimation() { super.startAnimation(); vue?.isPaused = (vue?.rendu == nil) }

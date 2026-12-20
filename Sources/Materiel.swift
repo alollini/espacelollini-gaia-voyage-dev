@@ -31,8 +31,15 @@ struct Niveau {
     // d'étoiles (niveaux 9 à 4) ; à 0,1 million d'étoiles, 20 images/s sont admises (niveau 3) ; ensuite seulement
     // moins de lignes (niveaux 2 à 0). Même table que PC/commun.c.
     static let niveau20 = 3
+    // r26 (Mac mini 2012, HD 4000, journal du 20 déc. : 13 à 19 images/s en 540 lignes, 68 000 taches pour 0,1 M
+    // d'étoiles lues ; demandes d'Alex) : sur les machines faibles, les nuages des nébuleuses d'abord (niveau 0 :
+    // 180 lignes, 24 pas : 200 fois moins de calcul qu'au niveau 9) ; ce sont les taches qui coûtent : leur nombre
+    // est plafonné aux niveaux 0 à 3 (les étoiles en trop restent des points de 3 x 3), et aux niveaux 0 et 1 seules
+    // les étoiles brillantes à l'œil (magnitude apparente < 3) gardent un halo.
+    var taches: Int { n <= 3 ? [6000, 8000, 12000, 20000][n] : Int.max }
+    var halosBrillantes: Bool { n <= 1 }
     static let table: [Niveau] = [
-        Niveau(n: 0, etoiles: 1.0e5, lignes: 540,  complement: 0,   nebLignes: 0,   nebPas: 32,  halpha: false, effets: false, lentillePas: 0,   detailEtoile: 0),
+        Niveau(n: 0, etoiles: 1.0e5, lignes: 540,  complement: 0,   nebLignes: 180, nebPas: 24,  halpha: false, effets: false, lentillePas: 0,   detailEtoile: 0),
         Niveau(n: 1, etoiles: 1.0e5, lignes: 720,  complement: 0,   nebLignes: 270, nebPas: 48,  halpha: false, effets: true,  lentillePas: 0,   detailEtoile: 1),
         Niveau(n: 2, etoiles: 1.0e5, lignes: 900,  complement: 0,   nebLignes: 360, nebPas: 64,  halpha: true,  effets: true,  lentillePas: 150, detailEtoile: 1),
         Niveau(n: 3, etoiles: 1.0e5, lignes: 1080, complement: 0.5, nebLignes: 450, nebPas: 96,  halpha: true,  effets: true,  lentillePas: 250, detailEtoile: 2),
@@ -51,7 +58,8 @@ struct Materiel {
     let puissance: Double        // 1 = M4 à 10 cœurs graphiques
 
     // niveau de départ : 6 pour une puissance de 1 ; un niveau de plus ou de moins par facteur 1,6 environ
-    var niveauDepart: Int { min(max(Int((8 + 1.5 * log2(max(puissance, 0.01))).rounded()), 0), 9) }
+    // r26 : machine faible (puissance < 0,15 : HD 4000...) : on part de 540 lignes, le filet de sécurité remonte
+    var niveauDepart: Int { puissance < 0.15 ? 0 : min(max(Int((8 + 1.5 * log2(max(puissance, 0.01))).rounded()), 0), 9) }
 
     static func detecter(_ d: MTLDevice) -> Materiel {
         let nom = d.name

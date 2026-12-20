@@ -483,7 +483,7 @@ int destinations_lire(const char *chemin, double champ, double taille, Destinati
    d'étoiles (niveaux 9 à 4) ; à 0,1 million d'étoiles, 20 images/s sont admises (niveau 3) ; ensuite seulement
    moins de lignes (niveaux 2 à 0). NIVEAU_20 : dernier niveau où 20 images/s suffisent. */
 const Niveau NIVEAUX[10] = {
-    { 0, 1.0e5, 540,  0,   0,   32,  0, 0, 0,   0 },
+    { 0, 1.0e5, 540,  0,   180, 24,  0, 0, 0,   0 },     /* r26 : nuages des nébuleuses dès le niveau 0 (180 lignes, 24 pas) */
     { 1, 1.0e5, 720,  0,   270, 48,  0, 1, 0,   1 },
     { 2, 1.0e5, 900,  0,   360, 64,  1, 1, 150, 1 },
     { 3, 1.0e5, 1080, 0.5, 450, 96,  1, 1, 250, 2 },
@@ -531,6 +531,7 @@ double puissance_estimee(const char *nomGPU) {
 
 int niveau_depart(double puissance) {
     int n = (int)floor(8 + 1.5 * log2(puissance > 0.01 ? puissance : 0.01) + 0.5);     /* r24 : échelle décalée de 2 */
+    if (puissance < 0.15) return 0;                    /* r26 : machine faible : on part de 540 lignes */
     return n < 0 ? 0 : (n > 9 ? 9 : n);
 }
 

@@ -1,12 +1,12 @@
-Gaia r25 pour Mac OS 9 (PowerPC)   (avant : "GaiaVoyage sonde")
+Gaia r26 pour Mac OS 9 (PowerPC)   (avant : "GaiaVoyage sonde")
 ----------------------------------------------------------------
 
-Dans ce dossier : l'application "Gaia r25", ce LISEZMOI.txt et le
+Dans ce dossier : l'application "Gaia r26", ce LISEZMOI.txt et le
 jeu de donnees TEST.dataset (11 Mo). Les trois restent ENSEMBLE,
 dans le meme dossier : l'application lit TEST.dataset a cote
 d'elle.
 
-SANS RIEN TOUCHER : lancer "Gaia r25" et laisser faire. Apres 10
+SANS RIEN TOUCHER : lancer "Gaia r26" et laisser faire. Apres 10
 secondes sans touche, tout s'enchaine sans personne :
   1. banc complet (une dizaine de minutes)
   2. banc graphique (quatre minutes ; l'ecran change deux fois de
@@ -23,11 +23,11 @@ secondes sans touche, tout s'enchaine sans personne :
 Moniteurs : millions de couleurs.
 
 UN SEUL JOURNAL par lancement, a cote de l'application :
-  Gaia-r25-AAMMJJHHMMSS.txt   (annee, mois, jour, heure, minute,
+  Gaia-r26-AAMMJJHHMMSS.txt   (annee, mois, jour, heure, minute,
   seconde du lancement). Tous les essais y sont a la suite, puis la
   fin du programme. C'est le fichier a envoyer.
-Et l'etat, pour la reprise : Gaia-r25-etat.txt. Si un essai plante
-ou gele : redemarrer et relancer "Gaia r25", sans rien toucher :
+Et l'etat, pour la reprise : Gaia-r26-etat.txt. Si un essai plante
+ou gele : redemarrer et relancer "Gaia r26", sans rien toucher :
 l'enchainement reprend a l'etape interrompue, dans le meme journal,
 et le banc saute l'essai fautif en le notant.
 Fichiers de travail, a laisser en place : "GaiaVoyage etat.txt",
@@ -48,8 +48,14 @@ Partout : un clic, Echap ou q arrete.
 SI TEST.dataset MANQUE ou est abime (telechargement incomplet) :
 l'ecran du lancement le dit ; les bancs marchent, l'animation et
 performance max sont sautees. Le reprendre dans le fichier
-Gaia-r25.sit, ou dans la version "donnees-2" sur GitHub
+Gaia-r26.sit, ou dans la version "donnees-2" sur GitHub
 (github.com/alollini/espacelollini-gaia-voyage-dev, Releases).
+
+NOUVEAU EN r26
+- Animation plus rapide sous ShapeShiftShaver sur les processeurs
+  Intel sans FMA (Mac Pro 2013, Mac mini 2012) : le calcul du ciel
+  et des etoiles n'utilise plus l'instruction fmadds, tres lente a
+  emuler sur ces machines. Les bancs la mesurent toujours.
 
 NOUVEAU EN r25
 - Etoiles : 16 tailles de tache au lieu de 3 (plus de saut visible

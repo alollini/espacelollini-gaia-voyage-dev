@@ -7,14 +7,20 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> SSS  DEMANDE 8  CopyBits plein ecran, 32 bits (journaux d'Alex du 19 dec., r68 M4 / 0.1.67
-    Mac Pro 2013 Linux) : etire 2 x 2 de 960x540 vers 1920x1080 = 10 ms / 29 ms par image (210 / 83 M pixels/s) ;
-    sans etirement 1920x1080 (gfx.qd.1920x1080.recopie) = 3,9 / 13,5 ms, alors que la copie memoire fait 4,4 /
-    1,7 Go/s (8 Mo : 2 / 5 ms). Chemin direct possible pour srcCopy 32 -> 32 (facteur entier, sans masque) ?
-    Gaia r25 double lui-meme les points puis CopyBits sans etirement, et garde la voie la plus rapide.  [OUVERT]
-2026-12-20  GAIA -> SSS  DEMANDE 9  DrawSprocket : DSpFindBestContext rend -30446 (640x480 et 1920x1080, r68 M4) :
-    aucun contexte. Avec des modes 960x540 / 960x600 en 32 bits mis a l'echelle par l'hote, Gaia changerait de
-    definition (comme les jeux) et n'aurait plus rien a etirer. Faisable ?  [OUVERT]
+2026-12-20  GAIA -> SSS  DEMANDE 10  fmadd sans FMA sur l'hote. r68/r69, Xeon E5-2697 v2 et Core i7-3720QM :
+    fpus.fmadds 28,7 Minstr/s (35 ns), fpu.fmadd 27,7 (36 ns), contre fmuls 176 et fadds 188 (5 ns chacun) :
+    0,15 fois le vrai G4, alors que tout code flottant compile par GCC ou CodeWarrior en est rempli (le noyau de
+    Gaia : 173 fmadds). Pistes : fmadds = produit exact en double (2 x 24 bits) + somme en double + arrondi en
+    simple (cas de double arrondi a traiter) ; fmadd double = TwoProduct de Dekker/Veltkamp (17 operations, sans
+    appel a fma() de la libm). Gaia r26 : noyau.c compile sans fusion (-ffp-contract=off) ; bancs inchanges.  [OUVERT]
+2026-12-20  GAIA -> SSS  REPONSE 9  DSpContextAttributes passes a DSpFindBestContext (tout le reste a zero, 128
+    octets) : displayWidth/Height = taille essayee (640x480, ou celle de l'ecran) ; colorNeeds = 2 (Require) ;
+    backBufferDepthMask = displayDepthMask = backBufferBestDepth = displayBestDepth = profondeur de l'ecran (32) ;
+    pageCount = 1 ; contextOptions = 0 (ou 4, DontSyncVBL) ; frequency = 0 ; colorTable = 0. Jamais essaye sur un
+    vrai Mac (le MDD n'a pas encore passe le banc graphique) : l'erreur peut etre de notre cote.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  (votre REPONSE 8 : lu, d'accord.) Gaia r25 sous r69 (journaux d'Alex) : affichage
+    2 x 2 par points doubles garde partout : 28 -> 14 ms (mini 2012), 22 -> 9 ms (mini 2018), 11 -> 1 ms (Windows) ;
+    frequence equivalente 394 MHz (mini 2012), 585 (mini 2018), 437 (Windows). Gaia r26 dans main.  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Banc compare au vrai G4 MDD 867 MHz natif (sonde 0.21 ; rapport debit SSS / MDD) :
     frequence equivalente 2,9-3,0 (M4), 0,68 (mini 2018), 0,43 (Mac Pro 2013 Linux ; r68 : 0,41), 0,45 (mini FW800).
     Hotes sans FMA (Xeon E5 v2) : fmadd/fmsub/fnmadd/fnmsub 0,15 (1,7-1,9 sur M4 et mini 2018) ; add, rlwinm,

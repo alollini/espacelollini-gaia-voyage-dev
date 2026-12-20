@@ -27,8 +27,8 @@ resource 'SIZE' (-1) {
 
 resource 'vers' (1) {
 	0x24, 0x00, release, 0x00, 1,
-	"r25",
-	"Gaia r25 - Espace Lollini, 2026"
+	"r26",
+	"Gaia r26 - Espace Lollini, 2026"
 };
 
 /* r23 : le catalogue réduit n'est plus ici (ressource 'GVdt') : il est dans TEST.dataset, à côté de l'application */

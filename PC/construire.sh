@@ -34,7 +34,7 @@ esac
 cp Donnees/apercu.jpg "$P/Donnees/"                       # vignette de l'aperçu des réglages (le reste : dans le jeu)
 if [ -f "$JEUX/MINIMAL.dataset" ]; then cp "$JEUX/MINIMAL.dataset" "$P/"
 else echo "ATTENTION : $JEUX/MINIMAL.dataset absent : paquet sans jeu de données (à poser à côté du programme)"; fi
-cp Marque/ESA.otf "$P/Marque/"
+cp Marque/logo1.png Marque/logo2.png "$P/Marque/"      # r26 : le logo en image, plus la police de l'ESA
 cp PC/polices/Inter-Regular.otf PC/polices/OFL.txt "$P/polices/"
 cp reglages.txt destinations.txt langues.txt "$P/"
 echo "Paquet $CIBLE prêt : $P"

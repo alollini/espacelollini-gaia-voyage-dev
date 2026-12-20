@@ -1,16 +1,16 @@
-GAIAVOYAGE r25 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+GAIAVOYAGE r26 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
 Linux : OpenGL 4.3)
 ==============================================================================
 
-OÙ LE PRENDRE (r25)
+OÙ LE PRENDRE (r26)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r25-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r25-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r25-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r25-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia-r25.sit                         « Gaia r25 » (ShapeShiftShaver, Mac OS 9)
+    GaiaVoyage-r26-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r26-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r26-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r26-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
+    Gaia-r26.sit                         « Gaia r26 » (ShapeShiftShaver, Mac OS 9)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 JEUX DE DONNÉES (nouveau en r23)
@@ -337,7 +337,8 @@ CONTENU
   langues.txt              textes à l'écran en 5 langues (une ligne par texte)
   PLAN.txt                 plan de travail, choix et raisons, données
   Sources/                 Swift (13 fichiers) + GaiaVoyage.metal (shaders)
-  Marque/ESA.otf           police de l'ESA (logo et capitales)
+  Marque/logo1.png, logo2.png  logo de l'ESA et GAIA DR4 en image (Outils/faire_logo.py ;
+                           la police ESA.otf reste dans le dépôt, elle n'est plus livrée)
   jeux/                    (hors dépôt) TEST, MINIMAL, MEDIUM.dataset : version
                            « donnees-2 », ou Outils/fabriquer_datasets.py
   Donnees/ciel.bin         129 Mo (branche « donnees ») : 14,7 millions d'étoiles

@@ -94,6 +94,8 @@ final class Rendu: NSObject, MTKViewDelegate {
     static let niveauMax = 15
     private(set) var niveau = 0
     private var message = "", finMessage: CFTimeInterval = 0
+    var surAnnonces: (([String], Double) -> Void)?       // r26 : annonces dessinées hors de l'image (VueGaia)
+    private var lignesAnnonces: [String] = []
     // mesures, affichées par l'app de test dans le titre de la fenêtre
     private(set) var imagesParSeconde = 0.0
     private var msEtoiles = 0.0, msNebuleuses = 0.0, msFinal = 0.0
@@ -1249,8 +1251,9 @@ final class Rendu: NSObject, MTKViewDelegate {
         // arrive avec 2 ou 3 images de retard)
         if hors == nil && image % 4 == 0 {               // (tournage : liste assez grande, seuil fixe)
             verrou.lock(); let nt = nTaches; verrou.unlock()
-            if nt > capaciteTaches * 9 / 10 { partBrillante = min(partBrillante * 1.3, 50) }
-            else if nt < capaciteTaches * 4 / 10 { partBrillante = max(partBrillante / 1.15, 1.0) }   // r24 : 1 (avant 0,15) :
+            let cibleT = min(capaciteTaches, q.taches)       // r26 : plafond des taches aux niveaux 0 à 3
+            if nt > cibleT * 9 / 10 { partBrillante = min(partBrillante * 1.3, 2000) }
+            else if nt < cibleT * 4 / 10 { partBrillante = max(partBrillante / 1.15, 1.0) }   // r24 : 1 (avant 0,15) :
                                              // tache complète seulement pour une étoile qui se voit ; les autres : points
         }
         let p3 = SIMD4<Float>(Float(r.tailleRefAL * PC_PAR_AL * ech), Float(r.diametreMax * ech), Float(400 * ech),
@@ -1297,11 +1300,11 @@ final class Rendu: NSObject, MTKViewDelegate {
             p12: SIMD4<Float>(Float(cam.pos.x - av.pos.x), Float(cam.pos.y - av.pos.y), Float(cam.pos.z - av.pos.z),
                               Float(neb?.height ?? (H + 1) / 2)),
             n0: n0, n1: n1,
-            p13: SIMD4<Float>(Float(hj ? jeu.haloBV : 9), Float(max(r.saturationHalos, 0)), objet.p13.z,
-                              Float(hj ? jeu.haloAbsolue : -99)),
+            p13: SIMD4<Float>(Float(q.halosBrillantes ? -9 : (hj ? jeu.haloBV : 9)), Float(max(r.saturationHalos, 0)), objet.p13.z,
+                              Float(q.halosBrillantes || hj ? (q.halosBrillantes ? -99 : jeu.haloAbsolue) : -99)),
             p14: objet.p14, p15: objet.p15, p16: objet.p16, n2: n2,
             p17: SIMD4<Float>(objet.p17.x, objet.p17.y, objet.p17.z, Float((hors?.sousImage ?? 0) % 65536)),
-            p18: SIMD4<Float>(objet.p18.x, objet.p18.y, objet.p18.z, Float(hj ? jeu.haloMag : -99)),
+            p18: SIMD4<Float>(objet.p18.x, objet.p18.y, objet.p18.z, Float(q.halosBrillantes ? 3 : (hj ? jeu.haloMag : -99))),
             p19: SIMD4<Float>(Float(jeu.compMag), Float(jeu.compSoleil), Float(jeu.compAbsolue), Float(jeu.compBulle)),
             b0: bl[0], b1: bl[1], b2: bl[2], b3: bl[3])
         let tailleU = MemoryLayout<Uniformes>.stride
@@ -1444,11 +1447,15 @@ final class Rendu: NSObject, MTKViewDelegate {
             // 0.20 : économiseur et tournage : nom et distance qui reste, seuls
             var l = avecTexte ? voyage.lignes(complet: estApp && hors == nil) : []
             if avecMessage { l.append(message) }
-            texte.maj(l, corps: CGFloat(r.tailleTexte) * echelle, device: device)
+            // r26 : à l'écran, les annonces sont dessinées par AppKit à la définition de l'écran (vue Annonces)
+            if hors == nil && surAnnonces != nil { lignesAnnonces = l }
+            else { texte.maj(l, corps: CGFloat(r.tailleTexte) * echelle, device: device) }
         }
         let marge = Float(28 * echelle)
         var opacite: Float = 0
-        if (avecTexte || avecMessage) && texte.texture != nil {
+        if hors == nil, let sa = surAnnonces {
+            sa(lignesAnnonces, (avecTexte || avecMessage) ? 0.85 * (avecMessage ? 1 : Double(voyage.opaciteTexte)) : 0)
+        } else if (avecTexte || avecMessage) && texte.texture != nil {
             opacite = Float(0.85 * (avecMessage ? 1 : voyage.opaciteTexte))
         }
         let n = Float(image % 65536)

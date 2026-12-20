@@ -1,7 +1,9 @@
 /* GaiaVoyage (Windows, Linux) — textes (voir texte.h). Police Inter (licence OFL, dossier polices) à la place de
-   Lucida Grande et de la police système du Mac ; logo et titre dans la police de l'ESA (Marque/ESA.otf). */
+   Lucida Grande et de la police système du Mac. r26 : le logo de l'ESA et « GAIA DR4 » sont une image
+   (Marque/logo1.png plein, logo2.png en lignes : Outils/faire_logo.py) ; la police de l'ESA n'est plus livrée. */
 #include "gv.h"
 #include "texte.h"
+#include "images.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,7 +13,10 @@
 #include "stb_truetype.h"
 
 typedef struct { stbtt_fontinfo f; unsigned char *donnees; int ok; float capitale; } Police;
-static Police inter, esa;
+static Police inter;
+#define LOGO_HAUT 241.0                                   /* hauteur de l'image du logo (Outils/faire_logo.py) */
+#define LOGO_BASE 61.5                                    /* ligne de base de son titre, depuis le bas */
+static struct { uint8_t *a; int w, h; } logos[2];         /* couverture (0 à 255) */
 
 static int charger(Police *p, const char *chemin) {
     FILE *f = fopen(chemin, "rb");
@@ -44,9 +49,51 @@ int texte_polices(const char *dossier) {
     if (inter.ok) return 0;                               /* r23 : déjà chargées (fenêtre de choix du jeu) */
     snprintf(c, sizeof c, "%s/polices/Inter-Regular.otf", dossier);
     int r = charger(&inter, c);
-    snprintf(c, sizeof c, "%s/Marque/ESA.otf", dossier);
-    charger(&esa, c);
+    for (int i = 0; i < 2; i++) {
+        int w, h;
+        snprintf(c, sizeof c, "%s/Marque/logo%d.png", dossier, i + 1);
+        uint8_t *px = image_lire(c, &w, &h);               /* RGBA : la couverture est dans A */
+        if (!px) continue;
+        logos[i].a = malloc((size_t)w * (size_t)h);
+        if (logos[i].a) { for (size_t k = 0; k < (size_t)w * (size_t)h; k++) logos[i].a[k] = px[4 * k + 3]; logos[i].w = w; logos[i].h = h; }
+        free(px);
+    }
     return r;
+}
+
+static float vers_lin(float v);
+
+/* L'image du logo réduite à la hauteur « haut » (pixels), coin haut gauche en (x, y) : moyenne des points de l'image
+   couverts par chaque pixel (réduction de 2 à 8 fois : net, sans crénelage). Rend la largeur dessinée. */
+static float dessiner_logo(Calque *cq, int n, float x, float y, float haut, float gris) {
+    if (!cq->px || !logos[n].a || haut <= 0) return 0;
+    double k = logos[n].h / (double)haut;                 /* points de l'image par pixel */
+    float g = vers_lin(gris);
+    int L = (int)ceil(logos[n].w / k), Hh = (int)ceil(haut);
+    int xi = (int)floorf(x + 0.5f), yi = (int)floorf(y + 0.5f);
+    for (int j = 0; j < Hh; j++) {
+        int yy = yi + j;
+        if (yy < 0 || yy >= cq->h) continue;
+        double v0 = j * k, v1 = fmin((j + 1) * k, logos[n].h);
+        for (int i = 0; i < L; i++) {
+            int xx = xi + i;
+            if (xx < 0 || xx >= cq->w) continue;
+            double u0 = i * k, u1 = fmin((i + 1) * k, logos[n].w), somme = 0;
+            for (int v = (int)v0; v < v1; v++) {
+                double py = fmin(v + 1, v1) - fmax(v, v0);
+                const uint8_t *l = logos[n].a + (size_t)v * (size_t)logos[n].w;
+                for (int u = (int)u0; u < u1; u++) somme += l[u] * py * (fmin(u + 1, u1) - fmax(u, u0));
+            }
+            unsigned a = (unsigned)(somme / (k * k) + 0.5);
+            if (!a) continue;
+            if (a > 255) a = 255;
+            uint8_t *d = cq->px + 2 * ((size_t)yy * (size_t)cq->w + (size_t)xx);
+            unsigned val = (unsigned)(a * g + 0.5f);
+            if (val > d[0]) d[0] = (uint8_t)val;
+            if (a > d[1]) d[1] = (uint8_t)a;
+        }
+    }
+    return (float)(logos[n].w / k);
 }
 
 void calque_liberer(Calque *c) { free(c->px); c->px = 0; c->w = c->h = 0; }
@@ -160,25 +207,16 @@ void texte_bandeau(Calque *c, int largeurEcran, int hauteurEcran, const Bandeau 
     if (!inter.ok) { calque_liberer(c); return; }
     double E = hauteurEcran;
     double marge = floor(0.022 * E + 0.5), hLogo = 0.034 * E, corpsTitre = 0.024 * E, corpsPetit = 0.0135 * E;
-    const Police *ft = esa.ok ? &esa : &inter;
-    float espaceTitre = (float)(esa.ok ? 0.04 * corpsTitre : 0.12 * corpsTitre);
     /* mesures, de bas en haut (coordonnées du Mac), pour la taille du calque */
     double x = marge, hautLogo = hLogo;
-    double lMin = 0, lLarg = 0, lHaut = 0;                 /* boîte du logo (pixels) */
-    unsigned logo = b->version == 2 ? 'e' : 'r';
-    double kLogo = esa.ok ? echelle(&esa, hLogo / 0.8) : 0;
-    int x0, y0, x1, y1;
-    int avecLogo = esa.ok && stbtt_FindGlyphIndex(&esa.f, (int)logo) != 0
-                   && stbtt_GetCodepointBox(&esa.f, (int)logo, &x0, &y0, &x1, &y1);
-    if (avecLogo) {
-        lMin = kLogo * x0; lLarg = kLogo * (x1 - x0); lHaut = kLogo * (y1 - y0);
-        x += lLarg + 0.016 * E;
-        hautLogo = lHaut;
-    }
-    double cap = echelle(ft, corpsTitre) * ft->capitale;
-    double base = marge + (hautLogo - cap) / 2;
+    int n = b->version == 2 ? 1 : 0;
+    if (!logos[n].a) n = 1 - n;
+    int avecLogo = logos[n].a != 0;
+    double cap = echelle(&inter, corpsTitre) * inter.capitale;
+    double base = avecLogo ? marge + LOGO_BASE * hLogo / LOGO_HAUT : marge + (hautLogo - cap) / 2;
     double xTitre = x;
-    x += largeur(ft, corpsTitre, "GAIA DR4", espaceTitre) + 0.45 * corpsTitre;
+    if (avecLogo) { x += logos[n].w * hLogo / logos[n].h + 0.45 * corpsTitre; cap = 0; }
+    else x += largeur(&inter, corpsTitre, "GAIA DR4", (float)(0.12 * corpsTitre)) + 0.45 * corpsTitre;
     double xBy = x;
     x += largeur(&inter, corpsPetit, "by EspaceLollini.com", 0);
     double xEt = x + 0.9 * corpsPetit;
@@ -192,9 +230,8 @@ void texte_bandeau(Calque *c, int largeurEcran, int hauteurEcran, const Bandeau 
     calque_creer(c, w, h);
     if (!c->px) return;
     float H = (float)h;                                   /* ligne de base du Mac (depuis le bas) -> calque */
-    if (avecLogo)
-        dessiner(c, &esa, hLogo / 0.8, logo == 'e' ? "e" : "r", (float)(marge - lMin), H - (float)(marge - kLogo * y0), 0.95f, 0);
-    dessiner(c, ft, corpsTitre, "GAIA DR4", (float)xTitre, H - (float)base, 0.95f, espaceTitre);
+    if (avecLogo) dessiner_logo(c, n, (float)marge, H - (float)(marge + hLogo), (float)hLogo, 0.95f);
+    else dessiner(c, &inter, corpsTitre, "GAIA DR4", (float)xTitre, H - (float)base, 0.95f, (float)(0.12 * corpsTitre));
     dessiner(c, &inter, corpsPetit, "by EspaceLollini.com", (float)xBy, H - (float)base, 0.82f, 0);
     if (b->etoiles && b->etoiles[0]) dessiner(c, &inter, corpsPetit, b->etoiles, (float)xEt, H - (float)base, 0.62f, 0);
     if (b->mesures && b->mesures[0]) {

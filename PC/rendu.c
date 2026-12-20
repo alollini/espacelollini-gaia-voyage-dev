@@ -1464,7 +1464,9 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     double cellule = fmax(r->complementCelluleAL, 5) * PC_PAR_AL;
     double rayonC = fmax(r->complementRayonAL, 1) * PC_PAR_AL;
     int demiGrille = r->complement > 0 && q->complement > 0 ? (int)fmin(ceil(rayonC / cellule) + 1, 40) : 0;
-    double partBrillante = 1.0;      /* r24 : tache complète seulement pour une étoile qui se voit (avant : 0,15) */
+    /* r24 : tache complète seulement pour une étoile qui se voit (avant : 0,15). r26 : aux niveaux 0 à 3 ce sont
+       les taches qui coûtent (Mac mini 2012) : seuil relevé (le Mac le règle sur le compte des taches, qu'on n'a pas ici) */
+    double partBrillante = q->n <= 1 ? 8.0 : (q->n <= 3 ? 3.0 : 1.0);
     double margeHalo = 400.0 * ech;
     double tanX = (W * 0.5 + margeHalo) / focale, tanY = (H * 0.5 + margeHalo) / focale;
     double mBase = -2.5 * log10(K0 * seuilLin / expoRef);
@@ -1505,9 +1507,10 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     /* r23 : halos selon les règles du jeu (p13.x : plus bleue que ; p13.w : plus lumineuse que ; p18.w : plus
        brillante à l'écran que), sauf halos_jeu = 0 (toutes les étoiles, comme avant) */
     int hj = r->halosJeu > 0;
-    u.p13 = f4(hj ? S.jeu.haloBV : 9, fmax(r->saturationHalos, 0), objet.p13.z, hj ? S.jeu.haloAbsolue : -99);
+    int hb = q->n <= 1;              /* r26 : niveaux 0 et 1 : halo pour les seules étoiles brillantes à l'œil (magnitude < 3) */
+    u.p13 = f4(hb ? -9 : (hj ? S.jeu.haloBV : 9), fmax(r->saturationHalos, 0), objet.p13.z, hb ? -99 : (hj ? S.jeu.haloAbsolue : -99));
     u.p14 = objet.p14; u.p15 = objet.p15; u.p16 = objet.p16; u.n2 = objet.n2; u.p17 = objet.p17; u.p18 = objet.p18;
-    u.p18.w = (float)(hj ? S.jeu.haloMag : -99);
+    u.p18.w = (float)(hb ? 3 : (hj ? S.jeu.haloMag : -99));
     /* r23 : ce que le catalogue du jeu a gardé de Gaia DR4 (le complément comble le reste) ; les 4 bulles les
        plus proches de la caméra (w = 1 : bulle présente) */
     u.p19 = f4(S.jeu.compMag, S.jeu.compSoleil, S.jeu.compAbsolue, S.jeu.compBulle);

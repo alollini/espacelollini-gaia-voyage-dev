@@ -106,8 +106,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>25</string>
-  <key>CFBundleVersion</key><string>25</string>
+  <key>CFBundleShortVersionString</key><string>26</string>
+  <key>CFBundleVersion</key><string>26</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -121,7 +121,7 @@ rm -rf GaiaVoyage.app
 mkdir -p GaiaVoyage.app/Contents/MacOS GaiaVoyage.app/Contents/Resources
 universel "$COMMUNS Sources/Tournage.swift Sources/main.swift" GaiaVoyage.app/Contents/MacOS/GaiaVoyage ""
 cp $RESSOURCES GaiaVoyage.app/Contents/Resources/
-if [ -d Marque ]; then cp -R Marque GaiaVoyage.app/Contents/Resources/; fi   # logo et police de l'ESA
+mkdir -p GaiaVoyage.app/Contents/Resources/Marque && cp Marque/logo1.png Marque/logo2.png GaiaVoyage.app/Contents/Resources/Marque/   # r26 : le logo en image, plus la police
 plist APPL com.espacelollini.GaiaVoyage.essai NSApplication > GaiaVoyage.app/Contents/Info.plist
 xattr -cr GaiaVoyage.app 2>/dev/null || true          # retire la « quarantaine » héritée d'un zip téléchargé
 codesign --force --sign - GaiaVoyage.app 2>/dev/null || echo "   (signature locale impossible : sans gravité ici)"
@@ -132,7 +132,7 @@ mkdir -p GaiaVoyage.saver/Contents/MacOS GaiaVoyage.saver/Contents/Resources
 universel "$COMMUNS Sources/Economiseur.swift" GaiaVoyage.saver/Contents/MacOS/GaiaVoyage "-emit-library"
 cp $RESSOURCES GaiaVoyage.saver/Contents/Resources/
 cp Donnees/apercu.jpg GaiaVoyage.saver/Contents/Resources/   # vignette des Réglages Système (image fixe)
-if [ -d Marque ]; then cp -R Marque GaiaVoyage.saver/Contents/Resources/; fi
+mkdir -p GaiaVoyage.saver/Contents/Resources/Marque && cp Marque/logo1.png Marque/logo2.png GaiaVoyage.saver/Contents/Resources/Marque/
 plist BNDL com.espacelollini.GaiaVoyage GaiaVoyageView > GaiaVoyage.saver/Contents/Info.plist
 xattr -cr GaiaVoyage.saver 2>/dev/null || true
 codesign --force --sign - GaiaVoyage.saver 2>/dev/null || echo "   (signature locale impossible)"
