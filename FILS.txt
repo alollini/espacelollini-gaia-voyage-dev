@@ -16,7 +16,7 @@ closes s'effacent (git garde l'histoire) :
     aucun contexte. Avec des modes 960x540 / 960x600 en 32 bits mis a l'echelle par l'hote, Gaia changerait de
     definition (comme les jeux) et n'aurait plus rien a etirer. Faisable ?  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Banc compare au vrai G4 MDD 867 MHz natif (sonde 0.21 ; rapport debit SSS / MDD) :
-    frequence equivalente 2,9-3,0 (M4), 0,68 (mini 2018), 0,43 (Mac Pro 2013 Linux), 0,45 (mini FW800 Linux).
+    frequence equivalente 2,9-3,0 (M4), 0,68 (mini 2018), 0,43 (Mac Pro 2013 Linux ; r68 : 0,41), 0,45 (mini FW800).
     Hotes sans FMA (Xeon E5 v2) : fmadd/fmsub/fnmadd/fnmsub 0,15 (1,7-1,9 sur M4 et mini 2018) ; add, rlwinm,
     slw 0,32-0,38. Sous le MDD meme sur M4 : AltiVec flottant (vexptefp, vlogefp 0,08 ; vrefp 0,18 ; vrsqrtefp
     0,2-0,27 ; vnmsubfp 0,21 ; vmaxfp 0,25 ; vcmpgtfp 0,29 ; vmaddfp 0,53 ; vaddfp 0,55), vpkuhus 0,12, vadduhs

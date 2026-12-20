@@ -60,38 +60,53 @@ echo "Menu des applications : GaiaVoyage"
 
 # ---------- 3. économiseurs présents
 TROUVES=""
-# TDE (Q4OS) : un fichier .desktop dans ~/.trinity/share/applnk/System/ScreenSavers (comme ceux de TDE)
+# TDE (Q4OS) : un fichier .desktop dans le dossier des économiseurs de l'utilisateur.
+# r25 (Mac Pro 2013 d'Alex : GaiaVoyage absent de la liste, écran figé puis mot de passe) :
+#  - le dossier personnel de TDE est demandé à TDE (tde-config --localprefix) : il n'est pas toujours ~/.trinity,
+#    et TDEHOME n'est pas toujours dans l'environnement du terminal ;
+#  - pas de guillemets dans les lignes Exec (le verrou de TDE coupe la ligne aux espaces, sans lire les guillemets :
+#    le programme restait introuvable) ; Encoding=UTF-8 ; texte en ASCII.
 if [ -d /opt/trinity ] || command -v kdesktop_lock >/dev/null 2>&1; then
-  TDEH="${TDEHOME:-$HOME/.trinity}"
+  TDEH=""
+  for c in tde-config /opt/trinity/bin/tde-config kde-config; do
+    if command -v "$c" >/dev/null 2>&1; then TDEH="$("$c" --localprefix 2>/dev/null)"; [ -n "$TDEH" ] && break; fi
+  done
+  TDEH="${TDEH%/}"
+  [ -z "$TDEH" ] && TDEH="${TDEHOME:-$HOME/.trinity}"
+  case "$PROG" in *" "*) echo "Attention : le chemin $PROG contient un espace, TDE ne saura pas le lancer." ;; esac
+  for d in "$TDEH" "$HOME/.trinity"; do rm -f "$d/share/applnk/System/ScreenSavers/$ID.desktop"; done
   mkdir -p "$TDEH/share/applnk/System/ScreenSavers"
   cat > "$TDEH/share/applnk/System/ScreenSavers/$ID.desktop" <<EOF
 [Desktop Entry]
-Name=GaiaVoyage
-Comment=Voyage parmi les étoiles de Gaia (ESA) — Espace Lollini
-Exec="$PROG"
-TryExec=$PROG
+Encoding=UTF-8
+Exec=$PROG
 Icon=tdescreensaver
 Type=Application
-ServiceTypes=ScreenSaver
+TryExec=$PROG
+Actions=InWindow;Root;Setup;
 X-TDE-Category=OpenGL Screen Savers
-Actions=Setup;InWindow;Root;
+X-KDE-Category=OpenGL Screen Savers
+Name=GaiaVoyage
+Comment=Voyage parmi les etoiles de Gaia (ESA) - Espace Lollini
 
 [Desktop Action Setup]
-Exec="$PROG" -setup
+Exec=$PROG -setup
 Name=Setup...
+Icon=tdescreensaver
 
 [Desktop Action InWindow]
-Exec="$PROG" -window-id %w
-Name=Display in specified window
+Exec=$PROG -window-id %w
+Name=Display in Specified Window
 NoDisplay=true
 
 [Desktop Action Root]
-Exec="$PROG" -root
-Name=Display in root window
+Exec=$PROG -root
+Name=Display in Root Window
 NoDisplay=true
 EOF
   TROUVES="$TROUVES tde"
-  echo "Économiseur ajouté à TDE (Centre de configuration > Apparence > Économiseur d'écran)"
+  echo "Économiseur ajouté à TDE : $TDEH/share/applnk/System/ScreenSavers/$ID.desktop"
+  echo "  (Centre de configuration > Apparence > Économiseur d'écran ; fermer puis rouvrir cette fenêtre)"
 fi
 # MATE et Xfce : un fichier .desktop de catégorie Screensaver (thème « screensavers-$ID »)
 if command -v mate-screensaver >/dev/null 2>&1 || command -v xfce4-screensaver >/dev/null 2>&1; then

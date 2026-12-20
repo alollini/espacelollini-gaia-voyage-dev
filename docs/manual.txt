@@ -205,6 +205,13 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Mac Pro) ; plancher de 3 000 étoiles et étoiles retirées seulement si elles pèsent > 25 %.
   Non essayé sous Mac OS 9 (compilé seulement). Reste : le fond (9 à 25 ms), choisir (9 ms sur
   Mac Pro), changement de définition par DrawSprocket (demande 9 à SSS), Gaia r25 sur le MDD.
+- 2026-12-20 (matin) TDE, Mac Pro 2013 (Alex) : GaiaVoyage absent de la liste des économiseurs,
+  et à l'heure dite écran figé sur le fond d'écran puis mot de passe (le programme n'est pas
+  lancé). PC/linux/build.sh : dossier de TDE demandé à tde-config --localprefix, lignes Exec
+  sans guillemets, Encoding=UTF-8, texte ASCII. Cause non prouvée (source de TDE illisible
+  d'ici, pas de TDE ici) : à confirmer par Alex. Journal Gaia r24 sous SSS r68, Mac Pro 2013,
+  1920 x 1080 : 359 MHz équivalents (0,41 MDD), performance max 14 à 19 i/s avec 300 étoiles
+  (affichage 29 ms, fond 14 à 25 ms) : comme en 0.1.67 ; ce que vise la r25.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
