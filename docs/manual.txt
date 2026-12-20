@@ -222,6 +222,17 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   logo2.png, Outils/faire_logo.py ; ESA.otf reste au dépôt, plus dans les paquets). Mac OS 9 :
   noyau.c sans fmadds (-ffp-contract=off). Gaia r25 sous SSS r69 : points doublés gardés partout.
   Non vérifié : rien de tout cela sur le mini 2012 ; gain des fmadds sous SSS (estimé).
+- 2026-12-20 (soir) Journaux d'Alex : Gaia r26 sur le MDD NATIF (9.2.2) : tout passe (banc, banc
+  graphique, animation, performance max). Écran 960x600 : 19 à 23 i/s (fond 10, étoiles 22,
+  affichage 12 ms) ; 1920x1200 : 10 à 13 i/s, affichage 49 ms sur 80 (QuickDraw vers la carte :
+  228 Mo/s ; le chronométrage garde bien CopyBits étiré, 37 ms contre 70). OpenGL accéléré
+  (GeForce4 MX). DSpFindBestContext -30446 aussi sur le MDD : erreur de notre demande (demande 9
+  à SSS retirée). r25 contre r26 sur le Mac Pro 2013 (SSS r69) : le retrait des fmadds ne donne
+  presque rien (choix 9,3 -> 8,0 ms, le reste égal) : mon estimation était fausse ; à remettre
+  comme avant en r27. Le temps « étoiles » de la performance max ne dépend presque pas du budget
+  (22 ms pour 8 000 comme pour 45 000) : cause non établie (pas la dichotomie : vérifié sous Linux).
+  Piste r27 : affichage par OpenGL sur les vrais Mac (texture + agrandissement lissé par la carte).
+  r26 publiée par Alex le 20 déc.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

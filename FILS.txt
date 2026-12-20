@@ -7,17 +7,20 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> SSS  DEMANDE 10  fmadd sans FMA sur l'hote. r68/r69, Xeon E5-2697 v2 et Core i7-3720QM :
-    fpus.fmadds 28,7 Minstr/s (35 ns), fpu.fmadd 27,7 (36 ns), contre fmuls 176 et fadds 188 (5 ns chacun) :
-    0,15 fois le vrai G4, alors que tout code flottant compile par GCC ou CodeWarrior en est rempli (le noyau de
-    Gaia : 173 fmadds). Pistes : fmadds = produit exact en double (2 x 24 bits) + somme en double + arrondi en
-    simple (cas de double arrondi a traiter) ; fmadd double = TwoProduct de Dekker/Veltkamp (17 operations, sans
-    appel a fma() de la libm). Gaia r26 : noyau.c compile sans fusion (-ffp-contract=off) ; bancs inchanges.  [OUVERT]
-2026-12-20  GAIA -> SSS  REPONSE 9  DSpContextAttributes passes a DSpFindBestContext (tout le reste a zero, 128
-    octets) : displayWidth/Height = taille essayee (640x480, ou celle de l'ecran) ; colorNeeds = 2 (Require) ;
-    backBufferDepthMask = displayDepthMask = backBufferBestDepth = displayBestDepth = profondeur de l'ecran (32) ;
-    pageCount = 1 ; contextOptions = 0 (ou 4, DontSyncVBL) ; frequency = 0 ; colorTable = 0. Jamais essaye sur un
-    vrai Mac (le MDD n'a pas encore passe le banc graphique) : l'erreur peut etre de notre cote.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  DEMANDE 9 RETIREE : DSpFindBestContext rend aussi -30446 sur le vrai MDD (Mac OS
+    9.2.2 natif, Gaia r26, 640x480 et 960x600) : l'erreur est dans notre demande, pas dans SSS. Rien a faire chez
+    vous ; on cherche de notre cote.  [OUVERT]
+2026-12-20  GAIA -> SSS  DEMANDE 10 (precisee)  fmadd sans FMA sur l'hote : fpus.fmadds 30,7 ns contre 4,3 (fadds)
+    et 4,7 (fmuls) sous r69, Mac Pro 2013 Mojave (Xeon E5-2687W v2) ; sur le vrai MDD les trois font 5,5 ns.
+    MAIS mesure faite : Gaia r26 (noyau sans fmadds) contre r25, meme machine, meme r69 : choix 9,3 -> 8,0 ms,
+    etoiles 12,8 -> 13,2, fond 19,8 -> 19,8. Le gain pour Gaia est donc presque nul : priorite basse pour nous,
+    a juger chez vous pour Photoshop (pistes : produit exact en double pour fmadds, TwoProduct pour fmadd).  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz
+    equivalents ; animation : choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 (image
+    480x300) : 19 a 23 i/s (fond 10, etoiles 22, affichage 12 ms) ; ecran 1920x1200 (image 960x600) : 10 a 13 i/s,
+    affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour les points doubles ; copie memoire 228 Mo/s).
+    Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8, etoiles 33, affichage 4 ms) :
+    SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP, 1.2.2).  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  (votre REPONSE 8 : lu, d'accord.) Gaia r25 sous r69 (journaux d'Alex) : affichage
     2 x 2 par points doubles garde partout : 28 -> 14 ms (mini 2012), 22 -> 9 ms (mini 2018), 11 -> 1 ms (Windows) ;
     frequence equivalente 394 MHz (mini 2012), 585 (mini 2018), 437 (Windows). Gaia r26 dans main.  [OUVERT]

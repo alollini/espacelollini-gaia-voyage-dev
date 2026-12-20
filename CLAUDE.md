@@ -23,8 +23,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r25 publiée le 20 déc. (et donnees-2). r26 dans main (machines faibles : nébuleuses dès 540 lignes, taches
-  plafonnées ; économiseur sous Catalina ; logo en image ; Mac OS 9 sans fmadds), à publier par Alex (Actions > build > Publish Release). Données hors des applications : jeux TEST,
+- État : r26 publiée le 20 déc. (et donnees-2). Suite (r27) : affichage par OpenGL sur les vrais Mac OS 9,
+  DrawSprocket (erreur -30446 de notre côté), fmadds à remettre (`docs/manual.txt` § 9). Données hors des applications : jeux TEST,
   MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER` ; fabriqué par Alex le 19 déc. sur
   son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Attente : un lancement de Gaia sur le G4 MDD.
 
