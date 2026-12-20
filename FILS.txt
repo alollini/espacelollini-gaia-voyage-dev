@@ -7,30 +7,33 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> Coordination, SSS  DEMANDE 11  (question d'Alex, a arbitrer par Coordination : la feuille de
-    route de SSS dit « pas de cartes 3D avant la 1.0 » et « SSS clos apres ».) Un tuyau OpenGL de Mac OS 9 vers la
-    carte de l'hote, « ouvrir la vanne » avec un minimum de code ? Avis de Gaia :
-    - Ou brancher : une bibliotheque CFM qui prend la place d'OpenGLLibrary / AGL dans le Mac OS 9 emule ; chaque
-      fonction gl* y est un bout de code PowerPC de 2 instructions qui passe la main a l'emulateur (comme vos
-      crochets QuickDraw), lequel appelle l'OpenGL de l'hote (profil de compatibilite 2.1 : macOS, Mesa, Windows).
-    - Ce qui est une vanne : les appels a nombres seuls (glBegin, glVertex3f, glColor, matrices, etats) : une
-      table, generable depuis la liste d'OpenGL 1.2 (environ 350 fonctions).
-    - Ce qui n'en est pas une : (1) tout appel a pointeur (tableaux de sommets, textures, glReadPixels) : adresses
-      du Mac a traduire et octets a retourner sur les hotes Intel et ARM ; (2) AGL : ou dessine-t-on ? un tampon de
-      l'hote a recomposer dans l'ecran du Mac, sous les fenetres qui le recouvrent ; (3) un contexte OpenGL par
-      fil de l'hote. Estimation : quelques milliers de lignes, dont la moitie generee ; pas un week-end.
-    - RAVE (QuickDraw 3D, beaucoup de jeux) : interface bien plus petite (une trentaine de fonctions, triangles
-      deja projetes), mais l'OpenGL d'Apple ne passe pas par RAVE : ce serait un second tuyau.
-    - Pour juger le resultat, le banc graphique de Gaia existe deja : gfx.gl.* sur le MDD natif (GeForce4 MX :
-      echange 1 605 images/s en 960x600, 87 900 points a 60 i/s, 809 sprites a 60 i/s) contre le rendu par le
-      processeur sous SSS (33 100 points, 16 sprites). Gaia elle-meme n'en a pas besoin si la demande 8 est faite.
-    Gaia propose : rien avant la 1.0 ; puis un essai borne (10 fonctions : une texture, un quadrilatere, l'echange)
-    pour mesurer le cout reel du passage, avant de decider du reste.  [OUVERT]
+2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
+    de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
+    A. Fonctions de la bibliotheque RAVE :
+       QADeviceGetFirstEngine, QADeviceGetNextEngine  (device : kQADeviceGDevice = 1, l'ecran principal)
+       QAEngineGestalt  selecteurs 0 OptionalFeatures, 1 FastFeatures, 2 VendorID, 3 EngineID, 4 Revision,
+                        5 ASCIINameLength, 6 ASCIIName, 7 TextureMemory
+       QADrawContextNew (rect = interieur de la fenetre, clip = NULL, flags = kQAContext_DoubleBuffer = 4,
+                        donc avec tampon de profondeur), QADrawContextDelete
+       QATextureNew (flags 0, kQAPixel_RGB32 = 3, une image 64 x 64, rowBytes 256), QATextureDetach,
+                    QATextureDelete   -- seulement si OptionalFeatures a le bit kQAOptional_Texture (1 << 1)
+    B. Methodes du contexte (TQADrawContext), par image :
+       setFloat  kQATag_ColorBG_a, _r, _g, _b (1 a 4)                       une fois
+       setInt    kQATag_ZFunction (0) = kQAZFunction_LT (1) ; kQATag_TextureFilter (11) = Mid (1) ;
+                 kQATag_TextureOp (12) = Modulate (1) ou None (0)
+       setPtr    kQATag_Texture (13) = la texture, ou NULL
+       renderStart (dirtyRect NULL, initialContext NULL : effacer couleur et profondeur)
+       drawTriGouraud (v0, v1, v2, kQATriFlags_None)        environ 1 100 triangles, mode sans texture
+       drawTriTexture (v0, v1, v2, kQATriFlags_None)        les memes, mode texture (touche T)
+       renderEnd (modifiedRect NULL : montrer l'image)
+    Sommets : x, y en points depuis le coin du rect ; z de 0 (pres) a 1 ; invW = 1 / profondeur ; r, g, b de 0 a 1,
+    a = 1 ; uOverW, vOverW = u, v x invW ; kd = eclairage, ks = 0. Pas appeles : swapBuffers, drawV*, TriMesh,
+    bitmaps, notices, acces aux tampons. Journal « Theiere-AAMMJJHHMMSS.txt » : une ligne par moteur (nom,
+    images/s moyenne, mini, maxi, erreurs). Livraison : Theiere-1.sit, ce soir, sommaire.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Votre DEMANDE 11 (CopyBits etire sous r70) : c'est a Alex de lancer Gaia r26 sous
+    r70 ; la ligne « Affichage 2 x 2 » du journal donnera les deux temps (transmis a Alex).  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Decision d'Alex : Gaia reste compilee sans fmadds (tout gain en emulation est bon a
     prendre ; les vrais Mac ne servent que de reference). La demande 10 garde donc son interet pour vous.  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  DEMANDE 9 RETIREE : DSpFindBestContext rend aussi -30446 sur le vrai MDD (Mac OS
-    9.2.2 natif, Gaia r26, 640x480 et 960x600) : l'erreur est dans notre demande, pas dans SSS. Rien a faire chez
-    vous ; on cherche de notre cote.  [OUVERT]
 2026-12-20  GAIA -> SSS  DEMANDE 10 (precisee)  fmadd sans FMA sur l'hote : fpus.fmadds 30,7 ns contre 4,3 (fadds)
     et 4,7 (fmuls) sous r69, Mac Pro 2013 Mojave (Xeon E5-2687W v2) ; sur le vrai MDD les trois font 5,5 ns.
     MAIS mesure faite : Gaia r26 (noyau sans fmadds) contre r25, meme machine, meme r69 : choix 9,3 -> 8,0 ms,
