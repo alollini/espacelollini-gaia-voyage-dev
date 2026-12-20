@@ -237,12 +237,12 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Piste r27 : affichage par OpenGL sur les vrais Mac (texture + agrandissement lissé par la carte).
   r26 publiée par Alex le 20 déc.
 - 2026-12-20 (soir, suite) Décision d'Alex : le noyau reste sans fmadds (le but est la
-- 2026-12-20 (nuit) ORCHESTRE 004 : Théière 1 écrite (Portable/mac9/theiere.c, forme dans Portable/theiere_forme.h,
-  essai Linux Outils/essai_theiere.c), compilée par Retro68, livrée en Theiere-1.sit (paquet_sonde.py : 6e argument =
-  nom de l'application). Jamais lancée sous Mac OS 9 : à essayer d'abord sur le MDD (2 moteurs connus).
   performance en émulation ; les vrais Mac ne sont que la référence). Question d'Alex : un tuyau
   OpenGL de Mac OS 9 vers la carte de l'hôte dans SSS : avis technique écrit dans FILS.txt
   (demande 11, à arbitrer par Coordination : hors feuille de route de SSS avant la 1.0).
+- 2026-12-20 (nuit) ORCHESTRE 004 : Théière 1 écrite (Portable/mac9/theiere.c, forme dans Portable/theiere_forme.h,
+  essai Linux Outils/essai_theiere.c), compilée par Retro68, livrée en Theiere-1.sit (paquet_sonde.py : 6e argument =
+  nom de l'application). Jamais lancée sous Mac OS 9 : à essayer d'abord sur le MDD (2 moteurs connus).
 - 2026-12-20 (21 h 30) Théière 1 sous SSS r70 (M4) : marche du premier coup, Apple Software 301 images/s sans texture,
   104 avec. Gaia r26 sous r70 : CopyBits étiré 9 ms contre 5 (points doublés gardés) ; le chemin natif de SSS n'a
   pris aucun appel (« not two 32-bit pixel maps », alors que nos GWorld sont en 32 bits) : réponse 11 dans FILS.txt.
