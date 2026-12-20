@@ -140,6 +140,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Théière 1 (brouillon 3 lu le 20 déc.) : fenêtre ordinaire déplaçable, case de fermeture, Cmd-W et Cmd-Q,
   menus Fichier et Moteur. Ecarts : la fenêtre ne se rouvre pas à sa dernière place (pas de réglage gardé),
   pas de menu Edition (rien à copier).
+- Théière 2 : ne dessine que si son image est visible en entier (repliée, cachée ou en partie couverte : rien, et
+  attente longue). Ecart à la règle de Coordination (« une partie visible ») : sans région de découpe, RAVE peindrait
+  sur la fenêtre qui la couvre ; la découpe (TQAClip) ajouterait un cas à servir par SSS : à décider par Coordination.
 
 - r23, choix du jeu de données (relu le 19 déc. : brouillon 2 inchangé) : touches
   fixes 1 TEST, 2 MINIMAL, 3 MEDIUM, 4 ENORME (1.1 : rien ne change de place) ;
@@ -247,6 +250,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   104 avec. Gaia r26 sous r70 : CopyBits étiré 9 ms contre 5 (points doublés gardés) ; le chemin natif de SSS n'a
   pris aucun appel (« not two 32-bit pixel maps », alors que nos GWorld sont en 32 bits) : réponse 11 dans FILS.txt.
   Perf max M4 : 21 à 30 images/s en 960 x 540 ; équivalent 2 571 MHz.
+- 2026-12-20 (22 h) Théière 2 : visibilité (visRgn), suit la fenêtre déplacée sans nous (UX fixer), dessine à
+  l'arrière-plan ; images d'Alex : théière correcte sous r70. Compilée, pas lancée.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

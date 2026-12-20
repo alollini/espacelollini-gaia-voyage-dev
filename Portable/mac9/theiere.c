@@ -12,6 +12,7 @@
 
    Usage : une fenêtre ordinaire (déplaçable, case de fermeture), menus Fichier et Moteur. Sans rien toucher, chaque
    moteur tourne 8 s sans texture puis 8 s avec, et le journal est écrit ; ensuite : Tab = moteur suivant,
+   (2 : elle ne dessine que si son image est visible en entier ; repliée ou cachée, elle rend la main au système)
    T = texture, Cmd-Q = quitter. Journal : « Theiere-AAMMJJHHMMSS.txt », ASCII pur, à côté de l'application.
    Interface : « doc/UX guidelines.txt » (classic-mac-tools) : fenêtre normale, jamais plein écran ; Cmd-W, Cmd-Q. */
 #include <Quickdraw.h>
@@ -29,7 +30,7 @@
 #include <OSUtils.h>
 #include "../theiere_forme.h"
 
-#define VERSION "1"
+#define VERSION "2"
 #define LARGEUR 512
 #define HAUTEUR 384
 #define BANDE 34                       /* sous l'image : deux lignes de texte dessinées par QuickDraw */
@@ -72,6 +73,8 @@ static struct { void *m; char nom[64]; long options, rapides, vendeur, ident, re
 static int nMoteurs = 0, courant = -1, avecTexture = 0, actif = 1, tourAuto = 1, fini = 0;
 static QAContexte *ctx = 0;
 static void *texture = 0;
+static int vue = 2;                    /* l'image dans la fenêtre : 0 cachée (ou fenêtre repliée), 1 en partie, 2 entière */
+static Point place;                    /* le coin de l'image à l'écran, quand le contexte a été ouvert */
 static int proprio = -1;                /* le moteur du contexte et de la texture ouverts */
 static long erreurCtx = 0, erreurTex = 0;
 static ThVu vu[TH_MAX_S];
@@ -187,6 +190,7 @@ static void contexte_ouvrir(void) {
     GetPort(&avant); SetPort((GrafPtr)fen);
     p.h = 0; p.v = 0; LocalToGlobal(&p);
     SetPort(avant);
+    place = p;
     r.left = p.h - (**gd).gdRect.left; r.top = p.v - (**gd).gdRect.top;      /* depuis le coin de l'écran */
     r.right = r.left + LARGEUR; r.bottom = r.top + HAUTEUR;
     erreurCtx = QAContexteNeuf(&ecran, &r, 0, moteurs[courant].m, 4 /* kQAContext_DoubleBuffer */, &c);
@@ -205,6 +209,27 @@ static void contexte_ouvrir(void) {
     }
 }
 
+/* ---- ce qui se voit de l'image (2.) : on ne dessine que si elle est visible en entier. RAVE dessine droit à
+   l'écran, sans connaître les fenêtres : en partie cachée, il peindrait par-dessus celle qui la couvre. */
+static int voir(void) {
+    static RgnHandle rg = 0;
+    Rect z;
+    if (!rg) rg = NewRgn();
+    if (!rg) return 2;
+    SetRect(&z, 0, 0, LARGEUR, HAUTEUR);
+    RectRgn(rg, &z);
+    SectRgn(rg, ((GrafPtr)fen)->visRgn, rg);
+    if (EmptyRgn(rg)) return 0;
+    return ((**rg).rgnSize == 10 && EqualRect(&(**rg).rgnBBox, &z)) ? 2 : 1;
+}
+static int deplacee(void) {            /* la fenêtre a bougé sans passer par nous (déplacement en direct) */
+    Point p; GrafPtr avant;
+    GetPort(&avant); SetPort((GrafPtr)fen);
+    p.h = 0; p.v = 0; LocalToGlobal(&p);
+    SetPort(avant);
+    return p.h != place.h || p.v != place.v;
+}
+
 /* ---- la bande de texte sous l'image */
 static void bande(void) {
     Rect r; Str255 s; char l[200]; int n = 0; const char *t; GrafPtr avant; long d;
@@ -218,6 +243,7 @@ static void bande(void) {
     else if (courant >= 0) {
         AJ("Moteur "); NB(courant + 1); AJ(" sur "); NB(nMoteurs); AJ(" : "); AJ(moteurs[courant].nom);
         if (!ctx) { AJ("  -  ECHEC, erreur "); if (erreurCtx < 0) AJ("-"); NB(erreurCtx < 0 ? -erreurCtx : erreurCtx); }
+        else if (vue < 2) AJ("  -  en pause : image en partie cachee");
         else { d = (long)(ipsDerniere * 10.0 + 0.5); AJ("  -  "); NB(d / 10); AJ(","); NB(d % 10); AJ(" images/s"); }
     }
     l[n] = 0; en_pascal(l, s); MoveTo(8, HAUTEUR + 13); DrawString(s);
@@ -234,6 +260,7 @@ static void bande(void) {
 static void periode_fin(void) {
     double duree = secondes() - debutPeriode;
     if (courant < 0 || raveAbsent) return;
+    if (ctx && !imagesPeriode) return;                       /* rien de dessiné (fenêtre cachée) : pas de ligne */
     j_txt("ESSAI moteur "); j_nb(courant + 1); j_txt(" ; "); j_txt(moteurs[courant].nom);
     j_txt(avecTexture && texture ? " ; texture" : " ; sans texture");
     if (!ctx) { j_txt(" ; ECHEC QADrawContextNew, erreur "); j_nb(erreurCtx); }
@@ -301,7 +328,7 @@ static void image(void) {
 
 /* ---- le tour sans rien toucher : chaque moteur, sans puis avec texture ; ensuite on reste sur le premier */
 static void tour(void) {
-    if (!tourAuto || raveAbsent || secondes() - debutPeriode < TOUR_S) return;
+    if (!tourAuto || raveAbsent || (ctx && vue < 2) || secondes() - debutPeriode < TOUR_S) return;
     if (!avecTexture) { basculer_texture(); return; }
     periode_fin();
     avecTexture = 0;
@@ -332,7 +359,7 @@ static void a_propos(void) {
     w = NewCWindow(0, &r, "\p", true, dBoxProc, (WindowPtr)-1, false, 0);
     if (!w) return;
     GetPort(&avant); SetPort((GrafPtr)w);
-    TextFont(0); TextSize(12); MoveTo(16, 28); DrawString("\pTh\216i\217re 1 - Espace Lollini, 2026");
+    TextFont(0); TextSize(12); MoveTo(16, 28); DrawString("\pTh\216i\217re 2 - Espace Lollini, 2026");
     TextFont(3); TextSize(9);
     MoveTo(16, 50); DrawString("\pFait tourner la m\220me th\216i\217re sur chaque moteur RAVE,");
     MoveTo(16, 63); DrawString("\pet compte les images par seconde. Journal \210 c\231t\216 de l'application.");
@@ -381,12 +408,19 @@ static void evenement(EventRecord *e) {
         }
         break;
     case updateEvt:
-        if ((WindowPtr)e->message == fen) { BeginUpdate(fen); bande(); EndUpdate(fen); }
+        if ((WindowPtr)e->message == fen) {                          /* l'image : le fond, RAVE la refait aussitôt s'il dessine */
+            RGBColor nuit = {0x1400, 0x1700, 0x2E00}; Rect z; GrafPtr avant;
+            GetPort(&avant); SetPort((GrafPtr)fen);
+            BeginUpdate(fen);
+            SetRect(&z, 0, 0, LARGEUR, HAUTEUR); RGBForeColor(&nuit); PaintRect(&z); ForeColor(blackColor);
+            bande();
+            EndUpdate(fen);
+            SetPort(avant);
+        }
         break;
     case osEvt:
-        if (((e->message >> 24) & 0xFF) == 1 /* suspendResumeMessage */) {            /* à l'arrière-plan : on ne dessine plus */
-            actif = (int)(e->message & 1);               /* resumeFlag */
-            if (actif && ctx) { debutSeconde = secondes(); imagesSeconde = 0; }
+        if (((e->message >> 24) & 0xFF) == 1 /* suspendResumeMessage */) {            
+            actif = (int)(e->message & 1);               /* resumeFlag ; à l'arrière-plan on dessine encore, si l'image se voit */
         }
         break;
     }
@@ -428,11 +462,19 @@ int main(void) {
     periode_debut();
     while (!fini) {
         EventRecord e;
-        int dessine = actif && ctx && FrontWindow() == fen;
-        if (WaitNextEvent(everyEvent, &e, dessine ? 0 : 15, 0)) evenement(&e);
+        int avant = vue, dessine;
+        vue = raveAbsent ? 0 : voir();
+        if (vue != avant && ctx) {                                   /* cachée : la mesure s'arrête ; revenue : une neuve */
+            if (vue < 2 && avant == 2) periode_fin();
+            if (vue == 2) periode_debut(); else bande();
+        }
+        dessine = ctx && vue == 2;
+        if (dessine && deplacee()) contexte_ouvrir();
+        dessine = ctx && vue == 2;
+        if (WaitNextEvent(everyEvent, &e, dessine ? 0 : 30, 0)) evenement(&e);   /* rien à dessiner : la main au système */
         if (fini) break;
-        if (dessine) image();
-        if (actif) tour();
+        if (dessine && ctx) image();
+        tour();
     }
     periode_fin();
     j_txt("Fin normale."); j_fin();

@@ -7,8 +7,8 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> SSS  INFO  Theiere 1 lancee par Alex sous r70 (M4) : marche. Un moteur, Apple Software : 301 images/s
-    sans texture, 104 avec (512 x 384, 960 triangles). C'est l'etalon : en r71 votre moteur doit paraitre en MOTEUR 2.  [OUVERT]
+2026-12-20  GAIA -> SSS, Coordination  INFO  Theiere 2 livree : ne dessine que si son image se voit en entier (clip = NULL : en partie
+    couverte, elle s'arrete ; liste RAVE inchangee). Theiere 1 sous r70 (M4) : Apple Software seul, 301 images/s, 104 avec texture.  [OUVERT]
 2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
     de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
     A. Fonctions de la bibliotheque RAVE :

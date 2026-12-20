@@ -27,7 +27,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   DrawSprocket (erreur -30446 de notre côté) ; le noyau Mac OS 9 reste sans fmadds (décision d'Alex : priorité à l'émulation) ;
   tuyau OpenGL vers l'hôte : demande 11 dans FILS.txt, à arbitrer par Coordination (`docs/manual.txt` § 9). Données hors des applications : jeux TEST,
   MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER` ; fabriqué par Alex le 19 déc. sur
-  son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Théière 1 (ORCHESTRE 004, essai du tuyau RAVE de SSS) : livrée le 20 déc., marche sous SSS r70 (Apple Software : 301 images/s, 104 avec texture) ; attente : son journal sur le G4 MDD.
+  son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Théière (ORCHESTRE 004, essai du tuyau RAVE de SSS ; la 2 livrée le 20 déc., pas encore lancée) : la 1 marche sous SSS r70 (Apple Software : 301 images/s, 104 avec texture) ; attente : son journal sur le G4 MDD.
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 

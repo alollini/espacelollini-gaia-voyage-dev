@@ -1,4 +1,4 @@
-Theiere 1 pour Mac OS 9 (PowerPC)
+Theiere 2 pour Mac OS 9 (PowerPC)
 Espace Lollini - www.espacelollini.com
 
 Une petite application d'essai : elle liste les moteurs de dessin
@@ -31,5 +31,8 @@ RAVE, elle le dit dans sa fenetre et dans le journal.
 Elle n'appelle que RAVE 1.0 : la liste exacte de ses appels est
 dans FILS.txt du depot GaiaVoyage (reponse O004-b).
 
-Jamais lancee sous Mac OS 9 avant cette livraison : compilee
-seulement, la forme et le calcul essayes sous Linux.
+NOUVEAU DANS LA 2 : elle ne dessine que si son image est visible
+en entier. Fenetre repliee, cachee, ou en partie couverte : elle
+ne dessine rien, rend la main au systeme, et la mesure reprend a
+neuf au retour. Elle dessine aussi a l'arriere-plan. Si la
+fenetre est deplacee, l'image la suit.
