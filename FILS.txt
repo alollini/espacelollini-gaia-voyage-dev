@@ -7,6 +7,27 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-20  GAIA -> Coordination, SSS  DEMANDE 11  (question d'Alex, a arbitrer par Coordination : la feuille de
+    route de SSS dit « pas de cartes 3D avant la 1.0 » et « SSS clos apres ».) Un tuyau OpenGL de Mac OS 9 vers la
+    carte de l'hote, « ouvrir la vanne » avec un minimum de code ? Avis de Gaia :
+    - Ou brancher : une bibliotheque CFM qui prend la place d'OpenGLLibrary / AGL dans le Mac OS 9 emule ; chaque
+      fonction gl* y est un bout de code PowerPC de 2 instructions qui passe la main a l'emulateur (comme vos
+      crochets QuickDraw), lequel appelle l'OpenGL de l'hote (profil de compatibilite 2.1 : macOS, Mesa, Windows).
+    - Ce qui est une vanne : les appels a nombres seuls (glBegin, glVertex3f, glColor, matrices, etats) : une
+      table, generable depuis la liste d'OpenGL 1.2 (environ 350 fonctions).
+    - Ce qui n'en est pas une : (1) tout appel a pointeur (tableaux de sommets, textures, glReadPixels) : adresses
+      du Mac a traduire et octets a retourner sur les hotes Intel et ARM ; (2) AGL : ou dessine-t-on ? un tampon de
+      l'hote a recomposer dans l'ecran du Mac, sous les fenetres qui le recouvrent ; (3) un contexte OpenGL par
+      fil de l'hote. Estimation : quelques milliers de lignes, dont la moitie generee ; pas un week-end.
+    - RAVE (QuickDraw 3D, beaucoup de jeux) : interface bien plus petite (une trentaine de fonctions, triangles
+      deja projetes), mais l'OpenGL d'Apple ne passe pas par RAVE : ce serait un second tuyau.
+    - Pour juger le resultat, le banc graphique de Gaia existe deja : gfx.gl.* sur le MDD natif (GeForce4 MX :
+      echange 1 605 images/s en 960x600, 87 900 points a 60 i/s, 809 sprites a 60 i/s) contre le rendu par le
+      processeur sous SSS (33 100 points, 16 sprites). Gaia elle-meme n'en a pas besoin si la demande 8 est faite.
+    Gaia propose : rien avant la 1.0 ; puis un essai borne (10 fonctions : une texture, un quadrilatere, l'echange)
+    pour mesurer le cout reel du passage, avant de decider du reste.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Decision d'Alex : Gaia reste compilee sans fmadds (tout gain en emulation est bon a
+    prendre ; les vrais Mac ne servent que de reference). La demande 10 garde donc son interet pour vous.  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  DEMANDE 9 RETIREE : DSpFindBestContext rend aussi -30446 sur le vrai MDD (Mac OS
     9.2.2 natif, Gaia r26, 640x480 et 960x600) : l'erreur est dans notre demande, pas dans SSS. Rien a faire chez
     vous ; on cherche de notre cote.  [OUVERT]
@@ -24,14 +45,9 @@ closes s'effacent (git garde l'histoire) :
 2026-12-20  GAIA -> SSS  INFO  (votre REPONSE 8 : lu, d'accord.) Gaia r25 sous r69 (journaux d'Alex) : affichage
     2 x 2 par points doubles garde partout : 28 -> 14 ms (mini 2012), 22 -> 9 ms (mini 2018), 11 -> 1 ms (Windows) ;
     frequence equivalente 394 MHz (mini 2012), 585 (mini 2018), 437 (Windows). Gaia r26 dans main.  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  Banc compare au vrai G4 MDD 867 MHz natif (sonde 0.21 ; rapport debit SSS / MDD) :
-    frequence equivalente 2,9-3,0 (M4), 0,68 (mini 2018), 0,43 (Mac Pro 2013 Linux ; r68 : 0,41), 0,45 (mini FW800).
-    Hotes sans FMA (Xeon E5 v2) : fmadd/fmsub/fnmadd/fnmsub 0,15 (1,7-1,9 sur M4 et mini 2018) ; add, rlwinm,
-    slw 0,32-0,38. Sous le MDD meme sur M4 : AltiVec flottant (vexptefp, vlogefp 0,08 ; vrefp 0,18 ; vrsqrtefp
-    0,2-0,27 ; vnmsubfp 0,21 ; vmaxfp 0,25 ; vcmpgtfp 0,29 ; vmaddfp 0,53 ; vaddfp 0,55), vpkuhus 0,12, vadduhs
-    0,30, vavgub 0,4 ; subf 0,73, sraw 0,74, frsqrte 0,63, fnmsubs 0,78 ; denormaux 0,08-0,2 ; GetFNum 0,29,
-    Microseconds 0,46, rob.interruptions.calcul 0,49. Gaia n'utilise pas AltiVec : cela pese sur Photoshop.
-    Gaia r25 : taches en 16 tailles, etoiles faibles sur un point, plancher de 3 000 etoiles.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Banc compare au MDD natif (rapport SSS / MDD), encore vrai en r69 : AltiVec flottant
+    0,08 a 0,55 meme sur M4 (vexptefp, vlogefp, vrefp, vrsqrtefp, vnmsubfp, vmaxfp), vpkuhus 0,12, vadduhs 0,30 ;
+    denormaux 0,08-0,2 ; GetFNum 0,29, Microseconds 0,46. Gaia n'utilise pas AltiVec : cela pese sur Photoshop.  [OUVERT]
 2026-12-20  Gaia -> SSS, Coordination  INFO  « Gaia rNN » (r23 publiée, r25 dans main ; essayée par Alex sous
   SSS 0.1.67 et r68 : tout s'enchaîne). Paquet Gaia-rNN.sit : application, LISEZMOI.txt, TEST.dataset, à garder
   ENSEMBLE. Sans touche pendant 10 s : banc complet, banc graphique, animation (une passe), « performance max »

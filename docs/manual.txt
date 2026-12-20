@@ -233,6 +233,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   (22 ms pour 8 000 comme pour 45 000) : cause non établie (pas la dichotomie : vérifié sous Linux).
   Piste r27 : affichage par OpenGL sur les vrais Mac (texture + agrandissement lissé par la carte).
   r26 publiée par Alex le 20 déc.
+- 2026-12-20 (soir, suite) Décision d'Alex : le noyau reste sans fmadds (le but est la
+  performance en émulation ; les vrais Mac ne sont que la référence). Question d'Alex : un tuyau
+  OpenGL de Mac OS 9 vers la carte de l'hôte dans SSS : avis technique écrit dans FILS.txt
+  (demande 11, à arbitrer par Coordination : hors feuille de route de SSS avant la 1.0).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

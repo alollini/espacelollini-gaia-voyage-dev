@@ -24,7 +24,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
 - État : r26 publiée le 20 déc. (et donnees-2). Suite (r27) : affichage par OpenGL sur les vrais Mac OS 9,
-  DrawSprocket (erreur -30446 de notre côté), fmadds à remettre (`docs/manual.txt` § 9). Données hors des applications : jeux TEST,
+  DrawSprocket (erreur -30446 de notre côté) ; le noyau Mac OS 9 reste sans fmadds (décision d'Alex : priorité à l'émulation) ;
+  tuyau OpenGL vers l'hôte : demande 11 dans FILS.txt, à arbitrer par Coordination (`docs/manual.txt` § 9). Données hors des applications : jeux TEST,
   MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER` ; fabriqué par Alex le 19 déc. sur
   son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Attente : un lancement de Gaia sur le G4 MDD.
 
