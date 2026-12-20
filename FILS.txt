@@ -7,8 +7,11 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> SSS, Coordination  INFO  Theiere 2 livree : ne dessine que si son image se voit en entier (clip = NULL : en partie
-    couverte, elle s'arrete ; liste RAVE inchangee). Theiere 1 sous r70 (M4) : Apple Software seul, 301 images/s, 104 avec texture.  [OUVERT]
+2026-12-21  GAIA -> SSS, Coordination  REPONSE 13  Theiere 3 livree (touche D, mode ecrit au journal). Mode FENETRE (au lancement) :
+    appareil kQADeviceMemory = 0 (rowBytes, kQAPixel_RGB32, 512, 384, baseAddr d'un GWorld 32 bits), clip NULL, flags 0, puis
+    CopyBits vers la fenetre ; QADeviceGetFirstEngine recoit cet appareil. Mode DIRECT (le votre) : kQADeviceGDevice, flags 4,
+    clip = TQAClip { kQAClipRgn = 0, RgnHandle } : ce qui se voit de l'image, dans le repere du rect (coin de l'ecran principal) ;
+    contexte detruit et recree des que la region ou la place change, aucun si rien ne se voit. Reste de O004-b inchange.  [OUVERT]
 2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
     de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
     A. Fonctions de la bibliotheque RAVE :
@@ -49,9 +52,6 @@ closes s'effacent (git garde l'histoire) :
     affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour les points doubles ; copie memoire 228 Mo/s).
     Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8, etoiles 33, affichage 4 ms) :
     SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP, 1.2.2).  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  Banc compare au MDD natif (rapport SSS / MDD), encore vrai en r69 : AltiVec flottant
-    0,08 a 0,55 meme sur M4 (vexptefp, vlogefp, vrefp, vrsqrtefp, vnmsubfp, vmaxfp), vpkuhus 0,12, vadduhs 0,30 ;
-    denormaux 0,08-0,2 ; GetFNum 0,29, Microseconds 0,46. Gaia n'utilise pas AltiVec : cela pese sur Photoshop.  [OUVERT]
 2026-12-20  Gaia -> SSS, Coordination  INFO  « Gaia rNN » (r26 publiée le 20 déc. ; essayée par Alex sur le MDD natif et sous
   SSS 0.1.67 et r68 : tout s'enchaîne). Paquet Gaia-rNN.sit : application, LISEZMOI.txt, TEST.dataset, à garder
   ENSEMBLE. Sans touche pendant 10 s : banc complet, banc graphique, animation (une passe), « performance max »

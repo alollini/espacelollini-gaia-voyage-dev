@@ -1,4 +1,4 @@
-Theiere 2 pour Mac OS 9 (PowerPC)
+Theiere 3 pour Mac OS 9 (PowerPC)
 Espace Lollini - www.espacelollini.com
 
 Une petite application d'essai : elle liste les moteurs de dessin
@@ -6,13 +6,14 @@ RAVE de ce Mac OS (rendu logiciel d'Apple, carte du Mac, ou carte
 de l'hote sous ShapeShiftShaver), fait tourner la meme theiere sur
 chacun et compte les images par seconde.
 
-SANS RIEN TOUCHER : lancer "Theiere". Chaque moteur tourne 8
-secondes sans texture, puis 8 secondes avec (un damier). Ensuite
-l'application reste sur le premier moteur.
+SANS RIEN TOUCHER : lancer "Theiere". Dans chaque mode, chaque
+moteur tourne 8 secondes sans texture, puis 8 secondes avec (un
+damier). Ensuite l'application reste sur le premier moteur.
 
 A LA MAIN (une touche arrete le tour automatique) :
   Tab ou Espace   moteur suivant (ou menu Moteur)
   T               texture oui / non
+  D               mode fenetre / direct
   Cmd-W, Cmd-Q    fermer, quitter (ou Echap, ou q)
 La fenetre se deplace ; l'image la suit.
 
@@ -20,7 +21,7 @@ LE JOURNAL, a cote de l'application :
   Theiere-AAMMJJHHMMSS.txt  (annee, mois, jour, heure, minute,
   seconde du lancement). Texte ASCII, lisible par SimpleText.
   Une ligne MOTEUR par moteur trouve (nom, vendeur, options).
-  Une ligne ESSAI par moteur et par mode : images, duree,
+  Une ligne ESSAI par mode, par moteur et par texture : images, duree,
   images par seconde (moyenne, mini, maxi), ou l'erreur.
 C'est ce fichier qu'il faut renvoyer.
 
@@ -31,8 +32,14 @@ RAVE, elle le dit dans sa fenetre et dans le journal.
 Elle n'appelle que RAVE 1.0 : la liste exacte de ses appels est
 dans FILS.txt du depot GaiaVoyage (reponse O004-b).
 
-NOUVEAU DANS LA 2 : elle ne dessine que si son image est visible
-en entier. Fenetre repliee, cachee, ou en partie couverte : elle
-ne dessine rien, rend la main au systeme, et la mesure reprend a
-neuf au retour. Elle dessine aussi a l'arriere-plan. Si la
-fenetre est deplacee, l'image la suit.
+NOUVEAU DANS LA 3 : la theiere reste dans sa fenetre. Deux modes,
+touche D (ou menu Moteur), le mode est ecrit dans le journal :
+  fenetre (au lancement) : l'image est faite en memoire puis
+    copiee dans la fenetre par QuickDraw. Fenetres devant,
+    deplacement, enroulement : rien ne deborde.
+  direct (celui des jeux) : l'image est faite a l'ecran, limitee
+    a ce qui se voit de la fenetre.
+Sans rien toucher, le tour fait les deux modes (32 s par moteur).
+Rien n'est dessine si rien ne se voit. Les images ne comptent
+dans les mesures que si l'image est entiere a l'ecran et la
+Theiere au premier plan : pendant le tour, ne rien poser devant.

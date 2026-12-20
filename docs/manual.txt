@@ -140,9 +140,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Théière 1 (brouillon 3 lu le 20 déc.) : fenêtre ordinaire déplaçable, case de fermeture, Cmd-W et Cmd-Q,
   menus Fichier et Moteur. Ecarts : la fenêtre ne se rouvre pas à sa dernière place (pas de réglage gardé),
   pas de menu Edition (rien à copier).
-- Théière 2 : ne dessine que si son image est visible en entier (repliée, cachée ou en partie couverte : rien, et
-  attente longue). Ecart à la règle de Coordination (« une partie visible ») : sans région de découpe, RAVE peindrait
-  sur la fenêtre qui la couvre ; la découpe (TQAClip) ajouterait un cas à servir par SSS : à décider par Coordination.
+- Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
+  L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
 - r23, choix du jeu de données (relu le 19 déc. : brouillon 2 inchangé) : touches
   fixes 1 TEST, 2 MINIMAL, 3 MEDIUM, 4 ENORME (1.1 : rien ne change de place) ;
@@ -252,6 +251,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Perf max M4 : 21 à 30 images/s en 960 x 540 ; équivalent 2 571 MHz.
 - 2026-12-20 (22 h) Théière 2 : visibilité (visRgn), suit la fenêtre déplacée sans nous (UX fixer), dessine à
   l'arrière-plan ; images d'Alex : théière correcte sous r70. Compilée, pas lancée.
+- 2026-12-20 (minuit) Théière 3 (demande de Coordination, DEMANDE 13 de SSS) : deux modes, touche D ; mesures seulement
+  image entière et au premier plan ; le tour fait les deux modes. Non vérifié : le repère de la région de découpe
+  (RAVE.h ne le dit pas ; pris égal à celui du rectangle), l'appareil mémoire sans double tampon. Compilée, pas lancée.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
