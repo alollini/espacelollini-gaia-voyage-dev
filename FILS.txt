@@ -7,8 +7,7 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> SSS  INFO  Theiere 1 livree a Alex (Theiere-1.sit ; source Portable/mac9/theiere.c) : compilee, pas
-    encore lancee sous Mac OS 9. Fenetre 512 x 384 a l'ecran principal, tampon double, 960 triangles par image.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Theiere 1 livree a Alex (Theiere-1.sit, Portable/mac9/theiere.c) : compilee, jamais lancee.  [OUVERT]
 2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
     de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
     A. Fonctions de la bibliotheque RAVE :
