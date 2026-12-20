@@ -4,6 +4,7 @@
 # lisible par SimpleText) et, r23, le jeu de données TEST.dataset (l'application le lit à côté d'elle).
 # Utilisé par le workflow « build » de GitHub (et à la main) :
 #   python3 Outils/paquet_sonde.py GaiaSonde.bin Portable/mac9/LISEZMOI_sonde.txt r23 Gaia-r23.sit [jeux/TEST.dataset]
+#   python3 Outils/paquet_sonde.py Theiere.bin Portable/mac9/LISEZMOI_theiere.txt 1 Theiere-1.sit - Theiere
 # 0.20 (règle d'Alex) : tout nom qui arrive sous Mac OS 9 (le .sit lui-même et ce qu'il contient) : 31 caractères au
 # plus, extension comprise, ASCII pur, sans « : » ni « / » ni « * » ; sinon le paquet n'est pas fait.
 import os
@@ -14,7 +15,8 @@ from fairesit import ecrire_sit, date_mac
 from macbin import lire_macbinary
 
 binaire, lisez, version, sortie = sys.argv[1:5]
-jeu = sys.argv[5] if len(sys.argv) > 5 else None
+jeu = sys.argv[5] if len(sys.argv) > 5 and sys.argv[5] != '-' else None
+nom_app = sys.argv[6] if len(sys.argv) > 6 else 'Gaia ' + version   # la Théière (ORCHESTRE 004) : « - Theiere »
 
 
 def nom_mac9(nom):
@@ -55,7 +57,7 @@ def corriger_pef(data, chemin_xcoff):
     sys.exit('pas de section de données dans le conteneur PEF : paquet pas fait')
 
 
-for n in (os.path.basename(sortie), 'Gaia ' + version, 'LISEZMOI.txt', 'TEST.dataset'):
+for n in (os.path.basename(sortie), nom_app, 'LISEZMOI.txt', 'TEST.dataset'):
     nom_mac9(n)
 app = lire_macbinary(binaire)
 xcoff = os.path.splitext(binaire)[0] + '.xcoff'       # à côté du .bin, dans le dossier de construction
@@ -68,7 +70,7 @@ if any(c > 126 or (c < 32 and c not in (9, 10, 13)) for c in texte):
 texte = texte.replace(b'\r\n', b'\n').replace(b'\n', b'\r')
 d = date_mac()
 fichiers = [
-    dict(nom='Gaia ' + version, type=app['type'], createur=app['createur'], drapeaux=0,
+    dict(nom=nom_app, type=app['type'], createur=app['createur'], drapeaux=0,
          data=app['data'], rsrc=app['rsrc'], cdate=d, mdate=d),
     dict(nom='LISEZMOI.txt', type=b'TEXT', createur=b'ttxt', drapeaux=0, data=texte, rsrc=b'', cdate=d, mdate=d)]
 if jeu:                                                 # r23 : le jeu de données, tel quel (contrôlé : GVDS, taille)

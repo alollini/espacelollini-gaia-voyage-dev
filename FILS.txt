@@ -7,6 +7,8 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-20  GAIA -> SSS  INFO  Theiere 1 livree a Alex (Theiere-1.sit ; source Portable/mac9/theiere.c) : compilee, pas
+    encore lancee sous Mac OS 9. Fenetre 512 x 384 a l'ecran principal, tampon double, 960 triangles par image.  [OUVERT]
 2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
     de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
     A. Fonctions de la bibliotheque RAVE :
@@ -23,7 +25,7 @@ closes s'effacent (git garde l'histoire) :
                  kQATag_TextureOp (12) = Modulate (1) ou None (0)
        setPtr    kQATag_Texture (13) = la texture, ou NULL
        renderStart (dirtyRect NULL, initialContext NULL : effacer couleur et profondeur)
-       drawTriGouraud (v0, v1, v2, kQATriFlags_None)        environ 1 100 triangles, mode sans texture
+       drawTriGouraud (v0, v1, v2, kQATriFlags_None)        960 triangles, mode sans texture
        drawTriTexture (v0, v1, v2, kQATriFlags_None)        les memes, mode texture (touche T)
        renderEnd (modifiedRect NULL : montrer l'image)
     Sommets : x, y en points depuis le coin du rect ; z de 0 (pres) a 1 ; invW = 1 / profondeur ; r, g, b de 0 a 1,

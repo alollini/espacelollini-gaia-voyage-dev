@@ -72,3 +72,12 @@ set_source_files_properties(banc_sss.c instructions.c PROPERTIES COMPILE_OPTIONS
 # fond du ciel en sont faits. Coût sur un vrai G4 : une instruction de plus par produit-somme (quelques %). Les
 # bancs et les empreintes (sonde.c, banc_sss.c, instructions.c) ne changent pas : ils mesurent toujours fmadd.
 set_source_files_properties(../noyau.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+
+# ---- La Théière (ORCHESTRE 004) : moteurs RAVE et images par seconde ; rien du noyau de Gaia
+add_application(Theiere
+    theiere.c
+    ../maths.c
+    theiere.r
+    CREATOR "GVth")
+target_compile_options(Theiere PRIVATE -O2 -ffunction-sections -Wno-multichar)
+set_target_properties(Theiere PROPERTIES LINK_FLAGS "-Wl,-gc-sections")

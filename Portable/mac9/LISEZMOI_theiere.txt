@@ -1,0 +1,35 @@
+Theiere 1 pour Mac OS 9 (PowerPC)
+Espace Lollini - www.espacelollini.com
+
+Une petite application d'essai : elle liste les moteurs de dessin
+RAVE de ce Mac OS (rendu logiciel d'Apple, carte du Mac, ou carte
+de l'hote sous ShapeShiftShaver), fait tourner la meme theiere sur
+chacun et compte les images par seconde.
+
+SANS RIEN TOUCHER : lancer "Theiere". Chaque moteur tourne 8
+secondes sans texture, puis 8 secondes avec (un damier). Ensuite
+l'application reste sur le premier moteur.
+
+A LA MAIN (une touche arrete le tour automatique) :
+  Tab ou Espace   moteur suivant (ou menu Moteur)
+  T               texture oui / non
+  Cmd-W, Cmd-Q    fermer, quitter (ou Echap, ou q)
+La fenetre se deplace ; l'image la suit.
+
+LE JOURNAL, a cote de l'application :
+  Theiere-AAMMJJHHMMSS.txt  (annee, mois, jour, heure, minute,
+  seconde du lancement). Texte ASCII, lisible par SimpleText.
+  Une ligne MOTEUR par moteur trouve (nom, vendeur, options).
+  Une ligne ESSAI par moteur et par mode : images, duree,
+  images par seconde (moyenne, mini, maxi), ou l'erreur.
+C'est ce fichier qu'il faut renvoyer.
+
+CE QU'ELLE DEMANDE : Mac OS 9 avec QuickDraw 3D (l'extension
+"QuickDraw 3D RAVE" fournit le rendu logiciel d'Apple). Sans
+RAVE, elle le dit dans sa fenetre et dans le journal.
+
+Elle n'appelle que RAVE 1.0 : la liste exacte de ses appels est
+dans FILS.txt du depot GaiaVoyage (reponse O004-b).
+
+Jamais lancee sous Mac OS 9 avant cette livraison : compilee
+seulement, la forme et le calcul essayes sous Linux.
