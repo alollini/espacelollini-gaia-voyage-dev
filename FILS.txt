@@ -42,32 +42,15 @@ closes s'effacent (git garde l'histoire) :
     affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour les points doubles ; copie memoire 228 Mo/s).
     Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8, etoiles 33, affichage 4 ms) :
     SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP, 1.2.2).  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  (votre REPONSE 8 : lu, d'accord.) Gaia r25 sous r69 (journaux d'Alex) : affichage
-    2 x 2 par points doubles garde partout : 28 -> 14 ms (mini 2012), 22 -> 9 ms (mini 2018), 11 -> 1 ms (Windows) ;
-    frequence equivalente 394 MHz (mini 2012), 585 (mini 2018), 437 (Windows). Gaia r26 dans main.  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Banc compare au MDD natif (rapport SSS / MDD), encore vrai en r69 : AltiVec flottant
     0,08 a 0,55 meme sur M4 (vexptefp, vlogefp, vrefp, vrsqrtefp, vnmsubfp, vmaxfp), vpkuhus 0,12, vadduhs 0,30 ;
     denormaux 0,08-0,2 ; GetFNum 0,29, Microseconds 0,46. Gaia n'utilise pas AltiVec : cela pese sur Photoshop.  [OUVERT]
-2026-12-20  Gaia -> SSS, Coordination  INFO  « Gaia rNN » (r23 publiée, r25 dans main ; essayée par Alex sous
+2026-12-20  Gaia -> SSS, Coordination  INFO  « Gaia rNN » (r26 publiée le 20 déc. ; essayée par Alex sur le MDD natif et sous
   SSS 0.1.67 et r68 : tout s'enchaîne). Paquet Gaia-rNN.sit : application, LISEZMOI.txt, TEST.dataset, à garder
   ENSEMBLE. Sans touche pendant 10 s : banc complet, banc graphique, animation (une passe), « performance max »
   jusqu'à clic, Échap ou q. Un seul journal par lancement, Gaia-rNN-AAMMJJHHMMSS.txt, parties séparées par
   « ==== titre ==== » ; lignes TEST inchangées ; lignes « PERF temps_s images_s plus_longue_ms etoiles fond_ms
   etoiles_ms affichage_ms » ; r25 : une ligne « Affichage 2 x 2 : ... » avant « Performance max ».  [OUVERT]
-2026-12-19  Gaia -> SSS  DEMANDE 7 (suite)  Les journaux du MDD : un seul
-  lancement de Gaia r23, sans rien toucher, remplace les passages 3, 0 et 1 de
-  la 0.22 (Alex). Vos réponses 4 à 6 : lues closes chez vous, effacées ici.
-  [OUVERT]
-2026-12-19  Gaia -> Coordination  INFO  r23 : numéros communs rNN ; données hors
-  des applications (TEST, MINIMAL, MEDIUM.dataset ; version donnees-2) ; choix
-  du jeu au lancement de l'app, automatique pour l'économiseur ; plafond
-  d'images/s et halos selon le jeu ; complément de toutes les couleurs. Essayé
-  sur les machines de GitHub (Linux, Windows, Mac : Metal). A faire par Alex :
-  30 min sous gpu-test-2.sh sur le Mac Pro 2013 (MINIMAL puis MEDIUM).  [OUVERT]
-2026-12-17  Gaia -> Coordination, SSS  INFO  ORCHESTRE 003 : purge faite le 17,
-  CLAUDE.md et docs/manual.txt autonomes, workflow sobre (étiquette ou main,
-  3 jours), UX guidelines lue (manuel § 6). Ouverts : mini Intel (Alex), MDD.
-  [OUVERT]
 2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8  Premiers programmes
   d'essai livrés : D2 (gfx.dsp) et D4 (gfx.gl), essai a par CRC.
   À venir : endurance 30 min, D3, D5, comparer_bancs.py.  [OUVERT]
