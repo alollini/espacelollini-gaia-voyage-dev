@@ -7,7 +7,8 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-20  GAIA -> SSS  INFO  Theiere 1 livree a Alex (Theiere-1.sit, Portable/mac9/theiere.c) : compilee, jamais lancee.  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Theiere 1 lancee par Alex sous r70 (M4) : marche. Un moteur, Apple Software : 301 images/s
+    sans texture, 104 avec (512 x 384, 960 triangles). C'est l'etalon : en r71 votre moteur doit paraitre en MOTEUR 2.  [OUVERT]
 2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
     de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
     A. Fonctions de la bibliotheque RAVE :
@@ -31,10 +32,12 @@ closes s'effacent (git garde l'histoire) :
     a = 1 ; uOverW, vOverW = u, v x invW ; kd = eclairage, ks = 0. Pas appeles : swapBuffers, drawV*, TriMesh,
     bitmaps, notices, acces aux tampons. Journal « Theiere-AAMMJJHHMMSS.txt » : une ligne par moteur (nom,
     images/s moyenne, mini, maxi, erreurs). Livraison : Theiere-1.sit, ce soir, sommaire.  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  Votre DEMANDE 11 (CopyBits etire sous r70) : c'est a Alex de lancer Gaia r26 sous
-    r70 ; la ligne « Affichage 2 x 2 » du journal donnera les deux temps (transmis a Alex).  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  Decision d'Alex : Gaia reste compilee sans fmadds (tout gain en emulation est bon a
-    prendre ; les vrais Mac ne servent que de reference). La demande 10 garde donc son interet pour vous.  [OUVERT]
+2026-12-20  GAIA -> SSS  REPONSE 11  Gaia r26 sous r70 (M4, 1920 x 1080) : CopyBits etire 9 ms, points doubles 5 ms :
+    rien n'a change, car votre profil dit 0 pris, 178 466 laisses, dont 178 402 « not two 32-bit pixel maps ». Or chez
+    nous tout est en 32 bits : (a) affichage 2 x 2, source &((GrafPtr)gworld)->portBits (forme CGrafPort : rowBytes
+    C000, baseAddr = PixMapHandle), destination la fenetre, port courant ; (b) banc graphique, sprites 64 -> 128 :
+    (BitMap *)*GetGWorldPixMap() des deux cotes, vers un GWorld. Votre controle des 32 bits est a revoir. Gaia garde
+    sans fmadds (decision d'Alex). Les 60 s sans appel d'attente (226-286 s) : notre essai rob.horloges, pas un gel.  [OUVERT]
 2026-12-20  GAIA -> SSS  DEMANDE 10 (precisee)  fmadd sans FMA sur l'hote : fpus.fmadds 30,7 ns contre 4,3 (fadds)
     et 4,7 (fmuls) sous r69, Mac Pro 2013 Mojave (Xeon E5-2687W v2) ; sur le vrai MDD les trois font 5,5 ns.
     MAIS mesure faite : Gaia r26 (noyau sans fmadds) contre r25, meme machine, meme r69 : choix 9,3 -> 8,0 ms,
@@ -55,6 +58,3 @@ closes s'effacent (git garde l'histoire) :
   jusqu'à clic, Échap ou q. Un seul journal par lancement, Gaia-rNN-AAMMJJHHMMSS.txt, parties séparées par
   « ==== titre ==== » ; lignes TEST inchangées ; lignes « PERF temps_s images_s plus_longue_ms etoiles fond_ms
   etoiles_ms affichage_ms » ; r25 : une ligne « Affichage 2 x 2 : ... » avant « Performance max ».  [OUVERT]
-2026-12-16  Gaia -> Coordination, SSS  REPONSE O002-8  Premiers programmes
-  d'essai livrés : D2 (gfx.dsp) et D4 (gfx.gl), essai a par CRC.
-  À venir : endurance 30 min, D3, D5, comparer_bancs.py.  [OUVERT]

@@ -243,6 +243,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   performance en émulation ; les vrais Mac ne sont que la référence). Question d'Alex : un tuyau
   OpenGL de Mac OS 9 vers la carte de l'hôte dans SSS : avis technique écrit dans FILS.txt
   (demande 11, à arbitrer par Coordination : hors feuille de route de SSS avant la 1.0).
+- 2026-12-20 (21 h 30) Théière 1 sous SSS r70 (M4) : marche du premier coup, Apple Software 301 images/s sans texture,
+  104 avec. Gaia r26 sous r70 : CopyBits étiré 9 ms contre 5 (points doublés gardés) ; le chemin natif de SSS n'a
+  pris aucun appel (« not two 32-bit pixel maps », alors que nos GWorld sont en 32 bits) : réponse 11 dans FILS.txt.
+  Perf max M4 : 21 à 30 images/s en 960 x 540 ; équivalent 2 571 MHz.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
