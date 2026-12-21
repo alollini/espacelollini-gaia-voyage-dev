@@ -280,6 +280,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   unique) ; cases_data.c est fabriqué par CMake (python3 sss/gen_cases.py). Lignes de la Sonde inchangées, de
   « # ShapeShift Probe » à « # done ». Ecarts : RaveCheck n'écrit aucun fichier et ne laisse rien « exprès » en fin.
   Reste : les essais du réseau. Non vérifié : rien de cela n'a tourné sous Mac OS 9.
+- 2026-12-21 (18 h) Premier lancement de Gaia r27 (SSS r74, M4 ; THEIERE, RAVECHECK, VISUEL) : tout marche, journal
+  complet. Retouches : options RAVE en hexadécimal, durées au dixième, verdict de RAVECHECK plus court (coupé à 118).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

@@ -53,6 +53,14 @@ static Ptr symbole(const char *nom) {
     return adresse;
 }
 
+static void t_hex(Texte *t, unsigned long v) {     /* 8 chiffres hexadécimaux, comme RaveCheck */
+    char c[9];
+    int i;
+    for (i = 7; i >= 0; i--) { c[i] = "0123456789abcdef"[v & 15]; v >>= 4; }
+    c[8] = 0;
+    t_ajout(t, c);
+}
+
 static ThVu vu[TH_MAX_S];
 static QAVGouraud sg[TH_MAX_S];
 static QAVTexture st[TH_MAX_S];
@@ -131,8 +139,8 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
             if (!i) { noms[n][0] = '?'; noms[n][1] = 0; }
             t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " "); t_entier(t, n + 1); t_ajout(t, " : "); t_ajout(t, noms[n]);
             t_ajout(t, " ; vendeur "); t_entier(t, vendeur); t_ajout(t, ", moteur "); t_entier(t, ident);
-            t_ajout(t, ", revision "); t_entier(t, revision); t_ajout(t, " ; options "); t_entier(t, options[n]);
-            t_ajout(t, ", rapides "); t_entier(t, rapides); t_ajout(t, " ; memoire de textures "); t_entier(t, memoire / 1024);
+            t_ajout(t, ", revision "); t_entier(t, revision); t_ajout(t, " ; options "); t_hex(t, (unsigned long)options[n]);
+            t_ajout(t, ", rapides "); t_hex(t, (unsigned long)rapides); t_ajout(t, " ; memoire de textures "); t_entier(t, memoire / 1024);
             t_ligne(t, " ko");
             n++;
             m = suivant(&app, m);

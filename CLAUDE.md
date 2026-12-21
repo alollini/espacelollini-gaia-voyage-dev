@@ -25,7 +25,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
 - État : r26 publiée le 20 déc. (et donnees-2). r27 en cours (pas publiée) : sous Mac OS 9, UN programme d'essai en un
   seul fichier, `Gaia_r27.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
-  à la fin) ; étapes 1 et 2 livrées le 21 déc., jamais lancées : sept essais, dont la Sonde 1.4 et RaveCheck de SSS (copies
+  à la fin) ; étapes 1 et 2 livrées le 21 déc., lancées sous SSS r74 (THEIERE, RAVECHECK, VISUEL : bon) : sept essais, dont la Sonde 1.4 et RaveCheck de SSS (copies
   intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau (`docs/manual.txt` § 9, FILS.txt). Linux : une application,
   plus d'économiseur d'écran. La Théière 4 reste un outil à part (essais à la main avec UX fixer). Le noyau Mac OS 9
   reste sans fmadds (priorité à l'émulation). Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;

@@ -1002,7 +1002,7 @@ int main(void) {
         {
             Texte l;
             t_init(&l, 240);
-            t_ajout(&l, quitter ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 0); t_ajout(&l, " s ; ");
+            t_ajout(&l, quitter ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 1); t_ajout(&l, " s ; ");
             if (v.b) { v.b[v.n] = 0; t_ajout(&l, v.b); }
             if (l.b) { l.b[l.n] = 0; ligne_resume(pos[e], e, l.b); }
             pf_free(l.b);

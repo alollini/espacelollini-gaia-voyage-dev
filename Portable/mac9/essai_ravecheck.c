@@ -82,9 +82,9 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     t_init(&v, 128);
     if (arret) t_ajout(&v, arret);
     else {
-        t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, nEng); t_ajout(&v, " moteur(s) ; points attendus : ");
-        t_entier(&v, bons); t_ajout(&v, " bons, "); t_entier(&v, differents); t_ajout(&v, differents ? " differents (lignes EXPECT ... DIFFERENT)" : " differents");
-        if (apple < 0) t_ajout(&v, " ; pas de moteur d'Apple a comparer");
+        t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, nEng); t_ajout(&v, " moteurs ; points : ");
+        t_entier(&v, bons); t_ajout(&v, " bons, "); t_entier(&v, differents); t_ajout(&v, differents ? " DIFFERENT" : " different");
+        if (apple < 0) t_ajout(&v, " ; pas de moteur Apple");
     }
     for (i = 0; i < 99 && i < v.n; i++) verdict[i] = v.b[i];
     verdict[i] = 0;

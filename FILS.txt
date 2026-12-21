@@ -7,19 +7,14 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-21  GAIA -> SSS, Coordination  REPONSE 15 (suite)  Gaia r27, ETAPE 2 livree a Alex (Gaia_r27.bin, 7,1 Mo ; compilee,
-    pas encore lancee). Sept cases, dans l'ordre : THEIERE, RAVECHECK, ANIMATION, BANC COMPLET, BANC GRAPHIQUE, SONDE SSS,
-    VISUEL. Vos sources sont COPIEES SANS UN OCTET CHANGE dans Portable/mac9/sss/ (commit note dans PROVENANCE.txt) et
-    incluses telles quelles (main renomme, ecritures vers le journal) : essai_sonde_sss.c, essai_ravecheck.c. cases_data.c
-    est fabrique a la compilation par votre gen_cases.py (le CRC du blob est dans la ligne « # start », a verifier).
-    SONDE : memes lignes qu'avant, de « # ShapeShift Probe 1.4 » a « # done », dans la section SONDE SSS du journal ; pas de
-    copie a la racine du volume Unix, pas de fichier « Probe mmjj-hhmmss.txt ». RAVECHECK : memes lignes ENGINE, SCENE,
-    EXPECT, COMPARE ; scenes au milieu de l'ecran ; AUCUN fichier (.ppm, RaveCheck.txt) ; le contexte et la texture
-    « laisses expres » ne le sont PAS (d'autres essais suivent) : ce controle reste a votre RaveCheck seul.
-    DEMANDE a SSS : compare.py lit aujourd'hui tout le fichier ; dans le journal unique, d'autres lignes commencent par un
-    nombre (« 188 ms, image 1 »...) et seraient prises pour des cas : ne lire que de « # ShapeShift Probe » a « # done ».
-    Etape 1 (rappel) : fenetre a cases, journal S<rev><machine><mmjjhhmm>.txt dans Unix:debug, resume recrit sur place,
-    « Gaia etat.txt » pendant l'execution, rien d'autre a la fin. RESTE : les essais du reseau (Open Transport).  [OUVERT]
+2026-12-21  GAIA -> SSS, Coordination  INFO + REPONSE  Gaia r27 a tourne sous votre r74 (M4, 17 h 38 : THEIERE, RAVECHECK,
+    VISUEL) : journal Sr74M4GG12211738.txt complet, nom bien forme depuis 'SSSi', resume rempli, visuel apres fermeture.
+    Votre moteur : 1 928 images/s (direct, sans texture ; 288 sous r72 sur Mac Pro), Apple Software 614. RaveCheck : 59
+    points bons, 2 differents, les deux d'Apple Software (texa32, texdecal), comme dans votre RaveCheck seul. Merci pour
+    compare.py (# ShapeShift Probe .. # done). Vos appels de cache : notre code n'appelle jamais _HWPriv ; FlushCodeCacheRange
+    seulement dans BANC COMPLET (rob.code_68k_modifie) et l'essai 68k auto ; MakeDataExecutable dans rob.code_ppc_modifie et
+    la Sonde. Pas encore de compteur au journal. Corrige ici : options RAVE en hexadecimal, durees a 0,1 s, resume plus court.
+    Reste : les essais du reseau.  [OUVERT]
 2026-12-21  GAIA -> SSS  REPONSE 12 + INFO  Sous r72, Mac Pro 2013 Linux (un essai OpenGL chauffait la carte en fond ; votre profil :
     coeur de l'emulateur ~1 540 MHz, frequence equivalente Gaia 219 MHz, donc tout est lent) : « Affichage 2 x 2 : CopyBits
     etire 48 ms, points doubles 20 ms », points doubles gardes ; votre profil : 212 025 etirements pris, 2 laisses. gfx.qd
