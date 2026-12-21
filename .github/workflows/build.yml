@@ -5,8 +5,8 @@
 #   GaiaVoyage-<v>-Mac-Catalina.zip       Metal, Intel seul, macOS 10.15 et plus récent (Mac mini 2012)
 #   GaiaVoyage-<v>-Windows.zip            Direct3D 11, Windows 10 et 11 (x86-64)
 #   GaiaVoyage-<v>-Linux-x86_64.tar.gz    OpenGL 4.3, X11 (Q4OS/TDE, Debian, Ubuntu, Xfce, MATE)
-#   Gaia-<v>.sit                          « Gaia rNN » (l'ancienne sonde) pour ShapeShiftShaver et Mac OS 9.0.4 (PowerPC),
-#                                         avec TEST.dataset ; noms de 31 caractères au plus
+#   Gaia_<v>.bin                          « Gaia rNN », le programme d'essai unique pour ShapeShiftShaver et Mac OS 9.0.4
+#                                         (PowerPC) : un seul fichier MacBinary, catalogue compris (r27)
 # r23 : les données ne sont plus dans les paquets, sauf MINIMAL.dataset (16 Mo). Le premier travail (« jeux ») appelle
 # le workflow « datasets » : il fabrique les jeux, et avec « Publish Release » publie « donnees-2 » si elle n'existe pas
 # encore (TEST, MINIMAL, MEDIUM à télécharger à part). Version « r23 », étiquette « r23 ».
@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: "r26"
+  VERSION: "r27"
 
 jobs:
   jeux:
@@ -222,11 +222,11 @@ jobs:
           make -j2
           S=$(sed -n 's/.*GV_VERSION *"\([r0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
           test "$S" = "$VERSION"                    # le même numéro partout (noyau.h, gv.h, ce fichier)
-          python3 ../Outils/paquet_sonde.py GaiaSonde.bin ../Portable/mac9/LISEZMOI_sonde.txt "$S" "../Gaia-$S.sit" ../jeux/TEST.dataset
+          python3 ../Outils/paquet_sonde.py GaiaSonde.bin - "$S" "../Gaia_$S.bin"
       - uses: actions/upload-artifact@v4
         with:
           name: sonde
-          path: Gaia-*.sit
+          path: Gaia_*.bin
           retention-days: 3
 
   # Essai de la signature de l'étiquette (secret SIGNING_KEY), sans rien construire ni publier.

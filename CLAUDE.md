@@ -23,11 +23,13 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r26 publiée le 20 déc. (et donnees-2). Suite (r27) : affichage par OpenGL sur les vrais Mac OS 9,
-  DrawSprocket (erreur -30446 de notre côté) ; le noyau Mac OS 9 reste sans fmadds (décision d'Alex : priorité à l'émulation) ;
-  tuyau OpenGL vers l'hôte : demande 11 dans FILS.txt, à arbitrer par Coordination (`docs/manual.txt` § 9). Données hors des applications : jeux TEST,
-  MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER` ; fabriqué par Alex le 19 déc. sur
-  son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Théière 4 (ORCHESTRE 004, essai du tuyau RAVE de SSS, modes fenêtre et direct) : la 3 marche sous SSS r72 (moteur de SSS 288 images/s, Apple Software 98 sur le Mac Pro 2013). Voulu par Alex pour r27 : réunir Gaia, la Théière et les autres outils, un seul journal dans UNIX/debug.
+- État : r26 publiée le 20 déc. (et donnees-2). r27 en cours (pas publiée) : sous Mac OS 9, UN programme d'essai en un
+  seul fichier, `Gaia_r27.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
+  à la fin) ; étape 1 livrée le 21 déc., jamais lancée ; étape 2 à faire : sonde 1.4 et RaveCheck de SSS (tools/probe,
+  tools/ravecheck de son dépôt), essais du réseau (`docs/manual.txt` § 9, FILS.txt REPONSE 15). Linux : une application,
+  plus d'économiseur d'écran. La Théière 4 reste un outil à part (essais à la main avec UX fixer). Le noyau Mac OS 9
+  reste sans fmadds (priorité à l'émulation). Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;
+  ENORME : `bash Outils/enorme.sh DOSSIER` (fait par Alex le 19 déc., 113,6 M d'étoiles, 975 Mo, pas publié).
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 
@@ -62,11 +64,11 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) : seul le
   workflow « build » le fait (case « Publish Release »).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
-- Mac OS 9 : livrer un .sit (application + lisez-moi + TEST.dataset depuis r23) ; lisez-moi en ASCII pur, retours CR ;
-  journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit
+- Mac OS 9 : Gaia se livre en un seul fichier MacBinary, `Gaia_rNN.bin`, sans lisez-moi (r27) ; la Théière en .sit
+  (application + lisez-moi en ASCII pur, retours CR). Journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit
   lui-même, ce qu'il contient, les fichiers créés par l'app) : 31 caractères au plus, extension
   comprise, ASCII pur, sans « : / * » (Outils/paquet_sonde.py refuse sinon).
-- Sonde Mac OS 9 : toujours livrer le .sit fait par Outils/paquet_sonde.py (il corrige la taille des données
+- Gaia Mac OS 9 : toujours livrer le fichier fait par Outils/paquet_sonde.py (il corrige la taille des données
   du conteneur PEF, que MakePEF de Retro68 donne parfois trop courte de 8 à 24 octets : PLAN.txt § 29.4).
   Code nouveau du banc graphique : le passer d'abord par Outils/essai_banc_graphique.c (Linux, ASan).
 - Mac Pro 2013 (Q4OS, radeon, OpenGL 4.5, pas de Vulkan) : sous Linux, OpenGL par

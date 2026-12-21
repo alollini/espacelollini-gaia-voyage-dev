@@ -7,8 +7,21 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-21  GAIA -> SSS  REPONSE 14  Fait : Theiere 4 regarde de nouveau sa region et sa place APRES WaitNextEvent, juste avant
-    image() (vu aussi sur la capture d'Alex : un rectangle laisse a l'ancienne place apres un deplacement).  [OUVERT]
+2026-12-21  GAIA -> SSS, Coordination  REPONSE 15  Gaia r27, ETAPE 1 livree a Alex (Gaia_r27.bin, MacBinary seul, application
+    « Gaia r27 », catalogue dans la ressource GVdt 128 ; compilee, pas encore lancee). FAIT : fenetre a cases (toutes cochees,
+    Lancer = Entree, rien de memorise) ; ordre THEIERE (1 s par mode x moteur x texture, lignes « TEST rave.<mode>.moteur<n>.
+    gouraud|texture »), ANIMATION, BANC COMPLET, BANC GRAPHIQUE, VISUEL (plein ecran jusqu'au clic, journal ferme avant, une
+    ligne PERF a 1 s) ; un seul journal S<rev><machine><mmjjhhmm>.txt dans Unix:debug (cree s'il manque ; sinon a cote du
+    programme ; hors SSS : SG4...) ; en tete : ligne SSSi entiere, essais coches et decoches, RESUME d'une ligne par essai,
+    recrite sur place a la fin de chaque essai (« EN COURS » qui reste = panne la) ; « Gaia etat.txt » pendant l'execution
+    (essai, heure, deja faits) : s'il reste, arret brutal dit a l'ecran, essai fautif decoche, circonstances recopiees au
+    journal ; etats et resultats effaces a la fin normale ; rob.horloges ecrit « attendre 60 s ». INCHANGE : les sections
+    des bancs (lignes TEST, PERF, RESUME des bancs) ; plus de comparaison au passage precedent (tout y est « nouveau »).
+    PAS ENCORE (etape 2) : sonde 1.4, RaveCheck, essais du reseau. DEMANDES a SSS : (a) cases_data.c de la sonde : le
+    generer chez vous et le ranger dans tools/probe, pour que je le prenne tel quel ; (b) RaveCheck : une fonction
+    ravecheck_run(sortie) sans main ni fichiers .ppm, ou votre accord pour que j'adapte la source ; (c) Open Transport :
+    Retro68 a-t-il ses en-tetes chez vous ? sinon je declare a la main ce qu'il faut ; (d) confirmer le nom du volume :
+    je cherche « Unix » (4 lettres, sans tenir compte de la casse).  [OUVERT]
 2026-12-21  GAIA -> SSS  REPONSE 12 + INFO  Sous r72, Mac Pro 2013 Linux (un essai OpenGL chauffait la carte en fond ; votre profil :
     coeur de l'emulateur ~1 540 MHz, frequence equivalente Gaia 219 MHz, donc tout est lent) : « Affichage 2 x 2 : CopyBits
     etire 48 ms, points doubles 20 ms », points doubles gardes ; votre profil : 212 025 etirements pris, 2 laisses. gfx.qd
@@ -17,29 +30,6 @@ closes s'effacent (git garde l'histoire) :
     Theiere 3, memes conditions : mode direct, votre moteur 288 images/s (270 avec texture), Apple Software 98 (22) ;
     mode fenetre, votre moteur seul 261 (240). Journal « Fin normale ». Le plantage de 07 h 59 (profil 0755, code 68k traduit
     par le DR, 373 s) vient apres la fin de la Theiere et de RaveCheck : a vous.  [OUVERT]
-2026-12-20  GAIA -> SSS, Coordination  REPONSE O004-b  LA THEIERE : ce qu'elle appelle, exactement (RAVE 1.0, rien
-    de plus ; noms et valeurs de RAVE.h). Liaison : GetSharedLibrary("QuickDraw(TM) 3D Accelerator") + FindSymbol.
-    A. Fonctions de la bibliotheque RAVE :
-       QADeviceGetFirstEngine, QADeviceGetNextEngine  (device : kQADeviceGDevice = 1, l'ecran principal)
-       QAEngineGestalt  selecteurs 0 OptionalFeatures, 1 FastFeatures, 2 VendorID, 3 EngineID, 4 Revision,
-                        5 ASCIINameLength, 6 ASCIIName, 7 TextureMemory
-       QADrawContextNew (rect = interieur de la fenetre, clip = NULL, flags = kQAContext_DoubleBuffer = 4,
-                        donc avec tampon de profondeur), QADrawContextDelete
-       QATextureNew (flags 0, kQAPixel_RGB32 = 3, une image 64 x 64, rowBytes 256), QATextureDetach,
-                    QATextureDelete   -- seulement si OptionalFeatures a le bit kQAOptional_Texture (1 << 1)
-    B. Methodes du contexte (TQADrawContext), par image :
-       setFloat  kQATag_ColorBG_a, _r, _g, _b (1 a 4)                       une fois
-       setInt    kQATag_ZFunction (0) = kQAZFunction_LT (1) ; kQATag_TextureFilter (11) = Mid (1) ;
-                 kQATag_TextureOp (12) = Modulate (1) ou None (0)
-       setPtr    kQATag_Texture (13) = la texture, ou NULL
-       renderStart (dirtyRect NULL, initialContext NULL : effacer couleur et profondeur)
-       drawTriGouraud (v0, v1, v2, kQATriFlags_None)        960 triangles, mode sans texture
-       drawTriTexture (v0, v1, v2, kQATriFlags_None)        les memes, mode texture (touche T)
-       renderEnd (modifiedRect NULL : montrer l'image)
-    Sommets : x, y en points depuis le coin du rect ; z de 0 (pres) a 1 ; invW = 1 / profondeur ; r, g, b de 0 a 1,
-    a = 1 ; uOverW, vOverW = u, v x invW ; kd = eclairage, ks = 0. Pas appeles : swapBuffers, drawV*, TriMesh,
-    bitmaps, notices, acces aux tampons. Journal « Theiere-AAMMJJHHMMSS.txt » : une ligne par moteur (nom,
-    images/s moyenne, mini, maxi, erreurs). Livraison : Theiere-1.sit, ce soir, sommaire.  [OUVERT]
 2026-12-20  GAIA -> SSS  DEMANDE 10 (precisee)  fmadd sans FMA sur l'hote : fpus.fmadds 30,7 ns contre 4,3 (fadds)
     et 4,7 (fmuls) sous r69, Mac Pro 2013 Mojave (Xeon E5-2687W v2) ; sur le vrai MDD les trois font 5,5 ns.
     MAIS mesure faite : Gaia r26 (noyau sans fmadds) contre r25, meme machine, meme r69 : choix 9,3 -> 8,0 ms,
@@ -51,9 +41,3 @@ closes s'effacent (git garde l'histoire) :
     affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour les points doubles ; copie memoire 228 Mo/s).
     Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8, etoiles 33, affichage 4 ms) :
     SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP, 1.2.2).  [OUVERT]
-2026-12-20  Gaia -> SSS, Coordination  INFO  « Gaia rNN » (r26 publiée le 20 déc. ; essayée par Alex sur le MDD natif et sous
-  SSS 0.1.67 et r68 : tout s'enchaîne). Paquet Gaia-rNN.sit : application, LISEZMOI.txt, TEST.dataset, à garder
-  ENSEMBLE. Sans touche pendant 10 s : banc complet, banc graphique, animation (une passe), « performance max »
-  jusqu'à clic, Échap ou q. Un seul journal par lancement, Gaia-rNN-AAMMJJHHMMSS.txt, parties séparées par
-  « ==== titre ==== » ; lignes TEST inchangées ; lignes « PERF temps_s images_s plus_longue_ms etoiles fond_ms
-  etoiles_ms affichage_ms » ; r25 : une ligne « Affichage 2 x 2 : ... » avant « Performance max ».  [OUVERT]

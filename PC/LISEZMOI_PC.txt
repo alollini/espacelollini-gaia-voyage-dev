@@ -23,14 +23,12 @@ WINDOWS (10 et 11)
   Si Windows affiche « Windows a protégé votre ordinateur » : « Informations complémentaires » > « Exécuter quand
   même » (le programme n'est pas signé par un éditeur reconnu de Microsoft).
 
-LINUX (Q4OS et TDE, Debian, Ubuntu, Xfce, MATE, xscreensaver)
+LINUX (Q4OS et TDE, Debian, Ubuntu, Xfce, MATE) : une application, pas un économiseur d'écran (r27)
   1. Extraire l'archive dans Téléchargements (dossier GaiaVoyage).
   2. bash ~/Téléchargements/GaiaVoyage/build.sh installer
-     GaiaVoyage est copié dans ~/.local/share/espacelollini-gaiavoyage, ajouté au menu des applications et aux
-     économiseurs présents (TDE, MATE, Xfce, xscreensaver) ; une seule question : en faire l'économiseur actif.
-  GNOME, KDE Plasma, Cinnamon et Wayland n'acceptent pas d'économiseurs extérieurs : GaiaVoyage y reste une
-  application (menu).
-  Ligne de commande : GaiaVoyage (app d'essai), -root ou -window-id <fenêtre> (économiseur), -setup (réglages),
+     GaiaVoyage est copié dans ~/.local/share/espacelollini-gaiavoyage et ajouté au menu des applications.
+     Ce qu'une version d'avant avait inscrit auprès des économiseurs de TDE, MATE et Xfce est ôté.
+  Ligne de commande : GaiaVoyage (l'application), -setup (réglages),
   --duree <secondes> (arrêt seul, code 0), --processeur (sans carte graphique), --jeu MINIMAL (sans question).
 
 L'APP D'ESSAI (plein écran)

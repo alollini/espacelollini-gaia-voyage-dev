@@ -106,8 +106,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>26</string>
-  <key>CFBundleVersion</key><string>26</string>
+  <key>CFBundleShortVersionString</key><string>27</string>
+  <key>CFBundleVersion</key><string>27</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>

@@ -26,6 +26,7 @@ long pf_lire(const char *nom, unsigned char **d) {
     if (!*d || fread(*d, 1, n, f) != (size_t)n) { fclose(f); return -1; }
     fclose(f); return n;
 }
+void pf_effacer(const char *nom) { remove(nom); }
 int pf_ecrire(const char *nom, const char *t, long n) {
     char c[1024]; FILE *f;
     chemin(c, nom);

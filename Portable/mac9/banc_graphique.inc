@@ -968,10 +968,11 @@ int banc_graph_lancer(WindowPtr fenetre) {
     gfx_liberer(&gfx_tex);
     if (gfx_poly) { HUnlock((Handle)gfx_poly); KillPoly(gfx_poly); gfx_poly = 0; }
     SetGWorld(ancien, ancienD);
-    j_ligne("(RAVE, QuickDraw 3D, Glide : pas encore mesures)");
+    j_ligne("(RAVE : mesure par l'essai THEIERE ; QuickDraw 3D, Glide : pas mesures)");
     garde_oter();
     resume();
+    mac9_effacer(resultats_nom);                               /* r27 : à la fin il ne reste que le journal */
     etat_ecrire("", 1);
-    if (jref) { FSClose(jref); FlushVol(0, volApp); jref = 0; }
+    if (jref) { FSClose(jref); FlushVol(0, volSortie); jref = 0; }
     return 0;
 }

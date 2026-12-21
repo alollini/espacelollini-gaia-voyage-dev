@@ -28,6 +28,11 @@
 
 extern short volApp;                /* le dossier de l'application : le journal et l'état vont à côté */
 extern long dirApp;
+extern short volSortie;             /* r27 : où vont le journal et les états : dossier « debug » du volume « Unix »
+                                       de l'émulateur s'il existe, sinon à côté de l'application (vrai Mac) */
+extern long dirSortie;
+extern const char *mac9_sortie;     /* où, en clair, pour le journal */
+void mac9_effacer(const char *nom); /* ôte un fichier de ce dossier */
 extern int altivec;                 /* 1 si le processeur a AltiVec (Gestalt 'ppcf') */
 extern long typeProcesseur;         /* Gestalt 'cput' (0x101 : 601, 0x10C : 7400, 0x112 : 7447…) */
 
@@ -40,6 +45,10 @@ void mac9_infos(Texte *t);          /* la machine, au journal */
    pf_ecrire("GaiaVoyage journal.txt", …) (animation, performance max) y récrit sa partie ; le banc y ajoute ses lignes. */
 extern char mac9_journal[32];
 void mac9_journal_nommer(const char *repris);        /* nom d'après l'horloge, ou celui d'un lancement repris */
+int mac9_sssi(char *e, int max);                    /* la ligne 'SSSi' de l'émulateur ; 0 sur un vrai Mac */
+#define MAC9_RESUME 118                              /* largeur d'une ligne du résumé (r27) */
+long mac9_journal_taille(void);                      /* où finira la prochaine ligne ajoutée */
+void mac9_journal_ligne_a(long position, const char *t);   /* récrit sur place une ligne du résumé */
 void mac9_journal_ajouter(const char *t, long n);    /* du texte à la fin ; la partie suivante commence après lui */
 
 #endif

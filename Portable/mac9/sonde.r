@@ -27,11 +27,12 @@ resource 'SIZE' (-1) {
 
 resource 'vers' (1) {
 	0x24, 0x00, release, 0x00, 1,
-	"r26",
-	"Gaia r26 - Espace Lollini, 2026"
+	"r27",
+	"Gaia r27 - Espace Lollini, 2026"
 };
 
-/* r23 : le catalogue réduit n'est plus ici (ressource 'GVdt') : il est dans TEST.dataset, à côté de l'application */
+/* r27 : un seul fichier à livrer : le catalogue réduit est de nouveau ici (l'entrée « petit » de TEST.dataset) */
+data 'GVdt' (128, "GaiaPetit") { $$read("GaiaPetit.dat") };
 data 'GV68' (128, "crc68k") { $$read("crc68k.bin") };
 data 'GV68' (129, "inc68k") { $$read("inc68k.bin") };
 data 'GV68' (130, "mm68k") { $$read("mm68k.bin") };      /* 0.15 : Mixed Mode imbriqué */

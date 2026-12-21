@@ -12,6 +12,9 @@
 /* ------------------------------------------------------------------ démarrage */
 short volApp = 0;
 long dirApp = 0;
+short volSortie = 0;
+long dirSortie = 0;
+const char *mac9_sortie = "a cote de l'application";
 int altivec = 0;
 long typeProcesseur = 0;
 
@@ -32,6 +35,34 @@ void mac9_demarrer(void) {
         psn.highLongOfPSN = 0; psn.lowLongOfPSN = kCurrentProcess;
         pi.processInfoLength = sizeof(pi); pi.processName = 0; pi.processAppSpec = &app;
         if (GetProcessInformation(&psn, &pi) == noErr) { volApp = app.vRefNum; dirApp = app.parID; }
+    }
+    volSortie = volApp; dirSortie = dirApp;
+    {                                                         /* r27 : le dossier « debug » du volume « Unix » de l'émulateur */
+        HParamBlockRec pb;
+        Str255 nomv;
+        short i;
+        for (i = 1; i < 40; i++) {
+            pb.volumeParam.ioCompletion = 0; pb.volumeParam.ioNamePtr = nomv; pb.volumeParam.ioVRefNum = 0;
+            pb.volumeParam.ioVolIndex = i;
+            if (PBHGetVInfoSync(&pb) != noErr) break;
+            if (nomv[0] == 4 && (nomv[1] | 32) == 'u' && (nomv[2] | 32) == 'n' && (nomv[3] | 32) == 'i' && (nomv[4] | 32) == 'x') {
+                short vol = pb.volumeParam.ioVRefNum;
+                HParamBlockRec d;
+                CInfoPBRec c;
+                Str255 nd;
+                long dir = 0;
+                pascal_mac("debug", nd);
+                d.fileParam.ioCompletion = 0; d.fileParam.ioNamePtr = nd; d.fileParam.ioVRefNum = vol; d.fileParam.ioDirID = 2;
+                if (PBDirCreateSync(&d) == noErr) dir = d.fileParam.ioDirID;
+                else {
+                    c.dirInfo.ioCompletion = 0; c.dirInfo.ioNamePtr = nd; c.dirInfo.ioVRefNum = vol;
+                    c.dirInfo.ioDrDirID = 2; c.dirInfo.ioFDirIndex = 0;
+                    if (PBGetCatInfoSync(&c) == noErr && (c.dirInfo.ioFlAttrib & 0x10)) dir = c.dirInfo.ioDrDirID;
+                }
+                if (dir) { volSortie = vol; dirSortie = dir; mac9_sortie = "dossier debug du volume Unix (dossier partage de l'emulateur)"; }
+                break;
+            }
+        }
     }
     if (Gestalt(SEL_PPCF, &v) == noErr) altivec = (int)((v >> 4) & 1);
     if (Gestalt(SEL_CPUT, &v) == noErr) typeProcesseur = v;
@@ -146,7 +177,7 @@ long pf_lire(const char *nom, unsigned char **d) {
     long n;
     OSErr e;
     pascal_mac(nom, pn);
-    if (FSMakeFSSpec(volApp, dirApp, pn, &s) != noErr) return -1;
+    if (FSMakeFSSpec(volSortie, dirSortie, pn, &s) != noErr) return -1;
     if (FSpOpenDF(&s, fsRdPerm, &ref) != noErr) return -1;
     GetEOF(ref, &n);
     *d = (unsigned char *)NewPtr(n);
@@ -156,75 +187,46 @@ long pf_lire(const char *nom, unsigned char **d) {
     return e == noErr ? n : -1;
 }
 
-/* r23 : le catalogue réduit n'est plus dans l'application : c'est l'entrée « petit » (format petit-1) du jeu de
-   données TEST.dataset, posé à côté d'elle (conteneur GVDS, disposition en tête de Outils/faire_dataset.py :
-   petit-boutiste, lu ici octet par octet). L'en-tête, la table et l'entrée sont contrôlés par leur CRC-32, et la
-   taille du fichier par celle que dit l'en-tête (téléchargement incomplet).
-   Rend la taille, ou : -1 fichier absent ; -2 pas un jeu de données, abîmé ou incomplet ; -3 pas d'entrée « petit » ;
-   -4 mémoire insuffisante. */
-static unsigned long le32(const unsigned char *b) {
-    return (unsigned long)b[0] | ((unsigned long)b[1] << 8) | ((unsigned long)b[2] << 16) | ((unsigned long)b[3] << 24);
-}
-static unsigned long crc32_suite(unsigned long c, const unsigned char *p, long n) {
-    static unsigned long table[256];
-    if (!table[1]) {
-        unsigned long i, v;
-        int k;
-        for (i = 0; i < 256; i++) {
-            v = i;
-            for (k = 0; k < 8; k++) v = (v & 1) ? 0xEDB88320UL ^ (v >> 1) : v >> 1;
-            table[i] = v;
-        }
-    }
-    c = ~c & 0xFFFFFFFFUL;
-    while (n-- > 0) c = table[(c ^ *p++) & 0xFF] ^ (c >> 8);
-    return ~c & 0xFFFFFFFFUL;
-}
-static int nom_est(const unsigned char *b, const char *s) {       /* champ ASCII complété par des zéros */
-    while (*s) if (*b++ != (unsigned char)*s++) return 0;
-    return *b == 0;
-}
+/* r27 : un seul fichier à livrer : le catalogue réduit revient dans l'application (ressource 'GVdt' 128, comme de la
+   0.13 à la r22 ; c'est l'entrée « petit » de TEST.dataset, octet pour octet). La ressource n'est pas chargée par le
+   Resource Manager (SetResLoad false) : on la lit d'un coup dans un bloc à nous, rendu par pf_free.
+   Rend la taille, ou -1 (ressource absente ou illisible), -4 (mémoire insuffisante). */
 long pf_lire_integre(unsigned char **d) {
+    Handle h;
+    long n;
+    *d = 0;
+    SetResLoad(false);
+    h = Get1Resource('GVdt', 128);
+    SetResLoad(true);
+    if (!h) return -1;
+    n = GetResourceSizeOnDisk(h);
+    if (n <= 0) { ReleaseResource(h); return -1; }
+    *d = (unsigned char *)NewPtr(n);
+    if (!*d) { ReleaseResource(h); return -4; }
+    ReadPartialResource(h, 0, (Ptr)*d, n);
+    if (ResError() != noErr) { DisposePtr((Ptr)*d); *d = 0; ReleaseResource(h); return -1; }
+    ReleaseResource(h);
+    return n;
+}
+void pf_effacer(const char *nom) { mac9_effacer(nom); }
+void mac9_effacer(const char *nom) {
     FSSpec s;
     Str255 pn;
-    short ref;
-    unsigned char e[64], *t = 0;
-    long n, fin = 0, taille = -3;
-    unsigned long nb, crc, i;
-    *d = 0;
-    pascal_mac("TEST.dataset", pn);
-    if (FSMakeFSSpec(volApp, dirApp, pn, &s) != noErr) return -1;
-    if (FSpOpenDF(&s, fsRdPerm, &ref) != noErr) return -1;
-    GetEOF(ref, &fin);
-    n = 64;
-    if (FSRead(ref, &n, (Ptr)e) != noErr || n != 64 || e[0] != 'G' || e[1] != 'V' || e[2] != 'D' || e[3] != 'S'
-        || le32(e + 4) != 1) { FSClose(ref); return -2; }
-    nb = le32(e + 8);
-    if (nb == 0 || nb > 64 || le32(e + 52) != 0 || le32(e + 48) != (unsigned long)fin) { FSClose(ref); return -2; }
-    t = (unsigned char *)NewPtr((Size)(64 * nb));
-    if (!t) { FSClose(ref); return -4; }
-    n = (long)(64 * nb);
-    crc = le32(e + 56);
-    e[56] = e[57] = e[58] = e[59] = 0;
-    if (FSRead(ref, &n, (Ptr)t) != noErr || n != (long)(64 * nb)
-        || crc32_suite(crc32_suite(0, e, 64), t, (long)(64 * nb)) != crc) { DisposePtr((Ptr)t); FSClose(ref); return -2; }
-    for (i = 0; i < nb; i++) {
-        const unsigned char *x = t + 64 * i;
-        unsigned long pos, tl;
-        if (!nom_est(x, "petit") || !nom_est(x + 24, "petit-1")) continue;
-        pos = le32(x + 40); tl = le32(x + 48);
-        if (le32(x + 44) != 0 || le32(x + 52) != 0 || tl == 0 || pos > (unsigned long)fin || tl > (unsigned long)fin - pos) { taille = -2; break; }
-        *d = (unsigned char *)NewPtr((Size)tl);
-        if (!*d) { taille = -4; break; }
-        n = (long)tl;
-        if (SetFPos(ref, fsFromStart, (long)pos) != noErr || FSRead(ref, &n, (Ptr)*d) != noErr || n != (long)tl
-            || crc32_suite(0, *d, (long)tl) != le32(x + 56)) { DisposePtr((Ptr)*d); *d = 0; taille = -2; }
-        else taille = (long)tl;
-        break;
-    }
-    DisposePtr((Ptr)t);
-    FSClose(ref);
-    return taille;
+    pascal_mac(nom, pn);
+    if (FSMakeFSSpec(volSortie, dirSortie, pn, &s) == noErr) FSpDelete(&s);
+}
+
+/* la ligne par laquelle l'émulateur se présente (Gestalt 'SSSi' : adresse d'une chaîne ASCII) ; 0 sur un vrai Mac */
+int mac9_sssi(char *e, int max) {
+    long v = 0;
+    const unsigned char *c;
+    int k;
+    e[0] = 0;
+    if (Gestalt(0x53535369 /* 'SSSi' */, &v) != noErr || v == 0) return 0;
+    c = (const unsigned char *)v;
+    for (k = 0; k < max - 1 && c[k]; k++) e[k] = (char)(c[k] >= 32 && c[k] < 127 ? c[k] : '?');
+    e[k] = 0;
+    return k > 0;
 }
 
 /* ------------------------------------------------------------------ r23 : le journal du lancement
@@ -232,19 +234,42 @@ long pf_lire_integre(unsigned char **d) {
 char mac9_journal[32] = "";
 static long section_debut = -1;       /* où commence la partie que pf_ecrire récrit en entier (-1 : à la fin du fichier) */
 static int memes(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+/* r27 : S<revision><machine><mmjjhhmm>.txt (demande du fil Coordination), 31 caractères au plus, ASCII pur.
+   <revision> : le mot qui suit « ShapeShiftShaver » dans la ligne 'SSSi' (r73) ; <machine> : ce qui suit
+   « machine » en fin de ligne (depuis la r73 de SSS). Hors SSS : « G4 ». */
+static int mot(const char *e, const char *avant, char *d, int max) {      /* le mot (lettres, chiffres) qui suit « avant » */
+    int i, j, k = 0;
+    for (i = 0; e[i]; i++) {
+        for (j = 0; avant[j] && e[i + j] == avant[j]; j++) ;
+        if (avant[j]) continue;
+        i += j;
+        while (e[i] == ' ') i++;
+        while (k < max && ((e[i] >= '0' && e[i] <= '9') || ((e[i] | 32) >= 'a' && (e[i] | 32) <= 'z'))) d[k++] = e[i++];
+        break;
+    }
+    d[k] = 0;
+    return k;
+}
 void mac9_journal_nommer(const char *repris) {
     int k = 0;
     if (repris && repris[0]) { while (repris[k] && k < 31) { mac9_journal[k] = repris[k]; k++; } }
     else {
-        static const char debut[] = "Gaia-" GV_VERSION "-";
+        char e[201], rev[8], machine[12];
         unsigned long sec;
         DateTimeRec dt;
-        int v[6], i;
+        int v[4], i;
+        const char *p;
+        mac9_journal[k++] = 'S';
+        if (mac9_sssi(e, 201)) {
+            mot(e, "ShapeShiftShaver", rev, 6);
+            mot(e, "; machine", machine, 11);
+            for (p = rev; *p; p++) mac9_journal[k++] = *p;
+            for (p = machine; *p; p++) mac9_journal[k++] = *p;
+        } else { mac9_journal[k++] = 'G'; mac9_journal[k++] = '4'; }
         GetDateTime(&sec);
         SecondsToDate(sec, &dt);
-        v[0] = dt.year % 100; v[1] = dt.month; v[2] = dt.day; v[3] = dt.hour; v[4] = dt.minute; v[5] = dt.second;
-        while (debut[k]) { mac9_journal[k] = debut[k]; k++; }
-        for (i = 0; i < 6; i++) { mac9_journal[k++] = (char)('0' + (v[i] / 10) % 10); mac9_journal[k++] = (char)('0' + v[i] % 10); }
+        v[0] = dt.month; v[1] = dt.day; v[2] = dt.hour; v[3] = dt.minute;
+        for (i = 0; i < 4; i++) { mac9_journal[k++] = (char)('0' + (v[i] / 10) % 10); mac9_journal[k++] = (char)('0' + v[i] % 10); }
         mac9_journal[k++] = '.'; mac9_journal[k++] = 't'; mac9_journal[k++] = 'x'; mac9_journal[k++] = 't';
     }
     mac9_journal[k] = 0;
@@ -255,10 +280,32 @@ static OSErr journal_ouvrir(short *ref) {                     /* créé s'il n'e
     Str255 pn;
     OSErr e;
     pascal_mac(mac9_journal, pn);
-    e = FSMakeFSSpec(volApp, dirApp, pn, &s);
+    e = FSMakeFSSpec(volSortie, dirSortie, pn, &s);
     if (e == fnfErr) e = FSpCreate(&s, 'ttxt', 'TEXT', -1);
     if (e != noErr) return e;
     return FSpOpenDF(&s, fsRdWrPerm, ref);
+}
+/* r27 : le résumé du début du journal. Chaque ligne est réservée (MAC9_RESUME caractères + retour) puis récrite sur
+   place quand son essai finit : le fichier ne bouge pas, et après une panne ce qui était fini s'y lit. */
+long mac9_journal_taille(void) {
+    short ref;
+    long n = 0;
+    if (!mac9_journal[0] || journal_ouvrir(&ref) != noErr) return -1;
+    GetEOF(ref, &n);
+    FSClose(ref);
+    return n;
+}
+void mac9_journal_ligne_a(long position, const char *t) {
+    short ref;
+    char l[MAC9_RESUME + 1];
+    long k = 0, n = MAC9_RESUME + 1;
+    if (position < 0 || !mac9_journal[0] || journal_ouvrir(&ref) != noErr) return;
+    while (k < MAC9_RESUME && t[k]) { l[k] = (t[k] >= 32 && t[k] < 127) ? t[k] : '?'; k++; }
+    while (k < MAC9_RESUME) l[k++] = ' ';
+    l[MAC9_RESUME] = '\r';
+    if (SetFPos(ref, fsFromStart, position) == noErr) FSWrite(ref, &n, l);
+    FSClose(ref);
+    FlushVol(0, volSortie);
 }
 void mac9_journal_ajouter(const char *t, long n) {
     short ref;
@@ -274,7 +321,7 @@ void mac9_journal_ajouter(const char *t, long n) {
     }
     section_debut = -1;                                       /* la partie suivante commencera à la fin du fichier */
     FSClose(ref);
-    FlushVol(0, volApp);
+    FlushVol(0, volSortie);
 }
 
 int pf_ecrire(const char *nom, const char *t, long n) {        /* 0.13 : texte ASCII pur, retours CR */
@@ -292,7 +339,7 @@ int pf_ecrire(const char *nom, const char *t, long n) {        /* 0.13 : texte A
         if (section_debut < 0) GetEOF(ref, &section_debut);
     } else {
         pascal_mac(nom, pn);
-        e = FSMakeFSSpec(volApp, dirApp, pn, &s);
+        e = FSMakeFSSpec(volSortie, dirSortie, pn, &s);
         if (e == fnfErr) e = FSpCreate(&s, 'ttxt', 'TEXT', -1);
         if (e != noErr) return 1;
         if (FSpOpenDF(&s, fsRdWrPerm, &ref) != noErr) return 1;
@@ -311,7 +358,7 @@ int pf_ecrire(const char *nom, const char *t, long n) {        /* 0.13 : texte A
     }
     FSClose(ref);
     DisposePtr(b);
-    FlushVol(0, volApp);                          /* sur le disque tout de suite : si la machine plante ensuite */
+    FlushVol(0, volSortie);                          /* sur le disque tout de suite : si la machine plante ensuite */
     return 0;
 }
 
@@ -378,12 +425,8 @@ void mac9_infos(Texte *t) {
     t_ligne(t, "3D : pas utilisée par l'animation (le banc graphique, choix 0, mesure DrawSprocket et OpenGL)");
     /* 0.19 : un émulateur qui se présente (proposé au fil ShapeShiftShaver : Gestalt 'SSSi' = adresse d'une
        chaîne ASCII terminée par un nul : version, hôte, moteur). Absent sur un vrai Mac : rien n'est écrit. */
-    if (Gestalt(0x53535369 /* 'SSSi' */, &v) == noErr && v != 0) {
-        const unsigned char *c = (const unsigned char *)v;
+    {
         char e[201];
-        int k;
-        for (k = 0; k < 200 && c[k]; k++) e[k] = (char)(c[k] >= 32 && c[k] < 127 ? c[k] : '?');
-        e[k] = 0;
-        t_ajout(t, "Émulateur (Gestalt 'SSSi') : "); t_ligne(t, e);
+        if (mac9_sssi(e, 201)) { t_ajout(t, "Émulateur (Gestalt 'SSSi') : "); t_ligne(t, e); }
     }
 }

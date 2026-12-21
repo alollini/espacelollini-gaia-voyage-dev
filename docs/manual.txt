@@ -140,6 +140,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Théière 1 (brouillon 3 lu le 20 déc.) : fenêtre ordinaire déplaçable, case de fermeture, Cmd-W et Cmd-Q,
   menus Fichier et Moteur. Ecarts : la fenêtre ne se rouvre pas à sa dernière place (pas de réglage gardé),
   pas de menu Edition (rien à copier).
+- Gaia r27 : fenêtre du lancement ordinaire (déplaçable, case de fermeture), cases à cocher, bouton par défaut « Lancer »
+  en bas à droite, « Quitter » à sa gauche, Entrée et Échap. Ecarts : pas de barre de menus à nous, fenêtre toujours
+  à la même place ; ensuite plein écran (mesures).
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
@@ -260,6 +263,17 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   perf max 7 à 12 images/s : machine deux fois plus lente que d'habitude (cœur à ~1 540 MHz selon le profil SSS).
   Théière 4 : nouveau regard sur la région juste avant de dessiner (DEMANDE 14 de SSS). Suite voulue par Alex : Gaia r27
   réunit les outils, un seul journal dans UNIX/debug.
+- 2026-12-21 (matin) r27, étape 1 (décision d'Alex, prompt du fil Coordination, DEMANDE 15 de SSS) : UN programme
+  d'essai Mac OS 9, livré en un seul fichier MacBinary (Gaia_r27.bin ; Outils/paquet_sonde.py GaiaSonde.bin - r27
+  Gaia_r27.bin), catalogue de nouveau dans l'application (ressource GVdt 128 = entrée « petit » de TEST.dataset).
+  Fenêtre à cases au lancement (main_sonde_mac9.c, fin du fichier), essais THEIERE (essai_rave.c), ANIMATION, BANC
+  COMPLET, BANC GRAPHIQUE, VISUEL ; journal unique S<rév><machine><mmjjhhmm>.txt dans Unix:debug (commun_mac9.c :
+  volSortie, dirSortie), résumé récrit sur place, « Gaia etat.txt » pendant l'exécution, tout effacé à la fin normale.
+  Disparus : le choix par touches, la reprise d'un enchaînement dans le même journal, les fichiers « resultats »
+  (plus de comparaison au passage précédent), TEST.dataset à côté de l'application, le lisez-moi, le .sit.
+  Reste pour l'étape 2 : sonde 1.4 de SSS, RaveCheck, essais du réseau (Open Transport : Retro68 n'en a pas les
+  en-têtes : à déclarer à la main). Non vérifié : tout ce qui est nouveau n'a tourné sur aucun Mac OS 9.
+  Linux : GaiaVoyage n'est plus qu'une application (PC/linux/build.sh n'inscrit plus d'économiseur, et ôte l'ancien).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

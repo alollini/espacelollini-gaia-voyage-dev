@@ -50,6 +50,7 @@ add_application(GaiaSonde
     commun_mac9.c
     essais_altivec.c
     banc_sss.c
+    essai_rave.c
     instructions.c
     ../image_ps.c
     ../maths.c

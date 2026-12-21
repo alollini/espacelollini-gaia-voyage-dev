@@ -158,9 +158,9 @@ static void forcer(short ref) {
     ParamBlockRec pb;
     pb.ioParam.ioCompletion = 0; pb.ioParam.ioRefNum = ref;
     PBFlushFileSync(&pb);
-    FlushVol(0, volApp);
+    FlushVol(0, volSortie);
 }
-static int spec(const char *nom, FSSpec *s) { Str255 p; pascal_mac(nom, p); return FSMakeFSSpec(volApp, dirApp, p, s); }
+static int spec(const char *nom, FSSpec *s) { Str255 p; pascal_mac(nom, p); return FSMakeFSSpec(volSortie, dirSortie, p, s); }
 static void j_ouvrir(void) {
     FSSpec s;
     int k;
@@ -214,6 +214,7 @@ static int nsauter = 0;
 static void etat_ecrire(const char *en_cours, int fin) {
     Texte t;
     int i;
+    if (fin && !nsauter) { mac9_effacer(ETAT); return; }       /* r27 : fin normale, rien à sauter : plus de fichier */
     t_init(&t, 4096);
     t_ligne(&t, "Gaia banc " GV_VERSION " - etat (ne pas modifier)");
     for (i = 0; i < nsauter; i++) { t_ajout(&t, "sauter : "); t_ligne(&t, sauter[i]); }
@@ -254,8 +255,10 @@ static int nrates = 0;
 static void rate(const char *nom, const char *raison) {
     if (nrates < 120) { copier(rates[nrates].nom, nom, 56); copier(rates[nrates].raison, raison, 160); nrates++; }
 }
+static double dernier_mhz = 0.0;       /* r27 : pour le verdict du résumé */
 static void resultat(const char *nom, double valeur, const char *unite, ul32 crc, double ns) {
     Texte t;
+    if (egal(nom, "cpu.frequence_equivalente")) dernier_mhz = valeur;
     t_init(&t, 256);
     t_ajout(&t, "TEST "); t_ajout(&t, nom); t_ajout(&t, " ");
     t_reel(&t, valeur, valeur < 10 ? 4 : (valeur < 1000 ? 2 : 1)); t_ajout(&t, " "); t_ajout(&t, unite);
@@ -1478,6 +1481,9 @@ static void r_horloges(void) {
     TMTask tt;
     UniversalProcPtr u;
     if (!commencer(nom)) return;
+    /* r27 : rien ne bouge à l'écran pendant cette mesure (rien ne doit la troubler) : le dire, on croyait l'ordinateur bloqué */
+    if (!silence) pf_message(complet ? "Mesure des horloges : attendre 60 s (l'écran ne bouge pas, c'est normal)"
+                                     : "Mesure des horloges : attendre 10 s (l'écran ne bouge pas, c'est normal)");
     u0 = us_micro(); b0 = tb(); k0 = (double)TickCount(); if (uptime) up0 = absolu(uptime());
     /* 1. InsTime, la moitié du temps */
     u = NewRoutineDescriptor((ProcPtr)tache_retard, INFO_TM, kPowerPCISA);
@@ -1717,7 +1723,7 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     t_ajout(&t, "base de temps : "); t_reel(&t, tbHz / 1.0e6, 3); t_ligne(&t, " MHz (mftb, etalonnee sur Microseconds)");
     t_ligne(&t, "Format : TEST nom valeur unite CRC=empreinte NS=nanosecondes par operation");
     t_ligne(&t, "Avant chaque essai : « en cours : nom » ; apres : « fini : nom duree ». Un essai qui plante ou gele");
-    t_ligne(&t, "est saute au lancement suivant (GaiaVoyage banc etat.txt : le laisser en place).");
+    t_ligne(&t, "est saute au lancement suivant (GaiaVoyage banc etat.txt, dans le dossier du journal : le laisser en place).");
     t_ligne(&t, "NB : ns par instruction = boucle vide retranchee. Sur un vrai G4, le bdnz de la boucle d'essai est");
     t_ligne(&t, "replie (gratuit), pas celui de la boucle vide : les instructions d'un cycle y paraissent ~25 % plus");
     t_ligne(&t, "rapides. La frequence equivalente compte la boucle entiere, sans rien retrancher (0.17).");
@@ -1783,11 +1789,12 @@ int banc_sss_lancer(int est_complet, int altivec_present) {
     garde_oter();
     instr_finir();
     resume();
+    mac9_effacer(resultats_nom);                               /* r27 : à la fin il ne reste que le journal */
     etat_ecrire("", 1);
     if (menu) DisposeMenu(menu);
     if (bloc_a) DisposePtr((Ptr)bloc_a);
     if (bloc_b) DisposePtr((Ptr)bloc_b);
-    if (jref) { FSClose(jref); FlushVol(0, volApp); jref = 0; }
+    if (jref) { FSClose(jref); FlushVol(0, volSortie); jref = 0; }
     return 0;
 }
 
@@ -1802,3 +1809,7 @@ void banc_sss_nettoyer(void) {
     cent_effacer();
     if (jref) { FSClose(jref); jref = 0; }
 }
+
+/* r27 : pour le résumé du journal */
+int banc_sss_rates(void) { return nrates; }
+double banc_sss_mhz(void) { return dernier_mhz; }

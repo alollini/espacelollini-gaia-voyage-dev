@@ -1,12 +1,12 @@
-GaiaVoyage r26 : voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
+GaiaVoyage r27 : voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
 | Fichier | Pour |
 |---|---|
-| `GaiaVoyage-r26-Mac-universel.zip` | Mac Apple Silicon et Intel, macOS 12 et plus récent (Metal) |
-| `GaiaVoyage-r26-Mac-Catalina.zip` | Mac Intel sous macOS 10.15 Catalina et plus récent (Metal) |
-| `GaiaVoyage-r26-Windows.zip` | Windows 10 et 11, x86-64 (Direct3D 11) |
-| `GaiaVoyage-r26-Linux-x86_64.tar.gz` | Linux X11 : Q4OS et TDE, Debian, Ubuntu, Xfce, MATE (OpenGL 4.3) |
-| `Gaia-r26.sit` | « Gaia r26 » pour Mac OS 9.0.4 et ShapeShiftShaver (PowerPC), avec `TEST.dataset` |
+| `GaiaVoyage-r27-Mac-universel.zip` | Mac Apple Silicon et Intel, macOS 12 et plus récent (Metal) |
+| `GaiaVoyage-r27-Mac-Catalina.zip` | Mac Intel sous macOS 10.15 Catalina et plus récent (Metal) |
+| `GaiaVoyage-r27-Windows.zip` | Windows 10 et 11, x86-64 (Direct3D 11) |
+| `GaiaVoyage-r27-Linux-x86_64.tar.gz` | Linux X11 : Q4OS et TDE, Debian, Ubuntu, Xfce, MATE (OpenGL 4.3) |
+| `Gaia_r27.bin` | « Gaia r27 », programme d'essai unique pour Mac OS 9.0.4 et ShapeShiftShaver (PowerPC) : un seul fichier MacBinary |
 
 **Nouveau : les données sont à part.** Chaque paquet contient `MINIMAL.dataset` (16 Mo, 0,86 million d'étoiles,
 60 images/s au plus). Le catalogue complet, `MEDIUM.dataset` (143 Mo, 15,2 millions d'étoiles, 30 images/s au plus),
@@ -16,14 +16,15 @@ AVANT l'installation. Avec plusieurs jeux, l'application demande lequel utiliser
 **Mac** : décompresser dans Téléchargements, puis `bash ~/Downloads/GaiaVoyage/build.sh installer`.
 **Windows** : extraire le zip, double-cliquer sur `Installer.cmd`.
 **Linux** : extraire l'archive dans Téléchargements, puis `bash ~/Téléchargements/GaiaVoyage/build.sh installer`.
-**Mac OS 9** : StuffIt Expander ; garder ensemble « Gaia r26 », LISEZMOI.txt et TEST.dataset ; lancer et laisser
-faire (tout s'enchaîne après 10 secondes ; un seul journal `Gaia-r26-AAMMJJHHMMSS.txt`).
+**Mac OS 9** : décoder `Gaia_r27.bin` (MacBinary : StuffIt Expander), lancer « Gaia r27 », cocher les essais, Lancer.
+Un seul journal, `S<révision><machine><mmjjhhmm>.txt`, dans le dossier `debug` du volume Unix de l'émulateur, ou à côté
+du programme sur un vrai Mac.
 
 Depuis r23 : numéro commun à toutes les plateformes (r23, r24…) ; complément d'étoiles de toutes les couleurs là où
 le jeu a été réduit ; halos selon le jeu (`halos_jeu = 0` dans reglages.txt : toutes les étoiles, comme avant) ;
 `images_par_seconde = 0` : le plafond du jeu.
 
-r26 : machines faibles (Mac mini 2012) : nuages des nébuleuses dès 540 lignes, moins de taches et de halos ;
+r27 : machines faibles (Mac mini 2012) : nuages des nébuleuses dès 540 lignes, moins de taches et de halos ;
 économiseur réparé sous Catalina ; annonces nettes à la définition de l'écran (Mac) ; pointeur caché ; logo de l'ESA en
 image (la police n'est plus livrée) ; économiseur inscrit dans TDE ; Mac OS 9 : calcul sans fmadds.
 

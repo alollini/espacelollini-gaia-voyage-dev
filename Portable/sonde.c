@@ -21,12 +21,14 @@ typedef int s32;
 static Texte J;                                     /* tout le journal (réécrit à chaque étape) */
 static volatile unsigned long puits;                /* les résultats des tranches chronométrées (non jetés) */
 static void ecrire(void) { pf_ecrire(JOURNAL, J.b, J.n); }
+int sonde_visuel = 0;                               /* r27 : « performance max » en visuel final : une ligne à 1 s, puis plus rien d'écrit */
+double sonde_ips = 0.0;                             /* r27 : images/s de la dernière passe d'animation (verdict du résumé) */
 int sonde_passes_max = 0;                           /* r23 : voir noyau.h */
 #define MSG_CATALOGUE "Catalogue reduit introuvable ou illisible : TEST.dataset (11 Mo, entier) doit etre a cote de l'application."
 /* r23 : le catalogue réduit : celui de la plateforme (Mac OS 9 : TEST.dataset), sinon GaiaPetit.bin à côté */
 static long lire_catalogue(unsigned char **bloc, const char **source) {
     long taille;
-    *source = "TEST.dataset (entree petit)";
+    *source = "catalogue reduit range dans l'application (le meme que TEST.dataset, entree petit)";
     taille = pf_lire_integre(bloc);
     if (taille < 0) { *source = "GaiaPetit.bin"; taille = pf_lire("GaiaPetit.bin", bloc); }
     if (taille < 0) { *source = "GaiaPetit.dat"; taille = pf_lire("GaiaPetit.dat", bloc); }
@@ -471,7 +473,7 @@ int sonde_lancer(void) {
             t_ligne(&J, ". Cet essai est saute cette fois.");
         } else t_ligne(&J, "Passage precedent : termine normalement.");
         pf_free(etat);
-    } else t_ligne(&J, "Passage precedent : aucun (premier lancement ici).");
+    } else t_ligne(&J, "Passage precedent : rien a reprendre (fini normalement, ou premier lancement).");
     etat_disque(0, "lancement", 0, 0.0);
 
     /* ---- données */
@@ -731,6 +733,7 @@ int sonde_lancer(void) {
             t_ajout(&J, "  horloges : Microseconds "); t_reel(&J, duree, 2); t_ajout(&J, " s, seconde horloge (");
             t_ajout(&J, pf_nom_horloge2()); t_ajout(&J, ") "); t_reel(&J, duree2, 2);
             t_ajout(&J, " s ; plus grand ecart sur une image : "); t_reel(&J, h_ecart * 1000.0, 0); t_ligne(&J, " ms");
+            sonde_ips = s_img / duree;
             t_ajout(&J, "  images/s : "); t_reel(&J, s_img / duree, 1);
             t_ajout(&J, " ; etoiles par image : "); t_entier(&J, budget_min); t_ajout(&J, " a "); t_entier(&J, budget_max);
             t_ajout(&J, " ; images lentes (> 100 ms) : "); t_entier(&J, n_lentes);
@@ -830,12 +833,7 @@ int sonde_lancer(void) {
     t_ligne(&J, fin_seule ? "Passes demandees faites. Fin normale." : "Arrete par l'utilisateur. Fin normale.");
     ecrire();
     {
-        Texte s;
-        t_init(&s, 128);
-        t_ligne(&s, "Gaia " GV_VERSION " - etat");
-        t_ligne(&s, "fin : normale");
-        pf_ecrire(ETAT, s.b, s.n);
-        pf_free(s.b);
+        pf_effacer(ETAT);                                  /* r27 : fin normale = plus de fichier d'état */
     }
     rendu_detruire(&r);
     ciel_fermer(&ciel);
@@ -862,6 +860,7 @@ int sonde_performance(void) {
     double t0, maintenant, debutImage, iv, budgetf = 20000.0, t_tranche = 0.0;
     double debutLigne, pasLigne = 10.0, pire = 0.0, s_ciel = 0.0, s_et = 0.0, s_aff = 0.0, s_bud = 0.0;
     double mini = 1.0e9, maxi = 0.0;                 /* images/s : la ligne la plus lente, la plus rapide */
+    int muet = 0;                                    /* r27, visuel final : le journal est fermé, on n'écrit plus */
 
     t_init(&J, 16384);
     t_ligne(&J, "Gaia " GV_VERSION " - performance max (le ciel et les etoiles seuls, tout l'ecran, aussi vite que possible)");
@@ -883,6 +882,7 @@ int sonde_performance(void) {
     t_ligne(&J, "Cadence : 15 images/s au moins (le nombre d'etoiles s'adapte, cible 20), 30 au plus ; pas de halos, pas de texte.");
     t_ligne(&J, "PERF temps_s images_s plus_longue_ms etoiles fond_ms etoiles_ms affichage_ms");
     ecrire();
+    if (sonde_visuel) pasLigne = 1.0;
 
     tour.pos[0] = tour.pos[1] = tour.pos[2] = 0.0f;
     tour.dir[0] = -0.88f; tour.dir[1] = 0.21f; tour.dir[2] = -0.40f; normer(tour.dir);
@@ -944,13 +944,19 @@ int sonde_performance(void) {
         image++; n++;
         if (arret || pf_secondes() - debutLigne >= pasLigne) {
             double d = pf_secondes() - debutLigne, ips = d > 0.0 ? (double)n / d : 0.0;
-            if (n > 0) {
+            if (n > 0 && !muet) {
                 if (ips < mini) mini = ips;
                 if (ips > maxi) maxi = ips;
                 t_ajout(&J, "PERF "); t_entier(&J, (long)(pf_secondes() - t0)); t_ajout(&J, " "); t_reel(&J, ips, 1);
                 t_ajout(&J, " "); t_reel(&J, pire * 1000.0, 0); t_ajout(&J, " "); t_entier(&J, (long)(s_bud / (double)n));
                 t_ajout(&J, " "); t_reel(&J, s_ciel * 1000.0 / (double)n, 1); t_ajout(&J, " "); t_reel(&J, s_et * 1000.0 / (double)n, 1);
                 t_ajout(&J, " "); t_reel(&J, s_aff * 1000.0 / (double)n, 1); t_ligne(&J, "");
+                if (sonde_visuel) {
+                    sonde_ips = ips;
+                    if (pf_note_affichage()[0]) t_ligne(&J, pf_note_affichage());
+                    t_ligne(&J, "Journal ferme ici : le visuel continue jusqu'au clic, sans rien ecrire.");
+                    muet = 1;
+                }
                 ecrire();
             }
             if (pf_secondes() - t0 > 300.0) pasLigne = 60.0;
@@ -959,6 +965,7 @@ int sonde_performance(void) {
         }
         if (arret) break;
     }
+    if (muet) { rendu_detruire(&r); ciel_fermer(&ciel); return 0; }
     t_ligne(&J, "");
     if (pf_note_affichage()[0]) t_ligne(&J, pf_note_affichage());
     t_ajout(&J, "Performance max : "); t_entier(&J, image); t_ajout(&J, " images en "); t_reel(&J, pf_secondes() - t0, 0);

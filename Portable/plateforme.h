@@ -10,6 +10,7 @@ long pf_lire_integre(unsigned char **donnees);      /* catalogue réduit de la p
                                                        « petit » de TEST.dataset, posé à côté de l'application
                                                        (avant : ressource 'GVdt') ; taille, ou négatif : -1 absent,
                                                        -2 abîmé ou incomplet, -3 sans entrée « petit », -4 mémoire */
+void pf_effacer(const char *nom);                   /* r27 : ôte un fichier d'état devenu inutile (fin normale) */
 int pf_ecrire(const char *nom, const char *texte, long n); /* fichier texte à côté du programme (remplacé) ;
                                                        le texte est en UTF-8 avec des \n : la plateforme convertit */
 void pf_afficher(const unsigned int *image, int w, int h); /* image 0x00RRGGBB, affichée en haut à gauche */

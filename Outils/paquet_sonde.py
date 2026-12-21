@@ -5,6 +5,7 @@
 # Utilisé par le workflow « build » de GitHub (et à la main) :
 #   python3 Outils/paquet_sonde.py GaiaSonde.bin Portable/mac9/LISEZMOI_sonde.txt r23 Gaia-r23.sit [jeux/TEST.dataset]
 #   python3 Outils/paquet_sonde.py Theiere.bin Portable/mac9/LISEZMOI_theiere.txt 1 Theiere-1.sit - Theiere
+#   python3 Outils/paquet_sonde.py GaiaSonde.bin - r27 Gaia_r27.bin        (r27 : un seul fichier MacBinary)
 # 0.20 (règle d'Alex) : tout nom qui arrive sous Mac OS 9 (le .sit lui-même et ce qu'il contient) : 31 caractères au
 # plus, extension comprise, ASCII pur, sans « : » ni « / » ni « * » ; sinon le paquet n'est pas fait.
 import os
@@ -57,13 +58,35 @@ def corriger_pef(data, chemin_xcoff):
     sys.exit('pas de section de données dans le conteneur PEF : paquet pas fait')
 
 
-for n in (os.path.basename(sortie), nom_app, 'LISEZMOI.txt', 'TEST.dataset'):
+for n in (os.path.basename(sortie), nom_app, 'LISEZMOI.txt', 'TEST.dataset'):   # (un .bin : mêmes règles de nom)
     nom_mac9(n)
 app = lire_macbinary(binaire)
 xcoff = os.path.splitext(binaire)[0] + '.xcoff'       # à côté du .bin, dans le dossier de construction
 if not os.path.exists(xcoff):
     sys.exit('%s introuvable : la taille des données ne peut pas être vérifiée, paquet pas fait' % xcoff)
 app['data'] = corriger_pef(app['data'], xcoff)
+if sortie.endswith('.bin'):                             # r27 : un seul fichier, MacBinary II, sans lisez-moi ni .sit
+    def crc16(b):
+        c = 0
+        for o in b:
+            c ^= o << 8
+            for _ in range(8):
+                c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+        return c
+    nom = nom_app.encode('ascii')
+    d = date_mac()
+    h = bytearray(128)
+    h[1] = len(nom); h[2:2 + len(nom)] = nom
+    h[65:69] = app['type']; h[69:73] = app['createur']
+    h[83:91] = struct.pack('>II', len(app['data']), len(app['rsrc']))
+    h[91:99] = struct.pack('>II', d, d)
+    h[122] = 129; h[123] = 129
+    h[124:126] = struct.pack('>H', crc16(bytes(h[:124])))
+    def bourre(b):
+        return b + bytes((-len(b)) % 128)
+    open(sortie, 'wb').write(bytes(h) + bourre(app['data']) + bourre(app['rsrc']))
+    print('%s : %d octets (MacBinary, application « %s »)' % (sortie, os.path.getsize(sortie), nom_app))
+    sys.exit(0)
 texte = open(lisez, 'rb').read()
 if any(c > 126 or (c < 32 and c not in (9, 10, 13)) for c in texte):
     sys.exit('LISEZMOI : ASCII pur attendu (accents interdits)')
