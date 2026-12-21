@@ -1,36 +1,65 @@
-GaiaVoyage r27 : voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
+**GaiaVoyage r27** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
-| Fichier | Pour |
+## What's new in r27 / Nouveautés de la r27
+
+- Linux: GaiaVoyage is now an application only (no screen saver). / Linux : une application seulement (plus d'économiseur d'écran).
+- From r26: clouds of the nebulae on slower computers, screen saver repaired under macOS Catalina, sharper texts, hidden pointer.
+  / Depuis la r26 : nuages des nébuleuses sur les machines lentes, économiseur réparé sous macOS Catalina, textes plus nets, pointeur caché.
+
+## How to install
+
+| Your computer | File |
 |---|---|
-| `GaiaVoyage-r27-Mac-universel.zip` | Mac Apple Silicon et Intel, macOS 12 et plus récent (Metal) |
-| `GaiaVoyage-r27-Mac-Catalina.zip` | Mac Intel sous macOS 10.15 Catalina et plus récent (Metal) |
-| `GaiaVoyage-r27-Windows.zip` | Windows 10 et 11, x86-64 (Direct3D 11) |
-| `GaiaVoyage-r27-Linux-x86_64.tar.gz` | Linux X11 : Q4OS et TDE, Debian, Ubuntu, Xfce, MATE (OpenGL 4.3) |
-| `Gaia_r27.bin` | « Gaia r27 », programme d'essai unique pour Mac OS 9.0.4 et ShapeShiftShaver (PowerPC) : un seul fichier MacBinary |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r27-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r27-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r27-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3) | `GaiaVoyage-r27-Linux-x86_64.tar.gz` |
 
-**Nouveau : les données sont à part.** Chaque paquet contient `MINIMAL.dataset` (16 Mo, 0,86 million d'étoiles,
-60 images/s au plus). Le catalogue complet, `MEDIUM.dataset` (143 Mo, 15,2 millions d'étoiles, 30 images/s au plus),
-se télécharge une fois dans la version **donnees-2** et se pose dans le dossier GaiaVoyage, à côté de l'application,
-AVANT l'installation. Avec plusieurs jeux, l'application demande lequel utiliser ; l'économiseur choisit seul.
+**Mac**
+1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
+2. Command + Space, type `Terminal`, Enter. Paste this line, Enter:
+   `bash ~/Downloads/GaiaVoyage/build.sh && open ~/Downloads/GaiaVoyage/GaiaVoyage.app`
+3. Press H for the keyboard commands, Esc to quit.
+4. As a screen saver: `bash ~/Downloads/GaiaVoyage/build.sh installer`, then choose GaiaVoyage in System Settings, Screen Saver.
 
-**Mac** : décompresser dans Téléchargements, puis `bash ~/Downloads/GaiaVoyage/build.sh installer`.
-**Windows** : extraire le zip, double-cliquer sur `Installer.cmd`.
-**Linux** : extraire l'archive dans Téléchargements, puis `bash ~/Téléchargements/GaiaVoyage/build.sh installer`.
-**Mac OS 9** : décoder `Gaia_r27.bin` (MacBinary : StuffIt Expander), lancer « Gaia r27 », cocher les essais, Lancer.
-Un seul journal, `S<révision><machine><mmjjhhmm>.txt`, dans le dossier `debug` du volume Unix de l'émulateur, ou à côté
-du programme sur un vrai Mac.
+**Windows**
+1. Right-click the zip, Extract All.
+2. Open the `GaiaVoyage` folder, double-click `Installer.cmd`. If "Windows protected your PC" appears: More info, Run anyway.
+3. The screen saver settings open with GaiaVoyage selected. The application is also in the Start menu: H for the keyboard commands, Esc to quit.
 
-Depuis r23 : numéro commun à toutes les plateformes (r23, r24…) ; complément d'étoiles de toutes les couleurs là où
-le jeu a été réduit ; halos selon le jeu (`halos_jeu = 0` dans reglages.txt : toutes les étoiles, comme avant) ;
-`images_par_seconde = 0` : le plafond du jeu.
+**Linux**
+1. Extract the archive in Downloads: a folder `GaiaVoyage` appears.
+2. In a terminal: `bash "$(xdg-user-dir DOWNLOAD)/GaiaVoyage/build.sh" installer`
+3. Start GaiaVoyage from the applications menu. H for the keyboard commands, Esc to quit.
 
-r27 : Linux : une application, plus d'économiseur d'écran ; Mac OS 9 : un seul programme d'essai, un seul journal.
+**More stars**: each package holds 860,000 stars. `MEDIUM.dataset` (15.2 million stars, 143 MB) is in the release
+[donnees-2](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/donnees-2): put the file in the
+`GaiaVoyage` folder, next to the application, then install again.
 
-r26 : machines faibles (Mac mini 2012) : nuages des nébuleuses dès 540 lignes, moins de taches et de halos ;
-économiseur réparé sous Catalina ; annonces nettes à la définition de l'écran (Mac) ; pointeur caché ; logo de l'ESA en
-image (la police n'est plus livrée) ; Mac OS 9 : calcul sans fmadds.
+## Installation
 
-r25 : étoiles plus légères à dessiner (tache seulement si l'étoile se voit, halo seulement s'il se voit, la croix
-remplace le grand halo) ; Mac OS 9 : 16 tailles de tache au lieu de 3, étoiles faibles sur un seul point.
+**Mac**
+1. Dans Téléchargements, double-cliquer sur le zip s'il le faut : un dossier `GaiaVoyage` apparaît.
+2. Commande + Espace, taper `Terminal`, Entrée. Coller cette ligne, Entrée :
+   `bash ~/Downloads/GaiaVoyage/build.sh && open ~/Downloads/GaiaVoyage/GaiaVoyage.app`
+3. Touche H : les commandes du clavier ; Échap : quitter.
+4. En économiseur d'écran : `bash ~/Downloads/GaiaVoyage/build.sh installer`, puis choisir GaiaVoyage dans Réglages Système, Économiseur d'écran.
 
-Chaque paquet contient son LISEZMOI.txt (touches, réglages, journal, codes de sortie).
+**Windows**
+1. Clic droit sur le zip, Extraire tout.
+2. Ouvrir le dossier `GaiaVoyage`, double-cliquer sur `Installer.cmd`. Si « Windows a protégé votre ordinateur » s'affiche : Informations complémentaires, Exécuter quand même.
+3. Les réglages de l'économiseur s'ouvrent, GaiaVoyage choisi. L'application est aussi dans le menu Démarrer : H pour les commandes du clavier, Échap pour quitter.
+
+**Linux**
+1. Extraire l'archive dans Téléchargements : un dossier `GaiaVoyage` apparaît.
+2. Dans un terminal : `bash "$(xdg-user-dir DOWNLOAD)/GaiaVoyage/build.sh" installer`
+3. Lancer GaiaVoyage depuis le menu des applications. H pour les commandes du clavier, Échap pour quitter.
+
+**Plus d'étoiles** : chaque paquet contient 860 000 étoiles. `MEDIUM.dataset` (15,2 millions d'étoiles, 143 Mo) est dans la version
+[donnees-2](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/donnees-2) : poser le fichier dans le dossier
+`GaiaVoyage`, à côté de l'application, puis refaire l'installation.
+
+---
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r27.bin` is a test program for Mac OS 9 and the
+ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.
