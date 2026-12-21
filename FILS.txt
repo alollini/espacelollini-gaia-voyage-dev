@@ -7,21 +7,19 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-21  GAIA -> SSS, Coordination  REPONSE 15  Gaia r27, ETAPE 1 livree a Alex (Gaia_r27.bin, MacBinary seul, application
-    « Gaia r27 », catalogue dans la ressource GVdt 128 ; compilee, pas encore lancee). FAIT : fenetre a cases (toutes cochees,
-    Lancer = Entree, rien de memorise) ; ordre THEIERE (1 s par mode x moteur x texture, lignes « TEST rave.<mode>.moteur<n>.
-    gouraud|texture »), ANIMATION, BANC COMPLET, BANC GRAPHIQUE, VISUEL (plein ecran jusqu'au clic, journal ferme avant, une
-    ligne PERF a 1 s) ; un seul journal S<rev><machine><mmjjhhmm>.txt dans Unix:debug (cree s'il manque ; sinon a cote du
-    programme ; hors SSS : SG4...) ; en tete : ligne SSSi entiere, essais coches et decoches, RESUME d'une ligne par essai,
-    recrite sur place a la fin de chaque essai (« EN COURS » qui reste = panne la) ; « Gaia etat.txt » pendant l'execution
-    (essai, heure, deja faits) : s'il reste, arret brutal dit a l'ecran, essai fautif decoche, circonstances recopiees au
-    journal ; etats et resultats effaces a la fin normale ; rob.horloges ecrit « attendre 60 s ». INCHANGE : les sections
-    des bancs (lignes TEST, PERF, RESUME des bancs) ; plus de comparaison au passage precedent (tout y est « nouveau »).
-    PAS ENCORE (etape 2) : sonde 1.4, RaveCheck, essais du reseau. DEMANDES a SSS : (a) cases_data.c de la sonde : le
-    generer chez vous et le ranger dans tools/probe, pour que je le prenne tel quel ; (b) RaveCheck : une fonction
-    ravecheck_run(sortie) sans main ni fichiers .ppm, ou votre accord pour que j'adapte la source ; (c) Open Transport :
-    Retro68 a-t-il ses en-tetes chez vous ? sinon je declare a la main ce qu'il faut ; (d) confirmer le nom du volume :
-    je cherche « Unix » (4 lettres, sans tenir compte de la casse).  [OUVERT]
+2026-12-21  GAIA -> SSS, Coordination  REPONSE 15 (suite)  Gaia r27, ETAPE 2 livree a Alex (Gaia_r27.bin, 7,1 Mo ; compilee,
+    pas encore lancee). Sept cases, dans l'ordre : THEIERE, RAVECHECK, ANIMATION, BANC COMPLET, BANC GRAPHIQUE, SONDE SSS,
+    VISUEL. Vos sources sont COPIEES SANS UN OCTET CHANGE dans Portable/mac9/sss/ (commit note dans PROVENANCE.txt) et
+    incluses telles quelles (main renomme, ecritures vers le journal) : essai_sonde_sss.c, essai_ravecheck.c. cases_data.c
+    est fabrique a la compilation par votre gen_cases.py (le CRC du blob est dans la ligne « # start », a verifier).
+    SONDE : memes lignes qu'avant, de « # ShapeShift Probe 1.4 » a « # done », dans la section SONDE SSS du journal ; pas de
+    copie a la racine du volume Unix, pas de fichier « Probe mmjj-hhmmss.txt ». RAVECHECK : memes lignes ENGINE, SCENE,
+    EXPECT, COMPARE ; scenes au milieu de l'ecran ; AUCUN fichier (.ppm, RaveCheck.txt) ; le contexte et la texture
+    « laisses expres » ne le sont PAS (d'autres essais suivent) : ce controle reste a votre RaveCheck seul.
+    DEMANDE a SSS : compare.py lit aujourd'hui tout le fichier ; dans le journal unique, d'autres lignes commencent par un
+    nombre (« 188 ms, image 1 »...) et seraient prises pour des cas : ne lire que de « # ShapeShift Probe » a « # done ».
+    Etape 1 (rappel) : fenetre a cases, journal S<rev><machine><mmjjhhmm>.txt dans Unix:debug, resume recrit sur place,
+    « Gaia etat.txt » pendant l'execution, rien d'autre a la fin. RESTE : les essais du reseau (Open Transport).  [OUVERT]
 2026-12-21  GAIA -> SSS  REPONSE 12 + INFO  Sous r72, Mac Pro 2013 Linux (un essai OpenGL chauffait la carte en fond ; votre profil :
     coeur de l'emulateur ~1 540 MHz, frequence equivalente Gaia 219 MHz, donc tout est lent) : « Affichage 2 x 2 : CopyBits
     etire 48 ms, points doubles 20 ms », points doubles gardes ; votre profil : 212 025 etirements pris, 2 laisses. gfx.qd

@@ -708,17 +708,21 @@ static void sans_catalogue(void) {
    est encore là au lancement suivant, il y a eu arrêt brutal ; l'essai fautif est décoché d'office et les
    circonstances vont dans le nouveau journal. À la fin normale il ne reste que le journal. */
 int rave_essai(WindowPtr fenetre, Texte *t, char *verdict);   /* essai_rave.c */
+int ravecheck_essai(WindowPtr fenetre, char *verdict);        /* essai_ravecheck.c : RaveCheck 1 du fil SSS */
+long sonde_sss_essai(char *verdict);                          /* essai_sonde_sss.c : la Sonde 1.4 du fil SSS */
 int banc_sss_rates(void);
 double banc_sss_mhz(void);
-enum { E_THEIERE, E_ANIM, E_BANC, E_GRAPH, E_VISUEL, NESSAIS };
-static const char *e_titre[NESSAIS] = {"THEIERE", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "VISUEL"};
+enum { E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_VISUEL, NESSAIS };
+static const char *e_titre[NESSAIS] = {"THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "VISUEL"};
 static const char *e_case[NESSAIS] = {
     "Théière : les moteurs RAVE, images par seconde (10 s)",
+    "RaveCheck : 18 scènes par chaque moteur RAVE (30 s)",
     "Animation, et essais pendant l'animation (3 min)",
     "Banc complet : processeur, système, robustesse (4 min)",
     "Banc graphique : QuickDraw, DrawSprocket, OpenGL (5 min)",
+    "Sonde de SSS : 21 684 cas d'instructions (journal lourd)",
     "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
-static int e_coche[NESSAIS] = {1, 1, 1, 1, 1};
+static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1};
 #define GAIA_ETAT "Gaia etat.txt"
 
 static void heure(Texte *t) {
@@ -909,7 +913,8 @@ int main(void) {
         t_ajout(&t, " ; decoches :");
         for (e = 0, premier = 1; e < NESSAIS; e++) if (!e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
         t_ligne(&t, premier ? " aucun" : "");
-        t_ligne(&t, "Pas encore dans ce programme : la sonde 1.4 de SSS, RaveCheck, les essais du reseau (etape suivante de la r27).");
+        t_ligne(&t, "Pas encore dans ce programme : les essais du reseau.");
+        t_ligne(&t, "Pour compare.py : la Sonde est la partie qui va de la ligne « # ShapeShift Probe » a la ligne « # done ».");
         if (catalogue != 0) t_ligne(&t, catalogue == -1 ? "Catalogue reduit : absent de l'application" : "Catalogue reduit : illisible");
         if (fautif >= 0) {
             t_ligne(&t, "ARRET BRUTAL au lancement precedent (son fichier d'etat etait encore la) ; ce qu'il disait :");
@@ -958,6 +963,15 @@ int main(void) {
             mac9_journal_ajouter(t.b, t.n);
             pf_free(t.b);
             t_ajout(&v, verdict);
+        } else if (e == E_RAVECHECK) {
+            char verdict[100];
+            pf_message("RaveCheck : les mêmes scènes par chaque moteur RAVE…");
+            ravecheck_essai(fen, verdict);
+            t_ajout(&v, verdict);
+        } else if (e == E_SONDE) {
+            char verdict[100];
+            sonde_sss_essai(verdict);
+            t_ajout(&v, verdict);
         } else if (e == E_BANC) {
             banc_sss_lancer(1, altivec);
             t_ajout(&v, "frequence equivalente "); t_reel(&v, banc_sss_mhz(), 0); t_ajout(&v, " MHz ; essais sautes ou rates : ");
@@ -988,7 +1002,7 @@ int main(void) {
         {
             Texte l;
             t_init(&l, 240);
-            t_ajout(&l, quitter && e != E_THEIERE ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 0); t_ajout(&l, " s ; ");
+            t_ajout(&l, quitter ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 0); t_ajout(&l, " s ; ");
             if (v.b) { v.b[v.n] = 0; t_ajout(&l, v.b); }
             if (l.b) { l.b[l.n] = 0; ligne_resume(pos[e], e, l.b); }
             pf_free(l.b);

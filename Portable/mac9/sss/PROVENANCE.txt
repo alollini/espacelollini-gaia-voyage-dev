@@ -1,0 +1,8 @@
+Copies, sans un octet changé, du dépôt public alollini/ShapeShiftShaver (commit 70cfeec du 2026-12-21) :
+  tools/probe     : probe_core.c, probe_core.h, runner_code.h, probe_mac.c, gen_cases.py, ppcenc.py   (Sonde 1.4)
+  tools/ravecheck : ravecheck.c                                                                      (RaveCheck 1)
+Elles servent aux essais SONDE SSS et RAVECHECK de Gaia (r27) : ../essai_sonde_sss.c et ../essai_ravecheck.c les
+incluent telles quelles (leur « main » est renommé, leurs écritures de fichiers vont au journal unique).
+cases_data.c (2 Mo) n'est pas ici : CMake le fabrique par gen_cases.py (suite fixe : 21 684 cas, CRC écrit au journal).
+Pour les mettre à jour : recopier les mêmes fichiers depuis le dépôt de SSS, et changer le commit ci-dessus.
+Ne rien corriger ici : toute correction se demande au fil SSS (FILS.txt).

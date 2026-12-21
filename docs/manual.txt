@@ -274,6 +274,12 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Reste pour l'étape 2 : sonde 1.4 de SSS, RaveCheck, essais du réseau (Open Transport : Retro68 n'en a pas les
   en-têtes : à déclarer à la main). Non vérifié : tout ce qui est nouveau n'a tourné sur aucun Mac OS 9.
   Linux : GaiaVoyage n'est plus qu'une application (PC/linux/build.sh n'inscrit plus d'économiseur, et ôte l'ancien).
+- 2026-12-21 (après-midi) r27, étape 2 : la Sonde 1.4 et RaveCheck 1 du fil SSS entrent dans Gaia (essais SONDE SSS et
+  RAVECHECK). Leurs sources sont copiées telles quelles dans Portable/mac9/sss/ (PROVENANCE.txt : commit, mise à jour)
+  et incluses par essai_sonde_sss.c et essai_ravecheck.c (main renommé, FSWrite et journal détournés vers le journal
+  unique) ; cases_data.c est fabriqué par CMake (python3 sss/gen_cases.py). Lignes de la Sonde inchangées, de
+  « # ShapeShift Probe » à « # done ». Ecarts : RaveCheck n'écrit aucun fichier et ne laisse rien « exprès » en fin.
+  Reste : les essais du réseau. Non vérifié : rien de cela n'a tourné sous Mac OS 9.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

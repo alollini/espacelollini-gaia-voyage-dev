@@ -45,12 +45,27 @@ endforeach()
 add_custom_target(code68k DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/crc68k.bin ${CMAKE_CURRENT_BINARY_DIR}/inc68k.bin
     ${CMAKE_CURRENT_BINARY_DIR}/mm68k.bin ${CMAKE_CURRENT_BINARY_DIR}/trap68k.bin ${CMAKE_CURRENT_BINARY_DIR}/auto68k.bin)
 
+# r27 : les cas de la Sonde 1.4 de SSS (21 684 cas, suite fixe) : fabriqués ici par son gen_cases.py
+find_program(PYTHON3 python3)
+add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/cases_data.c
+    COMMAND ${PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/sss/gen_cases.py ${CMAKE_CURRENT_BINARY_DIR}
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/sss/gen_cases.py ${CMAKE_CURRENT_SOURCE_DIR}/sss/ppcenc.py
+    COMMENT "Cas de la Sonde 1.4 (gen_cases.py)")
+set_source_files_properties(sss/probe_core.c ${CMAKE_CURRENT_BINARY_DIR}/cases_data.c essai_sonde_sss.c PROPERTIES
+    COMPILE_OPTIONS "-O2;-ffp-contract=off;-I${CMAKE_CURRENT_SOURCE_DIR}/sss")
+set_source_files_properties(essai_ravecheck.c PROPERTIES COMPILE_OPTIONS "-Wno-multichar;-Wno-unused-function")
+
 add_application(GaiaSonde
     main_sonde_mac9.c
     commun_mac9.c
     essais_altivec.c
     banc_sss.c
     essai_rave.c
+    essai_ravecheck.c
+    essai_sonde_sss.c
+    sss/probe_core.c
+    ${CMAKE_CURRENT_BINARY_DIR}/cases_data.c
     instructions.c
     ../image_ps.c
     ../maths.c
