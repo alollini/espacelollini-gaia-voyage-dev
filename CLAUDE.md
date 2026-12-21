@@ -27,7 +27,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   DrawSprocket (erreur -30446 de notre côté) ; le noyau Mac OS 9 reste sans fmadds (décision d'Alex : priorité à l'émulation) ;
   tuyau OpenGL vers l'hôte : demande 11 dans FILS.txt, à arbitrer par Coordination (`docs/manual.txt` § 9). Données hors des applications : jeux TEST,
   MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10). ENORME : `bash Outils/enorme.sh DOSSIER` ; fabriqué par Alex le 19 déc. sur
-  son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Théière (ORCHESTRE 004, essai du tuyau RAVE de SSS ; la 3 livrée le 20 déc. à minuit, modes fenêtre et direct, pas encore lancée) : la 1 marche sous SSS r70 (Apple Software : 301 images/s, 104 avec texture) ; attente : son journal sur le G4 MDD.
+  son Mac mini M4 (113,6 M d'étoiles, 975 Mo ; pas publié ; saccades par moments en r23 : manuel § 9). Théière 4 (ORCHESTRE 004, essai du tuyau RAVE de SSS, modes fenêtre et direct) : la 3 marche sous SSS r72 (moteur de SSS 288 images/s, Apple Software 98 sur le Mac Pro 2013). Voulu par Alex pour r27 : réunir Gaia, la Théière et les autres outils, un seul journal dans UNIX/debug.
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 

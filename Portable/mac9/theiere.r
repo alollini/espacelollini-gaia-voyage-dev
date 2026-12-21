@@ -23,7 +23,7 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x03, 0x00, release, 0x00, 1,
-	"3",
-	"Theiere 3 - Espace Lollini, 2026"
+	0x04, 0x00, release, 0x00, 1,
+	"4",
+	"Theiere 4 - Espace Lollini, 2026"
 };

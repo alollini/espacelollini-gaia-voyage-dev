@@ -254,6 +254,12 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-20 (minuit) Théière 3 (demande de Coordination, DEMANDE 13 de SSS) : deux modes, touche D ; mesures seulement
   image entière et au premier plan ; le tour fait les deux modes. Non vérifié : le repère de la région de découpe
   (RAVE.h ne le dit pas ; pris égal à celui du rectangle), l'appareil mémoire sans double tampon. Compilée, pas lancée.
+- 2026-12-21 Sorties d'Alex sous SSS r72, Mac Pro 2013 Linux (un essai OpenGL de 30 min chauffait la carte en fond) :
+  Théière 3 : le moteur de SSS paraît dans les deux modes (direct 288 / 270 images/s, fenêtre 261 / 240) ; Apple Software
+  seulement en direct (98 / 22) : il ne prend pas l'appareil mémoire. Découpe obéie. Gaia r26 : équivalent 219 MHz,
+  perf max 7 à 12 images/s : machine deux fois plus lente que d'habitude (cœur à ~1 540 MHz selon le profil SSS).
+  Théière 4 : nouveau regard sur la région juste avant de dessiner (DEMANDE 14 de SSS). Suite voulue par Alex : Gaia r27
+  réunit les outils, un seul journal dans UNIX/debug.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),

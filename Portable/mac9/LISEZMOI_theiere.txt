@@ -1,4 +1,4 @@
-Theiere 3 pour Mac OS 9 (PowerPC)
+Theiere 4 pour Mac OS 9 (PowerPC)
 Espace Lollini - www.espacelollini.com
 
 Une petite application d'essai : elle liste les moteurs de dessin
@@ -31,6 +31,10 @@ RAVE, elle le dit dans sa fenetre et dans le journal.
 
 Elle n'appelle que RAVE 1.0 : la liste exacte de ses appels est
 dans FILS.txt du depot GaiaVoyage (reponse O004-b).
+
+NOUVEAU DANS LA 4 : en mode direct, plus d'image laissee a
+l'ancienne place apres un deplacement, ni sur une fenetre qui
+vient de passer devant.
 
 NOUVEAU DANS LA 3 : la theiere reste dans sa fenetre. Deux modes,
 touche D (ou menu Moteur), le mode est ecrit dans le journal :

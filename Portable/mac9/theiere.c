@@ -35,7 +35,7 @@
 #include <OSUtils.h>
 #include "../theiere_forme.h"
 
-#define VERSION "3"
+#define VERSION "4"
 #define LARGEUR 512
 #define HAUTEUR 384
 #define BANDE 34                       /* sous l'image : deux lignes de texte dessinées par QuickDraw */
@@ -444,7 +444,7 @@ static void a_propos(void) {
     w = NewCWindow(0, &r, "\p", true, dBoxProc, (WindowPtr)-1, false, 0);
     if (!w) return;
     GetPort(&avant); SetPort((GrafPtr)w);
-    TextFont(0); TextSize(12); MoveTo(16, 28); DrawString("\pTh\216i\217re 3 - Espace Lollini, 2026");
+    TextFont(0); TextSize(12); MoveTo(16, 28); DrawString("\pTh\216i\217re 4 - Espace Lollini, 2026");
     TextFont(3); TextSize(9);
     MoveTo(16, 50); DrawString("\pFait tourner la m\220me th\216i\217re sur chaque moteur RAVE,");
     MoveTo(16, 63); DrawString("\pet compte les images par seconde. Journal \210 c\231t\216 de l'application.");
@@ -566,6 +566,13 @@ int main(void) {
         dessine = ctx && vue >= 1;
         if (WaitNextEvent(everyEvent, &e, dessine ? (actif ? 0 : 1) : 30, 0)) evenement(&e);   /* rien à dessiner : la main au système */
         if (fini) break;
+        /* 4 : l'événement a pu tout changer (fenêtre déplacée, autre fenêtre venue devant) : on regarde de nouveau,
+           juste avant de dessiner, sinon une image part encore à l'ancienne place ou sur l'ancienne découpe */
+        vue = raveAbsent ? 0 : voir();
+        if (vue && a_refaire()) contexte_ouvrir();
+        else if (!vue && mode == 1 && ctx) contexte_fermer(), SetEmptyRgn(decoupe);
+        if (ctx && vue == 2 && actif && !compte) { compte = 1; periode_debut(); }
+        else if (compte && !(ctx && vue == 2 && actif)) { periode_fin(); compte = 0; bande(); }
         if (ctx && vue >= 1) image();
         tour();
     }
