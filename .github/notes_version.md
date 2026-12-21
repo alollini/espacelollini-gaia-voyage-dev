@@ -24,9 +24,11 @@ Depuis r23 : numéro commun à toutes les plateformes (r23, r24…) ; complémen
 le jeu a été réduit ; halos selon le jeu (`halos_jeu = 0` dans reglages.txt : toutes les étoiles, comme avant) ;
 `images_par_seconde = 0` : le plafond du jeu.
 
-r27 : machines faibles (Mac mini 2012) : nuages des nébuleuses dès 540 lignes, moins de taches et de halos ;
+r27 : Linux : une application, plus d'économiseur d'écran ; Mac OS 9 : un seul programme d'essai, un seul journal.
+
+r26 : machines faibles (Mac mini 2012) : nuages des nébuleuses dès 540 lignes, moins de taches et de halos ;
 économiseur réparé sous Catalina ; annonces nettes à la définition de l'écran (Mac) ; pointeur caché ; logo de l'ESA en
-image (la police n'est plus livrée) ; économiseur inscrit dans TDE ; Mac OS 9 : calcul sans fmadds.
+image (la police n'est plus livrée) ; Mac OS 9 : calcul sans fmadds.
 
 r25 : étoiles plus légères à dessiner (tache seulement si l'étoile se voit, halo seulement s'il se voit, la croix
 remplace le grand halo) ; Mac OS 9 : 16 tailles de tache au lieu de 3, étoiles faibles sur un seul point.
