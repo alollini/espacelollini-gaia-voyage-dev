@@ -5,7 +5,8 @@
 images_par_seconde = 0     # 0 = le plafond du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30) ; sinon ce plafond-ci
 qualite            = 0     # 0.8 : 0 = automatique (niveau choisi selon la puce, puis selon le rythme d'images) ;
                            # 1 à 10 = niveau fixe (1 : très modeste ... 7 : M4, comme la 0.6 ... 10 : maximal)
-definition_max     = 1080  # lignes calculées au plus (0 = celles de l'écran) ; macOS agrandit jusqu'à l'écran
+definition_max     = 1200  # lignes calculées au plus (0 = sans plafond). r28 : écran de 1200 lignes au plus : les siennes ;
+                           # plus grand : 1080, agrandies jusqu'à l'écran (selon le niveau de qualité)
 etoiles_max        = 0     # plafond d'étoiles du catalogue lues par image (0 = celui du niveau de qualité)
 taches_max         = 2000000 # étoiles dessinées en tache complète au plus (pris en compte au lancement)
 

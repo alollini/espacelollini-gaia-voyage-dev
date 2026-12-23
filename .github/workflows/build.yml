@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: "r27"
+  VERSION: "r28"
 
 jobs:
   jeux:

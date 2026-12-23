@@ -1,27 +1,32 @@
-**GaiaVoyage r27** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r28** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
-## What's new in r27 / Nouveautés de la r27
+## What's new in r28 / Nouveautés de la r28
 
-- Linux: GaiaVoyage is now an application only (no screen saver). / Linux : une application seulement (plus d'économiseur d'écran).
-- From r26: clouds of the nebulae on slower computers, screen saver repaired under macOS Catalina, sharper texts, hidden pointer.
-  / Depuis la r26 : nuages des nébuleuses sur les machines lentes, économiseur réparé sous macOS Catalina, textes plus nets, pointeur caché.
+- Linux: older Intel graphics (HD 4000: Mac mini and MacBook Air 2012) now draw with the graphics card instead of the processor.
+  / Linux : les Intel HD 4000 (Mac mini et MacBook Air 2012) dessinent avec la carte graphique, plus avec le processeur.
+- Mac: one command installs the application and the screen saver; the still picture in the settings shows the installed version.
+  / Mac : une seule commande installe l'application et l'économiseur ; la vignette des réglages montre la version installée.
+- Sharper Milky Way; 1920 x 1200 screens drawn at their own definition.
+  / Voie lactée plus fine ; écrans 1920 x 1200 calculés à leur propre définition.
+- Black holes: the glow of the companion star follows its image bent by gravity; the glare of the hot spot comes later.
+  / Trous noirs : le halo de l'étoile compagnon suit son image déviée ; le reflet du point chaud vient de plus près.
 
 ## How to install
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r27-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r27-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r27-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3) | `GaiaVoyage-r27-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r28-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r28-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r28-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r28-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
 2. Command + Space, type `Terminal`, Enter. Paste this line, Enter:
-   `bash ~/Downloads/GaiaVoyage/build.sh && open ~/Downloads/GaiaVoyage/GaiaVoyage.app`
-3. Press H for the keyboard commands, Esc to quit.
-4. As a screen saver: `bash ~/Downloads/GaiaVoyage/build.sh installer`, then choose GaiaVoyage in System Settings, Screen Saver.
+   `bash ~/Downloads/GaiaVoyage/build.sh installer`
+3. The application is in Applications, folder GaiaVoyage: H for the keyboard commands, Esc to quit.
+4. The screen saver: choose GaiaVoyage in System Settings (or System Preferences), Screen Saver.
 
 **Windows**
 1. Right-click the zip, Extract All.
@@ -42,9 +47,9 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 **Mac**
 1. Dans Téléchargements, double-cliquer sur le zip s'il le faut : un dossier `GaiaVoyage` apparaît.
 2. Commande + Espace, taper `Terminal`, Entrée. Coller cette ligne, Entrée :
-   `bash ~/Downloads/GaiaVoyage/build.sh && open ~/Downloads/GaiaVoyage/GaiaVoyage.app`
-3. Touche H : les commandes du clavier ; Échap : quitter.
-4. En économiseur d'écran : `bash ~/Downloads/GaiaVoyage/build.sh installer`, puis choisir GaiaVoyage dans Réglages Système, Économiseur d'écran.
+   `bash ~/Downloads/GaiaVoyage/build.sh installer`
+3. L'application est dans Applications, dossier GaiaVoyage : H pour les commandes du clavier, Échap pour quitter.
+4. L'économiseur : choisir GaiaVoyage dans Réglages Système (ou Préférences Système), Économiseur d'écran.
 
 **Windows**
 1. Clic droit sur le zip, Extraire tout.
@@ -61,5 +66,5 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 `GaiaVoyage`, à côté de l'application, puis refaire l'installation.
 
 ---
-Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r27.bin` is a test program for Mac OS 9 and the
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r28.bin` is a test program for Mac OS 9 and the
 ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.

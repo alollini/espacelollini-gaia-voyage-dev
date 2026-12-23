@@ -24,7 +24,7 @@ struct Reglages {
     var imagesParSeconde = 0.0      // plafond d'images par seconde ; r23 : 0 = celui du jeu de données
     var halosJeu = 1.0              // r23 : 1 = halos selon les règles du jeu de données ; 0 = toutes les étoiles
     var qualite = 0.0               // 0.8 : 0 = automatique (selon la puce, puis selon le rythme) ; 1 à 10 = niveau fixe
-    var definitionMax = 1080.0      // lignes calculées au plus (0 = celles de l'écran) ; macOS agrandit jusqu'à l'écran
+    var definitionMax = 1200.0      // lignes calculées au plus (0 = celles de l'écran) ; macOS agrandit jusqu'à l'écran
     var etoilesMax = 0.0            // plafond d'étoiles lues par image (0 = celui du niveau de qualité)
     var tachesMax = 2_000_000.0     // étoiles dessinées en tache complète au plus (lu au lancement)
     // Aigrettes et reflets

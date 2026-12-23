@@ -1,23 +1,25 @@
-GAIAVOYAGE r26 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
-Linux : OpenGL 4.3)
+GAIAVOYAGE r28 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+Linux : OpenGL 4.3, ou 4.2 sur Intel HD 4000)
 ==============================================================================
 
-OÙ LE PRENDRE (r26)
+OÙ LE PRENDRE (r28)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r26-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r26-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r26-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r26-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia-r26.sit                         « Gaia r26 » (ShapeShiftShaver, Mac OS 9)
+    GaiaVoyage-r28-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r28-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r28-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r28-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
+    Gaia_r28.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 JEUX DE DONNÉES (nouveau en r23)
   Les étoiles ne sont plus dans l'application : elles sont dans un fichier
   « jeu de données ». La même page Releases, version « donnees-2 » :
-    MINIMAL.dataset   16 Mo   0,86 million d'étoiles   60 images/s au plus
-                      (déjà dans l'app et dans l'économiseur : rien à faire)
+    MINIMAL.dataset   22 Mo   0,86 million d'étoiles   60 images/s au plus
+                      (déjà dans l'app et dans l'économiseur : rien à faire ;
+                      r28 : avec le ciel fin de MEDIUM ; celui de « donnees-2 »,
+                      16 Mo, a un ciel moitié moins fin)
     MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   30 images/s au plus
     TEST.dataset      11 Mo   Mac OS 9 ; machines très lentes, sans limite
   Pour le catalogue complet : poser MEDIUM.dataset dans ~/Downloads/GaiaVoyage
@@ -43,8 +45,18 @@ ESSAYER (aucune commande n'a besoin de sudo ; les mêmes qu'avant)
      seulement la quarantaine du téléchargement ; dossier du projet avec ses
      sources : build.sh construit, comme avant)
   2. Lancer l'app d'essai : open ~/Downloads/GaiaVoyage/GaiaVoyage.app
-  3. Installer l'économiseur (quand l'aspect te plaît) :
+  3. Installer (r28 : l'app et l'économiseur d'un coup) :
                            bash ~/Downloads/GaiaVoyage/build.sh installer
+     L'app :          /Applications/GaiaVoyage/GaiaVoyage.app (avec ses réglages
+                      et son journal à côté)
+     L'économiseur :  ~/Library/Screen Savers/GaiaVoyage.saver (le dossier des
+                      économiseurs de ton compte ; les autres savers y sont aussi,
+                      ou dans /Library/Screen Savers s'ils sont pour tous les
+                      comptes). Une ancienne copie y est remplacée ; s'il en
+                      reste une dans /Library/Screen Savers, le script le dit.
+     La vignette des Préférences est une image fixe, avec le numéro de version
+     en bas à gauche : c'est la version installée. Le voyage se lance en plein écran.
+     Sans le mot « installer », rien n'est installé.
 
 L'APP D'ESSAI
   Toujours en plein écran (barre des menus et Dock cachés).

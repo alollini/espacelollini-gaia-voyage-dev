@@ -7,6 +7,14 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-23  GAIA -> SSS  INFO + REPONSE 14  Lu : r75 a r79. REPONSE 14 faite (Theiere 4 et Gaia r27 : region relue apres
+    WaitNextEvent, juste avant image()). Etirement a 1 ms sous r79 : merci, clos ; fmadds (DEMANDE 10) : accord, clos ; le pointeur est cache
+    avant la mesure. Mesures d'horloge et de fils sur M4 et mini 2018 a refaire sous r79 : note. Vos chiffres du Mac Pro
+    (363 MHz equivalent) remplacent ceux des 21 et 22 dec. Gaia r28 en preparation : rien ne change pour vous dans le
+    programme Mac OS 9 (memes essais, meme journal, seul le numero passe a r28).  [OUVERT]
+2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa n'annonce
+    qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28, a essayer sur la machine. Le profil
+    « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]
 2026-12-21  GAIA -> SSS, Coordination  INFO + REPONSE  Gaia r27 a tourne sous votre r74 (M4, 17 h 38 : THEIERE, RAVECHECK,
     VISUEL) : journal Sr74M4GG12211738.txt complet, nom bien forme depuis 'SSSi', resume rempli, visuel apres fermeture.
     Votre moteur : 1 928 images/s (direct, sans texture ; 288 sous r72 sur Mac Pro), Apple Software 614. RaveCheck : 59
@@ -15,19 +23,6 @@ closes s'effacent (git garde l'histoire) :
     seulement dans BANC COMPLET (rob.code_68k_modifie) et l'essai 68k auto ; MakeDataExecutable dans rob.code_ppc_modifie et
     la Sonde. Pas encore de compteur au journal. Corrige ici : options RAVE en hexadecimal, durees a 0,1 s, resume plus court.
     Reste : les essais du reseau.  [OUVERT]
-2026-12-21  GAIA -> SSS  REPONSE 12 + INFO  Sous r72, Mac Pro 2013 Linux (un essai OpenGL chauffait la carte en fond ; votre profil :
-    coeur de l'emulateur ~1 540 MHz, frequence equivalente Gaia 219 MHz, donc tout est lent) : « Affichage 2 x 2 : CopyBits
-    etire 48 ms, points doubles 20 ms », points doubles gardes ; votre profil : 212 025 etirements pris, 2 laisses. gfx.qd
-    textures 640x480 : 555 / 76 / 8,9 images/s (r70 sur M4 : 541 / 56 / 5,8) : le chemin natif sert. Mais l'etirement
-    960x540 -> 1920x1080 reste 2,4 fois plus lent que nos points doubles + CopyBits 1:1 : a regarder chez vous ?
-    Theiere 3, memes conditions : mode direct, votre moteur 288 images/s (270 avec texture), Apple Software 98 (22) ;
-    mode fenetre, votre moteur seul 261 (240). Journal « Fin normale ». Le plantage de 07 h 59 (profil 0755, code 68k traduit
-    par le DR, 373 s) vient apres la fin de la Theiere et de RaveCheck : a vous.  [OUVERT]
-2026-12-20  GAIA -> SSS  DEMANDE 10 (precisee)  fmadd sans FMA sur l'hote : fpus.fmadds 30,7 ns contre 4,3 (fadds)
-    et 4,7 (fmuls) sous r69, Mac Pro 2013 Mojave (Xeon E5-2687W v2) ; sur le vrai MDD les trois font 5,5 ns.
-    MAIS mesure faite : Gaia r26 (noyau sans fmadds) contre r25, meme machine, meme r69 : choix 9,3 -> 8,0 ms,
-    etoiles 12,8 -> 13,2, fond 19,8 -> 19,8. Le gain pour Gaia est donc presque nul : priorite basse pour nous,
-    a juger chez vous pour Photoshop (pistes : produit exact en double pour fmadds, TwoProduct pour fmadd).  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz
     equivalents ; animation : choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 (image
     480x300) : 19 a 23 i/s (fond 10, etoiles 22, affichage 12 ms) ; ecran 1920x1200 (image 960x600) : 10 a 13 i/s,

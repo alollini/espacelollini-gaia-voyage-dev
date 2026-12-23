@@ -170,13 +170,15 @@ static const char *chercher(const char *s, const char *marque) {
     return 0;
 }
 
+const char *rendu_glsl = "#version 430\n";              /* linux.c le change pour les pilotes en OpenGL 4.2 (r28) */
+
 static char *assembler(const char *etape) {
     int gl = sg_query_backend() == SG_BACKEND_GLCORE;
     const char *env = gl ? SRC_GLSL : SRC_HLSL, *com = SRC_COMMUN;
     const char *w1 = chercher(env, "@@TYPES@@"), *w2 = chercher(env, "@@SUITE@@"), *c1 = chercher(com, "@@SUITE@@");
     if (!w1 || !w2 || !c1) return 0;
-    char tete[96];
-    snprintf(tete, sizeof tete, "%s#define ETAPE_%s 1\n", gl ? "#version 430\n" : "", etape);
+    char tete[256];
+    snprintf(tete, sizeof tete, "%s#define ETAPE_%s 1\n", gl ? rendu_glsl : "", etape);
     size_t n = strlen(tete) + strlen(env) + strlen(com) + 16;
     char *s = malloc(n);
     if (!s) return 0;
@@ -727,6 +729,12 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     S.ech[E_BRUIT] = echantillonneur(SG_FILTER_LINEAR, SG_FILTER_LINEAR, SG_WRAP_REPEAT, SG_WRAP_REPEAT, SG_WRAP_REPEAT);
     if (texte_polices(S.dossier) != 0) journal("police polices/Inter-Regular.otf illisible : pas de texte");
     S.debut = pf_secondes();
+    /* r28 : rendu par le processeur (llvmpipe sous Linux, Basic Render sous Windows) : le dire, au lieu d'être lent en
+       silence (Mac mini 2012 sous Linux : 5 à 7 images/s, sans explication à l'écran) */
+    if (S.app && S.puissance <= 0.02) {
+        annoncer(L("Carte graphique non utilis\xc3\xa9" "e : calcul par le processeur, lent (voir journal.txt)"));
+        S.finMessage += 12;
+    }
     return SORTIE_OK;
 }
 
@@ -1072,6 +1080,68 @@ static int ecran(V3 p, int W, int H, double focale, double *x, double *y) {
     return 1;
 }
 
+/* r28 : place apparente du compagnon d'un trou noir. Son globe est dessiné dans la lentille (rayons déviés), mais ses
+   aigrettes et son halo étaient posés à sa place géométrique : décalés de plusieurs fois sa largeur quand il passe
+   derrière le trou. On cherche donc, dans le plan (caméra, trou, compagnon), l'angle du rayon qui l'atteint, avec le
+   même calcul que le shader (lentille). Unités : r_s ; trou à l'origine, caméra en (-D, 0), compagnon en (Cu, Cw). */
+static int passe_dehors(double D, double th, double Cu, double Cw, int pas) {   /* le rayon passe-t-il au large ? */
+    double c = cos(th), s = sin(th), b = D * s;
+    if (!(c > -0.3 && b < 30 && D < 5e4 && pas > 0)) {     /* champ faible : déviation au premier ordre */
+        double bm = fmax(b, 1), z = Cu * c + Cw * s, rz = sqrt(z * z + bm * bm);
+        double dev = (z + rz - 0.5 * bm * bm / rz - D * (1 - c) + 0.5 * bm * bm / D
+                      - 0.5 * (1 - c) * (1 - c) * (2 + c) * (z + D * c)) / bm;
+        return b - dev > Cw * c - Cu * s;
+    }
+    double av = D * c > 400 ? D * c - 300 : 0, x = -D + av * c, y = av * s, vx = c, vy = s;
+    double h2 = b * b, rC = hypot(Cu, Cw), rfin = borne(1.2 * D, 40, 300), k0 = Cu * y - Cw * x;
+    for (int i = 0; i < pas; i++) {
+        double r = sqrt(x * x + y * y), dl = fmin(0.11 * r, 40), k = 0.75 * dl * h2 / (r * r * r * r * r);
+        vx -= k * x; vy -= k * y;
+        double xn = x + dl * vx, yn = y + dl * vy, rn = sqrt(xn * xn + yn * yn);
+        k = 0.75 * dl * h2 / (rn * rn * rn * rn * rn);
+        vx -= k * xn; vy -= k * yn;
+        double k1 = Cu * yn - Cw * xn;                     /* change de signe dans la direction du compagnon */
+        if (k1 <= 0) { double t = k0 / (k0 - k1); return hypot(x + t * (xn - x), y + t * (yn - y)) > rC; }
+        k0 = k1; x = xn; y = yn;
+        if (rn < 1) return 0;                              /* avalé */
+        if (rn > rfin && x * vx + y * vy > 0) {            /* sorti : fin en ligne droite, comme le shader */
+            double lv = sqrt(vx * vx + vy * vy), ux = vx / lv, uy = vy / lv, c0 = (x * ux + y * uy) / rn;
+            double a = (1 - c0) * lv / fmax(b, 1e-3), px = c0 * ux - x / rn, py = c0 * uy - y / rn, lp = hypot(px, py);
+            if (lp > 1e-9) { ux += a * px / lp; uy += a * py / lp; }
+            double kd = Cu * uy - Cw * ux;
+            if (kd >= 0) return 1;
+            double t = -k0 / kd;
+            return hypot(x + t * ux, y + t * uy) > rC;
+        }
+    }
+    return 0;
+}
+
+/* P : trou, C : compagnon par rapport au trou (repère caméra, r_s). Rend sa place apparente (même distance) ; *net : 1,
+   ou moins quand il est presque aligné derrière le trou (son image devient un anneau : ni croix ni halo) */
+static V3 compagnon_apparent(V3 P, V3 C, int pas, double *net) {
+    double D = v3_len(P);
+    V3 ub = v3_mul(P, 1 / D);
+    double Cu = v3_dot(C, ub);
+    V3 w = v3_sub(C, v3_mul(ub, Cu));
+    double Cw = v3_len(w), t0 = atan2(Cw, D + Cu), dt = 1e-3;
+    *net = 1;
+    if (Cw < 1e-6 || t0 > 2.8) return v3_add(P, C);
+    if (Cu > 0) {
+        double tE = sqrt(2 * Cu / (D * (D + Cu)));         /* rayon de l'anneau d'Einstein */
+        *net = lisse01((t0 / tE - 0.1) / 0.6);
+        dt = fmax(dt, tE);
+    }
+    double lo = t0, hi = t0 + dt;
+    for (int i = 0; i < 12 && hi < 3 && !passe_dehors(D, hi, Cu, Cw, pas); i++) { lo = hi; dt *= 2; hi = t0 + dt; }
+    for (int i = 0; i < 16; i++) {
+        double m = 0.5 * (lo + hi);
+        if (passe_dehors(D, m, Cu, Cw, pas)) hi = m; else lo = m;
+    }
+    double t = 0.5 * (lo + hi);
+    return v3_mul(v3_add(v3_mul(ub, cos(t)), v3_mul(w, sin(t) / Cw)), v3_len(v3_add(P, C)));
+}
+
 static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, double temps, const Pinceau *ph) {
     memset(c, 0, sizeof *c);
     c->p11 = f4(0, 100, 0, 0); c->p13 = f4(-1, 1, 0, 0); c->trou = -1;
@@ -1139,7 +1209,9 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
         c->cs[3] = f4(eC * (1 - coeurC), ph->var0, eH * k1C * (1 - halosC), vaT * k1C);
         c->cs[4] = sf.r; c->cs[5] = sf.m;
         c->cs[6] = f4(fmin(satC * forceS, 1), d->bv, forceS, TC);
-        if (q->effets && ecran(posC, W, H, focale, &px, &py)) {
+        double net;
+        V3 vuC = compagnon_apparent(P, Cc, q->lentillePas, &net);
+        if (q->effets && ecran(vuC, W, H, focale, &px, &py)) {
             double rpxC = focale * rc / fmax(v3_len(posC), 1e-9) / ech;
             double bC = lisse01((7.5 - mAppC) / 3.5);
             /* 0.20 (demande d'Alex : comportement unifié) : sa croix grandit de 50 AL au début de Roman comme celle
@@ -1147,9 +1219,10 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
             double p50 = 50 * PC_PAR_AL;
             double gC = lisse01(log10(p50 / distC) / fmax(log10(p50 / (0.15330 * fRC)), 0.3));
             double dC = lisse01((p50 - distC) / (0.12 * p50));
-            reflet(c->fm, px, py, rpxC, d->bv, sf.bleu, sf.col, fmax(morphC, TC), TC, satC,
+            bC *= net;
+            reflet(c->fm, px, py, rpxC, d->bv, sf.bleu, sf.col, net * fmax(morphC, TC), net * TC, satC,
                    (1 - morphC) * (1 - halosC) * bC * dC * (0.25 + 0.75 * gC), morphC * (1 - halosC) * bC,
-                   fmin(satC * forceS, 1) * morphC * (1 - halosC), 0.15 + 0.85 * gC, rot_roman(distC / fRC), W, H, ech);
+                   net * fmin(satC * forceS, 1) * morphC * (1 - halosC), 0.15 + 0.85 * gC, rot_roman(distC / fRC), W, H, ech);
         }
         c->p10 = f4(d->centre.x, d->centre.y, d->centre.z, 0.3);
         c->p11 = f4(0, 100, 0, 0);
@@ -1168,8 +1241,11 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
                 if (g > gm) { gm = g; Xm = X; }
             }
             if (ecran(Xm, W, H, focale, &px, &py)) {
-                double I = (actif ? 0.4 : 0.08) * pow(gm, 4) * neon(temps, ti * 0.37, actif ? 1 : 0.5);
-                double tf = (actif ? 12.0 : 7.0) * ech;
+                /* r28 (demande d'Alex) : ce reflet clignotait de trop loin : il ne vient qu'à l'approche (rien au-delà
+                   de 5 distances d'arrivée, tout à 1,5) et grandit avec le disque */
+                double pres = lisse01(log(5 * d->vue / (D * rs)) / log(5 / 1.5));
+                double I = (actif ? 0.4 : 0.08) * pow(gm, 4) * neon(temps, ti * 0.37, actif ? 1 : 0.5) * pres;
+                double tf = (actif ? 12.0 : 7.0) * ech * (0.4 + 0.6 * pres);
                 c->fl[0] = f4(px, py, I * r->trousNoirsEclat, tf);
                 c->fl[1] = actif ? f4(1.0, 0.85, 0.6, 0.4) : f4(1.0, 0.8, 0.75, 0.4);
                 c->fl[2] = actif ? f4(0.7, 0.8, 1, 2.5) : f4(0.25, 0.3, 0.8, 1.5);
@@ -1386,7 +1462,9 @@ static void grille(long fils, int groupe, int *gx, int *gy, uint32_t *parRangee)
 
 static void tailles(int We, int He) {
     int m = S.r.definitionMax > 0 ? (int)S.r.definitionMax : 1 << 30;
-    int l = qualite()->lignes < m ? qualite()->lignes : m;
+    int l = qualite()->lignes;
+    if (l >= 1080 && He <= 1200 && He > l) l = He;    /* r28 : écran de 1 200 lignes : les siennes, sans agrandissement */
+    if (l > m) l = m;
     if (l < 120) l = 120;
     int W = We, H = He;
     if (H > l) { W = (int)floor((double)We * l / He + 0.5); H = l; }

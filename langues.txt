@@ -158,3 +158,4 @@ No: another data set | Non : un autre jeu | No: otro conjunto | Nein: ein andere
 Cancel: quit | Annuler : quitter | Cancelar: salir | Abbrechen: Beenden | Annulla: esci
 Quit | Quitter | Salir | Beenden | Esci
 Choose the data set to use. | Choisir le jeu de données à utiliser. | Elija el conjunto de datos que desea usar. | Datensatz auswählen. | Scegliere il set di dati da usare.
+Graphics card not used: slow drawing by the processor (see journal.txt) | Carte graphique non utilisée : calcul par le processeur, lent (voir journal.txt) | Tarjeta gráfica no utilizada: cálculo lento por el procesador (véase journal.txt) | Grafikkarte nicht genutzt: langsame Berechnung durch den Prozessor (siehe journal.txt) | Scheda grafica non usata: calcolo lento dal processore (vedi journal.txt)

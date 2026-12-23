@@ -7,8 +7,8 @@
      GaiaVoyage -setup                ouvre reglages.txt (bouton « Réglages » des centres de configuration)
      --duree <s> (ou GAIAVOYAGE_DUREE=<s>) : s'arrête seul au bout de s secondes, code 0 si tout va bien
      --processeur                     rendu par le processeur (Mesa llvmpipe), sans carte graphique
-   Rendu par le processeur en secours : si OpenGL 4.3 manque ou si les shaders ne passent pas, le programme se
-   relance avec LIBGL_ALWAYS_SOFTWARE=1 (noté au journal).
+   Rendu par le processeur en secours : si OpenGL 4.3 manque (r28 : ou 4.2 avec les extensions de calcul : Intel HD 4000)
+   ou si les shaders ne passent pas, le programme se relance avec LIBGL_ALWAYS_SOFTWARE=1 (noté au journal, dit à l'écran).
    Journal : journal.txt à côté du programme (et sortie d'erreur) : pilote du noyau, GL_RENDERER, GL_VERSION,
    mesures, code de sortie. Codes de sortie : voir rendu.h. */
 #define _GNU_SOURCE
@@ -239,6 +239,26 @@ static int charger_glx(void) {
 static int version_gl(const char *v) {                    /* « 4.5 (Core Profile) Mesa… » -> 45 */
     int a = 0, b = 0;
     return v && sscanf(v, "%d.%d", &a, &b) == 2 ? a * 10 + b : 0;
+}
+
+/* r28 : pilotes Mesa limités à OpenGL 4.2 mais munis du calcul par extensions (Intel HD 4000 et HD 2500, Ivy Bridge :
+   Mac mini 2012, MacBook Air 2012). Jusqu'à r27 ils tombaient dans le rendu par le processeur (5 à 7 images/s). */
+static int extensions_calcul(void) {
+    static const char *const VOULUES[3] = { "GL_ARB_compute_shader", "GL_ARB_shader_storage_buffer_object", "GL_ARB_texture_view" };
+    int vues = 0;
+    GLint n = 0;
+    glGetIntegerv(GL_NUM_EXTENSIONS, &n);
+    for (GLint i = 0; i < n; i++) {
+        const char *e = (const char *)glGetStringi(GL_EXTENSIONS, (GLuint)i);
+        for (int k = 0; e && k < 3; k++) if (strcmp(e, VOULUES[k]) == 0) vues |= 1 << k;
+    }
+    return vues == 7;
+}
+/* sokol_gfx (repris tel quel) ne regarde que le numéro de version : on lui annonce 4.3, vrai pour ce qu'il utilise */
+static PFNGLGETINTEGERVPROC vraiGetIntegerv;
+static void APIENTRY entier_43(GLenum quoi, GLint *v) {
+    vraiGetIntegerv(quoi, v);
+    if (quoi == GL_MINOR_VERSION && *v == 2) *v = 3;
 }
 
 /* relance en rendu par le processeur (une seule fois) */
@@ -490,8 +510,14 @@ int main(int argc, char **argv) {
                       GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB, None };
     GLXContext ctx = glx.createContextAttribs(dpy, fb, 0, True, ctxAttr);
     XSync(dpy, False);
+    if (!ctx) {
+        journal("contexte OpenGL 4.3 (profil coeur) refuse par le pilote : essai en 4.2");
+        ctxAttr[3] = 2;
+        ctx = glx.createContextAttribs(dpy, fb, 0, True, ctxAttr);
+        XSync(dpy, False);
+    }
     if (!ctx || !glx.makeCurrent(dpy, win, ctx)) {
-        journal("contexte OpenGL 4.3 (profil coeur) refuse par le pilote");
+        journal("contexte OpenGL 4.2 refuse aussi");
         XDestroyWindow(dpy, win); XCloseDisplay(dpy);
         relancer_logiciel(argv, "OpenGL 4.3 indisponible");
         return SORTIE_GRAPHIQUE;
@@ -504,10 +530,18 @@ int main(int argc, char **argv) {
     journal("GL_RENDERER = %s", rend ? rend : "?");
     journal("GL_VERSION = %s", ver ? ver : "?");
     journal("GL_VENDOR = %s", ven ? ven : "?");
-    if (version_gl(ver) < 43) {
+    int parExtensions = version_gl(ver) == 42 && extensions_calcul();
+    if (parExtensions) {
+        journal("OpenGL 4.2 avec le calcul par extensions : rendu par la carte");
+        rendu_glsl = "#version 420\n#extension GL_ARB_compute_shader : require\n"
+                     "#extension GL_ARB_shader_storage_buffer_object : require\n";
+        vraiGetIntegerv = glGetIntegerv;
+        glGetIntegerv = entier_43;
+    }
+    if (version_gl(ver) < 43 && !parExtensions) {
         glx.makeCurrent(dpy, None, 0); glx.destroyContext(dpy, ctx);
         XDestroyWindow(dpy, win); XCloseDisplay(dpy);
-        relancer_logiciel(argv, "OpenGL inferieur a 4.3");
+        relancer_logiciel(argv, "OpenGL inferieur a 4.3 sans extensions de calcul");
         return SORTIE_GRAPHIQUE;
     }
     if (glx.swapIntervalEXT) glx.swapIntervalEXT(dpy, win, 1);

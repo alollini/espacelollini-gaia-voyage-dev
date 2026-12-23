@@ -1,12 +1,13 @@
-GaiaVoyage r26 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+GaiaVoyage r28 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
 =============================================================================
 
 Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes
-destinations, mêmes images), dessiné par Direct3D 11 sous Windows et par OpenGL 4.3 sous Linux.
+destinations, mêmes images), dessiné par Direct3D 11 sous Windows et par OpenGL 4.3 sous Linux
+(r28 : ou 4.2 avec les extensions de calcul : Intel HD 4000, Mac mini 2012).
 
 JEUX DE DONNÉES (nouveau en r23)
   Les étoiles ne sont plus dans le programme : elles sont dans un fichier « jeu de données » posé à côté de lui.
-    MINIMAL.dataset   16 Mo   0,86 million d'étoiles   60 images/s au plus   (dans ce paquet)
+    MINIMAL.dataset   22 Mo   0,86 million d'étoiles   60 images/s au plus   (dans ce paquet, avec le ciel de MEDIUM)
     MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   30 images/s au plus  (à télécharger à part)
     TEST.dataset      11 Mo   machines très lentes, pas de limite d'images   (à télécharger à part)
   À télécharger : github.com/alollini/espacelollini-gaia-voyage-dev, Releases, version « donnees-2 ».
@@ -44,10 +45,11 @@ RÉGLAGES ET JOURNAL
   mesures toutes les 10 secondes (app d'essai), code de sortie.
   Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (il baisse sous
   30 images par seconde), comme sur le Mac ; niveaux-r24.txt garde le dernier niveau qui a tenu.
+  Lignes calculées : 540 à 1080 selon le niveau ; r28 : écran de 1200 lignes au plus (1920 x 1200) : les siennes.
   images_par_seconde = 0 : le plafond est celui du jeu de données ; halos_jeu = 0 : halos pour toutes les étoiles
   (1 : selon le jeu : aucun en TEST, étoiles bleues en MINIMAL, bleues, blanches et jaunes en MEDIUM).
-  Sans carte graphique capable (OpenGL 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur
-  (Mesa llvmpipe ou WARP) : lent, mais il marche.
+  Sans carte graphique capable (OpenGL 4.2 ou 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur
+  (Mesa llvmpipe ou WARP) : lent, mais il marche ; r28 : il le dit à l'écran au départ.
 
 CODES DE SORTIE
   0 tout va bien (arrêt demandé, ou fin de --duree) ; 1 option illisible ; 2 jeu de données absent ou illisible

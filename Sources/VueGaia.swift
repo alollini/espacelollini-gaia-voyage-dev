@@ -101,7 +101,7 @@ final class VueGaia: MTKView {
     private func adapterDefinition() {
         let echelle = window?.backingScaleFactor ?? layer?.contentsScale ?? 2
         var l = bounds.width * echelle, h = bounds.height * echelle
-        let m = CGFloat(rendu?.lignesVoulues() ?? 1080)
+        let m = CGFloat(rendu?.lignesVoulues(ecran: Int(h.rounded())) ?? 1080)
         if h > m { l *= m / h; h = m }
         let taille = CGSize(width: max(l.rounded(), 1), height: max(h.rounded(), 1))
         if drawableSize != taille { drawableSize = taille }

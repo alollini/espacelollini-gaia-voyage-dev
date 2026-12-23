@@ -282,9 +282,24 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Reste : les essais du réseau. Non vérifié : rien de cela n'a tourné sous Mac OS 9.
 - 2026-12-21 (18 h) Premier lancement de Gaia r27 (SSS r74, M4 ; THEIERE, RAVECHECK, VISUEL) : tout marche, journal
   complet. Retouches : options RAVE en hexadécimal, durées au dixième, verdict de RAVECHECK plus court (coupé à 118).
+- 2026-12-23 r28, après les essais d'Alex de la r27 (publiée le 21 déc.) : Mac mini 2012 Catalina 21-30 i/s, le même sous
+  Q4OS 5-7 ; Windows bien (1920 x 1200). Faits :
+  . Linux : OpenGL 4.2 accepté s'il a compute_shader, shader_storage_buffer_object et texture_view (Mesa n'annonce que 4.2
+    pour l'HD 4000 : la r27 passait donc au rendu par le processeur). GLSL 4.20 + extensions ; sokol_gfx reste intact (son
+    glGetIntegerv, chargé par nous, annonce 4.3). Essayé ici : Mesa bridé à 4.2 ; PAS sur une vraie HD 4000. Le rendu par
+    le processeur s'annonce à l'écran.
+  . Mac : une vue d'économiseur créée petite puis agrandie n'est plus figée sur la vignette ; version écrite sur la
+    vignette ; « build.sh installer » met aussi l'app dans /Applications/GaiaVoyage et signale une copie dans /Library.
+  . Écran de 1 200 lignes au plus : ses propres lignes aux niveaux 4 à 10 (definition_max = 1200) ; au-delà, 1 080.
+  . Trous noirs : aigrettes et halo du compagnon à la place que lui donne la lentille (compagnon_apparent, écart mesuré
+    < 0,5 px, contre 290 px au pire avant) ; déviation au premier ordre hors du calcul pas à pas (il sautait à 30 r_s) ;
+    départ des rayons à 300 r_s (tache noire de loin aux qualités modestes) ; reflet du point chaud : rien au-delà de
+    5 distances d'arrivée, entier à 1,5.
+  . MINIMAL du paquet : ciel de MEDIUM (22 Mo au lieu de 16). Vitesse inchangée (rendu processeur : 11,0 et 10,9 i/s) :
+    pas de second ciel à choisir en route. « donnees-2 » n'est pas touchée : ne pas republier la révision 2.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
-- Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 16 Mo, 0,86 M d'étoiles),
+- Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
   MEDIUM (= le catalogue actuel, 143 Mo), ENORME (plus de DR4, nébuleuses plus fines, ciel plus net ; fabriqué par
   Alex sur son M4 avec nos scripts, hébergé sur espacelollini.com : scripts à écrire).
 - Format NOM.dataset : conteneur GVDS (Outils/faire_dataset.py, disposition en tête du fichier) ; chaque entrée est un
@@ -293,7 +308,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - MINIMAL : Outils/reduire_ciel.py retire des étoiles de ciel.bin (mêmes tables, même code d'écriture que
   preparer_donnees.py) : gardées = plus brillantes que 9 vues du Soleil, à moins de 60 pc du Soleil, à moins de 25 pc
   d'une destination, magnitude absolue <= -4, « diffuses » ; la lumière des retirées reste dans la lueur de la feuille
-  voisine. Ciel à demi-définition. Comparé à MEDIUM avec Outils/apercu.py (Soleil-Orion, Pléiades, Sagittaire, Cygne,
+  voisine. Ciel à demi-définition (jusqu'à r27 et dans « donnees-2 » ; r28 : celui de MEDIUM). Comparé à MEDIUM avec Outils/apercu.py (Soleil-Orion, Pléiades, Sagittaire, Cygne,
   Carène) : proche, ciel un peu moins dense ; la Voie lactée vient de la carte (elle doit être à côté de ciel.bin).
   Le complément de naines rouges ne comble QUE ce que Gaia DR4 ne peut pas contenir : il ne remplace pas les étoiles
   retirées (option --limite de reduire_ciel.py pour essayer autre chose, non testée au rendu GPU).

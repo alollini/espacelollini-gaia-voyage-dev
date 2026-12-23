@@ -88,9 +88,11 @@ def main():
         lancer(fd, 'faire', med, '--nom', 'MEDIUM', '--revision', r,
                *ciel_et_cartes(f'{t}/ciel.bin', f'{D}/voie_lactee.webp', f'{D}/voie_lactee.png', f'{t}/regles.txt'), *reste)
         # MINIMAL
-        reduire(D, a.destinations, f'{t}/ciel.bin', 'MINIMAL'); carte(D, t, 2); ecrire_regles(f'{t}/regles.txt', 'MINIMAL', bulles)
+        # r28 : le ciel de MEDIUM (4 000 x 2 000), au lieu de la moitié (« moutonné » à 1 080 lignes) : la carte est lue une fois par
+        # pixel quelle que soit sa taille, donc sans effet sur la vitesse ; + 5,7 Mo. La version « donnees-2 » garde l'ancien.
+        reduire(D, a.destinations, f'{t}/ciel.bin', 'MINIMAL'); ecrire_regles(f'{t}/regles.txt', 'MINIMAL', bulles)
         lancer(fd, 'faire', mini, '--nom', 'MINIMAL', '--revision', r,
-               *ciel_et_cartes(f'{t}/ciel.bin', f'{t}/vl.webp', f'{t}/vl.png', f'{t}/regles.txt'), *reste)
+               *ciel_et_cartes(f'{t}/ciel.bin', f'{D}/voie_lactee.webp', f'{D}/voie_lactee.png', f'{t}/regles.txt'), *reste)
         # TEST : « petit » d'abord (Mac OS 9 ne lit que lui)
         reduire(D, a.destinations, f'{t}/ciel.bin', 'TEST'); carte(D, t, 4); ecrire_regles(f'{t}/regles.txt', 'TEST', bulles)
         lancer(fd, 'faire', test, '--nom', 'TEST', '--revision', r, f'petit=petit-1={a.petit}',

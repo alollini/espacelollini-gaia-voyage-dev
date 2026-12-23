@@ -2,8 +2,9 @@
 # GaiaVoyage — construction (outils de compilation d'Xcode). 0.8 : binaires universels (Apple Silicon et Intel).
 # Apple Silicon : macOS 12 et plus récent. Intel (0.12) : on essaie macOS 10.15 (Catalina : Mac mini 2012) ; si les
 # outils le refusent (Xcode 27 n'accepte plus en principe que macOS 12 à 27), macOS 12 et plus récent.
-#   ./build.sh            -> GaiaVoyage.app (essai, plein écran) et GaiaVoyage.saver, dans ce dossier
-#   ./build.sh installer  -> idem, puis installe l'économiseur dans ~/Library/Screen Savers
+#   ./build.sh            -> GaiaVoyage.app (essai, plein écran) et GaiaVoyage.saver, dans ce dossier ; rien d'installé
+#   ./build.sh installer  -> idem, puis installe l'économiseur dans ~/Library/Screen Savers et (r28, version publiée)
+#                            l'app dans /Applications/GaiaVoyage
 # Pas de projet Xcode : un seul appel au compilateur Swift par produit. Les shaders sont compilés au lancement.
 # 0.20 : les versions publiées (GitHub, Releases) contiennent l'app et l'économiseur déjà construits (pas de dossier
 # Sources) : ce script ne fait alors que les préparer (quarantaine du téléchargement retirée, signature locale) et,
@@ -12,6 +13,26 @@
 # récent) ou GV_MAC=catalina (Intel seul, macOS 10.15 et plus récent : Mac mini 2012).
 set -e
 cd "$(dirname "$0")"
+
+version_de() { defaults read "$1/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?"; }
+
+# r28 : l'app et ses fichiers dans /Applications/GaiaVoyage (ou ~/Applications si le compte n'est pas administrateur) ;
+# les réglages précédents sont gardés à part. Les gros jeux de données : lien sur le même disque, sans place en plus.
+installer_app() {
+  D="/Applications/GaiaVoyage"
+  if [ ! -w /Applications ]; then D="$HOME/Applications/GaiaVoyage"; fi
+  mkdir -p "$D"
+  if [ "$(pwd -P)" != "$(cd "$D" && pwd -P)" ]; then
+    if [ -f "$D/reglages.txt" ] && ! cmp -s "$D/reglages.txt" reglages.txt; then cp "$D/reglages.txt" "$D/reglages.ancien.txt"; fi
+    rm -rf "$D/GaiaVoyage.app"
+    cp -R GaiaVoyage.app reglages.txt destinations.txt langues.txt LISEZMOI.txt "$D/"
+    for j in ./*.dataset; do
+      [ -f "$j" ] || continue
+      ln -f "$j" "$D/" 2>/dev/null || cp "$j" "$D/"
+    done
+  fi
+  echo "Application r$(version_de "$D/GaiaVoyage.app") : $D/GaiaVoyage.app"
+}
 
 installer_economiseur() {
   mkdir -p "$HOME/Library/Screen Savers"
@@ -28,10 +49,18 @@ installer_economiseur() {
     codesign --force --sign - "$HOME/Library/Screen Savers/GaiaVoyage.saver" 2>/dev/null || true
     echo "Jeux de données copiés dans l'économiseur :$AJOUT"
   fi
-  # macOS garde l'ancienne version en mémoire : on arrête les deux processus qui la retiennent
+  # macOS garde l'ancienne version en mémoire : on arrête les processus qui la retiennent (r28 : et les Préférences)
+  killall "System Preferences" 2>/dev/null || true
   killall legacyScreenSaver 2>/dev/null || true
   killall WallpaperAgent 2>/dev/null || true
-  echo "Installé. Réglages Système > Économiseur d'écran : GaiaVoyage (rubrique « Autres »)."
+  echo "Économiseur r$(version_de "$HOME/Library/Screen Savers/GaiaVoyage.saver") : ~/Library/Screen Savers/GaiaVoyage.saver"
+  echo "   À choisir dans Réglages Système (ou Préférences Système) > Économiseur d'écran : GaiaVoyage."
+  # r28 : une copie installée « pour tous les utilisateurs » (double-clic sur le .saver) peut être prise à la place
+  if [ -d "/Library/Screen Savers/GaiaVoyage.saver" ]; then
+    echo "ATTENTION : une autre copie, r$(version_de "/Library/Screen Savers/GaiaVoyage.saver"), est installée pour tous les utilisateurs."
+    echo "   La mettre à la corbeille (mot de passe demandé) : la fenêtre du Finder s'ouvre dessus."
+    open -R "/Library/Screen Savers/GaiaVoyage.saver" 2>/dev/null || true
+  fi
 }
 
 if [ ! -d Sources ]; then                       # version publiée : déjà construite
@@ -40,8 +69,17 @@ if [ ! -d Sources ]; then                       # version publiée : déjà cons
     xattr -cr "$p" 2>/dev/null || true         # retire la « quarantaine » héritée du zip téléchargé
     codesign --force --sign - "$p" 2>/dev/null || echo "   (signature locale impossible : sans gravité ici)"
   done
-  if [ "$1" = "installer" ]; then installer_economiseur; fi
-  echo "Prêt. Pour essayer : double-cliquer sur GaiaVoyage.app (plein écran ; H ou ? : l'aide ; Q pour quitter)."
+  if [ "$1" = "installer" ]; then
+    installer_app
+    installer_economiseur
+    echo "Installé."
+  else
+    echo "Prêt (rien n'est installé). Pour essayer : double-cliquer sur GaiaVoyage.app (H ou ? : l'aide ; Q pour quitter)."
+    V="$HOME/Library/Screen Savers/GaiaVoyage.saver"
+    if [ -d "$V" ] && [ "$(version_de "$V")" != "$(version_de "$PWD/GaiaVoyage.saver")" ]; then
+      echo "L'économiseur installé est encore la r$(version_de "$V") ; pour le remplacer : bash \"$PWD/build.sh\" installer"
+    fi
+  fi
   exit 0
 fi
 # r23 : les données ne sont plus dans l'app : elles sont dans des jeux à part (TEST, MINIMAL, MEDIUM.dataset : version
@@ -106,8 +144,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>27</string>
-  <key>CFBundleVersion</key><string>27</string>
+  <key>CFBundleShortVersionString</key><string>28</string>
+  <key>CFBundleVersion</key><string>28</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>

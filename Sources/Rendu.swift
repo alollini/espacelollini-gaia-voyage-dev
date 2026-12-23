@@ -688,6 +688,79 @@ final class Rendu: NSObject, MTKViewDelegate {
         return max(lo / p.ech, 1.5)
     }
 
+    // r28 : place apparente du compagnon d'un trou noir. Son globe est dessiné dans la lentille (rayons déviés), mais ses
+    // aigrettes et son halo étaient posés à sa place géométrique : décalés de plusieurs fois sa largeur quand il passe
+    // derrière le trou. On cherche donc, dans le plan (caméra, trou, compagnon), l'angle du rayon qui l'atteint, avec
+    // le même calcul que le shader (lentille). Unités : r_s ; trou à l'origine, caméra en (-D, 0), compagnon en (Cu, Cw).
+    private func passeDehors(_ D: Double, _ th: Double, _ Cu: Double, _ Cw: Double, _ pas: Int) -> Bool {
+        let c = cos(th), s = sin(th), b = D * s
+        if !(c > -0.3 && b < 30 && D < 5e4 && pas > 0) {        // champ faible : déviation au premier ordre
+            let bm: Double = max(b, 1), z: Double = Cu * c + Cw * s, q: Double = 1 - c
+            let rz: Double = (z * z + bm * bm).squareRoot(), m: Double = 0.5 * bm * bm
+            let F1: Double = z + rz - m / rz, F0: Double = D * q - m / D
+            let pente: Double = 0.5 * q * q * (2 + c)
+            let dev: Double = (F1 - F0 - pente * (z + D * c)) / bm
+            return b - dev > Cw * c - Cu * s
+        }
+        let av: Double = D * c > 400 ? D * c - 300 : 0         // de loin : départ à 300 rayons du trou
+        var x = SIMD2<Double>(-D + av * c, av * s), v = SIMD2<Double>(c, s)
+        let C = SIMD2<Double>(Cu, Cw), h2 = b * b, rC = length(C), rfin = min(max(1.2 * D, 40), 300)
+        func croix(_ p: SIMD2<Double>, _ q: SIMD2<Double>) -> Double { p.x * q.y - p.y * q.x }
+        var k0 = croix(C, x)
+        for _ in 0..<pas {
+            let r: Double = length(x), dl: Double = min(0.11 * r, 40), g: Double = 0.75 * dl * h2
+            let f0: Double = g / pow(r, 5)
+            v -= f0 * x
+            let xn: SIMD2<Double> = x + dl * v
+            let rn: Double = length(xn), f1: Double = g / pow(rn, 5)
+            v -= f1 * xn
+            let k1 = croix(C, xn)                              // change de signe dans la direction du compagnon
+            if k1 <= 0 {
+                let t: Double = k0 / (k0 - k1), q: SIMD2<Double> = x + t * (xn - x)
+                return length(q) > rC
+            }
+            k0 = k1; x = xn
+            if rn < 1 { return false }                         // avalé
+            if rn > rfin && dot(x, v) > 0 {                    // sorti : fin en ligne droite, comme le shader
+                let lv: Double = length(v), xu: SIMD2<Double> = x / rn
+                var u: SIMD2<Double> = v / lv
+                let c0: Double = dot(xu, u), vers: SIMD2<Double> = c0 * u - xu, lp: Double = length(vers)
+                if lp > 1e-9 {
+                    let a: Double = (1 - c0) * lv / max(b, 1e-3) / lp
+                    u += a * vers
+                }
+                let kd = croix(C, u)
+                if kd >= 0 { return true }
+                let t: Double = -k0 / kd, q: SIMD2<Double> = x + t * u
+                return length(q) > rC
+            }
+        }
+        return false
+    }
+    // P : trou, C : compagnon par rapport au trou (repère caméra, r_s). p : sa place apparente (même distance) ; net : 1,
+    // ou moins quand il est presque aligné derrière le trou (son image devient un anneau : ni croix ni halo)
+    private func compagnonApparent(_ P: SIMD3<Double>, _ C: SIMD3<Double>, pas: Int) -> (p: SIMD3<Double>, net: Double) {
+        let D: Double = length(P), ub: SIMD3<Double> = P / D, Cu: Double = dot(C, ub)
+        let w: SIMD3<Double> = C - Cu * ub, Cw: Double = length(w)
+        let t0 = atan2(Cw, D + Cu)
+        if Cw < 1e-6 || t0 > 2.8 { return (P + C, 1) }
+        var net = 1.0, dt = 1e-3
+        if Cu > 0 {
+            let tE: Double = (2 * Cu / (D * (D + Cu))).squareRoot()     // rayon de l'anneau d'Einstein
+            net = lisse01((t0 / tE - 0.1) / 0.6)
+            dt = max(dt, tE)
+        }
+        var lo = t0, hi = t0 + dt, i = 0
+        while i < 12 && hi < 3 && !passeDehors(D, hi, Cu, Cw, pas) { lo = hi; dt *= 2; hi = t0 + dt; i += 1 }
+        for _ in 0..<16 {
+            let m = 0.5 * (lo + hi)
+            if passeDehors(D, m, Cu, Cw, pas) { hi = m } else { lo = m }
+        }
+        let t: Double = 0.5 * (lo + hi), a: Double = sin(t) / Cw
+        let dir: SIMD3<Double> = cos(t) * ub + a * w
+        return (length(P + C) * dir, net)
+    }
+
     private func cibles(_ cam: Camera, W: Int, H: Int, focale: Double, temps: Double, pinceau ph: Pinceau) -> Cible {
         var c = Cible()
         let r = reglages, v = voyage, q = qualite
@@ -766,17 +839,19 @@ final class Rendu: NSObject, MTKViewDelegate {
                     SIMD4<Float>(Float(eC * (1 - coeurC)), Float(ph.var0), Float(eH * k1C * (1 - halosC)), Float(vaT * k1C)),
                     sf.r, sf.m,
                     SIMD4<Float>(Float(min(satC * forceS, 1)), Float(d.bv), Float(forceS), Float(TC))]
-            if q.effets, let pc = ecran(posC) {
+            // r28 : aigrettes et halo là où la lentille montre le globe (ils restaient à sa place géométrique)
+            let vu = compagnonApparent(P, Cc, pas: q.lentillePas)
+            if q.effets, let pc = ecran(vu.p) {
                 let rpxC = focale * rc / max(length(posC), 1e-9) / ech
-                let bC = lisse01((7.5 - mAppC) / 3.5)                     // éclat : une étoile faible a de petites aigrettes
+                let bC = lisse01((7.5 - mAppC) / 3.5) * vu.net            // éclat : une étoile faible a de petites aigrettes
                 // 0.20 (demande d'Alex : comportement unifié) : sa croix grandit de 50 AL au début de Roman comme
                 // celle des autres étoiles (plus pâle, donc plus courte, de loin) ; halo sursaturé avec Roman
                 let p50 = 50 * PC_PAR_AL                                  // 50 AL (pc) ; 0,15330 pc = 0,5 AL
                 let gC = lisse01(log10(p50 / distC) / max(log10(p50 / (0.15330 * fRC)), 0.3))
                 let dC = lisse01((p50 - distC) / (0.12 * p50))
-                c.fm = reflet(ecran: pc, rpx: rpxC, bv: d.bv, bleu: sf.bleu, col: sf.col, F: max(morphC, TC), T: TC,
+                c.fm = reflet(ecran: pc, rpx: rpxC, bv: d.bv, bleu: sf.bleu, col: sf.col, F: vu.net * max(morphC, TC), T: vu.net * TC,
                               sat: satC, wA: (1 - morphC) * (1 - halosC) * bC * dC * (0.25 + 0.75 * gC),
-                              wC: morphC * (1 - halosC) * bC, halo: min(satC * forceS, 1) * morphC * (1 - halosC),
+                              wC: morphC * (1 - halosC) * bC, halo: vu.net * min(satC * forceS, 1) * morphC * (1 - halosC),
                               croix: 0.15 + 0.85 * gC, rot: rotRoman(distC / fRC), W: W, H: H, ech: ech)
             }
             // étoiles du catalogue autour du trou (dont son compagnon, placé à l'UA près) : masquées
@@ -801,8 +876,11 @@ final class Rendu: NSObject, MTKViewDelegate {
                     if g > gm { gm = g; Xm = X }
                 }
                 if let pe = ecran(Xm) {
-                    let I = (actif ? 0.4 : 0.08) * pow(gm, 4) * neon(temps, Double(i) * 0.37, force: actif ? 1 : 0.5)
-                    let tf = (actif ? 12.0 : 7.0) * ech
+                    // r28 (demande d'Alex) : ce reflet clignotait de trop loin : il ne vient qu'à l'approche (rien
+                    // au-delà de 5 distances d'arrivée, tout à 1,5) et grandit avec le disque
+                    let pres = lisse01(log(5 * d.vue / (t.D * rs)) / log(5 / 1.5))
+                    let I = (actif ? 0.4 : 0.08) * pow(gm, 4) * neon(temps, Double(i) * 0.37, force: actif ? 1 : 0.5) * pres
+                    let tf = (actif ? 12.0 : 7.0) * ech * (0.4 + 0.6 * pres)
                     c.fl[0] = SIMD4<Float>(Float(pe.x), Float(pe.y), Float(I * r.trousNoirsEclat), Float(tf))
                     c.fl[1] = actif ? SIMD4<Float>(1.0, 0.85, 0.6, 0.4) : SIMD4<Float>(1.0, 0.8, 0.75, 0.4)
                     c.fl[2] = actif ? SIMD4<Float>(0.7, 0.8, 1, 2.5) : SIMD4<Float>(0.25, 0.3, 0.8, 1.5)  // calme : rayons -50 % (0.9)
@@ -1108,10 +1186,12 @@ final class Rendu: NSObject, MTKViewDelegate {
 
     private func memoriserNiveau() { UserDefaults.standard.set(niveauQualite, forKey: cleNiveau) }
 
-    // Lignes calculées au plus (la vue fixe la taille de son image ; macOS l'agrandit jusqu'à l'écran)
-    func lignesVoulues() -> Int {
+    // Lignes calculées au plus (la vue fixe la taille de son image ; macOS l'agrandit jusqu'à l'écran). r28 : écran de
+    // 1 200 lignes au plus : ses propres lignes (à 1 080, l'agrandissement de 11 % adoucissait l'image pour rien)
+    func lignesVoulues(ecran: Int) -> Int {
         let m = reglages.definitionMax > 0 ? Int(reglages.definitionMax) : Int.max
-        return max(min(qualite.lignes, m), 120)
+        let q = qualite.lignes >= 1080 && ecran <= 1200 ? max(ecran, 1080) : qualite.lignes
+        return max(min(q, m), 120)
     }
 
     // Journal (app de test seulement) : une ligne toutes les 10 s dans journal.txt, à côté de reglages.txt.

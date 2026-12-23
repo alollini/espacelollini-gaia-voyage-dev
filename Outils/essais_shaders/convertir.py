@@ -7,8 +7,9 @@
 import re, os
 ici = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(ici, '..', '..', 'Sources', 'GaiaVoyage.metal'), encoding='utf-8').read()
+src = src[:src.index('struct SortieHors')]        # le tournage (sorties 8 et 16 bits) n'est pas essayé ici
 src = src.replace('#include <metal_stdlib>', '#include "metal_exec.h"').replace('using namespace metal;', '')
-src = re.sub(r'\b(constant|device|kernel|vertex|fragment|threadgroup)\b(?=\s)', lambda m: ' ' * len(m.group(0)), src)
+src = re.sub(r'\b(constant|device|kernel|vertex|fragment|threadgroup|thread)\b(?=\s)', lambda m: ' ' * len(m.group(0)), src)
 src = re.sub(r'\b(float|int|uint|half|packed_float)([234])\(', r'mk_\1\2(', src)
 src = re.sub(r'(\d)h\b', r'\1f', src)
 open(os.path.join(ici, 'gv_exec.cpp'), 'w', encoding='utf-8').write(src)

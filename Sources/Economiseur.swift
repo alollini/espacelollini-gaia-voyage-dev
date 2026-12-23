@@ -13,34 +13,36 @@ import MetalKit
 @objc(GaiaVoyageView)
 final class GaiaVoyageView: ScreenSaverView {
     private var vue: VueGaia?
-    private var vignette = false
+    private var fixe: NSView?            // la vignette : une image fixe
+    private var arretee = false
+    private var pret = false             // vrai une fois la vue d'Apple créée (isPreview n'est sûr qu'après)
     private static var active: GaiaVoyageView?
 
     override init?(frame: NSRect, isPreview: Bool) {
         super.init(frame: frame, isPreview: isPreview)
         animationTimeInterval = 1.0
+        pret = true
+        choisir()
+    }
+    required init?(coder: NSCoder) { super.init(coder: coder) }
+
+    // Vignette (image fixe) ou voyage ? r26 : sous Catalina, isPreview est toujours vrai (défaut connu de macOS 10.15) :
+    // on se fie aussi à la taille, la vignette des Préférences étant petite. r28 : la taille est regardée de nouveau à
+    // chaque changement (vue agrandie, vue posée dans sa fenêtre) : une vue créée petite puis agrandie restait fixe.
+    private func choisir() {
+        if !pret || arretee || vue != nil { return }
         // Bundle(for:) et non Bundle.main : Bundle.main serait celui de legacyScreenSaver
         let paquet = Bundle(for: GaiaVoyageView.self)
-        // r26 : sous Catalina, isPreview est toujours vrai (défaut connu de macOS 10.15) : l'économiseur ne montrait
-        // que l'image fixe. La vignette des Préférences est petite : on se fie aussi à la taille.
-        vignette = isPreview && frame.width <= 640 && frame.height <= 480
-        if vignette {                    // vignette : une image fixe, ni Metal, ni données chargées
-            let fond = NSView(frame: bounds)
-            let calque = CALayer()       // calque fourni par nous : AppKit ne dessine jamais par-dessus
-            calque.backgroundColor = CGColor(gray: 0, alpha: 1)
-            if let u = paquet.url(forResource: "apercu", withExtension: "jpg"), let im = NSImage(contentsOf: u) {
-                calque.contents = im
-                calque.contentsGravity = .resizeAspectFill
-                calque.masksToBounds = true
-            }
-            fond.layer = calque
-            fond.wantsLayer = true
-            fond.autoresizingMask = [.width, .height]
-            addSubview(fond)
+        let version = paquet.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let taille = window?.frame.size ?? bounds.size
+        if isPreview && max(bounds.width, taille.width) <= 640 && max(bounds.height, taille.height) <= 480 {
+            if fixe == nil { montrerImage(paquet, "r" + version) }
             return
         }
-        let res = Ressources(paquet: paquet, dossier: nil)
-        let v = VueGaia(frame: bounds, ressources: res, apercu: false)
+        fixe?.removeFromSuperview()
+        fixe = nil
+        NSLog("GaiaVoyage r%@ : économiseur, %.0f x %.0f", version, bounds.width, bounds.height)
+        let v = VueGaia(frame: bounds, ressources: Ressources(paquet: paquet, dossier: nil), apercu: false)
         v.autoresizingMask = [.width, .height]
         addSubview(v)
         vue = v
@@ -51,19 +53,45 @@ final class GaiaVoyageView: ScreenSaverView {
             name: NSNotification.Name("com.apple.screensaver.willstop"), object: nil)
     }
 
-    required init?(coder: NSCoder) { super.init(coder: coder) }
+    // vignette : ni Metal, ni données chargées ; r28 : le numéro de version, pour savoir laquelle est installée
+    private func montrerImage(_ paquet: Bundle, _ version: String) {
+        let fond = NSView(frame: bounds)
+        let calque = CALayer()       // calque fourni par nous : AppKit ne dessine jamais par-dessus
+        calque.backgroundColor = CGColor(gray: 0, alpha: 1)
+        if let u = paquet.url(forResource: "apercu", withExtension: "jpg"), let im = NSImage(contentsOf: u) {
+            calque.contents = im
+            calque.contentsGravity = .resizeAspectFill
+            calque.masksToBounds = true
+        }
+        let t = CATextLayer()
+        t.string = "GaiaVoyage " + version
+        t.fontSize = 11
+        t.foregroundColor = CGColor(gray: 1, alpha: 0.8)
+        t.contentsScale = 2
+        t.frame = CGRect(x: 8, y: 5, width: 160, height: 15)
+        calque.addSublayer(t)
+        fond.layer = calque
+        fond.wantsLayer = true
+        fond.autoresizingMask = [.width, .height]
+        addSubview(fond)
+        fixe = fond
+    }
+
+    override func setFrameSize(_ n: NSSize) { super.setFrameSize(n); choisir() }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); if window != nil { choisir() } }
 
     private func arreter() {
+        arretee = true
         vue?.isPaused = true
         vue?.removeFromSuperview()
         vue = nil
     }
 
     @objc private func seraArrete(_ n: Notification) {
-        if !vignette { exit(0) }        // libère le GPU immédiatement ; macOS relancera le processus
+        if vue != nil { exit(0) }        // libère le GPU immédiatement ; macOS relancera le processus
     }
 
-    override func startAnimation() { super.startAnimation(); vue?.isPaused = (vue?.rendu == nil) }
+    override func startAnimation() { super.startAnimation(); choisir(); vue?.isPaused = (vue?.rendu == nil) }
     override func stopAnimation() { super.stopAnimation(); vue?.isPaused = true }
     override func animateOneFrame() {}
     override var hasConfigureSheet: Bool { false }

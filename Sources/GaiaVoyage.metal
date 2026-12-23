@@ -1491,11 +1491,22 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
     float b = D * st;                                         // paramètre d'impact (r_s)
     float style = u.tn0.w;
     if (!(ct > -0.3f && b < 30.0f && D < 5.0e4f && u.tn4.w > 0.5f)) {    // champ faible : déviation d'un coup
-        if (u.tn3.w > 0.0f) {                                 // compagnon : trajet presque droit jusqu'à lui
-            float3 oc = -P - u.tn3.xyz;
+        float bc0 = 2.598076f * sqrt(max(1.0f - 1.0f / D, 0.0f));
+        // compagnon. r28 : jusqu'ici, trajet droit jusqu'à lui : il sautait de sa largeur en passant à 30 rayons du trou
+        // (là où commence le calcul pas à pas). Déviation au premier ordre : le rayon est rabattu de dev vers le trou à
+        // hauteur du compagnon (intégrale exacte de la même force) ; on écarte le compagnon d'autant. Et derrière
+        // l'ombre, il est caché (machines modestes : il passait devant).
+        float3 pm = -P + (D * ct) * v;                        // point du rayon le plus proche du trou
+        float bm = max(length(pm), 1.0f), zc = dot(u.tn3.xyz, v);
+        if (u.tn3.w > 0.0f && !(ct > 0.0f && bm < bc0 && zc > 0.0f)) {
+            float rz = sqrt(zc * zc + bm * bm), k1 = 1.0f - ct;
+            float dev = (zc + rz - 0.5f * bm * bm / rz - D * k1 + 0.5f * bm * bm / D
+                         - 0.5f * k1 * k1 * (2.0f + ct) * (zc + D * ct)) / bm;
+            float3 dep = (dev / bm) * pm;
+            float3 oc = -P - u.tn3.xyz - dep;
             float bq = dot(oc, v), cq = dot(oc, oc) - u.tn3.w * u.tn3.w, dq = bq * bq - cq;
             if (dq > 0.0f && -bq - sqrt(dq) > 0.0f) {
-                float3 hit = -P + (-bq - sqrt(dq)) * v;
+                float3 hit = -P + (-bq - sqrt(dq)) * v - dep;
                 L.emis = compagnon_surface(hit, v, u) + compagnon_abords(hit - u.tn3.xyz, true, v, u);
                 L.trans = 0.0f; L.capture = true;
                 return L;
@@ -1512,7 +1523,6 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
             float rh = length(xh);
             if (t > 0.0f && rh > u.tn2.x && rh < u.tn2.y) { qd = lumiere_disque(xh, v, rh, temps, u); td = t; }
         }
-        float bc0 = 2.598076f * sqrt(max(1.0f - 1.0f / D, 0.0f));
         if (ct > 0.0f && b < bc0) {                           // ombre (le disque passe devant si plus proche)
             L.capture = true; L.trans = 0.0f;
             if (td > 0.0f && td < D * ct) { L.emis += qd.a * qd.rgb; L.disque = qd.a * qd.rgb; }
@@ -1527,11 +1537,15 @@ static Lentille lentille(float3 v, float temps, constant UniformesFinal& u) {
         }
         return L;
     }
+    // r28 : de loin, le rayon part à 300 rayons du trou (avant, il va tout droit), et finit de même (rfin) : les pas
+    // (40 rayons au plus) n'y suffisaient pas au-delà de 6 000 rayons (qualité modeste) : tache noire, sans disque ni
+    // compagnon ; et l'approche coûte moins
     float3 x = -P, dv = v;                                    // position du photon (par rapport au trou), vitesse
+    if (D * ct > 400.0f) x += (D * ct - 300.0f) * v;
     float3 hv = cross(x, dv);
     float h2 = dot(hv, hv);
     float3 n = u.tn1.xyz;
-    float rfin = max(1.2f * D, 40.0f);                       // au-delà : champ faible (correction finale)
+    float rfin = clamp(1.2f * D, 40.0f, 300.0f);                       // au-delà : champ faible (correction finale)
     bool sorti = false;
     int pasMax = int(u.tn4.w);                                // selon la qualité (600 au mieux)
     float hmin = 1e30f, tmin = 1.0f;                          // 0.15 : passage au plus près du compagnon

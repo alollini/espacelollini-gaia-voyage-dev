@@ -24,6 +24,7 @@ int rendu_touche(int t);
 /* Direct3D 11 (windows.c) : compile un shader HLSL en code objet (malloc, taille dans *n), 0 si refusé (le message
    est au journal). Les codes compilés sont gardés dans shaders_d3d11.bin, à côté du programme : le compilateur de
    Windows met jusqu'à 30 s pour la passe finale, seulement la première fois. */
+extern const char *rendu_glsl;    /* Linux : tête des shaders (version GLSL et extensions) */
 extern void *(*rendu_hlsl)(const char *source, const char *cible, size_t *n);
 /* Intervalle voulu entre deux images (secondes ; 0 = sans plafond) */
 double rendu_intervalle(void);

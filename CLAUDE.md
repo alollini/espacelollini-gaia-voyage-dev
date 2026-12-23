@@ -23,8 +23,9 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r26 publiée le 20 déc. (et donnees-2). r27 en cours (pas publiée) : sous Mac OS 9, UN programme d'essai en un
-  seul fichier, `Gaia_r27.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
+- État : r27 publiée le 21 déc. (et donnees-2). r28 en cours (pas publiée ; `docs/manual.txt` § 9, 23 déc.) : Linux sur HD 4000,
+  économiseur sous Catalina, trous noirs, ciel fin dans MINIMAL. Sous Mac OS 9 : UN programme d'essai en un
+  seul fichier, `Gaia_rNN.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
   à la fin) ; étapes 1 et 2 livrées le 21 déc., lancées sous SSS r74 (THEIERE, RAVECHECK, VISUEL : bon) : sept essais, dont la Sonde 1.4 et RaveCheck de SSS (copies
   intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau (`docs/manual.txt` § 9, FILS.txt). Linux : une application,
   plus d'économiseur d'écran. La Théière 4 reste un outil à part (essais à la main avec UX fixer). Le noyau Mac OS 9
