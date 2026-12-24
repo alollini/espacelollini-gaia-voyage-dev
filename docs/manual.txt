@@ -297,6 +297,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
     5 distances d'arrivée, entier à 1,5.
   . MINIMAL du paquet : ciel de MEDIUM (22 Mo au lieu de 16). Vitesse inchangée (rendu processeur : 11,0 et 10,9 i/s) :
     pas de second ciel à choisir en route. « donnees-2 » n'est pas touchée : ne pas republier la révision 2.
+- 2026-12-24 r28 essayée par Alex sur le Mac mini 2012 sous Q4OS : 15 à 18 i/s en 540p (5 à 7 en r27 ; Catalina : 21 à 30),
+  jugé acceptable. Journal pas vu (GL_RENDERER à confirmer) ; profil TDEPowersave du clone à regarder pour l'écart.
+  Publication du 23 déc. échouée : aucune machine Mac libre chez GitHub (Swift pas encore compilé).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),

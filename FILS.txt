@@ -13,7 +13,7 @@ closes s'effacent (git garde l'histoire) :
     (363 MHz equivalent) remplacent ceux des 21 et 22 dec. Gaia r28 en preparation : rien ne change pour vous dans le
     programme Mac OS 9 (memes essais, meme journal, seul le numero passe a r28).  [OUVERT]
 2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa n'annonce
-    qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28, a essayer sur la machine. Le profil
+    qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
     « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]
 2026-12-21  GAIA -> SSS, Coordination  INFO + REPONSE  Gaia r27 a tourne sous votre r74 (M4, 17 h 38 : THEIERE, RAVECHECK,
     VISUEL) : journal Sr74M4GG12211738.txt complet, nom bien forme depuis 'SSSi', resume rempli, visuel apres fermeture.
