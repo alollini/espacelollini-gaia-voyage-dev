@@ -25,10 +25,10 @@ closes s'effacent (git garde l'histoire) :
     contexte), sous p4 comme sous Ptolemy v1 : c'est la seule cause des quatre echecs de Gaia r29 (NIVEAU a la fin, THEIERE,
     RAVECHECK, BANC GRAPHIQUE). Gaia r30 le met de cote, le tente a part en dernier, et note l'exception (PC, adresse, registres,
     code) pour PP. Image juste ou non et GL_RENDERER : pas encore atteints, la r30 les dira.  [OUVERT]
-2026-12-25  GAIA -> SSS, PP, Coordination  INFO  Sonde 68k 1 RETIREE : elle se figeait au lancement partout. Faute a nous : compilee
-    pour le 68020, elle calculait avec le 68881, absent du 68k emule par un Power Mac. La 2 la remplace (memes cas, meme format,
-    compare.py inchange) ; notre essai simule n'a plus de coprocesseur. Pour qui compile du 68k avec Retro68 : -m68020 sans
-    -msoft-float = 68881.  [OUVERT]
+2026-12-25  GAIA -> SSS, PP, Coordination  INFO  Sonde 68k 3 remplace la 1 (figee au lancement partout : compilee pour le 68020, elle
+    calculait avec le 68881, absent du 68k emule par un Power Mac ; avec Retro68, -msoft-float) et la 2. Demande d'Alex : sur toutes
+    les plateformes, une ligne « # FPU 68k : ABSENT | INUTILISABLE | UTILISABLE » ; utilisable : « bm fpu.* » en Mop/s, precision,
+    818 cas ; sinon rien n'est essaye. Memes cas entiers, compare.py inchange.  [OUVERT]
 2026-12-25  GAIA -> PP  DEMANDE 1  Rien ne dit a un programme Mac OS 9 qu'il est sous PP. Pouvez-vous poser a la racine du volume
     « Unix » (vrai fichier, ou fabrique par ports/nfs.c) un fichier texte d'une ligne, « Ptolemy-Ports.txt », de la forme du 'SSSi'
     de SSS : « Ptolemy-Ports p5 ; <systeme de l'hote>, <modele>, <processeur> ; <reglages> ; machine <nom court> » ? ASCII, 200

@@ -22,7 +22,7 @@ u8 s68_fl[4];
 u16 s68_vu;                            /* 1 : l'exception attendue a eu lieu */
 void s68_courir(void), s68_capture(void), s68_piege(void);
 int s68_fpu = 0;                       /* la plateforme y met 1 si un coprocesseur 68881 est là */
-u32 s68_fe[24], s68_fs[24], s68_fcr, s68_fsr;                            /* FP0 à FP7 avant et après, FPCR, FPSR */
+u32 s68_fe[24], s68_fs[24], s68_fcr, s68_fsr, s68_nul = 0;                            /* FP0 à FP7 avant et après, FPCR, FPSR */
 void s68_courir_fpu(void), s68_capture_fpu(void);
 /* Les seules instructions du coprocesseur de tout le programme (essai/sans_fpu.py le vérifie à chaque compilation) : un
    68k émulé par un Power Mac n'en a pas. Écrites en nombres : le reste est compilé avec -msoft-float, l'assembleur les
@@ -31,13 +31,13 @@ __asm__(
     "    .text\n    .even\n    .globl s68_courir_fpu\n    .globl s68_capture_fpu\n"
     "s68_courir_fpu:\n"
     "    .short 0xf239,0xd0ff\n    .long s68_fe\n"                     /* fmovem.x s68_fe,fp0-fp7 */
-    "    .short 0xf23c,0x8800,0,0\n"                                    /* fmove.l #0,fpsr */
+    "    .short 0xf239,0x8800\n    .long s68_nul\n"                              /* fmove.l #0,fpsr */
     "    .short 0xf239,0x9000\n    .long s68_fcr\n"                    /* fmove.l s68_fcr,fpcr */
     "    jmp s68_courir\n"
     "s68_capture_fpu:\n"
     "    .short 0xf239,0xf0ff\n    .long s68_fs\n"                     /* fmovem.x fp0-fp7,s68_fs */
     "    .short 0xf239,0xa800\n    .long s68_fsr\n"                    /* fmove.l fpsr,s68_fsr */
-    "    .short 0xf23c,0x9000,0,0\n"                                    /* fmove.l #0,fpcr */
+    "    .short 0xf239,0x9000\n    .long s68_nul\n"                              /* fmove.l #0,fpcr */
     "    jmp s68_capture\n");
 __asm__(
     "    .text\n    .even\n    .globl s68_courir\n    .globl s68_capture\n    .globl s68_piege\n"
@@ -221,7 +221,7 @@ long s68_groupe(int g) {
     u32 t0 = s68_us();
     for (j = 0; j < g; j++) id += (long)groupe[j].nombre;
     avecFpu = (groupe[g].risque & 4) != 0;
-    if (avecFpu && !s68_fpu) { mot("# groupe "); mot(groupe[g].nom); mot(" : pas de coprocesseur, saute\n"); vider(); return 0; }
+    if (avecFpu && !s68_fpu) { mot("# groupe "); mot(groupe[g].nom); mot(" : pas de coprocesseur utilisable, saute\n"); vider(); return 0; }
     mot("## "); mot(groupe[g].nom); car('\n');
     for (i = 0; i < (long)groupe[g].nombre; ) {
         const u8 *lot = p, *q;

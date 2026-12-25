@@ -1,4 +1,4 @@
-SONDE 68K 2 - Espace Lollini, decembre 2026
+SONDE 68K 3 - Espace Lollini, decembre 2026
 -------------------------------------------
 
 Le processeur 68k de cette machine calcule-t-il juste, et a quelle
@@ -30,8 +30,10 @@ CE QU'ELLE FAIT
     les tailles, tous les modes d'adressage ; resultats, memoire et
     drapeaux X N Z V C. Chaque cas passe 26 fois : si le resultat change
     d'un passage a l'autre, le journal le dit ("instable").
-  - 818 de ces cas sont pour le coprocesseur 68881 : faits seulement si
-    la machine en annonce un.
+  - Le coprocesseur (68881, 68882, 68040) : le journal dit toujours s'il
+    est absent, inutilisable ou utilisable (ligne "# FPU 68k"). Absent :
+    rien n'est essaye. Utilisable : six vitesses, la precision, et 818
+    de ces cas.
 
 SI ELLE S'ARRETE BRUTALEMENT
   La relancer : elle dit pendant quoi, et saute tous les groupes qui ont

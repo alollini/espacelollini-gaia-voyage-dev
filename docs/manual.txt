@@ -30,8 +30,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Essayé par Alex le 25 déc. : Gaia r29 sous SSS r79 (tout finit), sous PP p4 et Ptolemy v1 (quatre essais fermés par le
   moteur RAVEOGL d'Apple, § 11) ; Sonde 68k 1 : se figeait partout (§ 11). Première table NIVEAU dans Bancs/.
 - PAS essayé sur une machine : tout ce que la r30 ajoute (attraper un plantage : essayé ici avec le code de Retro68 sur un
-  PowerPC simulé) et la Sonde 68k 2 (ici : mini_mac.py, sans coprocesseur).
-- Attendu d'Alex : la Sonde 68k 2, puis Gaia r30 dans Classic. Un seul essai demandé à la fois.
+  PowerPC simulé) et la Sonde 68k 3 (ici : mini_mac.py, sans coprocesseur).
+- Attendu d'Alex : la Sonde 68k 3, puis Gaia r30 dans Classic. Un seul essai demandé à la fois.
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
@@ -310,6 +310,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-25 (soir) r30 et Sonde 68k 2, après les essais d'Alex : un plantage de RAVE, DrawSprocket ou OpenGL est rattrapé
   (essayer.c) ; l'état cumule les essais faits et plantés, et le lancement suivant continue seul, dans le même journal ;
   RAVEOGL à part, en dernier. Sonde 68k 1 : cause trouvée (coprocesseur), corrigée, compilation gardée (sans_fpu.py).
+- 2026-12-25 (17 h) Sonde 68k 3 : le coprocesseur toujours nommé au journal, mesuré s'il est utilisable (§ 11).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -423,6 +424,12 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
     fois, vers la fin ; « fpu » : tout à la fin, seulement si Gestalt 'fpu ' (reference_fpu_qemu.txt : la seule référence possible) ;
   . « Sonde68k etat.txt » (sonde 2) : l'étape en cours, dès le démarrage, et les groupes qui ont planté : ils s'ajoutent d'un
     lancement à l'autre et sont tous sautés.
+- Coprocesseur (sonde 3, demande d'Alex : sur toutes les plateformes, dire s'il est là et utilisable ; essayer s'il l'est, sinon
+  non) : ligne « # FPU 68k : ABSENT | INUTILISABLE | UTILISABLE » toujours au journal. Gestalt 'fpu ' dit non : rien n'est
+  exécuté ; oui : une addition sous notre vecteur 11 ; elle passe : 6 vitesses (« bm fpu.* », Mop/s), bits de mantisse, erreur
+  de 8 fonctions, puis les 818 cas. fpu68k.c : le seul source en -m68881 ; empreintes attendues : essai/fpu_pc.c (x87 et
+  qemu : les mêmes). Essayé ici : absent, annoncé à tort, présent (ancien mini_mac.py sur Unicorn ; son QEMU 5 s'arrête au
+  milieu des 818 cas, qemu-m68k 8.2 les fait tous). Une extension qui émule la puce est dite INUTILISABLE.
 - LEÇON de la sonde 1 (figée au lancement partout) : -m68020 seul autorise gcc à calculer sur le 68881 ; la deuxième
   instruction de main() était un fmovem, et le 68k émulé par un Power Mac n'a pas de coprocesseur. Notre banc ne l'a pas vu :
   le 68020 d'Unicorn en a un. D'où : -msoft-float ; essai/sans_fpu.py refuse la compilation si une instruction 0xF... reste
@@ -430,7 +437,7 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   comme chez Alex (exception 11) et où la 2 va au bout, 10 867 cas, 0 instable, 1 304 octets de pile.
 - Construire : cmake Portable/sonde68k -DCMAKE_TOOLCHAIN_FILE=$R/m68k-apple-macos/cmake/retro68.toolchain.cmake
   -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release ; make ; python3 Outils/paquet_sonde.py Sonde68k.bin
-  Portable/sonde68k/LISEZMOI_sonde68k.txt 2 Sonde68k-2.sit - "Sonde 68k"
+  Portable/sonde68k/LISEZMOI_sonde68k.txt 3 Sonde68k-3.sit - "Sonde 68k"
 - Essayer ici : essai/linux68k.c (qemu-m68k), essai/nu68k.c (sans système : Musashi par « pip install machine68k » ; uae_cpu de
   SSS compilé à part avec un petit main, DIRECT_ADDRESSING, FPU_IEEE, -fwrapv), essai/mini_mac.py (la vraie application,
   traps refaits en Python). Défauts connus de ces juges : qemu 8.2 se plante sur PACK et n'a pas CAS2 (utilisateur), se

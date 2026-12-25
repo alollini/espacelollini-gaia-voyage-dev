@@ -5,8 +5,9 @@
 #include "../mac9/commun_mac9.h"
 #include "coeur68k.h"
 #include "vitesse68k.h"
+#include "fpu68k.h"
 
-#define VERSION68 "2"
+#define VERSION68 "3"
 /* L'état : « en cours : » l'étape ou le groupe, et « saute : » ceux qui ont déjà planté (ils s'ajoutent d'un lancement à
    l'autre). Écrit dès le démarrage ; s'il est encore là au lancement suivant, ce qui était en cours a planté. */
 #define ETAT "Sonde68k etat.txt"
@@ -151,13 +152,9 @@ static void etat_relire(char *plante, int max) {
 }
 
 /* ------------------------------------------------------------------ les vitesses */
-static void vitesses(void) {
-    const Vitesse *l;
-    int n = v68_liste(&l), i, r;
-    unsigned char *m = (unsigned char *)pf_alloc(65536 + 16);
+static void mesurer(const Vitesse *l, int n, const char *unite) {
+    int i, r;
     Texte t;
-    if (!m) return;
-    v68_preparer((unsigned char *)(((unsigned long)m + 15) & ~15ul));
     t_init(&t, 400);
     for (i = 0; i < n && !arrete; i++) {
         u32 tours = 1000, s = 0, juste = l[i].f(1000), t0, meilleur = 0xffffffffu;
@@ -170,15 +167,74 @@ static void vitesses(void) {
         tours = (u32)((double)tours * 250000.0 / (double)(s ? s : 1));
         for (r = 0; r < 3; r++) { t0 = s68_us(); l[i].f(tours); s = s68_us() - t0; if (s && s < meilleur) meilleur = s; }
         t_ajout(&t, "bm "); t_ajout(&t, l[i].nom); t_ajout(&t, " ");
-        t_reel(&t, (double)l[i].instr * (double)tours / (double)meilleur, 1); t_ajout(&t, " MIPS");
+        t_reel(&t, (double)l[i].instr * (double)tours / (double)meilleur, 1); t_ajout(&t, unite);
         if (l[i].octets) { t_ajout(&t, " "); t_reel(&t, (double)l[i].octets * (double)tours / (double)meilleur, 1); t_ajout(&t, " Mo/s"); }
-        t_ajout(&t, juste == l[i].attendu ? " juste" : " FAUX"); t_ajout(&t, " ; "); t_ligne(&t, l[i].quoi);
+        t_ajout(&t, !l[i].attendu ? "" : juste == l[i].attendu ? " juste" : " FAUX"); t_ajout(&t, " ; "); t_ligne(&t, l[i].quoi);
         mac9_journal_ajouter(t.b, t.n);
         t.n = 0;
         if (evenement(0) == 2) arrete = 1;
     }
     pf_free(t.b);
+}
+static void vitesses(void) {
+    const Vitesse *l;
+    int n = v68_liste(&l);
+    unsigned char *m = (unsigned char *)pf_alloc(65536 + 16);
+    if (!m) return;
+    v68_preparer((unsigned char *)(((unsigned long)m + 15) & ~15ul));
+    mesurer(l, n, " MIPS");
     pf_free(m);
+}
+
+/* ------------------------------------------------------------------ le coprocesseur (sonde 3, demande d'Alex du 25 déc.)
+   Toujours une réponse au journal, « # FPU 68k : … ». Gestalt dit non : rien n'est essayé. Il dit oui : une seule addition,
+   sous notre vecteur 11 (instruction 0xF... inconnue) ; elle passe : vitesse, précision, puis les cas du groupe « fpu ». */
+#define ETAPE_FPU "coprocesseur"
+static const char *fpu_dit = "";                                         /* pour la fenêtre, à la fin */
+static void fpu_chercher(Texte *t) {
+    static const char *const PUCE[4] = {"?", "68881", "68882", "celui du 68040"};
+    long v = 0;
+    OSErr err = Gestalt(0x66707520 /* 'fpu ' */, &v);
+    t_ajout(t, "# FPU 68k : ");
+    if (err != noErr || v <= 0) {
+        fpu_dit = "Coprocesseur 68k : absent, rien d'essayé.";
+        t_ajout(t, "ABSENT (Gestalt 'fpu ' ");
+        if (err != noErr) t_ajout(t, "inconnu"); else t_ajout(t, "= 0");
+        t_ligne(t, ") ; rien d'essaye");
+        return;
+    }
+    t_ajout(t, "annonce ("); t_ajout(t, v < 4 ? PUCE[v] : PUCE[0]); t_ajout(t, ", Gestalt 'fpu ' = "); t_entier(t, v); t_ajout(t, ") ; ");
+    if (contient(sautes, ETAPE_FPU)) {
+        fpu_dit = "Coprocesseur 68k : a planté la dernière fois, sauté.";
+        t_ligne(t, "A PLANTE au lancement precedent ; rien d'essaye");
+        return;
+    }
+    en_cours(ETAPE_FPU);
+    s68_fpu = f68_utilisable();
+    fpu_dit = s68_fpu ? "Coprocesseur 68k : présent, utilisable, essayé." : "Coprocesseur 68k : annoncé mais INUTILISABLE.";
+    t_ligne(t, s68_fpu ? "UTILISABLE (2+2+2 = 6)" : "INUTILISABLE (exception, ou addition fausse : annonce a tort, ou emule par une extension) ; rien d'essaye");
+}
+static void fpu_mesurer(void) {
+    const Vitesse *l;
+    int n, i;
+    Texte t;
+    if (!s68_fpu) return;
+    en_cours(ETAPE_FPU);
+    n = f68_liste(&l);
+    mesurer(l, n, " Mop/s");
+    if (arrete) return;
+    t_init(&t, 600);
+    n = f68_bits();
+    t_ajout(&t, "# FPU 68k precision : mantisse de "); t_entier(&t, n); t_ligne(&t, n == 64 ? " bits (juste)" : " bits (FAUX : 64 sur la vraie puce)");
+    t_ajout(&t, "# FPU 68k fonctions en 0,75, erreur en derniers bits :");
+    for (i = 0; i < f68_fonctions(); i++) {
+        long m;
+        const char *nom = f68_fonction(i, &m);
+        t_ajout(&t, i ? ", " : " "); t_ajout(&t, nom); t_ajout(&t, " "); t_entier(&t, (m + 500) / 1000);
+    }
+    t_ligne(&t, "");
+    mac9_journal_ajouter(t.b, t.n);
+    pf_free(t.b);
 }
 
 /* ------------------------------------------------------------------ programme */
@@ -233,7 +289,6 @@ int main(void) {
     bQuitter = NewControl(w, &r, "\pQuitter", true, 0, 0, 1, pushButProc, 2);
     InitCursor();
     if (Gestalt(0x70726F63 /* 'proc' */, &v) != noErr || v < 3) return fini("Il faut un processeur 68020 au moins.", 0);
-    if (Gestalt(0x66707520 /* 'fpu ' */, &v) == noErr && v > 0) s68_fpu = 1;
     hwpriv = GetOSTrapAddress(0xA098) != GetToolTrapAddress(0xA89F);     /* A89F : « trap absent » */
     h = Get1Resource('GV68', 128);
     memoire = (unsigned char *)pf_alloc(S68_MEMOIRE);
@@ -247,6 +302,7 @@ int main(void) {
         while (*a && *a == *b) { a++; b++; }
         if (!*a && !*b) sauter(plante);
     }
+    if (plante[0] == ETAPE_FPU[0] && plante[1] == ETAPE_FPU[1] && plante[2] == ETAPE_FPU[2]) sauter(plante);
     t_init(&t, 1500);
     if (plante[0]) {
         t_ajout(&t, "La dernière fois : arrêt brutal pendant « "); t_ajout(&t, plante); t_ajout(&t, " ».");
@@ -266,6 +322,7 @@ int main(void) {
     t_ligne(&t, "# Sonde 68k " VERSION68 " (Gaia " GV_VERSION "), Espace Lollini ; se compare avec compare.py (Portable/sonde68k)");
     mac9_entete(&t);
     ligne_gestalt(&t);
+    fpu_chercher(&t);
     t_ajout(&t, "# caches : "); t_ligne(&t, hwpriv ? "FlushCodeCacheRange, sinon FlushCodeCache" : "FlushCodeCache");
     t_ajout(&t, "# start cases="); t_entier(&t, total); t_ajout(&t, " crc=");
     { char x[9]; u32 c = s68_crc(); for (i = 0; i < 8; i++) x[i] = "0123456789abcdef"[c >> (28 - 4 * i) & 15]; x[8] = 0; t_ajout(&t, x); }
@@ -275,6 +332,7 @@ int main(void) {
     mac9_journal_ajouter(t.b, t.n);
     en_cours("vitesses");
     vitesses();
+    if (!arrete) fpu_mesurer();
     for (i = 0; i < k && !arrete; i++) {
         long x;
         if (contient(sautes, g[i].nom)) { faits += (long)g[i].nombre; continue; }
@@ -295,6 +353,6 @@ int main(void) {
     t.n = 0;
     t_ajout(&t, arrete ? "Arrêté. Journal : " : "Fini. Journal : "); t_ajout(&t, mac9_journal);
     SetControlTitle(bQuitter, "\pQuitter");
-    fini(t.b, instables ? "Des cas donnent des résultats qui changent : voir le journal." : arrete ? "" : "Aucun résultat ne change d'un passage à l'autre.");
+    fini(t.b, instables ? "Des cas donnent des résultats qui changent : voir le journal." : arrete ? "" : fpu_dit);
     return 0;
 }
