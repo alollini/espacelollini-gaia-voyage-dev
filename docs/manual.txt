@@ -314,6 +314,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-25 (17 h) Sonde 68k 3 : le coprocesseur toujours nommé au journal, mesuré s'il est utilisable (§ 11).
 - 2026-12-25 (18 h) Sonde 68k 4 (textes coupés au bord, journal cas par cas pour la FPU) ; JIT de Basilisk II : trois
   défauts prouvés et corrigés ici (jit_bii.diff, pour SSS) ; référence d'Apple gardée (reference_apple_9.0.4.txt.gz).
+- 2026-12-25 (18 h 15) boîte aux lettres : demandes explicites (SSS 11 et 12, PP 2 et 3) ; résumé donné à Alex pour Coordination.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
