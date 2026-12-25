@@ -139,6 +139,7 @@ class Mac:
     t_a850=t_a8fe=t_a912=t_a930=t_a9cc=t_a89e=rien(''); t_a97b=rien('l'); t_a873=rien('l'); t_a887=t_a88a=t_a888=rien('w')
     t_a893=t_a89b=rien('ww'); t_a8a3=rien('l'); t_a8b0=rien('lww'); t_a928=rien('l'); t_a969=rien('l'); t_a871=rien('l'); t_a9b3=rien('ll'); t_a925=rien('lll')
     def t_a86e(s): p,=s.args('l'); s.ecrire(p-0x74+0,b'\0'*8); s.ecrire(p-116,struct.pack('>hhhh',0,0,600,800))
+    def t_a88c(s): p,=s.args('l'); s.ret2(int(len(s.pstr(p))*6.5))     # StringWidth, Charcoal 12 (mesuré sur l'image d'Alex)
     def t_a884(s): p,=s.args('l'); s.dessins.append(s.pstr(p))
     def rect(s,p): return list(struct.unpack('>hhhh',s.lire(p,8)))
     def wrect(s,p,r): s.ecrire(p,struct.pack('>hhhh',*r))

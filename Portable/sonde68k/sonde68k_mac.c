@@ -7,7 +7,7 @@
 #include "vitesse68k.h"
 #include "fpu68k.h"
 
-#define VERSION68 "3"
+#define VERSION68 "4"
 /* L'état : « en cours : » l'étape ou le groupe, et « saute : » ceux qui ont déjà planté (ils s'ajoutent d'un lancement à
    l'autre). Écrit dès le démarrage ; s'il est encore là au lancement suivant, ce qui était en cours a planté. */
 #define ETAT "Sonde68k etat.txt"
@@ -21,15 +21,21 @@ static int arrete = 0;
 
 /* ------------------------------------------------------------------ la fenêtre */
 static void copier_texte(char *d, const char *s) { int i = 0; while (s[i] && i < 159) { d[i] = s[i]; i++; } d[i] = 0; }
+static void ecrire_a(short y, const char *texte) {             /* une ligne, coupée au bord de la fenêtre */
+    Str255 p;
+    pascal_mac(texte, p);
+    while (p[0] && StringWidth(p) > LARG - 32) p[0]--;
+    MoveTo(16, y);
+    DrawString(p);
+}
 static void etat_dessiner(void) {
     Rect r;
-    Str255 p;
     int i;
     SetPort((GrafPtr)w);
     SetRect(&r, 0, 76, LARG, 124);
     EraseRect(&r);
     TextFont(0); TextSize(12);
-    for (i = 0; i < 2; i++) { MoveTo(16, (short)(92 + 20 * i)); pascal_mac(ligne[i], p); DrawString(p); }
+    for (i = 0; i < 2; i++) { ecrire_a((short)(92 + 20 * i), ligne[i]); }
 }
 static void etat(const char *a, const char *b) {
     if (a) copier_texte(ligne[0], a);
@@ -37,13 +43,12 @@ static void etat(const char *a, const char *b) {
     etat_dessiner();
 }
 static void dessiner(void) {
-    Str255 p;
     Rect b;
     SetPort((GrafPtr)w);
     EraseRect(&((GrafPtr)w)->portRect);
     TextFont(0); TextSize(12); TextFace(0);
-    MoveTo(16, 26); pascal_mac("Le processeur 68k de cette machine calcule-t-il juste ? À quelle vitesse ?", p); DrawString(p);
-    MoveTo(16, 46); pascal_mac("Un seul essai, d'une à deux minutes au plus ; un seul journal.", p); DrawString(p);
+    ecrire_a(26, "Ce processeur 68k calcule-t-il juste ? À quelle vitesse ?");
+    ecrire_a(46, "Un seul essai, d'une à deux minutes au plus ; un seul journal.");
     etat_dessiner();
     DrawControls(w);
     if ((**bLancer).contrlVis) {

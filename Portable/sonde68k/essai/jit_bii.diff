@@ -1,0 +1,35 @@
+--- a/BasiliskII/src/uae_cpu/compiler/codegen_x86.cpp
++++ b/BasiliskII/src/uae_cpu/compiler/codegen_x86.cpp
+@@ -3417,6 +3417,7 @@
+ 		raw_xchg_b_rr(0,AH_INDEX);
+ 		raw_cmp_b_ri(r,-120); /* set V */
+ 		raw_sahf(0);
++		raw_xchg_b_rr(0,AH_INDEX);		/* the register still holds FLAGTMP: give it back as it was */
+ 	}
+ 	else
+ 		raw_reg_to_flags_FLAGSTK(r);
+@@ -3425,10 +3426,7 @@
+ static int FLAG_NREG3_FLAGGEN = 0;
+ static __inline__ void raw_flags_set_zero_FLAGGEN(int s, int tmp)
+ {
+-	if (have_lahf_lm)
+-		raw_flags_set_zero_FLAGREG(s, tmp);
+-	else
+-		raw_flags_set_zero_FLAGSTK(s, tmp);
++	raw_flags_set_zero_FLAGSTK(s, tmp);	/* AND, XOR and OR clear the V flag: only popf gives all four back */
+ }
+ 
+ static __inline__ void raw_flags_init_FLAGGEN(void)
+--- a/BasiliskII/src/uae_cpu/compiler/compemu_fpp.cpp
++++ b/BasiliskII/src/uae_cpu/compiler/compemu_fpp.cpp
+@@ -1520,6 +1520,10 @@
+ 				FAIL(1);  /* Illegal instruction */
+ 				return;
+ 			}
++			if (src == reg) {
++				FAIL(1);  /* same register twice: raw_frem_rr aborts */
++				return;
++			}
+ 			frem_rr(reg,src);
+ 			MAKE_FPSR (reg);
+ 			break;

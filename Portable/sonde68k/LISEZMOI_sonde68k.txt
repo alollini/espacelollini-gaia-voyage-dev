@@ -1,4 +1,4 @@
-SONDE 68K 3 - Espace Lollini, decembre 2026
+SONDE 68K 4 - Espace Lollini, decembre 2026
 -------------------------------------------
 
 Le processeur 68k de cette machine calcule-t-il juste, et a quelle

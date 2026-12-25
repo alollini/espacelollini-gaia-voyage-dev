@@ -276,6 +276,7 @@ long s68_groupe(int g) {
                 for (j = 0; j < NZONE; j++) if (((u8 *)vus[2])[j] != ((u8 *)vus[0])[j]) { mot(" memoire, octet "); entier((u32)j); break; }
                 car('\n');
             }
+            if (avecFpu) vider();                                          /* sonde 4 : si l'émulateur s'arrête, le cas fautif est le suivant */
         }
     }
     mot("# end us="); entier(s68_us() - t0); car('\n');

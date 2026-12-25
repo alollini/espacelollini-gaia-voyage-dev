@@ -1,7 +1,7 @@
 # Sonde 68k — application 68k pour Mac (System 7.1 à Mac OS 9.2), chaîne Retro68 :
 #   cmake <ce dossier> -DCMAKE_TOOLCHAIN_FILE=<toolchain>/m68k-apple-macos/cmake/retro68.toolchain.cmake -DCMAKE_BUILD_TYPE=Release
 #   make        -> Sonde68k.bin (MacBinary) ; puis, à la racine du dépôt :
-#   python3 Outils/paquet_sonde.py Sonde68k.bin Portable/sonde68k/LISEZMOI_sonde68k.txt 3 Sonde68k-3.sit - "Sonde 68k"
+#   python3 Outils/paquet_sonde.py Sonde68k.bin Portable/sonde68k/LISEZMOI_sonde68k.txt 4 Sonde68k-4.sit - "Sonde 68k"
 cmake_minimum_required(VERSION 3.10)
 project(Sonde68k C)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
