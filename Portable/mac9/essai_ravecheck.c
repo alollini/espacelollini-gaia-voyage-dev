@@ -30,7 +30,7 @@ static int compte(const char *mot) {             /* combien de fois « mot » da
    Rend le nombre de scènes faites ; « verdict » (100 caractères au moins) : une ligne du résumé. */
 int ravecheck_essai(WindowPtr fen, char *verdict) {
     GDHandle gd = GetMainDevice();
-    int s, e, i, bons = 0, differents = 0, scenesFaites = 0;
+    int s, e, i, n = 0, bons = 0, differents = 0, scenesFaites = 0;
     Texte v;
     const char *arret = 0;
     Rect noir;
@@ -50,11 +50,24 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
         list_engines();
         if (nEng == 0) { j_txt("No RAVE engine for the main screen."); j_end(); arret = "aucun moteur RAVE : rien fait"; }
         else if (apple < 0) { j_txt("Apple's software engine is not among them: no comparison, only the expected points."); j_end(); }
+        for (e = 0; e < nEng; e++) {
+            if (!mac9_est_raveogl(eng[e].name) || mac9_raveogl) { n++; continue; }
+            j_txt("ENGINE "); j_nb(e + 1); j_txt(" is set aside here: it closes the application in Classic (test RAVEOGL, at the end)."); j_end();
+        }
     }
     mac9_journal_ajouter(journal, nJournal);
     nJournal = 0;
     for (s = 0; !arret && s < SCENES && !pf_interrompu(); s++) {
         for (e = 0; e < nEng; e++) {
+            drawn[e] = 0;
+            if (mac9_est_raveogl(eng[e].name) && !mac9_raveogl) continue;        /* r30 : à part, à la fin */
+            if (s == 0 || mac9_raveogl) {
+                Texte q;
+                t_init(&q, 128);
+                t_ajout(&q, "RaveCheck, scene "); t_entier(&q, s + 1); t_ajout(&q, ", "); t_ajout(&q, eng[e].name);
+                gaia_etape(q.b);
+                pf_free(q.b);
+            }
             run_scene(s, e);
             if (drawn[e]) check_expected(s, e);
         }
@@ -82,7 +95,7 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     t_init(&v, 128);
     if (arret) t_ajout(&v, arret);
     else {
-        t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, nEng); t_ajout(&v, " moteurs ; points : ");
+        t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, n); t_ajout(&v, n > 1 ? " moteurs ; points : " : " moteur ; points : ");
         t_entier(&v, bons); t_ajout(&v, " bons, "); t_entier(&v, differents); t_ajout(&v, differents ? " DIFFERENT" : " different");
         if (apple < 0) t_ajout(&v, " ; pas de moteur Apple");
     }

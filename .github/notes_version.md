@@ -1,21 +1,23 @@
-**GaiaVoyage r29** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r30** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
-## What's new in r29 / Nouveautés de la r29
+## What's new in r30 / Nouveautés de la r30
 
 - Linux: the application says so when the power profile slows the processor down, and the log gives its real frequency.
   / Linux : l'application prévient quand le profil d'énergie ralentit le processeur ; le journal donne sa vraie fréquence.
 - Mac and Windows: the same as r28.
   / Mac et Windows : comme la r28.
+- Mac OS 9 test program: a test that crashes no longer closes it; after a crash, the next launch goes on where it stopped.
+  / Programme d'essai Mac OS 9 : un essai qui plante ne le ferme plus ; après un arrêt brutal, il reprend où il en était.
 
 ## How to install
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r29-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r29-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r29-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r29-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r30-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r30-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r30-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r30-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
@@ -62,5 +64,5 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 `GaiaVoyage`, à côté de l'application, puis refaire l'installation.
 
 ---
-Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r29.bin` is a test program for Mac OS 9 and the
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r30.bin` is a test program for Mac OS 9 and the
 ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.

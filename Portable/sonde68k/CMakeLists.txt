@@ -23,6 +23,10 @@ add_application(Sonde68k
     ../maths.c
     ${CMAKE_CURRENT_BINARY_DIR}/sonde68k.r
     CREATOR "GV68")
-target_compile_options(Sonde68k PRIVATE -O2 -m68020 -ffunction-sections -Wno-multichar)
+# -msoft-float : avec -m68020 seul, gcc calcule sur le coprocesseur 68881 ; un 68k émulé par un Power Mac n'en a pas (la
+# sonde 1 s'arrêtait dès la première instruction de main, partout). sans_fpu.py refuse la compilation s'il en reste une.
+target_compile_options(Sonde68k PRIVATE -O2 -m68020 -msoft-float -ffunction-sections -Wno-multichar)
 set_source_files_properties(../mac9/crc68k.c PROPERTIES COMPILE_OPTIONS "-fomit-frame-pointer;-ffreestanding;-fno-builtin")
 set_target_properties(Sonde68k PROPERTIES LINK_FLAGS "-Wl,-gc-sections")
+add_custom_command(TARGET Sonde68k POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/essai/sans_fpu.py ${CMAKE_OBJDUMP} $<TARGET_FILE:Sonde68k>.gdb)

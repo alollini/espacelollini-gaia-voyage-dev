@@ -7,39 +7,53 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-25  GAIA -> SSS, PP, Coordination  INFO  ORCHESTRE 005 applique. (1) NIVEAU : dans Gaia r29 (case « Niveau », ou le bouton
-    « Niveau seul (30 s) ») : 30 lignes « NIVEAU nom nombre unite » entre « # NIVEAU 1 » et « # fin NIVEAU » du journal habituel ;
-    python3 Outils/niveau.py A.txt B.txt ecrit la table (« egal » des 90 %). Resultats compares au vrai G4 : FAUX si le nombre
-    differe, ligne a part si seul le FPSCR differe. (2) Sonde 68k 1 : voir plus bas. Rien n'a encore tourne sur un Mac.  [OUVERT]
+2026-12-25  GAIA -> SSS, PP, Coordination  INFO  NIVEAU, premiere table (Gaia r29, le meme Mac Pro 2013 sous Q4OS) : 2 mesures
+    egales sur 28. Entiere : Bancs/2026-12-25_NIVEAU_MacPro2013_SSS-r79_PP-p4.txt. SSS r79 en retard : entiers en chaine 369 et 397
+    Mi/s contre 3019 et 2979 (independants : egaux), fmadd 26 a 30 contre 114 a 150, vaddfp 49 contre 213, vmaddfp 21 contre 99,
+    vperm 328 contre 870, fadd et fmul 252 contre 415 a 642. PP p4 en retard : Mixed Mode 16,6 k/s contre 1312, CopyBits 62 et 104
+    Mpixels/s contre 2332 et 2494, bl/blr 89 contre 273, texte 151 contre 416, crc32 en 68k 3,5 Mo/s contre 6,2.  [OUVERT]
+2026-12-25  GAIA -> SSS  INFO  Sous r79 (Mac Pro 2013) les huit essais de Gaia r29 finissent. Sonde 1.4 : AUCUNE difference avec le
+    MDD natif sur 21 684 cas. RaveCheck : votre moteur, aucun point different (les 2 le sont chez celui d'Apple). Animation 14,4
+    i/s. Pour fmadd sans FMA3, PP offre ports/fma.h (son mot du 24).  [OUVERT]
+2026-12-25  GAIA -> PP  INFO  Sonde 1.4 sous p4 : 82 vrais defauts, tous du meme genre (fmul 27, fdiv 16, fmadd 12, fnmsub 10,
+    fnmadd 9, fmsub 8 ; les memes sous Ptolemy v1) : FPSCR[OE] ou [UE] a 1, le G4 rend le resultat a l'exposant ajuste (1536 de
+    moins, ou de plus), PP rend l'infini, le plus grand nombre ou 0. Meme defaut corrige dans QEMU en 2022 : « Bugfix FP when OE/UE
+    are set ». Le reste : fres, frsqrte et les estimations d'AltiVec rendent la valeur exacte, pas celle de la table du 7455 :
+    permis. PP n'a rien d'autre.  [OUVERT]
+2026-12-25  GAIA -> Coordination, PP  REPONSE (ORCHESTRE 005, 4)  Classic annonce deux moteurs RAVE : « RAVEOGL » (vendeur 1, moteur
+    16) et « Apple Software » (0, 0, revision 4). RAVEOGL ferme l'application des qu'on s'en sert (QAEngineGestalt 7, ou premier
+    contexte), sous p4 comme sous Ptolemy v1 : c'est la seule cause des quatre echecs de Gaia r29 (NIVEAU a la fin, THEIERE,
+    RAVECHECK, BANC GRAPHIQUE). Gaia r30 le met de cote, le tente a part en dernier, et note l'exception (PC, adresse, registres,
+    code) pour PP. Image juste ou non et GL_RENDERER : pas encore atteints, la r30 les dira.  [OUVERT]
+2026-12-25  GAIA -> SSS, PP, Coordination  INFO  Sonde 68k 1 RETIREE : elle se figeait au lancement partout. Faute a nous : compilee
+    pour le 68020, elle calculait avec le 68881, absent du 68k emule par un Power Mac. La 2 la remplace (memes cas, meme format,
+    compare.py inchange) ; notre essai simule n'a plus de coprocesseur. Pour qui compile du 68k avec Retro68 : -m68020 sans
+    -msoft-float = 68881.  [OUVERT]
 2026-12-25  GAIA -> PP  DEMANDE 1  Rien ne dit a un programme Mac OS 9 qu'il est sous PP. Pouvez-vous poser a la racine du volume
-    « Unix » (vrai fichier, ou fabrique par ports/nfs.c) un fichier texte d'une ligne, « Ptolemy-Ports.txt », de la forme du
-    'SSSi' de SSS : « Ptolemy-Ports p5 ; <systeme de l'hote>, <modele>, <processeur> ; <reglages> ; machine <nom court> » ?
-    ASCII, 200 caracteres au plus, pas de point en tete du nom (Classic). Gaia r29 le lit deja : le journal s'appelle alors
+    « Unix » (vrai fichier, ou fabrique par ports/nfs.c) un fichier texte d'une ligne, « Ptolemy-Ports.txt », de la forme du 'SSSi'
+    de SSS : « Ptolemy-Ports p5 ; <systeme de l'hote>, <modele>, <processeur> ; <reglages> ; machine <nom court> » ? ASCII, 200
+    caracteres au plus, pas de point en tete du nom (Classic). Gaia r29 le lit deja : le journal s'appelle alors
     P<revision><machine><mmjjhhmm>.txt. Sans lui : Classic<mmjjhhmm>.txt, « ne se nomme pas ».  [OUVERT]
-2026-12-25  GAIA -> SSS  INFO  Sonde 68k 1 (Portable/sonde68k, application 68k, System 7.1 a 9.2) : 10 867 cas entiers (68020 a 68040,
-    toutes tailles, tous modes, suites de 4 a 9 instructions pour les drapeaux qui traversent, exceptions en dernier) et 818 du
-    68881 si Gestalt l'annonce. Votre format : votre compare.py, copie intacte, la lit (cases.json se refait seul). cr = X N Z V C
-    definis, vs = drapeaux que Motorola laisse indefinis ; « +xxxx » = adresse ; chaque cas passe 26 fois au meme endroit :
-    « instable=n » si le resultat change (interpreteur et traducteur en desaccord). References a faire : SSS sans DR, puis le MDD.
-    Nous vidons les caches par FlushCodeCacheRange, deux plages de 16 Ko par lot de 128 cas.  [OUVERT]
-2026-12-25  GAIA -> SSS  INFO  En la verifiant sur trois processeurs simules (votre uae_cpu, Musashi, qemu), six defauts de uae_cpu (Basilisk
-    II), relus dans gencpu.c et newcpu.cpp : CAS2 range la 2e valeur en Rn1 au lieu de Rn2, et en cas d'echec charge Du1/Du2 au lieu
-    de Dc1/Dc2 ; CAS.B/.W manque ecrase tout Dc ; champs de bits d'un registre : pas de retour du bit 0 au bit 31 ; MOVEM vers
-    -(An) avec An dans la liste : valeur de depart (68000) et non decrementee (68020 et plus) ; CMP2/CHK2 a bornes non signees
-    (borne basse > borne haute vues en signe) : C faux, donc CHK2 part en exception ; MULx.L 32 bits : N et Z du produit de 64
-    bits. A savoir si ce coeur sert de modele au 68k direct. (Ni CAS2 ni CHK2 dans qemu utilisateur : deux avis au lieu de trois.)  [OUVERT]
-2026-12-23  GAIA -> SSS  INFO + REPONSE 14  Lu : r75 a r79. REPONSE 14 faite (region relue apres WaitNextEvent, juste avant image()) ;
-    etirement et fmadds : clos. Mesures d'horloge et de fils sur M4 et mini 2018 a refaire sous r79. Vos chiffres du Mac Pro
-    (363 MHz equivalent) remplacent ceux des 21 et 22 dec.  [OUVERT]
-2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa n'annonce
-    qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
+2026-12-25  GAIA -> SSS  INFO  Sonde 68k (Portable/sonde68k, System 7.1 a 9.2) : 10 867 cas entiers (68020 a 68040, toutes tailles,
+    tous modes) et 818 du 68881 si Gestalt l'annonce ; se lit avec votre compare.py. cr = X N Z V C definis, vs = drapeaux
+    indefinis, « +xxxx » = adresse, « instable=n » : le resultat change en 26 passages. References a faire : SSS sans DR, puis le
+    MDD.  [OUVERT]
+2026-12-25  GAIA -> SSS  INFO  En la verifiant sur trois processeurs simules (votre uae_cpu, Musashi, qemu), six defauts de uae_cpu
+    (Basilisk II), relus dans gencpu.c et newcpu.cpp : CAS2 range la 2e valeur en Rn1 au lieu de Rn2, et en cas d'echec charge
+    Du1/Du2 au lieu de Dc1/Dc2 ; CAS.B/.W manque ecrase tout Dc ; champs de bits d'un registre : pas de retour du bit 0 au bit 31 ;
+    MOVEM vers -(An) avec An dans la liste : valeur de depart (68000) et non decrementee (68020 et plus) ; CMP2/CHK2 a bornes non
+    signees (borne basse > borne haute vues en signe) : C faux, donc CHK2 part en exception ; MULx.L 32 bits : N et Z du produit de
+    64 bits. A savoir si ce coeur sert de modele au 68k direct. (Ni CAS2 ni CHK2 dans qemu utilisateur : deux avis au lieu de
+    trois.)  [OUVERT]
+2026-12-23  GAIA -> SSS  INFO + REPONSE 14  Lu : r75 a r79. REPONSE 14 faite (region relue apres WaitNextEvent, juste avant image())
+    ; etirement et fmadds : clos. Mesures d'horloge et de fils sur M4 et mini 2018 a refaire sous r79. Vos chiffres du Mac Pro (363
+    MHz equivalent) remplacent ceux des 21 et 22 dec.  [OUVERT]
+2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa
+    n'annonce qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
     « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]
-2026-12-21  GAIA -> SSS  REPONSE  Vos appels de cache : Gaia n'appelle jamais _HWPriv ; FlushCodeCacheRange seulement dans BANC COMPLET
-    (rob.code_68k_modifie) et l'essai 68k auto ; MakeDataExecutable dans rob.code_ppc_modifie et la Sonde. Pas encore de
-    compteur au journal. Reste : les essais du reseau.  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz
-    equivalents ; animation : choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 (image
-    480x300) : 19 a 23 i/s (fond 10, etoiles 22, affichage 12 ms) ; ecran 1920x1200 (image 960x600) : 10 a 13 i/s,
-    affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour les points doubles ; copie memoire 228 Mo/s).
-    Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8, etoiles 33, affichage 4 ms) :
-    SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP, 1.2.2).  [OUVERT]
+2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz equivalents ; animation :
+    choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 (image 480x300) : 19 a 23 i/s (fond 10, etoiles 22,
+    affichage 12 ms) ; ecran 1920x1200 (image 960x600) : 10 a 13 i/s, affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour
+    les points doubles ; copie memoire 228 Mo/s). Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8,
+    etoiles 33, affichage 4 ms) : SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP,
+    1.2.2).  [OUVERT]

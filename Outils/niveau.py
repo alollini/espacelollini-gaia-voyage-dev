@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Gaia r29 — l'essai NIVEAU (ORCHESTRE 005) : deux journaux comparés, SSS et PP au même niveau ou non.
 #   python3 Outils/niveau.py journal1.txt journal2.txt [> table.txt]
+#   python3 Outils/niveau.py "PP p4=Classic12251535.txt" ...      (r30 : un nom pour celui qui ne se nomme pas)
 # Chaque journal : celui de Gaia rNN (Mac OS 9, Classic ou vrai Mac), qui contient les lignes « NIVEAU nom nombre unité ».
 # « égal » : le plus lent des deux fait au moins 90 % du plus rapide. Plus grand = plus rapide, partout.
 import re
@@ -10,6 +11,7 @@ SEUIL = 0.90
 
 
 def lire(chemin):
+    nom, _, chemin = chemin.rpartition('=')
     texte = open(chemin, 'rb').read().decode('ascii', 'replace').replace('\r\n', '\n').replace('\r', '\n')
     sections = texte.split('# NIVEAU ')[1:]
     if not sections:
@@ -36,6 +38,7 @@ def lire(chemin):
     e = j['tete'].get('emulateur', '')
     m = re.match(r'(ShapeShiftShaver|Ptolemy-Ports|Ptolemy) (\S+)', e)
     j['nom'] = {'ShapeShiftShaver': 'SSS ', 'Ptolemy-Ports': 'PP ', 'Ptolemy': 'Ptolemy '}[m[1]] + m[2] if m else 'Classic' if 'Classic' in e else 'vrai Mac'
+    j['nom'] = nom or j['nom']
     h = [float(x.replace(',', '.')) for x in re.findall(r'([0-9]+,[0-9]+) s', j['tete'].get('horloges', ''))]
     if len(h) == 2 and h[0] > 1 and abs(h[1] / h[0] - 1) > 0.02:
         j['notes'].append('HORLOGES en désaccord (%s) : vitesses douteuses' % j['tete']['horloges'])

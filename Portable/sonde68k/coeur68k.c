@@ -24,12 +24,21 @@ void s68_courir(void), s68_capture(void), s68_piege(void);
 int s68_fpu = 0;                       /* la plateforme y met 1 si un coprocesseur 68881 est là */
 u32 s68_fe[24], s68_fs[24], s68_fcr, s68_fsr;                            /* FP0 à FP7 avant et après, FPCR, FPSR */
 void s68_courir_fpu(void), s68_capture_fpu(void);
+/* Les seules instructions du coprocesseur de tout le programme (essai/sans_fpu.py le vérifie à chaque compilation) : un
+   68k émulé par un Power Mac n'en a pas. Écrites en nombres : le reste est compilé avec -msoft-float, l'assembleur les
+   refuserait. */
 __asm__(
     "    .text\n    .even\n    .globl s68_courir_fpu\n    .globl s68_capture_fpu\n"
     "s68_courir_fpu:\n"
-    "    fmovem.x s68_fe,%fp0-%fp7\n    fmove.l #0,%fpsr\n    fmove.l s68_fcr,%fpcr\n    jmp s68_courir\n"
+    "    .short 0xf239,0xd0ff\n    .long s68_fe\n"                     /* fmovem.x s68_fe,fp0-fp7 */
+    "    .short 0xf23c,0x8800,0,0\n"                                    /* fmove.l #0,fpsr */
+    "    .short 0xf239,0x9000\n    .long s68_fcr\n"                    /* fmove.l s68_fcr,fpcr */
+    "    jmp s68_courir\n"
     "s68_capture_fpu:\n"
-    "    fmovem.x %fp0-%fp7,s68_fs\n    fmove.l %fpsr,s68_fsr\n    fmove.l #0,%fpcr\n    jmp s68_capture\n");
+    "    .short 0xf239,0xf0ff\n    .long s68_fs\n"                     /* fmovem.x fp0-fp7,s68_fs */
+    "    .short 0xf239,0xa800\n    .long s68_fsr\n"                    /* fmove.l fpsr,s68_fsr */
+    "    .short 0xf23c,0x9000,0,0\n"                                    /* fmove.l #0,fpcr */
+    "    jmp s68_capture\n");
 __asm__(
     "    .text\n    .even\n    .globl s68_courir\n    .globl s68_capture\n    .globl s68_piege\n"
     "s68_courir:\n"
@@ -208,7 +217,7 @@ static void vecteurs(int nous) {
 long s68_groupe(int g) {
     const u8 *p = cas + groupe[g].debut;
     long id = 0, i, k, instables = 0;
-    int j, c, proteger = groupe[g].risque & 1, risque = groupe[g].risque & 2;
+    int j, c, risque = groupe[g].risque & 2;
     u32 t0 = s68_us();
     for (j = 0; j < g; j++) id += (long)groupe[j].nombre;
     avecFpu = (groupe[g].risque & 4) != 0;
@@ -229,7 +238,7 @@ long s68_groupe(int g) {
             u32 cadre[3];
             c = (int)((id + i) % NCASES);
             preparer(lot, 0, c); lot = preparer(lot, 1, c);                 /* cette fois, seulement l'état de départ */
-            if (proteger) vecteurs(1);
+            vecteurs(1);                                                   /* toujours : une instruction absente se note, et ne plante rien */
             passage(0, c, 0); vu = s68_vu; copier(cadre, s68_cadre, 3); passage(1, c, 1);
             for (r = 1; !risque && r <= S68_CHAUD && !mauvais; r++) {
                 passage(0, c, 2);
@@ -238,7 +247,7 @@ long s68_groupe(int g) {
                 for (j = 0; j < NZONE / 4; j++) if (vus[2][j] != vus[0][j]) mauvais = r;
                 if (avecFpu) for (j = 0; j < 25; j++) if (sortiesF[2][j] != sortiesF[0][j]) mauvais = r;
             }
-            if (proteger) vecteurs(0);
+            vecteurs(0);
             entier((u32)(id + i)); car(' '); hexa(l16(bloc[0] + c * CASE + 8), 4);
             mot(" cr="); hexa((u32)(drapeaux[0] & ~vague), 2);
             if (vague) { mot(" vs="); hexa((u32)(drapeaux[0] & vague) << 4, 3); }

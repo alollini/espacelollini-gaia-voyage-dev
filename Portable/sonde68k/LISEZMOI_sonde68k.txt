@@ -1,9 +1,13 @@
-SONDE 68K 1 - Espace Lollini, decembre 2026
+SONDE 68K 2 - Espace Lollini, decembre 2026
 -------------------------------------------
 
 Le processeur 68k de cette machine calcule-t-il juste, et a quelle
 vitesse ? La meme application pour tous : Basilisk II, ShapeShiftShaver
 (avec et sans traduction du 68k), Classic, un vrai Mac.
+
+La version 1 se figeait au lancement sur tout Power Mac, vrai ou emule :
+elle calculait avec un coprocesseur 68881 qui n'y existe pas. Corrige ;
+jeter la 1.
 
 IL FAUT
   Un 68020 au moins (vrai, ou emule par un Power Mac), System 7.1 a
@@ -30,8 +34,8 @@ CE QU'ELLE FAIT
     la machine en annonce un.
 
 SI ELLE S'ARRETE BRUTALEMENT
-  La relancer : elle dit pendant quel groupe d'essais, et le saute.
-  Les deux journaux sont utiles.
+  La relancer : elle dit pendant quoi, et saute tous les groupes qui ont
+  deja plante. Les journaux sont tous utiles.
 
 Un fichier "Sonde68k etat.txt" existe pendant l'essai ; il disparait a
 la fin.

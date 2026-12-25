@@ -1,0 +1,111 @@
+Essai NIVEAU de Gaia r29, lancé par Alex le 25 déc. 2026 sur le même Mac Pro 2013 (Q4OS) : ShapeShiftShaver r79 et
+Ptolemy-Ports p4 (Classic dans Mac OS X 10.4.12). Table de Outils/niveau.py ; Ptolemy v1 (Mac mini M4) à la fin.
+
+NIVEAU : SSS r79 et PP p4 (« égal » : le plus lent fait au moins 90 % du plus rapide)
+
+SSS r79   (Sr79pro13tde12251606.txt)
+  emulateur   : ShapeShiftShaver r79 ; Linux 6.12.122+deb13-amd64, MacPro6,1, Intel(R) Xeon(R) CPU E5-2697 v2 @ 2.70GHz ; Linux-x86_64 ; JIT ; DR 68k on ; QD accel on
+  machine     :   Power Macintosh (type 67), processeur 0x0000010c, 867 MHz, 256 Mo
+  systeme     : Mac OS 9.0.4
+  ecran       : 960 x 540, 32 bits
+  rave.moteur : ShapeShiftShaver OpenGL
+  empreintes  : 23 justes, 0 fausse
+
+PP p4   (Classic12251535.txt)
+  emulateur   : ne se nomme pas (Classic : Ptolemy, Ptolemy-Ports, ou un vrai G4)
+  machine     :   Classic (type 1206), processeur 0x00000113, 1666 MHz, 1536 Mo
+  systeme     : Mac OS 9.2.2 dans Classic, Mac OS X 10.4.12
+  ecran       : 1024 x 768, 32 bits
+  ! RAVE a fermé Gaia (moteur RAVEOGL d'Apple) : les deux dernières mesures manquent
+
+mesure                      unité          SSS r79       PP p4    écart   verdict
+entier.add.chaine           Mi/s             369,0        3019   +718 %   PP p4 devant, 8,2 fois plus vite
+entier.add.indep            Mi/s              1946        2013     +3 %   égal
+entier.mullw.chaine         Mi/s             371,9       679,2    +83 %   PP p4 devant, 1,8 fois plus vite
+entier.divw.chaine          Mi/s             114,9       121,0     +5 %   égal
+entier.rlwinm.chaine        Mi/s             397,1        2979   +650 %   PP p4 devant, 7,5 fois plus vite
+branche.cmpw_beq            Mi/s             681,8       890,1    +31 %   PP p4 devant, 1,3 fois plus vite
+appel.bl_blr                Mappels/s        273,4        88,6    -68 %   SSS r79 devant, 3,1 fois plus vite
+appel.mtctr_bctr            Msauts/s         279,8       186,8    -33 %   SSS r79 devant, 1,5 fois plus vite
+memoire.lwz.chaine          Mi/s             274,9       187,4    -32 %   SSS r79 devant, 1,5 fois plus vite
+memoire.stfd_lfd            Mi/s             335,0       520,0    +55 %   PP p4 devant, 1,6 fois plus vite
+fpu.fadd.chaine             Mi/s             254,4       605,9   +138 %   PP p4 devant, 2,4 fois plus vite
+fpu.fadd.indep              Mi/s             252,1       631,7   +151 %   PP p4 devant, 2,5 fois plus vite
+fpu.fmul.chaine             Mi/s             252,0       414,8    +65 %   PP p4 devant, 1,6 fois plus vite
+fpu.fmul.indep              Mi/s             255,2       641,8   +151 %   PP p4 devant, 2,5 fois plus vite
+fpu.fmadd.chaine            Mi/s              28,2       113,9   +304 %   PP p4 devant, 4,0 fois plus vite
+fpu.fmadd.indep             Mi/s              25,8       149,9   +481 %   PP p4 devant, 5,8 fois plus vite
+fpu.fmadds.chaine           Mi/s              29,7       117,8   +297 %   PP p4 devant, 4,0 fois plus vite
+fpu.fmadds.indep            Mi/s              29,7       121,3   +308 %   PP p4 devant, 4,1 fois plus vite
+altivec.vaddfp.chaine       Mi/s              49,0       212,9   +334 %   PP p4 devant, 4,3 fois plus vite
+altivec.vmaddfp.chaine      Mi/s              21,0        99,4   +373 %   PP p4 devant, 4,7 fois plus vite
+altivec.vperm.chaine        Mi/s             328,1       870,4   +165 %   PP p4 devant, 2,7 fois plus vite
+memoire.copie_64ko          Mo/s              3062        4157    +36 %   PP p4 devant, 1,4 fois plus vite
+memoire.copie_4mo           Mo/s              6548        3856    -41 %   SSS r79 devant, 1,7 fois plus vite
+68k.crc32                   Mo/s              6,22        3,54    -43 %   SSS r79 devant, 1,8 fois plus vite
+68k.mixed_mode              kappels/s         1312        16,6    -99 %   SSS r79 devant, 79,0 fois plus vite
+quickdraw.copybits_memoire  Mpixels/s         2494       103,9    -96 %   SSS r79 devant, 24,0 fois plus vite
+quickdraw.copybits_ecran    Mpixels/s         2332        61,6    -97 %   SSS r79 devant, 37,9 fois plus vite
+quickdraw.texte             kcar/s           416,4       151,1    -64 %   SSS r79 devant, 2,8 fois plus vite
+rave.moteur                 images/s         542,4           -            absent : PP p4
+rave.logiciel_apple         images/s          43,7           -            absent : PP p4
+
+(écart : PP p4 par rapport à SSS r79)
+VERDICT : 2 mesures égales sur 28 ; 2 absentes.
+À reprendre, du plus grand écart au plus petit :
+  68k.mixed_mode              SSS r79 devant, 79,0 fois plus vite
+  quickdraw.copybits_ecran    SSS r79 devant, 37,9 fois plus vite
+  quickdraw.copybits_memoire  SSS r79 devant, 24,0 fois plus vite
+  entier.add.chaine           PP p4 devant, 8,2 fois plus vite
+  entier.rlwinm.chaine        PP p4 devant, 7,5 fois plus vite
+  fpu.fmadd.indep             PP p4 devant, 5,8 fois plus vite
+  altivec.vmaddfp.chaine      PP p4 devant, 4,7 fois plus vite
+  altivec.vaddfp.chaine       PP p4 devant, 4,3 fois plus vite
+  fpu.fmadds.indep            PP p4 devant, 4,1 fois plus vite
+  fpu.fmadd.chaine            PP p4 devant, 4,0 fois plus vite
+  fpu.fmadds.chaine           PP p4 devant, 4,0 fois plus vite
+  appel.bl_blr                SSS r79 devant, 3,1 fois plus vite
+  quickdraw.texte             SSS r79 devant, 2,8 fois plus vite
+  altivec.vperm.chaine        PP p4 devant, 2,7 fois plus vite
+  fpu.fmul.indep              PP p4 devant, 2,5 fois plus vite
+  fpu.fadd.indep              PP p4 devant, 2,5 fois plus vite
+  fpu.fadd.chaine             PP p4 devant, 2,4 fois plus vite
+  entier.mullw.chaine         PP p4 devant, 1,8 fois plus vite
+  68k.crc32                   SSS r79 devant, 1,8 fois plus vite
+  memoire.copie_4mo           SSS r79 devant, 1,7 fois plus vite
+  fpu.fmul.chaine             PP p4 devant, 1,6 fois plus vite
+  memoire.stfd_lfd            PP p4 devant, 1,6 fois plus vite
+  appel.mtctr_bctr            SSS r79 devant, 1,5 fois plus vite
+  memoire.lwz.chaine          SSS r79 devant, 1,5 fois plus vite
+  memoire.copie_64ko          PP p4 devant, 1,4 fois plus vite
+  branche.cmpw_beq            PP p4 devant, 1,3 fois plus vite
+
+Ptolemy v1, Mac mini M4 (Classic dans Mac OS X 10.4.12), même essai, à titre de repère :
+entier.add.chaine           Mi/s             3965
+entier.add.indep            Mi/s            22382
+entier.mullw.chaine         Mi/s             1440
+entier.divw.chaine          Mi/s            546,5
+entier.rlwinm.chaine        Mi/s             4162
+branche.cmpw_beq            Mi/s             3461
+appel.bl_blr                Mappels/s        1764
+appel.mtctr_bctr            Msauts/s         2107
+memoire.lwz.chaine          Mi/s             6395
+memoire.stfd_lfd            Mi/s            639,5
+fpu.fadd.chaine             Mi/s             1649
+fpu.fadd.indep              Mi/s             3229
+fpu.fmul.chaine             Mi/s             1109
+fpu.fmul.indep              Mi/s             2658
+fpu.fmadd.chaine            Mi/s             1056
+fpu.fmadd.indep             Mi/s             1336
+fpu.fmadds.chaine           Mi/s             1095
+fpu.fmadds.indep            Mi/s             1309
+altivec.vaddfp.chaine       Mi/s            454,9
+altivec.vmaddfp.chaine      Mi/s            394,2
+altivec.vperm.chaine        Mi/s            932,8
+memoire.copie_64ko          Mo/s            55000
+memoire.copie_4mo           Mo/s            59084
+68k.crc32                   Mo/s             27,5
+68k.mixed_mode              kappels/s       636,1
+quickdraw.copybits_memoire  Mpixels/s       345,6
+quickdraw.copybits_ecran    Mpixels/s       316,4
+quickdraw.texte             kcar/s           1118

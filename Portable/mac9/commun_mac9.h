@@ -56,5 +56,15 @@ extern const char *mac9_prefixe;                     /* r29 : devant le nom du j
 long mac9_journal_taille(void);                      /* où finira la prochaine ligne ajoutée */
 void mac9_journal_ligne_a(long position, const char *t);   /* récrit sur place une ligne du résumé */
 void mac9_journal_ajouter(const char *t, long n);    /* du texte à la fin ; la partie suivante commence après lui */
+int mac9_existe(const char *nom);                    /* r30 : ce fichier est-il dans le dossier du journal ? */
+
+/* r30 (la sonde seulement) : lance f(arg) ; si f plante, la main revient quand même (essayer.c). Rend 0, ou le numéro de
+   l'exception ; « mots » (100 caractères) la dit en une ligne ; t (ou 0) reçoit les registres, pour le journal. */
+int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t);
+void gaia_etape(const char *quoi);                   /* r30 : ce qui commence, dans « Gaia etat.txt » : après un arrêt brutal, on sait où */
+/* r30 : le moteur RAVE « RAVEOGL » d'Apple (vendeur 1, moteur 16) ferme l'application dans Classic : les essais le
+   laissent de côté (0) ; le dernier essai avant le visuel, à part, le tente (1). */
+extern int mac9_raveogl;
+int mac9_est_raveogl(const char *nom);
 
 #endif

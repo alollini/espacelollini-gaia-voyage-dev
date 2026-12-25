@@ -440,6 +440,13 @@ void mac9_journal_ajouter(const char *t, long n) {
     FlushVol(0, volSortie);
 }
 
+int mac9_existe(const char *nom) {
+    FSSpec s;
+    Str255 pn;
+    pascal_mac(nom, pn);
+    return FSMakeFSSpec(volSortie, dirSortie, pn, &s) == noErr;
+}
+
 int pf_ecrire(const char *nom, const char *t, long n) {        /* 0.13 : texte ASCII pur, retours CR */
     FSSpec s;
     Str255 pn;

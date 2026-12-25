@@ -296,9 +296,11 @@ static void garde_oter(void) { if (garde_pose) { RmvTime((QElemPtr)&garde.tm); g
 /* annonce d'un essai : journal, état, écran ; 0 s'il faut le sauter */
 static double t_debut = 0;
 static int numero = 0, total = 0;
+static char essai_nom[56];                        /* r30 : le dernier commencé, pour dire lequel a planté */
 static int commencer(const char *nom) {
     Texte t;
     if (a_sauter(nom)) { rate(nom, "saute : a plante ou gele au passage precedent"); return 0; }
+    copier(essai_nom, nom, 56);
     t_init(&t, 200);
     t_ajout(&t, "en cours : "); t_ajout(&t, nom);
     j_ligne(t.b);

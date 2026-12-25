@@ -17,19 +17,21 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Portable/sonde68k/ : la Sonde 68k, application 68k (§ 11).
 - Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
   essai_banc_graphique.c (essai Linux du banc graphique, ASan), niveau.py (compare
-  deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc).
+  deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc), essai_reprise.py (la fenêtre,
+  l'état et la reprise après un plantage), essai_essayer.py (attraper un plantage).
 - FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (25 déc. 2026)
+2. ETAT (25 déc. 2026, soir)
 - r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
-  (révision 2, ne pas la republier). r29 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
-  processeur sous Linux ; sa raison d'être est Mac OS 9 (essai NIVEAU) et la Sonde 68k (§ 11).
-- PAS essayé sur une machine : NIVEAU et la Sonde 68k (ici : qemu, Musashi, uae_cpu, mini_mac.py) ; l'avertissement
-  de fréquence de Linux (ici : faux dossier cpufreq).
-- Attendu d'Alex : les journaux de Gaia (r28 ou r29) dans Classic sous Ptolemy, puis NIVEAU sous SSS et PP sur les
-  trois machines qui jugent (Mac Pro 2013, MacBook Air 2015, Mac mini 2012). Un seul essai demandé à la fois.
+  (révision 2, ne pas la republier). r30 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
+  processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 2.
+- Essayé par Alex le 25 déc. : Gaia r29 sous SSS r79 (tout finit), sous PP p4 et Ptolemy v1 (quatre essais fermés par le
+  moteur RAVEOGL d'Apple, § 11) ; Sonde 68k 1 : se figeait partout (§ 11). Première table NIVEAU dans Bancs/.
+- PAS essayé sur une machine : tout ce que la r30 ajoute (attraper un plantage : essayé ici avec le code de Retro68 sur un
+  PowerPC simulé) et la Sonde 68k 2 (ici : mini_mac.py, sans coprocesseur).
+- Attendu d'Alex : la Sonde 68k 2, puis Gaia r30 dans Classic. Un seul essai demandé à la fois.
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
@@ -80,7 +82,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   Sans la chaîne locale : workflow « build » (Linux + sonde), fichier « sonde ».
 - Essai du banc graphique sous Linux :
   cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c noyau.c maths.c -o /tmp/essai_gfx -lm
-  /tmp/essai_gfx 1920 1200 [d|g] [x <nom à sauter>]
+  /tmp/essai_gfx 1920 1200 [d|g] [x <nom à sauter>] [fonction qui plante, ex. aglCreateContext]
+- r30, à lancer après tout changement de main_sonde_mac9.c ou d'essayer.c : python3 Outils/essai_reprise.py (neuf suites de
+  lancements, 10 s) et python3 Outils/essai_essayer.py $R (de vraies fautes) ; tous deux finissent par « BON ».
 - r29 : NIVEAU sous Linux : commande en tête d'Outils/essai_niveau_linux.c (gcc-powerpc-linux-gnu, qemu-user). Livrer
   Gaia : python3 Outils/paquet_sonde.py GaiaSonde.bin - r29 Gaia_r29.bin (GaiaSonde.xcoff à côté). Sonde 68k : § 11.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) :
@@ -140,6 +144,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   programme dit à la fin le nom du journal et attend un clic. Sonde 68k : petite fenêtre déplaçable, « Lancer » en bas à
   droite (Entrée), « Quitter » à sa gauche (devient « Arrêter » pendant l'essai), Échap, Cmd-point, Cmd-Q, Cmd-W.
   Écarts : pas de barre de menus à nous, place de la fenêtre pas gardée (rien d'autre à garder).
+- r30 : après un arrêt brutal, la même fenêtre : seul ce qui reste est coché, « (fait) » et « (a planté) » à côté des autres,
+  deux lignes disent où il s'est arrêté ; « Lancer » (Entrée) continue ; « Tout recommencer » prend la place de « Niveau
+  seul », en bas à gauche.
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
@@ -300,6 +307,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 
 - 2026-12-25 r29, ORCHESTRE 005 : essai NIVEAU, Outils/niveau.py, Sonde 68k 1 (§ 11), fréquence du processeur au journal
   de Linux, boîte de Ptolemy-Ports lue à chaque tour. Six défauts d'uae_cpu (Basilisk II) signalés à SSS.
+- 2026-12-25 (soir) r30 et Sonde 68k 2, après les essais d'Alex : un plantage de RAVE, DrawSprocket ou OpenGL est rattrapé
+  (essayer.c) ; l'état cumule les essais faits et plantés, et le lancement suivant continue seul, dans le même journal ;
+  RAVEOGL à part, en dernier. Sonde 68k 1 : cause trouvée (coprocesseur), corrigée, compilation gardée (sans_fpu.py).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -382,6 +392,14 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 
 11. NIVEAU ET SONDE 68K (ORCHESTRE 005, 25 déc. 2026)
 - But (Alex, impératif) : SSS et PP au même niveau, en vitesse et en fiabilité ; Gaia est l'arbitre.
+- Première table (25 déc., Mac Pro 2013, SSS r79 et PP p4 : Bancs/2026-12-25_NIVEAU_...) : 2 égales sur 28. PP devant sur les
+  calculs (entiers en chaîne x 8, fmadd x 4 à 6, AltiVec x 3 à 5), SSS devant sur le système (Mixed Mode x 79, CopyBits x 24
+  à 38, appels x 3). Sonde 1.4 : SSS sans défaut ; PP 82 (FPSCR[OE], [UE]), les mêmes que Ptolemy v1.
+- RAVEOGL (moteur RAVE d'Apple dans Classic : vendeur 1, moteur 16) ferme l'application au sélecteur 7 de QAEngineGestalt et au
+  premier QADrawContextNew : seule cause des quatre échecs de la r29 dans Classic, sur deux machines. r30 : mis de côté par
+  NIVEAU, THEIERE, RAVECHECK et le banc graphique ; essai RAVEOGL à part (case dans Classic seulement), avant le visuel.
+- Attraper un plantage (r30, Portable/mac9/essayer.c) : Exception Manager puis longjmp ; jamais sous SSS (il traite lui-même
+  les accès fautifs). Ce qui ne s'attrape pas (blocage, arrêt de Classic) : « Gaia etat.txt », écrit à chaque étape.
 - NIVEAU (Portable/mac9/essai_niveau.c) : 30 mesures, une ligne « NIVEAU nom nombre unité », plus grand = plus rapide. Les
   noms ne changent JAMAIS (clé de la comparaison) ; ajouter une mesure est permis. Rien de réécrit : boucles
   d'instructions.c (plus 5 variantes « .indep » : 8 chaînes, donc le débit au lieu de la latence), essais 68k, Mixed Mode et
@@ -401,12 +419,18 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   . A7 est dans notre bloc : rien n'est comparé sous la pile (interruptions), StkLowPt = 0 pendant les cas (sinon le système
     croit la pile débordée : erreur 28) ; vérifié avec 50 millions de fausses interruptions : mêmes résultats ;
   . drapeaux indéfinis (Motorola) dans « vs= » : compare.py les range à part ; notes « estimate » : tout le cas à part ;
-  . groupe « multi » (CAS, CAS2, CMP2, CHK2, CHK) : nos vecteurs 4 à 7 pendant chaque cas ; « exceptions » : une fois, vers la
-    fin ; « fpu » : tout à la fin, seulement si Gestalt 'fpu ' (reference_fpu_qemu.txt : la seule référence possible) ;
-  . « Sonde68k etat.txt » : le groupe en cours ; s'il reste, le lancement suivant le saute.
+  . nos vecteurs 4 à 7 pendant chaque cas (sonde 2) : une instruction absente se note et ne plante rien ; « exceptions » : une
+    fois, vers la fin ; « fpu » : tout à la fin, seulement si Gestalt 'fpu ' (reference_fpu_qemu.txt : la seule référence possible) ;
+  . « Sonde68k etat.txt » (sonde 2) : l'étape en cours, dès le démarrage, et les groupes qui ont planté : ils s'ajoutent d'un
+    lancement à l'autre et sont tous sautés.
+- LEÇON de la sonde 1 (figée au lancement partout) : -m68020 seul autorise gcc à calculer sur le 68881 ; la deuxième
+  instruction de main() était un fmovem, et le 68k émulé par un Power Mac n'a pas de coprocesseur. Notre banc ne l'a pas vu :
+  le 68020 d'Unicorn en a un. D'où : -msoft-float ; essai/sans_fpu.py refuse la compilation si une instruction 0xF... reste
+  hors des deux fonctions du groupe « fpu » ; mini_mac.py passé à Musashi (68020 sans coprocesseur), où la sonde 1 échoue
+  comme chez Alex (exception 11) et où la 2 va au bout, 10 867 cas, 0 instable, 1 304 octets de pile.
 - Construire : cmake Portable/sonde68k -DCMAKE_TOOLCHAIN_FILE=$R/m68k-apple-macos/cmake/retro68.toolchain.cmake
   -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release ; make ; python3 Outils/paquet_sonde.py Sonde68k.bin
-  Portable/sonde68k/LISEZMOI_sonde68k.txt 1 Sonde68k-1.sit - "Sonde 68k"
+  Portable/sonde68k/LISEZMOI_sonde68k.txt 2 Sonde68k-2.sit - "Sonde 68k"
 - Essayer ici : essai/linux68k.c (qemu-m68k), essai/nu68k.c (sans système : Musashi par « pip install machine68k » ; uae_cpu de
   SSS compilé à part avec un petit main, DIRECT_ADDRESSING, FPU_IEEE, -fwrapv), essai/mini_mac.py (la vraie application,
   traps refaits en Python). Défauts connus de ces juges : qemu 8.2 se plante sur PACK et n'a pas CAS2 (utilisateur), se

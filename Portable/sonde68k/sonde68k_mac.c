@@ -6,8 +6,10 @@
 #include "coeur68k.h"
 #include "vitesse68k.h"
 
-#define VERSION68 "1"
-#define ETAT "Sonde68k etat.txt"       /* le groupe en cours : s'il est encore là au lancement suivant, il a planté */
+#define VERSION68 "2"
+/* L'état : « en cours : » l'étape ou le groupe, et « saute : » ceux qui ont déjà planté (ils s'ajoutent d'un lancement à
+   l'autre). Écrit dès le démarrage ; s'il est encore là au lancement suivant, ce qui était en cours a planté. */
+#define ETAT "Sonde68k etat.txt"
 #define LARG 460
 #define HAUT 172
 
@@ -104,6 +106,50 @@ int s68_arret(void) {
     return arrete;
 }
 
+/* ------------------------------------------------------------------ l'état */
+static char sautes[200] = "";          /* « groupe,groupe, » */
+static int contient(const char *liste, const char *nom) {
+    int i, j;
+    for (i = 0; liste[i]; ) {
+        for (j = 0; nom[j] && liste[i + j] == nom[j]; j++) ;
+        if (!nom[j] && liste[i + j] == ',') return 1;
+        while (liste[i] && liste[i] != ',') i++;
+        if (liste[i]) i++;
+    }
+    return 0;
+}
+static void sauter(const char *nom) {
+    int n = 0;
+    if (!nom[0] || contient(sautes, nom)) return;
+    while (sautes[n]) n++;
+    while (*nom && n < 198) sautes[n++] = *nom++;
+    sautes[n++] = ','; sautes[n] = 0;
+}
+static void en_cours(const char *quoi) {
+    Texte t;
+    t_init(&t, 400);
+    t_ajout(&t, "en cours : "); t_ligne(&t, quoi);
+    if (sautes[0]) { t_ajout(&t, "saute : "); t_ligne(&t, sautes); }
+    pf_ecrire(ETAT, t.b, t.n);
+    pf_free(t.b);
+}
+/* l'état du lancement précédent ; « plante » : ce qui était en cours (vide : fin normale) */
+static void etat_relire(char *plante, int max) {
+    unsigned char *b = 0;
+    long n = pf_lire(ETAT, &b), i = 0;
+    plante[0] = 0;
+    while (b && i < n) {
+        char l[220];
+        int k = 0, j;
+        while (i < n && b[i] >= 32) { if (k < 219) l[k++] = (char)b[i]; i++; }
+        while (i < n && b[i] < 32) i++;
+        l[k] = 0;
+        if (k > 11 && l[0] == 'e' && l[9] == ':') { for (j = 0; j < max - 1 && l[11 + j]; j++) plante[j] = l[11 + j]; plante[j] = 0; }
+        else if (k > 8 && l[0] == 's' && l[6] == ':') { for (j = 0; j < 199 && l[8 + j]; j++) sautes[j] = l[8 + j]; sautes[j] = 0; }
+    }
+    if (b) pf_free(b);
+}
+
 /* ------------------------------------------------------------------ les vitesses */
 static void vitesses(void) {
     const Vitesse *l;
@@ -154,6 +200,7 @@ static void ligne_gestalt(Texte *t) {
     t_ligne(t, "");
 }
 static int fini(const char *a, const char *b) {                              /* un dernier mot, puis Quitter */
+    mac9_effacer(ETAT);
     HideControl(bLancer);
     InvalRect(&((GrafPtr)w)->portRect);
     etat(a, b);
@@ -165,13 +212,16 @@ int main(void) {
     Rect r;
     Handle h;
     const S68Groupe *g;
-    unsigned char *memoire, *etatLu = 0;
-    long v = 0, n, instables = 0, pileBasse;
-    int k, i, saute = -1, e;
+    unsigned char *memoire;
+    long v = 0, instables = 0, pileBasse;
+    int k, i, e;
+    char plante[60];
     Texte t;
     volatile long *StkLowPt = (volatile long *)0x110;
     __asm__ volatile ("" : "+a"(StkLowPt));
     mac9_demarrer();
+    etat_relire(plante, sizeof plante);
+    en_cours("demarrage, la fenetre");
     SetRect(&r, 0, 0, LARG, HAUT);
     OffsetRect(&r, (short)((qd.screenBits.bounds.right - LARG) / 2), (short)((qd.screenBits.bounds.bottom - HAUT) / 3));
     w = NewWindow(0, &r, "\pSonde 68k " VERSION68, true, noGrowDocProc, (WindowPtr)-1L, true, 0);
@@ -192,19 +242,20 @@ int main(void) {
     total = s68_ouvrir((const u8 *)*h, GetHandleSize(h), memoire);
     if (total <= 0) return fini("Les cas d'essai de l'application sont abîmés.", "La copier de nouveau.");
     k = s68_groupes(&g);
-    n = pf_lire(ETAT, &etatLu);                                          /* arrêt brutal la dernière fois ? */
-    if (n > 0 && etatLu) for (i = 0; i < k; i++) {
-        const char *q = g[i].nom;
-        long j = 0;
-        while (*q && j < n && (char)etatLu[j] == *q) { q++; j++; }
-        if (!*q && (j == n || etatLu[j] < 32)) saute = i;
+    for (i = 0; i < k; i++) {                                             /* un groupe a planté : il sera sauté, avec les précédents */
+        const char *a = g[i].nom, *b = plante;
+        while (*a && *a == *b) { a++; b++; }
+        if (!*a && !*b) sauter(plante);
     }
-    if (etatLu) pf_free(etatLu);
     t_init(&t, 1500);
-    if (saute >= 0) { t_ajout(&t, "La dernière fois : arrêt brutal pendant le groupe "); t_ajout(&t, g[saute].nom); etat(t.b, "Ce groupe sera sauté."); }
-    else etat("Le journal ira dans le dossier debug du volume Unix,", "ou à côté de l'application.");
+    if (plante[0]) {
+        t_ajout(&t, "La dernière fois : arrêt brutal pendant « "); t_ajout(&t, plante); t_ajout(&t, " ».");
+        etat(t.b, sautes[0] ? "Ce qui a déjà planté sera sauté." : 0);
+    } else etat("Le journal ira dans le dossier debug du volume Unix,", "ou à côté de l'application.");
+    en_cours("demarrage, attente de Lancer");
     for (e = 0; !e; ) e = evenement(30);
-    if (e == 2) return 0;
+    if (e == 2) { mac9_effacer(ETAT); return 0; }
+    en_cours("debut du journal");
     HideControl(bLancer);
     SetControlTitle(bQuitter, "\pArr\x90ter");
     InvalRect(&((GrafPtr)w)->portRect);
@@ -219,15 +270,17 @@ int main(void) {
     t_ajout(&t, "# start cases="); t_entier(&t, total); t_ajout(&t, " crc=");
     { char x[9]; u32 c = s68_crc(); for (i = 0; i < 8; i++) x[i] = "0123456789abcdef"[c >> (28 - 4 * i) & 15]; x[8] = 0; t_ajout(&t, x); }
     t_ajout(&t, " passages="); t_entier(&t, 2 + S68_CHAUD); t_ligne(&t, "");
-    if (saute >= 0) { t_ajout(&t, "# groupe saute (arret brutal la derniere fois) : "); t_ligne(&t, g[saute].nom); }
+    if (plante[0]) { t_ajout(&t, "# ARRET BRUTAL au lancement precedent, pendant : "); t_ligne(&t, plante); }
+    if (sautes[0]) { t_ajout(&t, "# groupes sautes (ils ont plante) : "); t_ligne(&t, sautes); }
     mac9_journal_ajouter(t.b, t.n);
+    en_cours("vitesses");
     vitesses();
     for (i = 0; i < k && !arrete; i++) {
         long x;
-        if (i == saute) { faits += (long)g[i].nombre; continue; }
+        if (contient(sautes, g[i].nom)) { faits += (long)g[i].nombre; continue; }
         nomGroupe = g[i].nom;
         etat("Les cas…", nomGroupe);
-        { char nom[16]; int j = 0; while (nomGroupe[j]) { nom[j] = nomGroupe[j]; j++; } nom[j++] = '\n'; pf_ecrire(ETAT, nom, j); }
+        en_cours(nomGroupe);
         /* pendant les cas, A7 est dans un bloc à nous : le système, qui 60 fois par seconde vérifie que la pile ne touche
            pas la zone d'application, y verrait un débordement ; StkLowPt = 0 l'en dispense (comme le Thread Manager) */
         pileBasse = *StkLowPt; *StkLowPt = 0;
@@ -239,7 +292,6 @@ int main(void) {
     t_ajout(&t, "# instables="); t_entier(&t, instables); t_ligne(&t, arrete ? " ; ARRETE par l'utilisateur" : "");
     t_ligne(&t, "# done");
     mac9_journal_ajouter(t.b, t.n);
-    mac9_effacer(ETAT);
     t.n = 0;
     t_ajout(&t, arrete ? "Arrêté. Journal : " : "Fini. Journal : "); t_ajout(&t, mac9_journal);
     SetControlTitle(bQuitter, "\pQuitter");

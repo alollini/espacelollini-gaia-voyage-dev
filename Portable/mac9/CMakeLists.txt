@@ -37,7 +37,7 @@ set(M68K_GCC "${R68BIN}/m68k-apple-macos-gcc")
 set(M68K_OBJCOPY "${R68BIN}/m68k-apple-macos-objcopy")
 foreach(f crc68k inc68k mm68k trap68k auto68k)
     add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${f}.bin
-        COMMAND ${M68K_GCC} -O2 -m68020 -fomit-frame-pointer -ffreestanding -fno-builtin -c ${CMAKE_CURRENT_SOURCE_DIR}/${f}.c -o ${f}.o
+        COMMAND ${M68K_GCC} -O2 -m68020 -msoft-float -fomit-frame-pointer -ffreestanding -fno-builtin -c ${CMAKE_CURRENT_SOURCE_DIR}/${f}.c -o ${f}.o
         COMMAND ${M68K_OBJCOPY} -O binary -j .text ${f}.o ${f}.bin
         DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${f}.c
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -64,6 +64,7 @@ add_application(GaiaSonde
     essai_niveau.c
     essai_rave.c
     essai_ravecheck.c
+    essayer.c
     essai_sonde_sss.c
     sss/probe_core.c
     ${CMAKE_CURRENT_BINARY_DIR}/cases_data.c

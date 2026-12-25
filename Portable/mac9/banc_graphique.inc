@@ -350,9 +350,10 @@ static void gfx_niveaux(void) {
                 long vendeur = -1, moteur = -1, revision = -1, longueur = 0, options = 0, rapides = 0, textures = 0;
                 nomMoteur[0] = 0;
                 gestalt(m, 2, &vendeur); gestalt(m, 3, &moteur); gestalt(m, 4, &revision);
-                gestalt(m, 0, &options); gestalt(m, 1, &rapides); gestalt(m, 7, &textures);
+                gestalt(m, 0, &options); gestalt(m, 1, &rapides);
                 if (gestalt(m, 5, &longueur) == 0 && longueur > 0 && longueur < 250) gestalt(m, 6, nomMoteur);
                 nomMoteur[259] = 0;
+                if (!mac9_est_raveogl((const char *)nomMoteur)) gestalt(m, 7, &textures);      /* r30 : sur ce moteur, cet appel ferme l'application */
                 t_ajout(&t, "MOTEUR RAVE "); t_entier(&t, ++k); t_ajout(&t, " : "); gfx_ascii(&t, nomMoteur, 250);
                 t_ajout(&t, " ; vendeur "); t_entier(&t, vendeur); t_ajout(&t, ", moteur "); t_entier(&t, moteur);
                 t_ajout(&t, ", revision "); t_entier(&t, revision); t_ajout(&t, " ; options "); t_hex8(&t, (ul32)options);
@@ -877,6 +878,38 @@ static void gfx_gl(int tailles[][2], int nt, int SW, int SH) {
     gfx_vers_ecran();
 }
 
+/* ------------------------------------------------------------------ r30 : un niveau qui plante est rattrapé (essayer.c)
+   Noté raté avec l'exception, refermé si c'est encore possible, et le niveau suivant se fait. */
+static int gfx_t[3][2], gfx_nt, gfx_ew, gfx_eh;                /* les tailles essayées ; l'écran */
+static void lancer_niveaux(void *p) { (void)p; gfx_niveaux(); }
+static void lancer_dsp(void *p) { (void)p; gfx_dsp(gfx_ew, gfx_eh); }
+static void lancer_gl(void *p) { (void)p; gfx_gl(gfx_t, gfx_nt, gfx_ew, gfx_eh); }
+static void refermer(void *p) { (void)p; dsp_fermer(); gl_fermer(); }
+static void gfx_sous_garde(void (*f)(void *)) {
+    char mots[100];
+    Texte t;
+    t_init(&t, 1200);
+    if (mac9_essayer(f, 0, mots, &t)) {
+        Texte r;
+        silence = 0;
+        t_init(&r, 200);
+        t_ajout(&r, "PLANTE, rattrape ; "); t_ajout(&r, mots);
+        rate(essai_nom, r.b);
+        r.n = 0;
+        t_ajout(&r, "  PLANTE, rattrape (le niveau suivant se fait), pendant "); t_ajout(&r, essai_nom);
+        j_ligne(r.b);
+        j_texte(&t);
+        if (mac9_essayer(refermer, 0, mots, 0)) {
+            j_ligne("  (le refermer plante aussi : laisse ouvert)");
+            dsp_c = 0; gl_ctx = 0;
+            gfx_vers_ecran();
+        }
+        gfx_a.g = 0; gfx_a.base = 0;                           /* (peut-être le tampon de DrawSprocket) */
+        pf_free(r.b);
+    }
+    pf_free(t.b);
+}
+
 /* ------------------------------------------------------------------ le banc graphique */
 int banc_graph_lancer(WindowPtr fenetre) {
     static const GfxEssai essais[6] = {
@@ -928,7 +961,10 @@ int banc_graph_lancer(WindowPtr fenetre) {
     garde_poser();
     total = 1 + nt * 6 + 1 + ((SW > 640 && SH > 480) ? 14 : 7) + 1 + nt * 6;      /* niveaux, qd, dsp, gl */
     GetGWorld(&ancien, &ancienD);
-    if (!pf_interrompu()) gfx_niveaux();
+    for (k = 0; k < nt; k++) { gfx_t[k][0] = tailles[k][0]; gfx_t[k][1] = tailles[k][1]; }
+    gfx_nt = nt; gfx_ew = SW; gfx_eh = SH;
+    copier(essai_nom, "gfx.niveaux", 56);
+    if (!pf_interrompu()) gfx_sous_garde(lancer_niveaux);
     gfx_vers_ecran();
     gfx_poly = OpenPoly();                                     /* un triangle (4 points), réécrit à chaque fois */
     MoveTo(0, 0); LineTo(10, 0); LineTo(10, 10); LineTo(0, 0);
@@ -960,9 +996,9 @@ int banc_graph_lancer(WindowPtr fenetre) {
     }
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
-    if (!pf_interrompu()) gfx_dsp(SW, SH);                     /* 0.22 */
+    if (!pf_interrompu()) gfx_sous_garde(lancer_dsp);          /* 0.22 */
     gfx_vers_ecran();
-    if (!pf_interrompu()) gfx_gl(tailles, nt, SW, SH);         /* 0.22 */
+    if (!pf_interrompu()) gfx_sous_garde(lancer_gl);           /* 0.22 */
     gfx_vers_ecran();
     { Rect tout; SetRect(&tout, 0, 0, (short)SW, (short)SH); ForeColor(blackColor); PaintRect(&tout); }
     gfx_liberer(&gfx_tex);

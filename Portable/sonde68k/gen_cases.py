@@ -719,8 +719,8 @@ def g_fpu(G, ajoute):
 
 GROUPES = [('move', g_move, 0), ('divers', g_divers, 0), ('calcul', g_calcul, 0), ('muldiv', g_muldiv, 0), ('decalage', g_decalage, 0),
            ('bits', g_bits, 0), ('champs', g_champs, 0), ('bcd', g_bcd, 0), ('ccr', g_ccr, 0), ('branche', g_branche, 0),
-           ('multi', g_multi, 1), ('suites', g_suites, 0), ('exceptions', g_exceptions, 3), ('fpu', g_fpu, 4)]
-# 1 : nos vecteurs d'exception pendant chaque cas (CHK, CHK2 : une exception à tort ne plante rien) ; 2 : à risque, donc vers la fin ; 4 : seulement avec un coprocesseur
+           ('multi', g_multi, 0), ('suites', g_suites, 0), ('exceptions', g_exceptions, 2), ('fpu', g_fpu, 4)]
+# (nos vecteurs d'exception sont en place pendant chaque cas : une exception à tort se note et ne plante rien) ; 2 : à risque, donc vers la fin ; 4 : seulement avec un coprocesseur
 
 
 def coder(c):

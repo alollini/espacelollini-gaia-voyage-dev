@@ -124,6 +124,7 @@ static int annoncer(const char *nom) {                        /* à l'écran ; 0
     t_ajout(&t, "  "); t_ajout(&t, nom);
     pf_message(t.b);
     pf_free(t.b);
+    gaia_etape(nom);
     return 1;
 }
 static void ligne(Texte *t, const char *nom, double v, const char *unite) {
@@ -132,6 +133,8 @@ static void ligne(Texte *t, const char *nom, double v, const char *unite) {
     else t_ligne(t, "absent");
     ecrire(t);
 }
+typedef struct { WindowPtr fen; double logiciel, autre; char nom[64]; } Rave;
+static void rave_faire(void *p) { Rave *r = (Rave *)p; rave_niveau(r->fen, &r->logiciel, &r->autre, r->nom); }
 static void hexa(Texte *t, unsigned long v) {
     char s[9];
     int i;
@@ -170,8 +173,7 @@ static void juger_instr(Texte *t, const Mesure *m, const Instr *x) {
 int niveau_essai(WindowPtr fen, char *verdict) {
     const Instr *liste;
     int ni = instr_liste(&liste), i, j, ok68, okqd;
-    double debut = pf_secondes(), debut2 = pf_secondes2(), d, d2, logiciel = 0.0, autre = 0.0;
-    char moteur[64];
+    double debut = pf_secondes(), debut2 = pf_secondes2(), d, d2;
     Texte t;
     faites = justes = fausses = etats = numero = 0;
     fenetre = fen;
@@ -236,20 +238,23 @@ int niveau_essai(WindowPtr fen, char *verdict) {
     okqd = sonde_qd_pret();
     if (annoncer("quickdraw.texte"))
         ligne(&t, "quickdraw.texte", okqd ? tours_par_s(sonde_qd_texte, 0) * sonde_qd_texte_car() * 1.0e-3 : 0.0, "kcar/s");
-    /* ---- RAVE : une seconde par moteur */
-    moteur[0] = 0;
-    if (annoncer("rave.moteur")) {
-        rave_niveau(fen, &logiciel, &autre, moteur);
-        if (moteur[0]) { t_ajout(&t, "# rave.moteur : "); t_ligne(&t, moteur); }
-        ligne(&t, "rave.moteur", autre, "images/s");
-        ligne(&t, "rave.logiciel_apple", logiciel, "images/s");
-    }
-    /* ---- fin : les deux horloges sont-elles d'accord ? (une horloge fausse fausserait tout) */
+    /* ---- les deux horloges sont-elles d'accord ? (une horloge fausse fausserait tout) ; r30 : avant RAVE, qui peut planter */
     d = pf_secondes() - debut; d2 = pf_secondes2() - debut2;
     t_ajout(&t, "# empreintes : "); t_entier(&t, justes); t_ajout(&t, " justes, "); t_entier(&t, fausses); t_ajout(&t, fausses ? " FAUSSES" : " fausse");
     if (etats) { t_ajout(&t, " ; FPSCR different du G4 : "); t_entier(&t, etats); }
     t_ligne(&t, "");
     t_ajout(&t, "# horloges : "); t_reel(&t, d, 2); t_ajout(&t, " s par Microseconds, "); t_reel(&t, d2, 2); t_ligne(&t, " s par TickCount");
+    ecrire(&t);
+    /* ---- RAVE : une seconde par moteur */
+    if (annoncer("rave.moteur")) {
+        static Rave r;
+        char mots[100];
+        r.fen = fen; r.logiciel = r.autre = 0.0; r.nom[0] = 0;
+        if (mac9_essayer(rave_faire, &r, mots, &t)) { t_ajout(&t, "# rave : PLANTE, rattrape ; "); t_ligne(&t, mots); }
+        if (r.nom[0]) { t_ajout(&t, "# rave.moteur : "); t_ligne(&t, r.nom); }
+        ligne(&t, "rave.moteur", r.autre, "images/s");
+        ligne(&t, "rave.logiciel_apple", r.logiciel, "images/s");
+    }
     t_ligne(&t, numero < NPROC + NAUTRES - 1 ? "# fin NIVEAU (ARRETE par l'utilisateur : mesures manquantes)" : "# fin NIVEAU");
     ecrire(&t);
     {                                                         /* l'image s'efface */

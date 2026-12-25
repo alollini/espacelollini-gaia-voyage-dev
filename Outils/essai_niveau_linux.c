@@ -65,13 +65,19 @@ unsigned long sonde_mixed_mode(long n) { volatile long i; for (i = 0; i < n; i++
 unsigned long sonde_qd_texte(long n) { volatile long i; for (i = 0; i < n * 1000; i++) ; return 0; }
 double sonde_qd_texte_car(void) { return 74.0; }
 void rave_niveau(WindowPtr f, double *l, double *a, char *nom) { *l = 61.5; *a = moi ? 812.0 : 0.0; strcpy(nom, moi ? "ShapeShift RAVE" : ""); }
+void gaia_etape(const char *quoi) { }
+int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t) {      /* essayer.c : ici, « p » en 3e argument : RAVE plante */
+    strcpy(mots, "exception 4 (essai)");
+    if (restants == -2) return 4;
+    mots[0] = 0; f(arg); return 0;
+}
 #include <math.h>
 #include "../Portable/mac9/essai_niveau.c"
 int main(int c, char **v) {
     char verdict[100];
     int n;
     moi = c > 1 && v[1][0] != '-' ? v[1] : 0;                 /* la ligne de l'émulateur */
-    if (c > 2) restants = atoi(v[2]);                         /* arrêt par l'utilisateur après tant de mesures */
+    if (c > 2) restants = v[2][0] == 'p' ? -2 : atoi(v[2]);   /* arrêt par l'utilisateur après tant de mesures ; p : RAVE plante */
     n = niveau_essai(port_neuf(1024, 768), verdict);
     fprintf(stderr, "%d mesures ; resume (%d caracteres) : %s\n", n, (int)strlen(verdict), verdict);
     return 0;

@@ -6,11 +6,13 @@
      /tmp/essai_gfx 1920 1200            (largeur, hauteur de l'écran)
      /tmp/essai_gfx 1024 768 d           (d : sans DrawSprocket ; g : sans OpenGL)
      /tmp/essai_gfx 1024 768 x gfx.gl.640x480.poly      (un essai à sauter, comme après un plantage)
+     /tmp/essai_gfx 1024 768 x - aglCreateContext       (r30 : cette fonction plante ; rattrapé, la suite se fait)
    Doit finir par « code 0 », sans message d'ASan ; « essais annonces » = « total affiche » quand rien ne manque. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <setjmp.h>
 #include "noyau.h"
 #include "plateforme.h"
 #define GV_PF 1
@@ -130,7 +132,9 @@ static OSErr GetSharedLibrary(ConstStr63Param b, long a, long f, ConnectionID *c
     if ((*c == 1 && sans_dsp) || (*c == 2 && sans_gl)) *c = 0;
     return *c ? 0 : -2804;
 }
-static const char *symbole_demande;
+static const char *symbole_demande, *fautif = "";
+static jmp_buf retour; static int garde;
+static long faute(void) { if (!garde) { printf("FAUTE SANS GARDE\n"); exit(8); } printf("    (faute dans %s)\n", fautif); longjmp(retour, 1); }
 static OSErr FindSymbol(ConnectionID c, Str255 n, Ptr *adr, SymClass *cl) {
     static const struct { const char *nom; void *f; } table[] = {
         {"DSpStartup", fDSpStartup}, {"DSpShutdown", fDSpShutdown}, {"DSpFindBestContext", fFind}, {"DSpContext_Reserve", fReserve},
@@ -145,18 +149,27 @@ static OSErr FindSymbol(ConnectionID c, Str255 n, Ptr *adr, SymClass *cl) {
         {"glReadPixels", fReadPixels}, {"glFinish", fFinish}, {"glGetString", fGetString}, {"glGetError", fGetError}, {"glShadeModel", fShadeModel},
         {"glColor3f", fColor3f}, {"glGetIntegerv", fGetIntegerv}};
     unsigned i;
+    if (!strcmp(symbole_demande, fautif)) { *adr = (void *)faute; return 0; }
     for (i = 0; i < sizeof table / sizeof table[0]; i++) if (!strcmp(table[i].nom, symbole_demande)) { *adr = table[i].f; return 0; }
     return -2802;
 }
 /* ---- ce que banc_sss.c fournit au banc graphique */
 static char journal_nom[40]; static int journal_numero = 1, journal_prefixe, graphique, silence, complet, nsauter, total, numero;
-static const char *resultats_nom; static long limite, jref, volApp; static volatile int abandon; static double tbHz = 25e6;
+static const char *resultats_nom; static long limite, jref, volApp, volSortie; static volatile int abandon; static double tbHz = 25e6;
 static double horloge; static double sec(void) { horloge += 0.11; return horloge; }
 static void repartir(void) { nsauter = 0; numero = 0; total = 0; }     /* r23 : plusieurs bancs à la suite */
 static void copier(char *d, const char *s, int max) { int i = 0; while (s[i] && i < max - 1) { d[i] = s[i]; i++; } d[i] = 0; }
 static void t_hex8(Texte *t, ul32 v) { char h[9]; sprintf(h, "%08x", v); t_ajout(t, h); }
 static void pascal_mac(const char *s, Str255 p) { symbole_demande = s; p[0] = (unsigned char)strlen(s); memcpy(p + 1, s, p[0]); }
 static unsigned long ps_crc(const unsigned char *p, long n, unsigned long c) { long i; for (i = 0; i < n; i++) c = (c * 31 + p[i]) & 0xFFFFFFFFu; return c; }
+static char essai_nom[56];
+int mac9_essayer(void (*f)(void *), void *a, char *mots, Texte *t) {
+    mots[0] = 0;
+    if (setjmp(retour)) { garde = 0; strcpy(mots, "exception 4 (adresse absente), PC 01234567, adresse 00000010"); if (t) t_ligne(t, "  (registres)"); return 4; }
+    garde = 1; f(a); garde = 0; return 0;
+}
+int mac9_est_raveogl(const char *n) { return !strncmp(n, "RAVEOGL", 7); }
+void mac9_effacer(const char *n) { }
 static void j_ligne(const char *l) { printf("%s\n", l); }
 static void j_texte(Texte *t) { fwrite(t->b, 1, (size_t)t->n, stdout); t->n = 0; }
 static const char *a_sauter_nom = "";
@@ -166,7 +179,7 @@ static void garde_poser(void) { } static void garde_oter(void) { } static void r
 static void mac9_infos(Texte *t) { t_ligne(t, "Machine : essai sous Linux"); }
 static void rate(const char *n, const char *r) { printf("RATE %s : %s\n", n, r); }
 static void resultat(const char *n, double v, const char *u, ul32 crc, double ns) { if (strlen(n) > 55) abort(); printf("TEST %s %.2f %s CRC=%08x\n", n, v, u, crc); }
-static int commencer(const char *n) { if (a_sauter(n)) { rate(n, "saute"); return 0; } if (strlen(n) > 47) abort(); printf("en cours : %s%s\n", n, silence ? " (silence)" : ""); abandon = 0; numero++; return 1; }
+static int commencer(const char *n) { if (a_sauter(n)) { rate(n, "saute"); return 0; } if (strlen(n) > 47) abort(); copier(essai_nom, n, 56); printf("en cours : %s%s\n", n, silence ? " (silence)" : ""); abandon = 0; numero++; return 1; }
 static void finir(const char *n) { printf("fini : %s\n", n); }
 void *pf_alloc(unsigned long n) { return malloc(n); } void pf_free(void *p) { free(p); }
 double pf_secondes(void) { return 0; } long pf_lire(const char *n, unsigned char **d) { return -1; } long pf_lire_integre(unsigned char **d) { return -1; }
@@ -178,6 +191,7 @@ int main(int argc, char **argv) {
     int w = argc > 1 ? atoi(argv[1]) : 1920, h = argc > 2 ? atoi(argv[2]) : 1200, i;
     if (argc > 3) { sans_dsp = strchr(argv[3], 'd') != 0; sans_gl = strchr(argv[3], 'g') != 0; }
     if (argc > 4) a_sauter_nom = argv[4];
+    if (argc > 5) fautif = argv[5];
     e = port_neuf(w, h, 32);
     ecran1.gdPMap = e->pm; SetRect(&ecran1.gdRect, 0, 0, (short)w, (short)h);
     banc_graph_lancer(e);

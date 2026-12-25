@@ -631,13 +631,6 @@ static int lire_auto(void) {
     return c;
 }
 
-/* r23 : l'enchaînement sans personne. Son état va dans « Gaia-r23-etat.txt » avant chaque étape : après un gel ou un
-   plantage, le lancement suivant reprend à cette étape, dans le même journal (le banc saute de lui-même l'essai
-   qui a planté : « GaiaVoyage banc etat.txt »). Étapes : 1 banc complet, 2 banc graphique, 3 animation (une passe),
-   4 performance max. */
-#define SUITE_ETAT "Gaia-" GV_VERSION "-etat.txt"
-static int suite_reprise = 0;         /* étape où le lancement précédent s'est arrêté sans finir (0 : aucune) */
-static char suite_journal[32];        /* et son journal */
 static int catalogue = 0;             /* 0 : TEST.dataset lisible ; sinon le code de pf_lire_integre (-1 à -4) */
 
 /* 0.22 (demande 5 du fil SSS : un saut à une adresse nulle juste après « Fin normale », sous Windows) : chaque
@@ -714,27 +707,37 @@ static void sans_catalogue(void) {
    (décision d'Alex du 21 déc. 2026, demande 15 du fil SSS). Au lancement, une fenêtre : une case par essai, toutes
    cochées, bouton Lancer (Entrée). Les essais vont du plus court au plus long ; le dernier, le visuel, dure jusqu'au
    clic. Un seul journal (commun_mac9.c : S<révision><machine><mmjjhhmm>.txt), avec en tête un résumé d'une ligne par
-   essai, récrite sur place quand l'essai finit. Pendant l'exécution, « Gaia etat.txt » dit l'essai en cours : s'il
-   est encore là au lancement suivant, il y a eu arrêt brutal ; l'essai fautif est décoché d'office et les
-   circonstances vont dans le nouveau journal. À la fin normale il ne reste que le journal. */
+   essai, récrite sur place quand l'essai finit.
+   r30 (demande d'Alex du 25 déc.) : ne plus avoir à décocher un à un les essais qui ont planté.
+   1. Un essai de RAVE, DrawSprocket ou OpenGL qui plante est rattrapé (essayer.c) : les suivants se font.
+   2. Si le programme s'arrête quand même, « Gaia etat.txt » garde les essais faits, ceux qui ont planté et ceux qui
+      restent : au lancement suivant, seuls ceux qui restent sont cochés ; Lancer continue, dans le même journal.
+      « Tout recommencer » oublie tout cela. Le fichier d'une autre version ne sert qu'au journal.
+   À la fin normale il ne reste que le journal. */
 int niveau_essai(WindowPtr fenetre, char *verdict);          /* essai_niveau.c : r29, SSS et PP au même niveau */
 int rave_essai(WindowPtr fenetre, Texte *t, char *verdict);   /* essai_rave.c */
 int ravecheck_essai(WindowPtr fenetre, char *verdict);        /* essai_ravecheck.c : RaveCheck 1 du fil SSS */
 long sonde_sss_essai(char *verdict);                          /* essai_sonde_sss.c : la Sonde 1.4 du fil SSS */
 int banc_sss_rates(void);
 double banc_sss_mhz(void);
-enum { E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_VISUEL, NESSAIS };
-static const char *e_titre[NESSAIS] = {"NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "VISUEL"};
+#define BANC_ETAT "GaiaVoyage banc etat.txt"                  /* banc_sss.c : l'étape en cours, et celles qu'il saute */
+enum { E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_RAVEOGL, E_VISUEL, NESSAIS };
+static const char *e_titre[NESSAIS] = {"NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "RAVEOGL", "VISUEL"};
 static const char *e_case[NESSAIS] = {
-    "Niveau : 30 mesures pour comparer deux machines (30 s)",
-    "Théière : les moteurs RAVE, images par seconde (10 s)",
-    "RaveCheck : 18 scènes par chaque moteur RAVE (30 s)",
-    "Animation, et essais pendant l'animation (3 min)",
-    "Banc complet : processeur, système, robustesse (4 min)",
-    "Banc graphique : QuickDraw, DrawSprocket, OpenGL (5 min)",
-    "Sonde de SSS : 21 684 cas d'instructions (journal lourd)",
+    "Niveau : 30 mesures pour comparer deux machines",
+    "Théière : les moteurs RAVE, images par seconde",
+    "RaveCheck : 18 scènes par chaque moteur RAVE",
+    "Animation, et essais pendant l'animation",
+    "Banc complet : processeur, système, robustesse",
+    "Banc graphique : QuickDraw, DrawSprocket, OpenGL",
+    "Sonde de SSS : 21 684 cas d'instructions",
+    "RAVEOGL : le moteur RAVE de Classic, qui peut planter",
     "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
-static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1};
+static const char *e_duree[NESSAIS] = {"30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
+static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1};
+enum { A_FAIRE, FAIT, PLANTE };
+static int e_statut[NESSAIS];
+static int e_present[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 0, 1};  /* RAVEOGL : seulement dans Classic */
 #define GAIA_ETAT "Gaia etat.txt"
 
 static void heure(Texte *t) {
@@ -745,16 +748,114 @@ static void heure(Texte *t) {
     t_entier(t, d.hour); t_ajout(t, d.minute < 10 ? ":0" : ":"); t_entier(t, d.minute);
     t_ajout(t, d.second < 10 ? ":0" : ":"); t_entier(t, d.second);
 }
-static void etat_gaia(int e, const char *faits) {             /* l'essai qui commence, sur le disque avant de commencer */
+/* l'état : ce qui est en cours, sur le disque avant de commencer */
+static int en_cours = -1;                                     /* l'essai */
+static char etape[64] = "";                                   /* et ce qu'il fait */
+static long resume_a = -1;                                    /* où commence le résumé dans le journal */
+static void t_essais(Texte *t, const char *titre, int statut) {
+    int e, premier = 1;
+    t_ajout(t, titre);
+    for (e = 0; e < NESSAIS; e++) {
+        if (!e_present[e] || e_statut[e] != statut || (statut == A_FAIRE && (!e_coche[e] || e == en_cours))) continue;
+        t_ajout(t, premier ? " : " : ", "); t_ajout(t, e_titre[e]); premier = 0;
+    }
+    t_ligne(t, premier ? " : (aucun)" : "");
+}
+static void etat_gaia(void) {
     Texte t;
-    t_init(&t, 400);
-    t_ligne(&t, "Gaia " GV_VERSION " - etat (essai en cours ; efface a la fin normale)");
+    t_init(&t, 700);
+    t_ligne(&t, "Gaia " GV_VERSION " - etat (essais en cours ; efface a la fin normale)");
     t_ajout(&t, "journal : "); t_ligne(&t, mac9_journal);
-    t_ajout(&t, "essai : "); t_ligne(&t, e_titre[e]);
+    t_ajout(&t, "resume a : "); t_entier(&t, resume_a); t_ligne(&t, "");
+    t_ajout(&t, "essai : "); t_ligne(&t, en_cours >= 0 ? e_titre[en_cours] : "(entre deux)");
+    t_ajout(&t, "etape : "); t_ligne(&t, etape[0] ? etape : "(debut)");
     t_ajout(&t, "heure : "); heure(&t); t_ligne(&t, "");
-    t_ajout(&t, "deja faits : "); t_ligne(&t, faits[0] ? faits : "(aucun)");
+    t_essais(&t, "faits", FAIT);
+    t_essais(&t, "ont plante", PLANTE);
+    t_essais(&t, "restent", A_FAIRE);
     pf_ecrire(GAIA_ETAT, t.b, t.n);
     pf_free(t.b);
+}
+void gaia_etape(const char *quoi) {
+    int i;
+    for (i = 0; i < 63 && quoi[i]; i++) etape[i] = quoi[i];
+    etape[i] = 0;
+    etat_gaia();
+}
+/* « cle : valeur » dans le fichier d'état ; rend 0 si la clé n'y est pas */
+static int champ(const unsigned char *b, long n, const char *cle, char *v, int max) {
+    long i = 0;
+    v[0] = 0;
+    while (i < n) {
+        long j = 0;
+        while (cle[j] && i + j < n && (char)b[i + j] == cle[j]) j++;
+        if (!cle[j] && i + j + 2 < n && b[i + j] == ' ' && b[i + j + 1] == ':') {
+            int k = 0;
+            for (i += j + 3; i < n && b[i] >= 32 && k < max - 1; i++) v[k++] = (char)b[i];
+            v[k] = 0;
+            return 1;
+        }
+        while (i < n && b[i] >= 32) i++;
+        while (i < n && b[i] < 32) i++;
+    }
+    return 0;
+}
+static int contient(const char *liste, const char *mot) {     /* « A, B, C » */
+    while (*liste) {
+        const char *q = mot;
+        while (*q && *liste == *q) { liste++; q++; }
+        if (!*q && (!*liste || *liste == ',')) return 1;
+        while (*liste && *liste != ',') liste++;
+        while (*liste == ',' || *liste == ' ') liste++;
+    }
+    return 0;
+}
+static int contient_debut(const char *l, const char *mot) {   /* « MOT », ou « MOT, … » */
+    while (*mot && *l == *mot) { l++; mot++; }
+    return !*mot && (!*l || *l == ',');
+}
+static char arret_ou[110] = "";                               /* l'essai et l'étape de l'arrêt brutal */
+static char banc_plante[48] = "";                             /* l'étape du banc qui a planté : il la sautera */
+/* Rend 0 : fin normale la dernière fois ; 1 : arrêt brutal de cette version (cases, statuts et journal repris) ;
+   2 : arrêt brutal d'une autre version (on repart de zéro). */
+static int etat_relire(void) {
+    static const char version[] = "Gaia " GV_VERSION " - etat";
+    unsigned char *b = 0;
+    char v[200], nom[32];
+    long n = pf_lire(GAIA_ETAT, &b), i;
+    int e, faute = -1;
+    Texte t;
+    if (n <= 0 || !b) { if (b) pf_free(b); return 0; }
+    champ(b, n, "essai", v, sizeof v);
+    for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) faute = e;
+    t_init(&t, 128);
+    t_ajout(&t, v[0] ? v : "(essai inconnu)");
+    if (champ(b, n, "etape", v, 60) && v[0] != '(') { t_ajout(&t, ", "); t_ajout(&t, v); }
+    for (i = 0; i < 109 && i < t.n; i++) arret_ou[i] = t.b[i];
+    arret_ou[i] = 0;
+    pf_free(t.b);
+    for (i = 0; version[i] && i < n && (char)b[i] == version[i]; i++) ;
+    if (version[i]) { pf_free(b); return 2; }
+    if (champ(b, n, "restent", v, sizeof v)) for (e = 0; e < NESSAIS; e++) e_coche[e] = contient(v, e_titre[e]);
+    if (champ(b, n, "faits", v, sizeof v)) for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) e_statut[e] = FAIT;
+    if (champ(b, n, "ont plante", v, sizeof v)) for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) e_statut[e] = PLANTE;
+    if (faute >= 0) e_statut[faute] = PLANTE;
+    if (faute == E_BANC || faute == E_GRAPH) {                /* ces deux-là savent sauter l'étape fautive : on les refait */
+        unsigned char *bb = 0;
+        long nn = pf_lire(BANC_ETAT, &bb);
+        if (nn > 0 && bb && champ(bb, nn, "en cours", banc_plante, sizeof banc_plante) && banc_plante[0]) { e_statut[faute] = A_FAIRE; e_coche[faute] = 1; }
+        if (bb) pf_free(bb);
+    }
+    champ(b, n, "journal", nom, sizeof nom);                  /* le même journal, s'il est encore là */
+    champ(b, n, "resume a", v, sizeof v);
+    for (resume_a = 0, i = 0; v[i] >= '0' && v[i] <= '9'; i++) resume_a = resume_a * 10 + (v[i] - '0');
+    if (nom[0] && resume_a > 0 && mac9_existe(nom)) {
+        mac9_journal_nommer(nom);
+        if (mac9_journal_taille() < resume_a + MAC9_RESUME) mac9_journal[0] = 0;
+    }
+    if (!mac9_journal[0]) resume_a = -1;
+    pf_free(b);
+    return 1;
 }
 /* un fichier d'état resté là : recopié au journal (au plus 900 caractères), en retrait */
 static void recopier(Texte *t, const char *nom) {
@@ -772,51 +873,42 @@ static void recopier(Texte *t, const char *nom) {
     t_ligne(t, "");
     pf_free(b);
 }
-static int fautif_lire(void) {        /* l'essai en cours quand le lancement précédent s'est arrêté ; -1 : fin normale */
-    unsigned char *b = 0;
-    long n = pf_lire(GAIA_ETAT, &b), i = 0;
-    int e, trouve = -1;
-    while (n > 0 && b && i < n) {
-        long d = i;
-        while (i < n && b[i] != '\r' && b[i] != '\n') i++;
-        if (i - d > 8 && b[d] == 'e' && b[d + 1] == 's' && b[d + 2] == 's' && b[d + 5] == ' ' && b[d + 6] == ':') {
-            for (e = 0; e < NESSAIS; e++) {
-                const char *q = e_titre[e];
-                long j = d + 8;
-                while (*q && j < i && (char)b[j] == *q) { q++; j++; }
-                if (!*q && j == i) trouve = e;
-            }
-        }
-        while (i < n && (b[i] == '\r' || b[i] == '\n')) i++;
-    }
-    if (b) pf_free(b);
-    return n > 0 && trouve < 0 ? NESSAIS : trouve;            /* NESSAIS : arrêt brutal, essai inconnu */
-}
-
-/* La fenêtre du lancement. Rend 1 (Lancer) ou 0 (Quitter). Bouton par défaut à droite, l'autre à sa gauche. r29 : à
-   part, à gauche, « Niveau seul » : l'essai de 30 s sans avoir à décocher les autres. */
-static int cases(int fautif) {
+/* La fenêtre du lancement. Rend 1 (Lancer), 0 (Quitter) ou 2 (Tout recommencer). Bouton par défaut à droite, l'autre à
+   sa gauche ; à part, à gauche : « Niveau seul » (r29 : l'essai de 30 s sans avoir à décocher les autres), ou, après
+   un arrêt brutal, « Tout recommencer ». */
+static int cases(int reprise) {
     WindowPtr w;
-    ControlHandle c[NESSAIS], lancer, sortir, niveau;
+    ControlHandle c[NESSAIS], lancer, sortir, gauche;
     Rect r;
     Str255 p;
-    int i, haut = 44 + NESSAIS * 24 + (fautif >= 0 ? 44 : 0) + 56, reponse = -1;
+    int i, n = 0, haut, reponse = -1;
+    for (i = 0; i < NESSAIS; i++) n += e_present[i];
+    haut = 44 + n * 24 + (reprise ? 44 : 0) + 56;
     SetRect(&r, 0, 0, 470, (short)haut);
     OffsetRect(&r, (short)((SW - 470) / 2), (short)((SH - haut) / 3 + 20));
     w = NewCWindow(0, &r, "\pGaia " GV_VERSION, true, noGrowDocProc, (WindowPtr)-1L, true, 0);
     if (!w) return 1;                                         /* pas de fenêtre : tout, comme coché */
     SetPort((GrafPtr)w);
-    for (i = 0; i < NESSAIS; i++) {
-        SetRect(&r, 16, (short)(40 + i * 24), 454, (short)(40 + i * 24 + 18));
-        pascal_mac(e_case[i], p);
-        c[i] = NewControl(w, &r, p, true, (short)(i != fautif), 0, 1, checkBoxProc, i);
+    for (i = n = 0; i < NESSAIS; i++) {
+        Texte t;
+        const char *fin = e_statut[i] == FAIT ? "fait" : e_statut[i] == PLANTE ? "a planté" : e_duree[i];
+        c[i] = 0;
+        if (!e_present[i]) continue;
+        t_init(&t, 200);
+        t_ajout(&t, e_case[i]);
+        if (fin[0]) { t_ajout(&t, " ("); t_ajout(&t, fin); t_ajout(&t, ")"); }
+        pascal_mac(t.b, p);
+        pf_free(t.b);
+        SetRect(&r, 16, (short)(40 + n * 24), 454, (short)(40 + n * 24 + 18));
+        c[i] = NewControl(w, &r, p, true, (short)e_coche[i], 0, 1, checkBoxProc, i);
+        n++;
     }
     SetRect(&r, 470 - 16 - 90, (short)(haut - 36), 470 - 16, (short)(haut - 16));
     lancer = NewControl(w, &r, "\pLancer", true, 0, 0, 1, pushButProc, 100);
     SetRect(&r, 470 - 16 - 90 - 14 - 90, (short)(haut - 36), 470 - 16 - 90 - 14, (short)(haut - 16));
     sortir = NewControl(w, &r, "\pQuitter", true, 0, 0, 1, pushButProc, 101);
     SetRect(&r, 16, (short)(haut - 36), 16 + 150, (short)(haut - 16));
-    niveau = NewControl(w, &r, "\pNiveau seul (30 s)", true, 0, 0, 1, pushButProc, 102);
+    gauche = NewControl(w, &r, reprise == 1 ? "\pTout recommencer" : "\pNiveau seul (30 s)", true, 0, 0, 1, pushButProc, 102);
     InitCursor();
     while (reponse < 0) {
         EventRecord ev;
@@ -829,16 +921,16 @@ static int cases(int fautif) {
             TextFont(0); TextSize(12); TextFace(0);
             MoveTo(16, 26);
             pascal_mac("Essais à faire (journal : dossier debug du volume Unix, sinon à côté) :", p); DrawString(p);
-            if (fautif >= 0) {
+            if (reprise) {
                 Texte m;
                 t_init(&m, 200);
-                t_ajout(&m, "Arrêt brutal la dernière fois, pendant : ");
-                t_ajout(&m, fautif < NESSAIS ? e_titre[fautif] : "(essai inconnu)");
-                if (m.b) m.b[m.n] = 0;
-                MoveTo(16, (short)(40 + NESSAIS * 24 + 20)); pascal_mac(m.b, p); DrawString(p);
-                MoveTo(16, (short)(40 + NESSAIS * 24 + 36));
-                pascal_mac(fautif < NESSAIS ? "Cet essai est décoché ; le recocher pour le refaire." : "Les circonstances seront dans le journal.", p);
-                DrawString(p);
+                t_ajout(&m, "Arrêt brutal pendant : "); t_ajout(&m, arret_ou);
+                MoveTo(16, (short)(40 + n * 24 + 20)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
+                m.n = 0;
+                if (reprise == 2) t_ajout(&m, "C'était une autre version : tout est à refaire.");
+                else if (banc_plante[0]) { t_ajout(&m, "Coché : ce qui reste, sans "); t_ajout(&m, banc_plante); t_ajout(&m, "."); }
+                else t_ajout(&m, "Coché : ce qui reste. Lancer continue, dans le même journal.");
+                MoveTo(16, (short)(40 + n * 24 + 36)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
                 pf_free(m.b);
             }
             DrawControls(w);
@@ -865,18 +957,41 @@ static int cases(int fautif) {
                 if (FindControl(pt, w, &touche) && touche && TrackControl(touche, pt, 0)) {
                     if (touche == lancer) reponse = 1;
                     else if (touche == sortir) reponse = 0;
-                    else if (touche == niveau) {
-                        for (i = 0; i < NESSAIS; i++) SetControlValue(c[i], (short)(i == E_NIVEAU));
-                        reponse = 1;
+                    else if (touche == gauche) {
+                        for (i = 0; i < NESSAIS; i++) if (c[i]) SetControlValue(c[i], (short)(reprise == 1 || i == E_NIVEAU));
+                        reponse = reprise == 1 ? 2 : 1;
                     }
                     else SetControlValue(touche, (short)!GetControlValue(touche));
                 }
             }
         }
     }
-    for (i = 0; i < NESSAIS; i++) e_coche[i] = GetControlValue(c[i]) != 0;
+    for (i = 0; i < NESSAIS; i++) e_coche[i] = c[i] && GetControlValue(c[i]) != 0;
     DisposeWindow(w);                                         /* et ses contrôles */
     return reponse;
+}
+
+/* r30 : les essais de RAVE, sous garde (essayer.c) */
+typedef struct { int e; char verdict[100]; } Travail;
+static void faire(void *p) {
+    Travail *x = (Travail *)p;
+    Texte t;
+    t_init(&t, 6000);
+    if (x->e == E_NIVEAU) niveau_essai(fen, x->verdict);
+    else if (x->e == E_THEIERE) { rave_essai(fen, &t, x->verdict); mac9_journal_ajouter(t.b, t.n); }
+    else if (x->e == E_RAVECHECK) ravecheck_essai(fen, x->verdict);
+    else {                                                    /* RAVEOGL seul, d'abord la théière, puis RaveCheck contre le moteur d'Apple */
+        char v[100];
+        mac9_raveogl = 1;
+        rave_essai(fen, &t, x->verdict);
+        mac9_journal_ajouter(t.b, t.n);
+        ravecheck_essai(fen, v);
+        t.n = 0;
+        t_ajout(&t, x->verdict); t_ajout(&t, " ; "); t_ajout(&t, v);
+        { int i; for (i = 0; i < 99 && i < t.n; i++) x->verdict[i] = t.b[i]; x->verdict[i] = 0; }
+        mac9_raveogl = 0;
+    }
+    pf_free(t.b);
 }
 
 static void ligne_resume(long position, int e, const char *suite) {
@@ -887,16 +1002,82 @@ static void ligne_resume(long position, int e, const char *suite) {
     for (k = 0; e_titre[e][k]; k++) ;
     for (; k < 15; k++) t_ajout(&t, " ");
     t_ajout(&t, ": "); t_ajout(&t, suite);
-    if (t.b) { t.b[t.n] = 0; mac9_journal_ligne_a(position, t.b); }
+    mac9_journal_ligne_a(position, t.b);
+    pf_free(t.b);
+}
+
+/* le début du journal : en-tête, circonstances d'un arrêt brutal, résumé réservé */
+static void journal_commencer(long *pos, int reprise) {
+    Texte t;
+    char sssi[201];
+    int e, premier, n = 0;
+    mac9_journal_nommer(0);
+    t_init(&t, 3000);
+    t_ajout(&t, "Gaia " GV_VERSION " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, "");
+    if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi : "); t_ligne(&t, sssi); }
+    else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulateur : "); t_ligne(&t, sssi); }
+    else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi : absent ; Classic dans Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version illisible)"); }
+    else t_ligne(&t, "SSSi : absent (vrai Mac, ou autre emulateur)");
+    t_ajout(&t, "Journal et etat : "); t_ligne(&t, mac9_sortie);
+    t_ajout(&t, "Essais coches :");
+    for (e = 0, premier = 1; e < NESSAIS; e++) if (e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
+    if (premier) t_ajout(&t, " aucun");
+    t_ajout(&t, " ; decoches :");
+    for (e = 0, premier = 1; e < NESSAIS; e++) if (e_present[e] && !e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
+    t_ligne(&t, premier ? " aucun" : "");
+    t_ligne(&t, "Pas encore dans ce programme : les essais du reseau.");
+    t_ligne(&t, "Pour compare.py : la Sonde est la partie qui va de la ligne « # ShapeShift Probe » a la ligne « # done ».");
+    if (catalogue != 0) t_ligne(&t, catalogue == -1 ? "Catalogue reduit : absent de l'application" : "Catalogue reduit : illisible");
+    if (reprise) {
+        t_ligne(&t, "ARRET BRUTAL au lancement precedent (son fichier d'etat etait encore la) ; ce qu'il disait :");
+        recopier(&t, GAIA_ETAT);
+        recopier(&t, BANC_ETAT);
+        recopier(&t, "GaiaVoyage etat.txt");
+    }
+    t_ligne(&t, "RESUME : une ligne par essai, completee quand il finit (EN COURS qui reste = arret brutal pendant cet essai)");
+    mac9_journal_ajouter(t.b, t.n);
+    resume_a = mac9_journal_taille();
+    t.n = 0;
+    for (e = 0; e < NESSAIS; e++) {
+        int k;
+        if (!e_present[e]) continue;
+        pos[e] = resume_a >= 0 ? resume_a + (long)n++ * (MAC9_RESUME + 1) : -1;
+        for (k = 0; k < MAC9_RESUME; k++) t_ajout(&t, " ");
+        t_ligne(&t, "");
+    }
+    mac9_journal_ajouter(t.b, t.n);
+    pf_free(t.b);
+    for (e = 0; e < NESSAIS; e++) if (e_present[e])
+        ligne_resume(pos[e], e, e_statut[e] == FAIT ? "fait au lancement precedent (autre journal)" : e_statut[e] == PLANTE ? "PLANTE au lancement precedent"
+            : e_coche[e] ? "en attente" : "decoche");
+}
+/* r30 : après un arrêt brutal, le même journal continue */
+static void journal_reprendre(long *pos) {
+    Texte t;
+    int e, n = 0;
+    t_init(&t, 2000);
+    t_ligne(&t, "");
+    t_ajout(&t, "==== REPRISE a "); heure(&t); t_ajout(&t, ", apres un ARRET BRUTAL pendant : "); t_ajout(&t, arret_ou); t_ligne(&t, " ====");
+    recopier(&t, GAIA_ETAT);
+    recopier(&t, BANC_ETAT);
+    recopier(&t, "GaiaVoyage etat.txt");
+    mac9_journal_ajouter(t.b, t.n);
+    for (e = 0; e < NESSAIS; e++) {
+        if (!e_present[e]) continue;
+        pos[e] = resume_a + (long)n++ * (MAC9_RESUME + 1);
+        if (contient_debut(arret_ou, e_titre[e])) {
+            t.n = 0;
+            t_ajout(&t, "PLANTE (arret brutal) ; "); t_ajout(&t, arret_ou);
+            ligne_resume(pos[e], e, t.b);
+        } else if (e_statut[e] == A_FAIRE && !e_coche[e]) ligne_resume(pos[e], e, "decoche");
+    }
     pf_free(t.b);
 }
 
 int main(void) {
     GDHandle gd;
-    int w, h, e, fautif, automatique;
+    int w, h, e, reprise, neuf, automatique;
     long pos[NESSAIS];
-    char faits[120];
-    int nfaits = 0;
     fin_relever(fin_lancement);           /* 0.22 : avant tout le reste */
     mac9_demarrer();
     gd = GetMainDevice();
@@ -904,59 +1085,34 @@ int main(void) {
     else SetRect(&ecran, 0, 0, 640, 480);
     SW = ecran.right - ecran.left; SH = ecran.bottom - ecran.top;
     pf_ecran(&w, &h);
-    faits[0] = 0;
     {                                     /* le catalogue réduit, rangé dans l'application : lisible ? (contrôlé une fois ici) */
         unsigned char *b = 0;
         long n = pf_lire_integre(&b);
         catalogue = n > 0 ? 0 : (int)n;
         if (b) pf_free(b);
     }
-    fautif = fautif_lire();
-    automatique = lire_auto() != 0;       /* « GaiaVoyage auto.txt » : tout, sans fenêtre ni visuel (personne pour l'arrêter) */
-    if (automatique) { e_coche[E_VISUEL] = 0; if (fautif >= 0 && fautif < NESSAIS) e_coche[fautif] = 0; }
-    else if (!cases(fautif)) return 0;
-    /* ---- le journal : en-tête, circonstances d'un arrêt brutal, résumé réservé */
     {
-        Texte t;
-        char sssi[201];
-        int premier;
-        mac9_journal_nommer(0);
-        t_init(&t, 3000);
-        t_ajout(&t, "Gaia " GV_VERSION " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, "");
-        if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi : "); t_ligne(&t, sssi); }
-        else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulateur : "); t_ligne(&t, sssi); }
-        else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi : absent ; Classic dans Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version illisible)"); }
-        else t_ligne(&t, "SSSi : absent (vrai Mac, ou autre emulateur)");
-        t_ajout(&t, "Journal et etat : "); t_ligne(&t, mac9_sortie);
-        t_ajout(&t, "Essais coches :");
-        for (e = 0, premier = 1; e < NESSAIS; e++) if (e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
-        if (premier) t_ajout(&t, " aucun");
-        t_ajout(&t, " ; decoches :");
-        for (e = 0, premier = 1; e < NESSAIS; e++) if (!e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
-        t_ligne(&t, premier ? " aucun" : "");
-        t_ligne(&t, "Pas encore dans ce programme : les essais du reseau.");
-        t_ligne(&t, "Pour compare.py : la Sonde est la partie qui va de la ligne « # ShapeShift Probe » a la ligne « # done ».");
-        if (catalogue != 0) t_ligne(&t, catalogue == -1 ? "Catalogue reduit : absent de l'application" : "Catalogue reduit : illisible");
-        if (fautif >= 0) {
-            t_ligne(&t, "ARRET BRUTAL au lancement precedent (son fichier d'etat etait encore la) ; ce qu'il disait :");
-            recopier(&t, GAIA_ETAT);
-            recopier(&t, "GaiaVoyage banc etat.txt");
-            recopier(&t, "GaiaVoyage etat.txt");
-        }
-        t_ligne(&t, "RESUME : une ligne par essai, completee quand il finit (EN COURS qui reste = arret brutal pendant cet essai)");
-        mac9_journal_ajouter(t.b, t.n);
-        pos[0] = mac9_journal_taille();
-        t.n = 0;
-        for (e = 0; e < NESSAIS; e++) {
-            int k;
-            pos[e] = pos[0] >= 0 ? pos[0] + (long)e * (MAC9_RESUME + 1) : -1;
-            for (k = 0; k < MAC9_RESUME; k++) t_ajout(&t, " ");
-            t_ligne(&t, "");
-        }
-        mac9_journal_ajouter(t.b, t.n);
-        pf_free(t.b);
-        for (e = 0; e < NESSAIS; e++) ligne_resume(pos[e], e, e_coche[e] ? "en attente" : "decoche");
+        char mosx[24];
+        e_present[E_RAVEOGL] = mac9_classic(mosx, sizeof mosx) != 0;
+        if (!e_present[E_RAVEOGL]) e_coche[E_RAVEOGL] = 0;
     }
+    reprise = etat_relire();
+    neuf = reprise != 1;                  /* une série neuve, ou la suite de celle qui s'est arrêtée */
+    automatique = lire_auto() != 0;       /* « GaiaVoyage auto.txt » : tout, sans fenêtre ni visuel (personne pour l'arrêter) */
+    if (automatique) e_coche[E_VISUEL] = 0;
+    else {
+        int reponse = cases(reprise);
+        if (!reponse) return 0;
+        if (reponse == 2) {               /* tout recommencer : un nouveau journal, et rien à sauter */
+            for (e = 0; e < NESSAIS; e++) { e_statut[e] = A_FAIRE; e_coche[e] = e_present[e]; }
+            mac9_journal[0] = 0;
+            neuf = 1;
+        }
+    }
+    if (mac9_journal[0]) journal_reprendre(pos);
+    else journal_commencer(pos, reprise);
+    if (neuf) mac9_effacer(BANC_ETAT);    /* rien à sauter */
+    for (e = 0; e < NESSAIS; e++) if (e_coche[e]) e_statut[e] = A_FAIRE;       /* coché : à faire, même s'il avait planté */
     masquer(1);
     fen = NewCWindow(0, &ecran, "\pGaia", true, plainDBox, (WindowPtr)-1L, false, 0);
     if (!fen) { masquer(0); return 1; }
@@ -964,35 +1120,39 @@ int main(void) {
     tout_redessiner();
     /* ---- les essais, du plus court au plus long ; le visuel à la fin */
     for (e = 0; e < NESSAIS; e++) {
-        Texte t, v;
+        Texte v;
         double t0;
-        int r = 0;
+        int r = 0, exception = 0;
         if (!e_coche[e]) continue;
         if (quitter) { ligne_resume(pos[e], e, "pas fait (arrete par l'utilisateur avant)"); continue; }
-        etat_gaia(e, faits);
+        en_cours = e;
+        gaia_etape("");
         t_init(&v, 200);
         t_ajout(&v, "EN COURS depuis "); heure(&v);
-        if (v.b) { v.b[v.n] = 0; ligne_resume(pos[e], e, v.b); }
+        ligne_resume(pos[e], e, v.b);
         v.n = 0;
         partie(e_titre[e]);
         t0 = pf_secondes();
-        if (e == E_NIVEAU) {
-            char verdict[100];
-            niveau_essai(fen, verdict);
-            t_ajout(&v, verdict);
-        } else if (e == E_THEIERE) {
-            char verdict[100];
-            pf_message("Théière : les moteurs RAVE, une seconde par mesure…");
-            t_init(&t, 6000);
-            rave_essai(fen, &t, verdict);
-            mac9_journal_ajouter(t.b, t.n);
+        if (e == E_NIVEAU || e == E_THEIERE || e == E_RAVECHECK || e == E_RAVEOGL) {
+            static Travail x;
+            char mots[100];
+            Texte t;
+            if (e != E_NIVEAU) pf_message(e == E_THEIERE ? "Théière : les moteurs RAVE, une seconde par mesure…" :
+                e == E_RAVECHECK ? "RaveCheck : les mêmes scènes par chaque moteur RAVE…" : "RAVEOGL, le moteur RAVE de Classic : théière, puis RaveCheck…");
+            x.e = e; x.verdict[0] = 0;
+            t_init(&t, 1200);
+            exception = mac9_essayer(faire, &x, mots, &t);
+            mac9_raveogl = 0;
+            if (exception) {
+                Texte m;
+                t_init(&m, 1400);
+                t_ajout(&m, "PLANTE, rattrape (les essais suivants se font), pendant : "); t_ligne(&m, etape);
+                t_ajout(&m, t.b);
+                mac9_journal_ajouter(m.b, m.n);
+                pf_free(m.b);
+                t_ajout(&v, "PLANTE : "); t_ajout(&v, etape); t_ajout(&v, " ; "); t_ajout(&v, mots);
+            } else t_ajout(&v, x.verdict);
             pf_free(t.b);
-            t_ajout(&v, verdict);
-        } else if (e == E_RAVECHECK) {
-            char verdict[100];
-            pf_message("RaveCheck : les mêmes scènes par chaque moteur RAVE…");
-            ravecheck_essai(fen, verdict);
-            t_ajout(&v, verdict);
         } else if (e == E_SONDE) {
             char verdict[100];
             sonde_sss_essai(verdict);
@@ -1016,7 +1176,7 @@ int main(void) {
             else { t_reel(&v, sonde_ips, 1); t_ajout(&v, " images/s"); }
         } else {                          /* le visuel : le résumé est écrit AVANT ; ensuite le journal ne bouge plus */
             t_ajout(&v, "lance a "); heure(&v); t_ajout(&v, " ; journal ferme (sa section : une ligne a la premiere seconde)");
-            if (v.b) { v.b[v.n] = 0; ligne_resume(pos[e], e, v.b); }
+            ligne_resume(pos[e], e, v.b);
             sonde_visuel = 1;
             journal_ferme = 1;
             sonde_performance();
@@ -1027,16 +1187,18 @@ int main(void) {
         {
             Texte l;
             t_init(&l, 240);
-            t_ajout(&l, quitter ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 1); t_ajout(&l, " s ; ");
-            if (v.b) { v.b[v.n] = 0; t_ajout(&l, v.b); }
-            if (l.b) { l.b[l.n] = 0; ligne_resume(pos[e], e, l.b); }
+            if (!exception) { t_ajout(&l, quitter ? "ARRETE par l'utilisateur apres " : "fait en "); t_reel(&l, pf_secondes() - t0, 1); t_ajout(&l, " s ; "); }
+            t_ajout(&l, v.b);
+            ligne_resume(pos[e], e, l.b);
             pf_free(l.b);
         }
         pf_free(v.b);
-        if (nfaits < 100) { const char *q = e_titre[e]; if (nfaits) { faits[nfaits++] = ','; faits[nfaits++] = ' '; } while (*q) faits[nfaits++] = *q++; faits[nfaits] = 0; }
+        e_statut[e] = exception ? PLANTE : FAIT;
+        en_cours = -1;
         tout_redessiner();
     }
     mac9_effacer(GAIA_ETAT);              /* fin normale : il ne reste que le journal */
+    mac9_effacer(BANC_ETAT);
     if (!e_coche[E_VISUEL] && !automatique && !quitter) {      /* r29 : sans le visuel, le programme se fermait sans un mot */
         Texte t;
         t_init(&t, 200);

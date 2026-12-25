@@ -23,12 +23,15 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r28 publiée le 24 déc. (et donnees-2). r29 dans main, pas publiée (`docs/manual.txt` § 2 et § 11, 25 déc.) : essai
-  NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
+- État : r28 publiée le 24 déc. (et donnees-2). r30 dans main, pas publiée (`docs/manual.txt` § 2 et § 11, 25 déc.) : essai
+  NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 2 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
   fréquence du processeur au journal de Linux. Sous Mac OS 9 : UN programme d'essai en un
   seul fichier, `Gaia_rNN.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
-  à la fin) ; étapes 1 et 2 livrées le 21 déc., lancées sous SSS r74 (THEIERE, RAVECHECK, VISUEL : bon) : sept essais, dont la Sonde 1.4 et RaveCheck de SSS (copies
-  intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau (`docs/manual.txt` § 9, FILS.txt). Linux : une application,
+  à la fin). r30 : un essai qui plante est rattrapé (`essayer.c`) ; après un arrêt brutal, le lancement suivant coche seulement ce
+  qui reste et continue le même journal (essayer après tout changement : `Outils/essai_reprise.py`, `Outils/essai_essayer.py`) ;
+  le moteur RAVEOGL de Classic, qui ferme l'application, est essayé à part, en dernier. Huit essais, dont la Sonde 1.4 et
+  RaveCheck de SSS (copies intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau
+  (`docs/manual.txt` § 9, FILS.txt). Linux : une application,
   plus d'économiseur d'écran. La Théière 4 reste un outil à part (essais à la main avec UX fixer). Le noyau Mac OS 9
   reste sans fmadds (priorité à l'émulation). Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;
   ENORME : `bash Outils/enorme.sh DOSSIER` (fait par Alex le 19 déc., 113,6 M d'étoiles, 975 Mo, pas publié).
@@ -70,6 +73,8 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   (application + lisez-moi en ASCII pur, retours CR). Journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit
   lui-même, ce qu'il contient, les fichiers créés par l'app) : 31 caractères au plus, extension
   comprise, ASCII pur, sans « : / * » (Outils/paquet_sonde.py refuse sinon).
+- Un essai simulé ne doit rien offrir de plus que la vraie machine (leçon de la Sonde 68k 1, 25 déc.) : un Power Mac n'émule
+  pas de coprocesseur 68881 ; tout code 68k se compile avec -msoft-float.
 - Gaia Mac OS 9 : toujours livrer le fichier fait par Outils/paquet_sonde.py (il corrige la taille des données
   du conteneur PEF, que MakePEF de Retro68 donne parfois trop courte de 8 à 24 octets : PLAN.txt § 29.4).
   Code nouveau du banc graphique : le passer d'abord par Outils/essai_banc_graphique.c (Linux, ASan).

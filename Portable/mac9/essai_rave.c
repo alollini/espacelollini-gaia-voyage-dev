@@ -71,9 +71,22 @@ static int rapide = 0;
 static double ipsLogiciel = 0.0, ipsAutre = 0.0;
 static char nomAutre[64];
 
+/* r30 : RAVEOGL à part (commun_mac9.h) */
+int mac9_raveogl = 0;
+int mac9_est_raveogl(const char *nom) {
+    const char *q = "RAVEOGL";
+    while (*q && *nom == *q) { nom++; q++; }
+    return !*q;
+}
+static void vider(Texte *t) {                       /* r30 : au journal moteur par moteur : un plantage ne perd que le dernier */
+    if (rapide) return;
+    mac9_journal_ajouter(t->b, t->n);
+    t->n = 0;
+}
+
 /* L'essai. Écrit ses lignes dans t ; rend le nombre de mesures faites, et dans « verdict » (au moins 100 caractères)
    une ligne pour le résumé. */
-int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
+static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
     void *(*premier)(const QADevice *) = (void *(*)(const QADevice *))symbole("QADeviceGetFirstEngine");
     void *(*suivant)(const QADevice *, const void *) = (void *(*)(const QADevice *, const void *))symbole("QADeviceGetNextEngine");
     long (*gestalt)(const void *, long, void *) = (long (*)(const void *, long, void *))symbole("QAEngineGestalt");
@@ -136,7 +149,7 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
             long l = 0, vendeur = -1, ident = -1, revision = -1, rapides = 0, memoire = 0;
             moteurs[n] = m; options[n] = 0;
             gestalt(m, 0, &options[n]); gestalt(m, 1, &rapides); gestalt(m, 2, &vendeur); gestalt(m, 3, &ident);
-            gestalt(m, 4, &revision); gestalt(m, 7, &memoire);
+            gestalt(m, 4, &revision);
             apple[n] = vendeur == 0 && ident == 0;
             nom[0] = 0;
             if (gestalt(m, 5, &l) == 0 && l > 0 && l < 250) gestalt(m, 6, nom);
@@ -144,6 +157,13 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
             for (i = 0; i < 63 && nom[i]; i++) noms[n][i] = (nom[i] >= 32 && nom[i] < 127) ? (char)nom[i] : '?';
             noms[n][i] = 0;
             if (!i) { noms[n][0] = '?'; noms[n][1] = 0; }
+            if (mac9_est_raveogl(noms[n]) != mac9_raveogl) {                      /* r30 : pas cette fois ; le sélecteur 7 le fait déjà planter */
+                if (!mac9_raveogl) { t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " : "); t_ajout(t, noms[n]); t_ligne(t, " : mis de cote, il plante dans Classic (essai RAVEOGL, a la fin)"); }
+                m = suivant(&app, m);
+                continue;
+            }
+            if (mac9_raveogl) { vider(t); gaia_etape("QAEngineGestalt, memoire de textures"); }
+            gestalt(m, 7, &memoire);
             t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " "); t_entier(t, n + 1); t_ajout(t, " : "); t_ajout(t, noms[n]);
             t_ajout(t, " ; vendeur "); t_entier(t, vendeur); t_ajout(t, ", moteur "); t_entier(t, ident);
             t_ajout(t, ", revision "); t_entier(t, revision); t_ajout(t, " ; options "); t_hex(t, (unsigned long)options[n]);
@@ -160,6 +180,14 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
             void *texture = 0;
             long err, errTex = 0;
             int tex;
+            vider(t);
+            {
+                Texte q;
+                t_init(&q, 128);
+                t_ajout(&q, "RAVE, mode "); t_ajout(&q, nomMode); t_ajout(&q, ", "); t_ajout(&q, noms[k]);
+                gaia_etape(q.b);
+                pf_free(q.b);
+            }
             if (mode == 0) {
                 r.left = 0; r.top = 0; r.right = LARGEUR; r.bottom = HAUTEUR;
                 err = ctxNeuf(&app, &r, 0, moteurs[k], 0, &ctx);
@@ -260,6 +288,8 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
     return mesures;
 }
 
+int rave_essai(WindowPtr fen, Texte *t, char *verdict) { rapide = 0; return rave_tout(fen, t, verdict); }
+
 /* r29, essai NIVEAU : images par seconde de la théière texturée, à l'écran : le moteur logiciel d'Apple, et le meilleur
    des autres (celui de l'émulateur, ou de la carte) ; 0 : pas de tel moteur. « nom » (64 caractères) : cet autre. */
 void rave_niveau(WindowPtr fen, double *logiciel, double *autre, char *nom) {
@@ -268,9 +298,8 @@ void rave_niveau(WindowPtr fen, double *logiciel, double *autre, char *nom) {
     int i;
     rapide = 1; ipsLogiciel = 0.0; ipsAutre = 0.0; nomAutre[0] = 0;
     t_init(&t, 4000);
-    rave_essai(fen, &t, verdict);
+    rave_tout(fen, &t, verdict);
     pf_free(t.b);
-    rapide = 0;
     *logiciel = ipsLogiciel; *autre = ipsAutre;
     for (i = 0; i < 63 && nomAutre[i]; i++) nom[i] = nomAutre[i];
     nom[i] = 0;

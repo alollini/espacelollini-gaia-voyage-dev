@@ -23,9 +23,9 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x01, 0x00, release, 0x00, 1,
-	"1",
-	"Sonde 68k 1 - Espace Lollini, 2026"
+	0x02, 0x00, release, 0x00, 1,
+	"2",
+	"Sonde 68k 2 - Espace Lollini, 2026"
 };
 
 data 'GV68' (128, "cas68k") { $$read("cas68k.dat") };
