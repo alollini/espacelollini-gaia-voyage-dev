@@ -307,15 +307,16 @@ static void gfx_ascii(Texte *t, const unsigned char *s, long max) {       /* un 
     for (i = 0; i < max && s[i]; i++) { c[0] = (s[i] >= 32 && s[i] < 127) ? (char)s[i] : '?'; t_ajout(t, c); }
 }
 
+static OSErr gfx_faute = 0;               /* r31 : pourquoi le dernier manque : -2804, pas de bibliothèque ; -2802, pas de symbole */
 static Ptr gfx_symbole(ConstStr63Param bib, const char *nom) {
     Str255 n, err;
     Ptr adresse = 0, principal;
     SymClass classe;
     ConnectionID c = 0;
     pascal_mac(nom, n);
-    if (GetSharedLibrary(bib, 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err) != noErr) return 0;
-    if (FindSymbol(c, n, &adresse, &classe) != noErr) return 0;
-    return adresse;
+    gfx_faute = GetSharedLibrary(bib, 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err);
+    if (gfx_faute == noErr) gfx_faute = FindSymbol(c, n, &adresse, &classe);
+    return gfx_faute == noErr ? adresse : 0;
 }
 static void gfx_niveaux(void) {
     const char *nom = "gfx.niveaux";
@@ -375,6 +376,7 @@ static void gfx_niveaux(void) {
     } else t_ligne(&t, "absent");
     p = gfx_symbole("\pOpenGLLibrary", "aglChoosePixelFormat");
     t_ajout(&t, "NIVEAU OpenGL : "); t_ajout(&t, p ? "present" : "absent");
+    if (!p) { t_ajout(&t, " (OpenGLLibrary : erreur "); t_entier(&t, gfx_faute); t_ajout(&t, ")"); }
     if (p) p = gfx_symbole("\pOpenGLLibrary", "aglGetVersion");
     if (p) {
         long majeur = 0, mineur = 0;

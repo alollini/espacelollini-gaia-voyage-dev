@@ -1,0 +1,16 @@
+--- a/epicycle/jit_x86_64.c
++++ b/epicycle/jit_x86_64.c
+@@ -7602,7 +7602,13 @@
+                 fprof_record(c);
+             uint64_t ti0 = prof ? mach_absolute_time() : 0;
+             ppc_fp_settle(c);
++            /* lswi, stswi: the page they missed goes in the table here (lswx_run does it), or they come back at every turn */
++            uint32_t in, ea, xo = !hvf_mode && !ppc_peek_insn32(c, c->pc, &in) && in >> 26 == 31 ? in >> 1 & 1023 : 0;
++            uint64_t byte;
++            ea = xo && (in >> 16 & 31) ? c->gpr[in >> 16 & 31] : 0;
+             interp_step(c);
++            if ((xo == 597 || xo == 725) && !x64_slow_ld(c, st->tlb, ea, 1, &byte) && xo == 725)
++                x64_slow_st(c, st->tlb, ea, 1, byte);
+             if (prof)
+                 st->interp_ticks += mach_absolute_time() - ti0;
+             st->interp_fallbacks++;

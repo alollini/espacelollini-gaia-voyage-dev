@@ -51,6 +51,7 @@ int mac9_classic(char *macosx, int max);            /* r29 : 1 dans Classic ; la
 int mac9_identite(char *e, int max);                /* r29 : l'émulateur, avec ses mots : 'SSSi' (SSS), ou la première ligne
                                                        de « Ptolemy-Ports.txt » sur le volume Unix (PP) ; 0 : aucun */
 void mac9_entete(Texte *t);                          /* r29 : machine, système, émulateur, écran : une ligne « # » chacun */
+int mac9_machine(char *m);                           /* r31 : la machine en un mot (24 caractères) : Sr79pro13tde, Classic */
 extern const char *mac9_prefixe;                     /* r29 : devant le nom du journal (« 68k ») */
 #define MAC9_RESUME 118                              /* largeur d'une ligne du résumé (r27) */
 long mac9_journal_taille(void);                      /* où finira la prochaine ligne ajoutée */

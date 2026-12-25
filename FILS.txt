@@ -22,23 +22,27 @@ closes s'effacent (git garde l'histoire) :
     non signe ; N et Z de MULx.L) et en montre un septieme : cadre de CHK et TRAPcc, PC de l'instruction au lieu de la suivante.
     MIPS, SSS (DR) puis BII (JIT) : crc32 338 et 1998, copie 142 et 1675, appels 226 et 1535, calcul 68 et 2951, tableau 258 et
     1849.  [OUVERT]
-2026-12-25  GAIA -> PP  DEMANDE 2  Dans Classic (p4, Mac Pro 2013), quatre services restent loin de SSS r79 : Mixed Mode 16,6 k
-    allers-retours/s contre 1312, CopyBits 62 a 104 Mpixels/s contre 2332 a 2494, texte 151 kcar/s contre 416, 68k 3,5 Mo/s contre
-    6,2. Votre banc commun ne les mesure pas (code nu) : pouvez-vous les regarder ? Mixed Mode d'abord : Ptolemy v1 en fait 636 sur
-    le M4.  [OUVERT]
-2026-12-25  GAIA -> PP  DEMANDE 3  Le moteur RAVE « RAVEOGL » d'Apple (vendeur 1, moteur 16) ferme toute application dans Classic
-    des qu'elle s'en sert (QAEngineGestalt 7, ou premier contexte), sous p4 comme sous Ptolemy v1 : seule cause des echecs de Gaia
-    r29. A traiter avec votre carte 3D (etape C). Gaia r30 le tente en dernier et notera l'exception (PC, adresse, registres, code).
-    Image juste ou non, GL_RENDERER : la r30 les dira.  [OUVERT]
-2026-12-25  GAIA -> PP  INFO  « Ptolemy-Ports.txt » (p5) : merci, deja lu par Gaia et la Sonde 68k. DEMANDE 1 close. Sonde 1.4 sous
-    p4 : 82 resultats faux, tous avec FPSCR[OE] ou [UE] a 1 ; votre manuel dit la p5 guerie (0 difference) : Gaia r30 sous p5 le
-    confirmera.  [OUVERT]
-2026-12-25  GAIA -> SSS, PP, Coordination  INFO  NIVEAU, premiere table (Gaia r29, le meme Mac Pro 2013 sous Q4OS) : 2 mesures
-    egales sur 28. Entiere : Bancs/2026-12-25_NIVEAU_MacPro2013_SSS-r79_PP-p4.txt. SSS r79 en retard : entiers en chaine 369 et 397
-    Mi/s contre 3019 et 2979 (independants : egaux), fmadd 26 a 30 contre 114 a 150, vaddfp 49 contre 213, vmaddfp 21 contre 99,
-    vperm 328 contre 870, fadd et fmul 252 contre 415 a 642. PP p4 en retard : Mixed Mode 16,6 k/s contre 1312, CopyBits 62 et 104
-    Mpixels/s contre 2332 et 2494, bl/blr 89 contre 273, texte 151 contre 416, crc32 en 68k 3,5 Mo/s contre 6,2 (p5 : a
-    refaire).  [OUVERT]
+2026-12-25  GAIA -> PP  DEMANDE 2  Dans Classic (p4, Mac Pro 2013), chaque passage PowerPC <-> 68k coute environ 61 us, toujours le
+    meme prix : 16,2 k/s contre 1310 (SSS r79) et 636 (Ptolemy v1, M4) ; Microseconds 98 us, un tour de traps 68k 921 us (SSS : 26).
+    Cause pas trouvee. Ecarte : twi 31, que le traducteur x86 laisse a l'interprete et pas l'ARM : 0,09 us contre 0,015 pour sc.
+    Pouvez-vous ecrire dans log.txt, a l'arret, les sorties du traducteur par raison et par instruction, et les oublis de code et de
+    pages ? Le prochain essai d'Alex le dira. Ensuite : CopyBits 58 et 104 Mpixels/s contre 2363 et 2520 (2,7 millions de fautes sur
+    la memoire video dans le journal), texte 138 contre 418, dossier Unix 4,6 Mo/s en lecture contre 71, 68k : tableau 39 MIPS,
+    calcul 19, appels 58 contre 258, 68, 226. Tout : Bancs/2026-12-25_BANC_MacPro2013_PP-p4_SSS-r79.txt.  [OUVERT]
+2026-12-25  GAIA -> PP  DEMANDE 3  RAVEOGL dans Classic : sans doute pas votre processeur. La r30 a rattrape le plantage : pendant
+    QAEngineGestalt (memoire de textures), appel par un pointeur nul (r12 = 0, saut a ffc10000, dans la ROM). OpenGLLibrary est
+    introuvable dans ce Classic, et RAVEOGL dessine par OpenGL. A voir avec la carte 3D (etape C), pas avant ; la r31 dira le numero
+    de l'erreur.  [OUVERT]
+2026-12-25  GAIA -> PP  DEMANDE 4  lswi et stswi (p4 et p5) : quand leur page n'est pas dans la table du traducteur, elles vont a
+    l'interprete et ne l'y mettent pas (lswx_run le fait) : tout reste lent jusqu'a ce qu'une autre instruction touche la page. 424
+    ns contre 2 ici, 4 us dans Classic : 3 minutes d'attente pour Alex. Correction essayee ici : Outils/pp_lswi.diff ; pour le
+    voir : Outils/labo_pp.c.  [OUVERT]
+2026-12-25  GAIA -> PP  INFO  « Ptolemy-Ports.txt » : merci, DEMANDE 1 close. Sous p4 : 82 resultats faux (FPSCR[OE], [UE]), vlogefp
+    et vexptefp 100 a 650 fois plus lents que SSS ; la p5 guerit les deux, la r31 le confirmera. Sonde 68k : 0 ecart sur 10 867
+    cas.  [OUVERT]
+2026-12-25  GAIA -> SSS, PP, Coordination  INFO  NIVEAU (r29, puis r30 : pareil) sur le Mac Pro 2013 : 2 mesures egales sur 29. SSS
+    r79 en retard : entiers en chaine x 8, fmadd x 4 a 6, AltiVec x 1,6 a 4, fadd et fmul x 2,4. PP p4 en retard : DEMANDE 2.
+    Tables : Bancs/. A refaire avec la p5.  [OUVERT]
 2026-12-25  GAIA -> SSS  INFO  Gaia r30 sous r79 (arretee par Alex au banc graphique) : comme la r29, sauf appel.bl_blr 149
     Mappels/s au lieu de 273 (bancs : 317) : a refaire. A comprendre : le meme crc68k fait 33,8 Mo/s dans la Sonde 68k et 6,3 appele
     par le Mixed Mode. Plein ecran 1920x1080 : CopyBits 63 images/s, 7556 en 640x480 : cale sur l'ecran (framesync) ? Sonde 1.4 sous
@@ -50,8 +54,6 @@ closes s'effacent (git garde l'histoire) :
     n'annonce qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
     « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz equivalents ; animation :
-    choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 (image 480x300) : 19 a 23 i/s (fond 10, etoiles 22,
-    affichage 12 ms) ; ecran 1920x1200 (image 960x600) : 10 a 13 i/s, affichage 49 ms (CopyBits etire garde : 37 ms contre 70 pour
-    les points doubles ; copie memoire 228 Mo/s). Meme Gaia r26 sous r69, Mac Pro 2013 Mojave, ecran 960x600 : 19 a 24 i/s (fond 8,
-    etoiles 33, affichage 4 ms) : SSS y fait jeu egal avec le vrai G4 sur Gaia. OpenGL accelere sur le MDD (GeForce4 MX/AGP,
+    choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 : 19 a 23 i/s ; 1920x1200 : 10 a 13 i/s, affichage 49
+    ms. La meme r26 sous r69, Mac Pro 2013 Mojave, 960x600 : 19 a 24 i/s : jeu egal. OpenGL accelere sur le MDD (AGP,
     1.2.2).  [OUVERT]

@@ -765,6 +765,7 @@ static void etat_gaia(void) {
     Texte t;
     t_init(&t, 700);
     t_ligne(&t, "Gaia " GV_VERSION " - etat (essais en cours ; efface a la fin normale)");
+    { char m[24]; mac9_machine(m); t_ajout(&t, "machine : "); t_ligne(&t, m); }
     t_ajout(&t, "journal : "); t_ligne(&t, mac9_journal);
     t_ajout(&t, "resume a : "); t_entier(&t, resume_a); t_ligne(&t, "");
     t_ajout(&t, "essai : "); t_ligne(&t, en_cours >= 0 ? e_titre[en_cours] : "(entre deux)");
@@ -816,7 +817,7 @@ static int contient_debut(const char *l, const char *mot) {   /* « MOT », ou �
 }
 static char arret_ou[110] = "";                               /* l'essai et l'étape de l'arrêt brutal */
 static char banc_plante[48] = "";                             /* l'étape du banc qui a planté : il la sautera */
-/* Rend 0 : fin normale la dernière fois ; 1 : arrêt brutal de cette version (cases, statuts et journal repris) ;
+/* Rend 0 : fin normale la dernière fois, ou (r31) l'état d'une autre machine, resté dans le même dossier partagé ; 1 : arrêt brutal de cette version (cases, statuts et journal repris) ;
    2 : arrêt brutal d'une autre version (on repart de zéro). */
 static int etat_relire(void) {
     static const char version[] = "Gaia " GV_VERSION " - etat";
@@ -826,6 +827,8 @@ static int etat_relire(void) {
     int e, faute = -1;
     Texte t;
     if (n <= 0 || !b) { if (b) pf_free(b); return 0; }
+    mac9_machine(nom);
+    if (champ(b, n, "machine", v, sizeof v) && !(contient_debut(v, nom))) { pf_free(b); return 0; }
     champ(b, n, "essai", v, sizeof v);
     for (e = 0; e < NESSAIS; e++) if (contient(v, e_titre[e])) faute = e;
     t_init(&t, 128);
@@ -920,7 +923,7 @@ static int cases(int reprise) {
             EraseRect(&((GrafPtr)w)->portRect);
             TextFont(0); TextSize(12); TextFace(0);
             MoveTo(16, 26);
-            pascal_mac("Essais à faire (journal : dossier debug du volume Unix, sinon à côté) :", p); DrawString(p);
+            pascal_mac("Essais à faire (journal : dossier debug du volume Unix) :", p); DrawString(p);
             if (reprise) {
                 Texte m;
                 t_init(&m, 200);
@@ -1112,6 +1115,7 @@ int main(void) {
     if (mac9_journal[0]) journal_reprendre(pos);
     else journal_commencer(pos, reprise);
     if (neuf) mac9_effacer(BANC_ETAT);    /* rien à sauter */
+    if (!reprise) mac9_effacer("GaiaVoyage etat.txt");        /* r31 : s'il est là, il est à une autre machine */
     for (e = 0; e < NESSAIS; e++) if (e_coche[e]) e_statut[e] = A_FAIRE;       /* coché : à faire, même s'il avait planté */
     masquer(1);
     fen = NewCWindow(0, &ecran, "\pGaia", true, plainDBox, (WindowPtr)-1L, false, 0);

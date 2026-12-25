@@ -25,14 +25,15 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 
 2. ETAT (25 déc. 2026, soir)
 - r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
-  (révision 2, ne pas la republier). r30 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
-  processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 4.
+  (révision 2, ne pas la republier). r31 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
+  processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 5.
 - Essayé par Alex le 25 déc. : Gaia r29 sous SSS r79 (tout finit), sous PP p4 et Ptolemy v1 (quatre essais fermés par le
   moteur RAVEOGL d'Apple, § 11) ; Sonde 68k 1 : se figeait partout (§ 11). Première table NIVEAU dans Bancs/.
-- PAS essayé sur une machine : tout ce que la r30 ajoute (attraper un plantage : essayé ici avec le code de Retro68 sur un
-  PowerPC simulé) sauf sous SSS r79 (17 h 25 : bon jusqu'au banc graphique, arrêtée par Alex).
+- Gaia r30 et Sonde 68k 4 dans Classic, PP p4, Mac Pro 2013 (18 h) : tout finit, en une fois ; le plantage de RAVEOGL est
+  rattrapé pour de vrai. Pas essayé sur une machine : ce que la r31 et la Sonde 68k 5 ajoutent (§ 11).
 - Sonde 68k 3 essayée par Alex (17 h) : bonne sous SSS ; sous Basilisk II, JIT, BII se ferme au 11 079e cas (§ 11).
-- Attendu d'Alex : Gaia r30 dans Classic (PP). Plus tard, la Sonde 68k 4 dans Basilisk II, quand SSS aura corrigé son JIT.
+- Attendu d'Alex : Gaia r31 dans Classic, sous PP p5, quand elle sera publiée. Plus tard, la Sonde 68k 5 dans Basilisk II,
+  quand SSS aura corrigé son JIT.
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
@@ -84,7 +85,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Essai du banc graphique sous Linux :
   cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c noyau.c maths.c -o /tmp/essai_gfx -lm
   /tmp/essai_gfx 1920 1200 [d|g] [x <nom à sauter>] [fonction qui plante, ex. aglCreateContext]
-- r30, à lancer après tout changement de main_sonde_mac9.c ou d'essayer.c : python3 Outils/essai_reprise.py (neuf suites de
+- r30, à lancer après tout changement de main_sonde_mac9.c ou d'essayer.c : python3 Outils/essai_reprise.py (dix suites de
   lancements, 10 s) et python3 Outils/essai_essayer.py $R (de vraies fautes) ; tous deux finissent par « BON ».
 - r29 : NIVEAU sous Linux : commande en tête d'Outils/essai_niveau_linux.c (gcc-powerpc-linux-gnu, qemu-user). Livrer
   Gaia : python3 Outils/paquet_sonde.py GaiaSonde.bin - r29 Gaia_r29.bin (GaiaSonde.xcoff à côté). Sonde 68k : § 11.
@@ -315,6 +316,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-25 (18 h) Sonde 68k 4 (textes coupés au bord, journal cas par cas pour la FPU) ; JIT de Basilisk II : trois
   défauts prouvés et corrigés ici (jit_bii.diff, pour SSS) ; référence d'Apple gardée (reference_apple_9.0.4.txt.gz).
 - 2026-12-25 (18 h 15) boîte aux lettres : demandes explicites (SSS 11 et 12, PP 2 et 3) ; résumé donné à Alex pour Coordination.
+- 2026-12-25 (19 h) r31 et Sonde 68k 5 (§ 11) ; journaux de PP p4 lus : lswi (prouvé, corrigé ici pour PP), Mixed Mode, RAVEOGL ;
+  PP DEMANDE 2 à 4 ; table du banc complet dans Bancs/.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -437,7 +440,15 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - JIT de Basilisk II (Alex, r79) : reproduit sans ROM par essai/jit_labo.sh, au même cas que chez lui ; causes et corrections
   dans essai/jit_bii.diff et FILS.txt (DEMANDE 11). La correction se fait dans le dépôt de SSS, pas ici.
 - Référence d'Apple (68k de Mac OS 9.0.4, SSS r79, DR) : zcat reference_apple_9.0.4.txt.gz, puis compare.py.
-- À faire en r31 : la première ligne de la fenêtre de Gaia (71 caractères) touche le bord droit ; la raccourcir.
+- r31 et Sonde 68k 5 (25 déc., 19 h), après les essais d'Alex dans Classic sous p4 :
+  . 42e essai du banc complet (lswi+stswi) : 176 s. Le banc calibre quand tout va vite ; à la première interruption, le
+    traducteur de PP oublie la page et n'y revient pas (Outils/labo_pp.c, pp_lswi.diff). chrono_borne : 512 tranches, arrêt après
+    0,5 s, ligne « RALENTI en route ». traps 68k et Mixed Mode à 10 niveaux : 10 s et 5 s au plus. Le banc : 3 min au lieu de 9 ;
+  . les fichiers d'état disent « machine : Sr79pro13tde » : le dossier partagé sert à SSS, BII et PP, et la Sonde 68k 4 a cru dans
+    Classic au plantage de Basilisk II (sans conséquence : pas de coprocesseur là). L'état d'un autre est ignoré ;
+  . RAVEOGL : appel par un pointeur nul, OpenGLLibrary absente de ce Classic ; le numéro de l'erreur est au journal du banc
+    graphique (-2804 : pas de bibliothèque ; -2802 : elle est là, il manque un symbole) ; première ligne de la fenêtre raccourcie.
+- PP p4 : 61 us par passage PowerPC <-> 68k, cause pas trouvée (ni twi 31, ni le code 68k) : FILS.txt, PP DEMANDE 2.
 - LEÇON de la sonde 1 (figée au lancement partout) : -m68020 seul autorise gcc à calculer sur le 68881 ; la deuxième
   instruction de main() était un fmovem, et le 68k émulé par un Power Mac n'a pas de coprocesseur. Notre banc ne l'a pas vu :
   le 68020 d'Unicorn en a un. D'où : -msoft-float ; essai/sans_fpu.py refuse la compilation si une instruction 0xF... reste

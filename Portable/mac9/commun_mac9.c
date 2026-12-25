@@ -355,33 +355,35 @@ static int mot(const char *e, const char *avant, char *d, int max) {      /* le 
     return k;
 }
 const char *mac9_prefixe = "";                                /* r29 : « 68k » pour la Sonde 68k : 68kSr79M4GG12251530.txt */
+/* r31 : la machine en un mot de 23 caractères au plus (Sr79pro13tde, Classic, 68kMac...) : le début du nom du journal, et ce qui
+   dit à qui est un fichier d'état (deux émulateurs peuvent avoir le même dossier partagé). Rend sa longueur. */
+int mac9_machine(char *m) {
+    char e[201], rev[8], nom[12];
+    long arch = 0;
+    const char *p;
+    int k = 0, sss = mac9_sssi(e, 201);
+    for (p = mac9_prefixe; *p; p++) m[k++] = *p;
+    if (sss || mac9_identite(e, 201)) {               /* S<révision><machine>, ou (r29) Ptolemy-Ports : P<révision><machine> */
+        m[k++] = sss ? 'S' : 'P';
+        mot(e, sss ? "ShapeShiftShaver" : "Ptolemy-Ports", rev, 6);
+        mot(e, "; machine", nom, 11 - k + 1);
+        for (p = rev; *p; p++) m[k++] = *p;
+        for (p = nom; *p; p++) m[k++] = *p;
+    } else {
+        Gestalt(0x73797361 /* 'sysa' : 1 = 680x0 */, &arch);
+        for (p = mac9_classic(e, 20) ? "Classic" : arch == 1 ? "Mac" : "SG4"; *p; p++) m[k++] = *p;
+    }
+    m[k] = 0;
+    return k;
+}
 void mac9_journal_nommer(const char *repris) {
     int k = 0;
     if (repris && repris[0]) { while (repris[k] && k < 31) { mac9_journal[k] = repris[k]; k++; } }
     else {
-        char e[201], rev[8], machine[12];
         unsigned long sec;
         DateTimeRec dt;
         int v[4], i;
-        long arch = 0;
-        const char *p;
-        for (p = mac9_prefixe; *p; p++) mac9_journal[k++] = *p;
-        if (mac9_sssi(e, 201)) {
-            mac9_journal[k++] = 'S';
-            mot(e, "ShapeShiftShaver", rev, 6);
-            mot(e, "; machine", machine, 11 - k + 1);
-            for (p = rev; *p; p++) mac9_journal[k++] = *p;
-            for (p = machine; *p; p++) mac9_journal[k++] = *p;
-        } else if (mac9_identite(e, 201)) {           /* r29 : Ptolemy-Ports : P<revision><machine>... */
-            mac9_journal[k++] = 'P';
-            mot(e, "Ptolemy-Ports", rev, 6);
-            mot(e, "; machine", machine, 11 - k + 1);
-            for (p = rev; *p; p++) mac9_journal[k++] = *p;
-            for (p = machine; *p; p++) mac9_journal[k++] = *p;
-        } else {
-            Gestalt(0x73797361 /* 'sysa' : 1 = 680x0 */, &arch);
-            for (p = mac9_classic(e, 20) ? "Classic" : arch == 1 ? "Mac" : "SG4"; *p; p++) mac9_journal[k++] = *p;
-        }
+        k = mac9_machine(mac9_journal);
         GetDateTime(&sec);
         SecondsToDate(sec, &dt);
         v[0] = dt.month; v[1] = dt.day; v[2] = dt.hour; v[3] = dt.minute;

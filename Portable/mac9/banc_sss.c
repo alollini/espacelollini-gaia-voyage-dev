@@ -350,9 +350,17 @@ static double chrono(unsigned long (*f)(long), long n) {
     f(n);
     return (double)(tb() - a) / tbHz;
 }
+/* r31 : en 512 tranches, arrêtées après une demi-seconde, et rapportées à n tours. Sous PP p4 et p5, lswi va vite, puis une
+   interruption fait oublier la page au traducteur et tout le reste va 1000 fois moins vite : 3 minutes au lieu de 0,3 s. */
+static double chrono_borne(unsigned long (*f)(long), long n) {
+    long tranche = n / 512 > 64 ? n / 512 : 64, fait = 0;
+    double s = 0;
+    while (fait < n && s < 0.5) { long k = n - fait < 2 * tranche ? n - fait : tranche; s += chrono(f, k); fait += k; }
+    return s * (double)n / (double)fait;
+}
 static double mhz = 0;
 static void essai_instr(const Instr *t) {
-    double cible = complet ? 0.06 : 0.012, s, meilleur = 1e30, vide = 1e30, ns;
+    double cible = complet ? 0.06 : 0.012, s, meilleur = 1e30, pire = 0, vide = 1e30, ns;
     long n = 1024;
     ul32 crc;
     int r;
@@ -364,13 +372,20 @@ static void essai_instr(const Instr *t) {
     if (n < 256) n = 256;
     if (n > 20000000) n = 20000000;
     for (r = 0; r < 5 && !abandon; r++) {
-        instr_preparer(t); s = chrono(t->f, n); if (s < meilleur) meilleur = s;
-        s = chrono(instr_vide, n); if (s < vide) vide = s;
+        instr_preparer(t); s = chrono_borne(t->f, n); if (s < meilleur) meilleur = s; if (s > pire) pire = s;
+        s = chrono_borne(instr_vide, n); if (s < vide) vide = s;
     }
     instr_finir();
     ns = (meilleur - vide) / ((double)n * t->k) * 1.0e9;
     if (ns < 0.001) ns = 0.001;
     resultat(t->nom, 1000.0 / ns, egal(t->unite, "seq") ? "Mseq/s" : "Minstr/s", crc, ns);
+    if (pire > 20.0 * meilleur || pire > 20.0 * cible) {
+        Texte l;
+        t_init(&l, 160);
+        t_ajout(&l, "  RALENTI en route : "); t_reel(&l, meilleur / cible, 1); t_ajout(&l, " a "); t_reel(&l, pire / cible, 1);
+        t_ajout(&l, " fois la duree prevue par l'etalonnage"); j_ligne(l.b);
+        pf_free(l.b);
+    }
     /* fréquence : une addition dépendante par cycle sur un G4. 0.17 : temps de la boucle entière (8 additions et
        un bdnz, que le G4 replie : il ne coûte rien), sans retrancher la boucle vide (2 cycles par tour sur un
        7447A, quand le bdnz est seul) : la 0.15 annonçait 1 990 MHz pour un G4 à 1 499 MHz */
@@ -624,10 +639,13 @@ static void r_68k(void) {
             n = complet ? 20000 : 2000;
             t0 = sec();
             for (i = 0; i < n && !abandon; i++) {
-                long r = CallUniversalProc(u68, INFO_MM, 10L, upp_ppc_mm, u68);
+                long r;
+                if (!(i & 127) && i && sec() - t0 > 5.0) { j_ligne("  arrete apres 5 s : l'empreinte ne se compare pas"); break; }
+                r = CallUniversalProc(u68, INFO_MM, 10L, upp_ppc_mm, u68);
                 if (r != attendu) erreurs++;
                 crc = crc_mot(crc, (ul32)r);
             }
+            n = i;                                              /* r31 : ceux qui sont faits */
             resultat("rob.mixed_mode_10_niveaux", (double)n * 10 / (sec() - t0) * 1e-3, "kpassages/s", crc ^ (ul32)erreurs,
                      (sec() - t0) / ((double)n * 10) * 1e9);
             if (erreurs) rate("rob.mixed_mode_10_niveaux", "resultat faux dans les appels imbriques 68k / PowerPC");
@@ -646,6 +664,9 @@ static void r_68k(void) {
             long m = complet ? 200000 : 20000;
             if (h) {
                 unsigned char sa[64], sb[64];
+                t0 = sec();                                     /* r31 : 2000 tours d'abord ; 200 000 seulement en moins de 10 s */
+                CallUniversalProc(ut, INFO_TRAP, 2000L, bloc_a, bloc_b, h);
+                if ((sec() - t0) * (double)m / 2000.0 > 10.0) { m = 2000; j_ligne("  2000 tours seulement (lent ici) : l'empreinte ne se compare pas"); }
                 for (i = 0; i < 64; i++) { bloc_a[i] = (unsigned char)(i * 3); sa[i] = bloc_a[i]; }
                 t0 = sec();
                 r68 = (ul32)CallUniversalProc(ut, INFO_TRAP, m, bloc_a, bloc_b, h);

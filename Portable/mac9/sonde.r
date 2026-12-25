@@ -26,9 +26,9 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x30, 0x00, release, 0x00, 1,
-	"r30",
-	"Gaia r30 - Espace Lollini, 2026"
+	0x31, 0x00, release, 0x00, 1,
+	"r31",
+	"Gaia r31 - Espace Lollini, 2026"
 };
 
 /* r27 : un seul fichier à livrer : le catalogue réduit est de nouveau ici (l'entrée « petit » de TEST.dataset) */

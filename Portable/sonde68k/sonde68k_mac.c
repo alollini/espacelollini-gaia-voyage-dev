@@ -7,7 +7,7 @@
 #include "vitesse68k.h"
 #include "fpu68k.h"
 
-#define VERSION68 "4"
+#define VERSION68 "5"
 /* L'état : « en cours : » l'étape ou le groupe, et « saute : » ceux qui ont déjà planté (ils s'ajoutent d'un lancement à
    l'autre). Écrit dès le démarrage ; s'il est encore là au lancement suivant, ce qui était en cours a planté. */
 #define ETAT "Sonde68k etat.txt"
@@ -134,6 +134,7 @@ static void sauter(const char *nom) {
 static void en_cours(const char *quoi) {
     Texte t;
     t_init(&t, 400);
+    { char m[24]; mac9_machine(m); t_ajout(&t, "machine : "); t_ligne(&t, m); }
     t_ajout(&t, "en cours : "); t_ligne(&t, quoi);
     if (sautes[0]) { t_ajout(&t, "saute : "); t_ligne(&t, sautes); }
     pf_ecrire(ETAT, t.b, t.n);
@@ -143,17 +144,22 @@ static void en_cours(const char *quoi) {
 static void etat_relire(char *plante, int max) {
     unsigned char *b = 0;
     long n = pf_lire(ETAT, &b), i = 0;
+    int mien = 0;                      /* sonde 5 : le dossier partagé sert à plusieurs émulateurs : l'arrêt d'un autre n'est pas le nôtre */
+    char nom[24];
     plante[0] = 0;
+    mac9_machine(nom);
     while (b && i < n) {
         char l[220];
         int k = 0, j;
         while (i < n && b[i] >= 32) { if (k < 219) l[k++] = (char)b[i]; i++; }
         while (i < n && b[i] < 32) i++;
         l[k] = 0;
-        if (k > 11 && l[0] == 'e' && l[9] == ':') { for (j = 0; j < max - 1 && l[11 + j]; j++) plante[j] = l[11 + j]; plante[j] = 0; }
+        if (k > 10 && l[0] == 'm' && l[8] == ':') { for (j = 0; nom[j] && l[10 + j] == nom[j]; j++) ; mien = !nom[j] && !l[10 + j]; }
+        else if (k > 11 && l[0] == 'e' && l[9] == ':') { for (j = 0; j < max - 1 && l[11 + j]; j++) plante[j] = l[11 + j]; plante[j] = 0; }
         else if (k > 8 && l[0] == 's' && l[6] == ':') { for (j = 0; j < 199 && l[8 + j]; j++) sautes[j] = l[8 + j]; sautes[j] = 0; }
     }
     if (b) pf_free(b);
+    if (!mien) plante[0] = sautes[0] = 0;
 }
 
 /* ------------------------------------------------------------------ les vitesses */
@@ -281,6 +287,7 @@ int main(void) {
     volatile long *StkLowPt = (volatile long *)0x110;
     __asm__ volatile ("" : "+a"(StkLowPt));
     mac9_demarrer();
+    mac9_prefixe = "68k";              /* avant l'état : il fait partie du nom de la machine */
     etat_relire(plante, sizeof plante);
     en_cours("demarrage, la fenetre");
     SetRect(&r, 0, 0, LARG, HAUT);
@@ -320,7 +327,6 @@ int main(void) {
     HideControl(bLancer);
     SetControlTitle(bQuitter, "\pArr\x90ter");
     InvalRect(&((GrafPtr)w)->portRect);
-    mac9_prefixe = "68k";
     mac9_journal_nommer(0);
     t.n = 0;
     t_ligne(&t, "# ShapeShift Probe 68k " VERSION68 ".0");

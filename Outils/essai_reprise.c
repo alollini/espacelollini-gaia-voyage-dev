@@ -80,6 +80,7 @@ static const char *classic;
 int mac9_sssi(char *e, int m) { if (classic) return 0; strcpy(e, "ShapeShiftShaver r80"); return 1; }
 int mac9_classic(char *e, int m) { if (classic) strcpy(e, "10.4.12"); return classic != 0; }
 int mac9_identite(char *e, int m) { return mac9_sssi(e, m); }
+int mac9_machine(char *m) { strcpy(m, classic ? "Classic" : "Sr80essai"); return (int)strlen(m); }
 void mac9_journal_nommer(const char *r) { static int n; if (r && r[0]) strcpy(mac9_journal, r); else { do sprintf(mac9_journal, "J%d.txt", ++n); while (mac9_existe(mac9_journal)); } }
 void mac9_journal_ajouter(const char *t, long n) { FILE *f = fopen(mac9_journal, "ab"); cr(f, t, n); fclose(f); }
 long mac9_journal_taille(void) { FILE *f = fopen(mac9_journal, "ab"); long n; fseek(f, 0, 2); n = ftell(f); fclose(f); return n; }
@@ -107,7 +108,7 @@ long sonde_sss_essai(char *v) { etape_faite("sonde"); strcpy(v, "21684 cas"); re
 static void banc(const char *nom) {                           /* comme banc_sss.c : il saute l'étape « en cours » d'un arrêt brutal */
     unsigned char *b = 0; long n = pf_lire("GaiaVoyage banc etat.txt", &b); char l[200];
     if (n > 0) { b[n] = 0; if (strstr((char *)b, nom)) { printf("  > %s SAUTE par le banc\n", nom); return; } }
-    sprintf(l, "Gaia banc r30 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
+    sprintf(l, "Gaia banc r31 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
     etape_faite(nom);
 }
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }

@@ -23,8 +23,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r28 publiée le 24 déc. (et donnees-2). r30 dans main, pas publiée (`docs/manual.txt` § 2 et § 11, 25 déc.) : essai
-  NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 4 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
+- État : r28 publiée le 24 déc. (et donnees-2). r31 dans main, pas publiée (`docs/manual.txt` § 2 et § 11, 25 déc.) : essai
+  NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 5 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
   fréquence du processeur au journal de Linux. Sous Mac OS 9 : UN programme d'essai en un
   seul fichier, `Gaia_rNN.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
   à la fin). r30 : un essai qui plante est rattrapé (`essayer.c`) ; après un arrêt brutal, le lancement suivant coche seulement ce
