@@ -1,0 +1,4 @@
+compare.py : copie intacte de tools/probe/compare.py du depot alollini/ShapeShiftShaver (commit 7c3fc50d, 25 dec. 2026).
+gen_cases.py, coeur68k.c : ecrits ici, sur le modele de leur sonde (format du journal, notes "estimate", bits "vs").
+reference_fpu_qemu.txt : le groupe "fpu" execute par qemu-m68k 8.2.2 (-cpu m68040, calcul logiciel sur 80 bits) ; sert de
+reference pour Basilisk II, puisque ni l'emulateur 68k d'Apple ni le vrai G4 n'ont de coprocesseur 68881.

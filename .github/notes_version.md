@@ -1,25 +1,21 @@
-**GaiaVoyage r28** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r29** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
-## What's new in r28 / Nouveautés de la r28
+## What's new in r29 / Nouveautés de la r29
 
-- Linux: older Intel graphics (HD 4000: Mac mini and MacBook Air 2012) now draw with the graphics card instead of the processor.
-  / Linux : les Intel HD 4000 (Mac mini et MacBook Air 2012) dessinent avec la carte graphique, plus avec le processeur.
-- Mac: one command installs the application and the screen saver; the still picture in the settings shows the installed version.
-  / Mac : une seule commande installe l'application et l'économiseur ; la vignette des réglages montre la version installée.
-- Sharper Milky Way; 1920 x 1200 screens drawn at their own definition.
-  / Voie lactée plus fine ; écrans 1920 x 1200 calculés à leur propre définition.
-- Black holes: the glow of the companion star follows its image bent by gravity; the glare of the hot spot comes later.
-  / Trous noirs : le halo de l'étoile compagnon suit son image déviée ; le reflet du point chaud vient de plus près.
+- Linux: the application says so when the power profile slows the processor down, and the log gives its real frequency.
+  / Linux : l'application prévient quand le profil d'énergie ralentit le processeur ; le journal donne sa vraie fréquence.
+- Mac and Windows: the same as r28.
+  / Mac et Windows : comme la r28.
 
 ## How to install
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r28-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r28-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r28-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r28-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r29-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r29-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r29-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r29-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
@@ -66,5 +62,5 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 `GaiaVoyage`, à côté de l'application, puis refaire l'installation.
 
 ---
-Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r28.bin` is a test program for Mac OS 9 and the
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r29.bin` is a test program for Mac OS 9 and the
 ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.

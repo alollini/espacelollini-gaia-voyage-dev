@@ -14,33 +14,24 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   deux morceaux de 64 Mo, contrôlés par SHA256SUMS). Marque/ESA.otf : glyphes
   « r » et « e » pour le logo ESA ; le logo n'est jamais redessiné.
 - Bancs/ : journaux de la sonde (G4, M4, Mac Pro), noms datés.
+- Portable/sonde68k/ : la Sonde 68k, application 68k (§ 11).
 - Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
-  essai_banc_graphique.c (essai Linux du banc graphique, ASan).
+  essai_banc_graphique.c (essai Linux du banc graphique, ASan), niveau.py (compare
+  deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc).
 - FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (19 déc. 2026, soir : r23 PUBLIEE par Alex, r24 dans main, pas publiée ; le reste de cette section date du matin)
-- r23 dans main, PAS ENCORE PUBLIEE (Alex : Actions > build > Publish Release ;
-  ce seul geste publie aussi « donnees-2 » si elle n'existe pas). Dernière
-  version publiée : v0.20 (15 déc.) et donnees-1 (18 déc., révision 1 : illisible
-  par r23, qui exige la révision 2).
-- Essayé le 19 déc. sur les machines de GitHub (branche r23, exécutions
-  50464378749 et 50464376375) : Linux (llvmpipe), Windows (Direct3D, carte de
-  base), Mac universel et Catalina construits, Mac : tournage Metal sans fenêtre
-  avec MINIMAL (images regardées : Orion, Rigel, voyage). Ici : Linux sous Xvfb
-  avec TEST, MINIMAL, MEDIUM ; fenêtre de choix (touche, clic, Entrée, fichier
-  abîmé, aucun jeu).
-- PAS essayé : aucune vraie carte graphique (Mac Pro D700, M4, HD 4000) ; la
-  question de choix sous Windows (boîte Oui/Non) et sur Mac (NSAlert) ; « Gaia
-  r23 » sur Mac OS 9 ou SSS (compilée seulement ; animation une passe et
-  performance max essayées sous Linux, sans fenêtre).
-- Attendu d'Alex : publication r23 ; essai Mac Pro 2013 (MINIMAL, MEDIUM, 30 min
-  sous gpu-test-2.sh) ; un lancement de Gaia r23 sur le MDD ; journal.txt du
-  mini 2012 (HD 4000) ; banc du mini Intel.
-- ENORME : scripts faits et essayés sur 12 fichiers de l'ESA, jeu complet à
-  fabriquer par Alex (§ 10). Pas fait : variante OpenGL 3.3 sans calcul sur la carte ;
-  RAVE / QD3D / Glide ; endurance 30 min ; comparer_bancs.py ; notarisation.
+2. ETAT (25 déc. 2026)
+- r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
+  (révision 2, ne pas la republier). r29 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
+  processeur sous Linux ; sa raison d'être est Mac OS 9 (essai NIVEAU) et la Sonde 68k (§ 11).
+- PAS essayé sur une machine : NIVEAU et la Sonde 68k (ici : qemu, Musashi, uae_cpu, mini_mac.py) ; l'avertissement
+  de fréquence de Linux (ici : faux dossier cpufreq).
+- Attendu d'Alex : les journaux de Gaia (r28 ou r29) dans Classic sous Ptolemy, puis NIVEAU sous SSS et PP sur les
+  trois machines qui jugent (Mac Pro 2013, MacBook Air 2015, Mac mini 2012). Un seul essai demandé à la fois.
+- Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
+  notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
 3. DECISIONS (qui, quand, pourquoi : PLAN.txt)
 - Priorités d'Alex : 1 stabilité, 2 fiabilité, 3 performance (§ 1).
@@ -90,6 +81,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Essai du banc graphique sous Linux :
   cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c noyau.c maths.c -o /tmp/essai_gfx -lm
   /tmp/essai_gfx 1920 1200 [d|g] [x <nom à sauter>]
+- r29 : NIVEAU sous Linux : commande en tête d'Outils/essai_niveau_linux.c (gcc-powerpc-linux-gnu, qemu-user). Livrer
+  Gaia : python3 Outils/paquet_sonde.py GaiaSonde.bin - r29 Gaia_r29.bin (GaiaSonde.xcoff à côté). Sonde 68k : § 11.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) :
   seul le workflow « build » le fait (case « Publish Release »).
 - Commits : auteur « Alexandre Lollini » <12020669+alollini@users.noreply.github.com>.
@@ -143,6 +136,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Gaia r27 : fenêtre du lancement ordinaire (déplaçable, case de fermeture), cases à cocher, bouton par défaut « Lancer »
   en bas à droite, « Quitter » à sa gauche, Entrée et Échap. Ecarts : pas de barre de menus à nous, fenêtre toujours
   à la même place ; ensuite plein écran (mesures).
+- r29 (brouillon 4 lu le 25 déc.) : Gaia : bouton « Niveau seul (30 s) » en bas à gauche, à part ; sans le visuel, le
+  programme dit à la fin le nom du journal et attend un clic. Sonde 68k : petite fenêtre déplaçable, « Lancer » en bas à
+  droite (Entrée), « Quitter » à sa gauche (devient « Arrêter » pendant l'essai), Échap, Cmd-point, Cmd-Q, Cmd-W.
+  Écarts : pas de barre de menus à nous, place de la fenêtre pas gardée (rien d'autre à garder).
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
@@ -301,6 +298,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   jugé acceptable. Journal pas vu (GL_RENDERER à confirmer) ; profil TDEPowersave du clone à regarder pour l'écart.
   Publication du 23 déc. échouée : aucune machine Mac libre chez GitHub (Swift pas encore compilé).
 
+- 2026-12-25 r29, ORCHESTRE 005 : essai NIVEAU, Outils/niveau.py, Sonde 68k 1 (§ 11), fréquence du processeur au journal
+  de Linux, boîte de Ptolemy-Ports lue à chaque tour. Six défauts d'uae_cpu (Basilisk II) signalés à SSS.
+
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
   MEDIUM (= le catalogue actuel, 143 Mo), ENORME (plus de DR4, nébuleuses plus fines, ciel plus net ; fabriqué par
@@ -379,3 +379,40 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   Linux, et 40 M factices) ; un tampon de 0,9 Go sur Direct3D 11 (limite possible sous 4 Go de mémoire vidéo) et sur
   les vieux Mac Intel (Metal) ; la question de Windows à 4 jeux. Suite possible : format 64 bits + feuilles à la demande.
 - Journal : 2026-12-19 r23 : voir § 9.
+
+11. NIVEAU ET SONDE 68K (ORCHESTRE 005, 25 déc. 2026)
+- But (Alex, impératif) : SSS et PP au même niveau, en vitesse et en fiabilité ; Gaia est l'arbitre.
+- NIVEAU (Portable/mac9/essai_niveau.c) : 30 mesures, une ligne « NIVEAU nom nombre unité », plus grand = plus rapide. Les
+  noms ne changent JAMAIS (clé de la comparaison) ; ajouter une mesure est permis. Rien de réécrit : boucles
+  d'instructions.c (plus 5 variantes « .indep » : 8 chaînes, donc le débit au lieu de la latence), essais 68k, Mixed Mode et
+  texte de l'animation, théière RAVE en direct avec texture. Meilleur de 3 passages de 0,2 s (le premier paie la traduction).
+- Fiabilité : empreinte de 4 096 tours comparée au vrai G4 (Bancs/ ; les « .indep » : calculées, IEEE exact, vérifiées sous
+  qemu-ppc). Si seul le FPSCR diffère (qemu : bit FR absent), ligne « # FPSCR » et la mesure reste juste.
+- Qui parle ? 'SSSi' (SSS) ; première ligne de Unix:Ptolemy-Ports.txt (PP : DEMANDE 1 dans FILS.txt, pas encore faite chez
+  eux) ; sinon Gestalt 'bbox' = Classic, version de Mac OS X lue dans SystemVersion.plist ; sinon vrai Mac.
+- niveau.py : « égal » si le plus lent fait 90 % du plus rapide ; FAUX d'un côté = jamais égal ; mesures absentes à part.
+- Sonde 68k (Portable/sonde68k/) : application 68k à part, un seul essai. gen_cases.py fabrique 11 685 cas (tirage fixe) :
+  cas68k.dat (ressource GV68 128) et cases.json (pour compare.py, copie intacte de celui de SSS). coeur68k.c : le même source
+  dans l'application et dans les trois essais d'ici. Choix :
+  . deux blocs de 64 Ko à deux adresses (multiples de 64 Ko) : ce qui bouge avec le bloc est une adresse, écrite « +décalage » :
+    le même texte sur toutes les machines ; un résultat qui dépend autrement de l'adresse est marqué « ? » ou « base= » ;
+  . autour de l'essai, seulement movem, jmp, rts, scc, addx : ni MOVE CCR, ni CHK, CAS, TAS, CMP2 (les suspectes de SSS) ;
+  . 26 passages, dont 24 au même endroit : l'interpréteur puis le traducteur ; « instable=n » s'ils ne sont pas d'accord ;
+  . A7 est dans notre bloc : rien n'est comparé sous la pile (interruptions), StkLowPt = 0 pendant les cas (sinon le système
+    croit la pile débordée : erreur 28) ; vérifié avec 50 millions de fausses interruptions : mêmes résultats ;
+  . drapeaux indéfinis (Motorola) dans « vs= » : compare.py les range à part ; notes « estimate » : tout le cas à part ;
+  . groupe « multi » (CAS, CAS2, CMP2, CHK2, CHK) : nos vecteurs 4 à 7 pendant chaque cas ; « exceptions » : une fois, vers la
+    fin ; « fpu » : tout à la fin, seulement si Gestalt 'fpu ' (reference_fpu_qemu.txt : la seule référence possible) ;
+  . « Sonde68k etat.txt » : le groupe en cours ; s'il reste, le lancement suivant le saute.
+- Construire : cmake Portable/sonde68k -DCMAKE_TOOLCHAIN_FILE=$R/m68k-apple-macos/cmake/retro68.toolchain.cmake
+  -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release ; make ; python3 Outils/paquet_sonde.py Sonde68k.bin
+  Portable/sonde68k/LISEZMOI_sonde68k.txt 1 Sonde68k-1.sit - "Sonde 68k"
+- Essayer ici : essai/linux68k.c (qemu-m68k), essai/nu68k.c (sans système : Musashi par « pip install machine68k » ; uae_cpu de
+  SSS compilé à part avec un petit main, DIRECT_ADDRESSING, FPU_IEEE, -fwrapv), essai/mini_mac.py (la vraie application,
+  traps refaits en Python). Défauts connus de ces juges : qemu 8.2 se plante sur PACK et n'a pas CAS2 (utilisateur), se
+  trompe sur LSR.W, ASR.W, ASL.W en mémoire et sur (A7)+ d'un octet (TAS) ; Musashi : champs de bits à cheval sur 5 octets, C
+  gardé après DIVx débordé, PACK et UNPK en mémoire, CMP2 sur An ; uae_cpu : FILS.txt, 25 déc.
+- Lire un journal : python3 Portable/sonde68k/compare.py REFERENCE.txt AUTRE.txt. Références voulues : SSS sans DR (émulateur 68k
+  d'Apple, 9.0.4) et le MDD (9.2.2) ; elles peuvent différer entre elles sur CHK, CMP2, CAS, TAS, MOVE CCR.
+- Vitesses (« bm nom MIPS ») : crc32 = notre code, 10 instructions par octet ; repères en Mo/s : G4 1,5 GHz 9 ; SSS M4 23, Mac Pro
+  2013 5 ; Basilisk II 41 (interpréteur), 220 (compilateur).

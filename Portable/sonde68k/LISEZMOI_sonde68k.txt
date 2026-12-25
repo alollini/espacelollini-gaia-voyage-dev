@@ -1,0 +1,37 @@
+SONDE 68K 1 - Espace Lollini, decembre 2026
+-------------------------------------------
+
+Le processeur 68k de cette machine calcule-t-il juste, et a quelle
+vitesse ? La meme application pour tous : Basilisk II, ShapeShiftShaver
+(avec et sans traduction du 68k), Classic, un vrai Mac.
+
+IL FAUT
+  Un 68020 au moins (vrai, ou emule par un Power Mac), System 7.1 a
+  Mac OS 9.2, 3 Mo de memoire libre.
+
+FAIRE
+  1. Ouvrir "Sonde 68k", puis Lancer (Entree).
+  2. Attendre "Fini." (une a deux minutes au plus), puis Quitter.
+  Rien d'autre a regler.
+
+LE JOURNAL
+  Un seul fichier texte, "68k...txt" (environ 500 Ko), dans le dossier
+  "debug" du volume Unix de l'emulateur ; sur un vrai Mac, a cote de
+  l'application. C'est lui qu'il faut transmettre.
+
+CE QU'ELLE FAIT
+  - Cinq vitesses, en millions d'instructions par seconde ; le CRC-32
+    aussi en Mo/s.
+  - 11 685 cas : chaque instruction entiere du 68020 au 68040, toutes
+    les tailles, tous les modes d'adressage ; resultats, memoire et
+    drapeaux X N Z V C. Chaque cas passe 26 fois : si le resultat change
+    d'un passage a l'autre, le journal le dit ("instable").
+  - 818 de ces cas sont pour le coprocesseur 68881 : faits seulement si
+    la machine en annonce un.
+
+SI ELLE S'ARRETE BRUTALEMENT
+  La relancer : elle dit pendant quel groupe d'essais, et le saute.
+  Les deux journaux sont utiles.
+
+Un fichier "Sonde68k etat.txt" existe pendant l'essai ; il disparait a
+la fin.

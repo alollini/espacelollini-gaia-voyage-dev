@@ -61,6 +61,7 @@ add_application(GaiaSonde
     commun_mac9.c
     essais_altivec.c
     banc_sss.c
+    essai_niveau.c
     essai_rave.c
     essai_ravecheck.c
     essai_sonde_sss.c

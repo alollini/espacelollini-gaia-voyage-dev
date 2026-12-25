@@ -508,6 +508,8 @@ static void annoncer(const char *m) {
     S.tTexte = 0;
 }
 
+void rendu_annoncer(const char *m) { annoncer(L(m)); S.finMessage += 12; }      /* r29 : un avertissement, 15 s */
+
 static void relire(void) {
     char c[1200];
     dates(S.datesFichiers);

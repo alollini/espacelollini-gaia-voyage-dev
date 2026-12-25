@@ -37,6 +37,11 @@ static u32 crc_v(u32 c, vf v) { UV x; int i; x.v = v; for (i = 0; i < 4; i++) c 
 static u32 crc_b(u32 c, vu8 v) { UV x; int i; x.b = v; for (i = 0; i < 4; i++) c = crc_mot(c, x.u[i]); return c; }
 
 static u32 fpscr(void) { UD x; __asm__ volatile ("mffs %0" : "=f"(x.d)); return x.u[1]; }
+/* r29 : l'empreinte d'un calcul flottant contient le FPSCR. Pour dire si c'est le résultat ou seulement un drapeau qui
+   diffère du vrai G4, l'essai NIVEAU refait le calcul avec « instr_etat » (le FPSCR du G4) à la place du FPSCR lu. */
+unsigned long instr_etat = 0;
+unsigned long instr_fpscr(void) { return fpscr(); }
+static u32 etat(void) { return instr_etat ? (u32)instr_etat : fpscr(); }
 static void ecrire_fpscr(u32 v) { UD x; x.u[0] = 0xFFF80000u; x.u[1] = v; __asm__ volatile ("mtfsf 255,%0" : : "f"(x.d)); }
 static u32 vscr(void) { UV x; vu8 t; __asm__ volatile ("mfvscr %0" : "=v"(t)); x.b = t; return x.u[3]; }
 static void ecrire_vscr(u32 w) { UV x; x.u[0] = x.u[1] = x.u[2] = 0; x.u[3] = w; __asm__ volatile ("mtvscr %0" : : "v"(x.b)); }
@@ -95,7 +100,7 @@ unsigned long instr_vide(long n) {
 /* FPU double : a en chaîne ; b et c constants */
 #define FPD(nom, ins) static u32 nom(long n) { double a = Da, b = Db, c = Dc; \
     __asm__ volatile (BOUCLE(X8(ins)) : [a] "+f"(a) : [b] "f"(b), [c] "f"(c), [n] "r"(n) : "ctr"); \
-    return crc_d(crc_mot(0, fpscr()), a); }
+    return crc_d(crc_mot(0, etat()), a); }
 FPD(d_fadd, "fadd %[a],%[a],%[c]")
 FPD(d_fsub, "fsub %[a],%[a],%[c]")
 FPD(d_fmul, "fmul %[a],%[a],%[b]")
@@ -140,7 +145,7 @@ static u32 d_i2f(long n) {
 /* FPU simple */
 #define FPS(nom, ins) static u32 nom(long n) { float a = Sa, b = Sb, c = Sc; \
     __asm__ volatile (BOUCLE(X8(ins)) : [a] "+f"(a) : [b] "f"(b), [c] "f"(c), [n] "r"(n) : "ctr"); \
-    return crc_s(crc_mot(0, fpscr()), a); }
+    return crc_s(crc_mot(0, etat()), a); }
 FPS(s_fadds, "fadds %[a],%[a],%[c]")
 FPS(s_fsubs, "fsubs %[a],%[a],%[c]")
 FPS(s_fmuls, "fmuls %[a],%[a],%[b]")
@@ -338,6 +343,22 @@ static u32 m_dcbst_icbi(long n) {              /* ce qu'on fait après avoir éc
     return 0xDCB5u;
 }
 
+/* r29 (ORCHESTRE 005, essai NIVEAU) : la même instruction sur 8 registres, chacun sa chaîne : aucune n'attend le
+   résultat de la précédente. On mesure ainsi le débit (combien par seconde) ; les essais ci-dessus mesurent la
+   latence. Empreinte : les 8 résultats, sans le FPSCR. */
+#define HUIT(op, fin) op " %0,%0," fin "\n\t" op " %1,%1," fin "\n\t" op " %2,%2," fin "\n\t" op " %3,%3," fin "\n\t" \
+                      op " %4,%4," fin "\n\t" op " %5,%5," fin "\n\t" op " %6,%6," fin "\n\t" op " %7,%7," fin "\n\t"
+#define INDEP(nom, type, c1, op, fin, A, B, C, crc) static u32 nom(long n) { \
+    type r0 = A, r1 = r0 + A, r2 = r1 + A, r3 = r2 + A, r4 = r3 + A, r5 = r4 + A, r6 = r5 + A, r7 = r6 + A, b = B, c = C; \
+    __asm__ volatile (BOUCLE(HUIT(op, fin)) : "+" c1 (r0), "+" c1 (r1), "+" c1 (r2), "+" c1 (r3), "+" c1 (r4), \
+                      "+" c1 (r5), "+" c1 (r6), "+" c1 (r7) : [b] c1 (b), [c] c1 (c), [n] "r"(n) : "ctr"); \
+    return crc(crc(crc(crc(crc(crc(crc(crc(0, r0), r1), r2), r3), r4), r5), r6), r7); }
+INDEP(i_add_indep, long, "r", "add", "%[b]", Ia, Ib, Ib, crc_mot)
+INDEP(d_fadd_indep, double, "f", "fadd", "%[c]", Da, Db, Dc, crc_d)
+INDEP(d_fmul_indep, double, "f", "fmul", "%[b]", Da, Db, Dc, crc_d)
+INDEP(d_fmadd_indep, double, "f", "fmadd", "%[b],%[c]", Da, Db, Dc, crc_d)
+INDEP(s_fmadds_indep, float, "f", "fmadds", "%[b],%[c]", Sa, Sb, Sc, crc_s)
+
 /* ------------------------------------------------------------------ la liste */
 #define D(nom, f, k, u) {nom, f, k, 0, 1, u, 0, 0}, {nom ".denorm", f, k, 1, 1, u, 0, 0}
 #define S(nom, f) {nom, f, 8, 0, 2, "instr", 0, 0}, {nom ".denorm", f, 8, 1, 2, "instr", 0, 0}
@@ -390,6 +411,9 @@ static const Instr LISTE[] = {
     {"fpu.mffs", d_mffs, 8, 0, 1, "instr", 0, 0}, {"fpu.mtfsfi", d_mtfsfi, 8, 0, 1, "instr", 0, 0},
     S("fpus.fadds", s_fadds), S("fpus.fsubs", s_fsubs), S("fpus.fmuls", s_fmuls), S("fpus.fdivs", s_fdivs),
     S("fpus.fmadds", s_fmadds), S("fpus.fnmsubs", s_fnmsubs),
+    I("int.add.indep", i_add_indep, 8, "instr", 1, 3),       /* r29 : 8 chaînes indépendantes (débit) */
+    {"fpu.fadd.indep", d_fadd_indep, 8, 0, 1, "instr", 0, 0}, {"fpu.fmul.indep", d_fmul_indep, 8, 0, 1, "instr", 0, 0},
+    {"fpu.fmadd.indep", d_fmadd_indep, 8, 0, 1, "instr", 0, 0}, {"fpus.fmadds.indep", s_fmadds_indep, 8, 0, 2, "instr", 0, 0},
     V("av.vmaddfp", v_vmaddfp, 8, "instr"), V("av.vnmsubfp", v_vnmsubfp, 8, "instr"),
     V("av.vaddfp", v_vaddfp, 8, "instr"), V("av.vsubfp", v_vsubfp, 8, "instr"), V("av.vrefp", v_vrefp, 8, "instr"),
     V("av.vrsqrtefp", v_vrsqrtefp, 8, "instr"), V("av.vexptefp", v_vexptefp, 8, "instr"),

@@ -21,6 +21,8 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
 int rendu_image(int largeur, int hauteur, const sg_swapchain *ecran);
 /* Une touche (app d'essai) : renvoie 1 s'il faut quitter. */
 int rendu_touche(int t);
+/* r29 : un avertissement à l'écran pendant 15 s (texte français, traduit par langues.txt) */
+void rendu_annoncer(const char *m);
 /* Direct3D 11 (windows.c) : compile un shader HLSL en code objet (malloc, taille dans *n), 0 si refusé (le message
    est au journal). Les codes compilés sont gardés dans shaders_d3d11.bin, à côté du programme : le compilateur de
    Windows met jusqu'à 30 s pour la passe finale, seulement la première fois. */

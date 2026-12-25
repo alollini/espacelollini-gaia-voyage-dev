@@ -18,3 +18,5 @@ PC/shaders_gen.h
 jeux/
 *.dataset
 jeu.txt
+Portable/sonde68k/cases.json
+Portable/sonde68k/cas68k.dat

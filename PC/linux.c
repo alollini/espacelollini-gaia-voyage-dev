@@ -17,6 +17,7 @@
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
 #include <dirent.h>
+#include <pthread.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
@@ -148,6 +149,68 @@ static void journal_pilotes(void) {
     }
     closedir(d);
     if (!n) journal("pilote du noyau : aucune carte dans /sys/class/drm");
+}
+
+/* ---------------------------------------------------------------- r29 : la fréquence du processeur
+   Le profil d'énergie « dynamique » de Trinity tient le processeur vers la moitié de sa fréquence, et tout est deux fois
+   plus lent (constaté par le fil Coordination, 25 déc. 2026). Le journal dit donc, au départ, le modèle, la fréquence
+   maximale et le régulateur du noyau ; puis la fréquence relevée toutes les 2 s pendant l'animation (le cœur le plus
+   rapide). Moins de 65 % du maximum en moyenne sur 10 s : le journal et l'écran préviennent. */
+#ifndef SYS_CPU
+#define SYS_CPU "/sys/devices/system/cpu"
+#endif
+static int lire_ligne(const char *c, char *d, int n) {
+    FILE *f = fopen(c, "r");
+    if (!f) return 0;
+    int ok = fgets(d, n, f) != 0;
+    fclose(f);
+    if (ok) d[strcspn(d, "\n")] = 0;
+    return ok;
+}
+static long cpu_max(const char *quoi) {                  /* la plus grande valeur (kHz) parmi les cœurs ; 0 : inconnue */
+    long m = 0;
+    for (int i = 0; i < 256; i++) {
+        char c[160], v[64];
+        snprintf(c, sizeof c, SYS_CPU "/cpu%d/cpufreq/%s", i, quoi);
+        if (!lire_ligne(c, v, sizeof v)) { if (i > 0) break; continue; }
+        if (atol(v) > m) m = atol(v);
+    }
+    return m;
+}
+/* Relevé dans un fil à part : certains noyaux attendent 10 ms par cœur pour répondre, l'image n'a pas à le payer. */
+static struct { long maxi, somme; int n, dit; } cpuF;     /* somme (MHz) et n : écrits par le fil, lus par la boucle */
+static void *cpu_fil(void *x) {
+    (void)x;
+    for (;;) {
+        sleep(2);
+        __atomic_add_fetch(&cpuF.somme, cpu_max("scaling_cur_freq") / 1000, __ATOMIC_RELAXED);
+        __atomic_add_fetch(&cpuF.n, 1, __ATOMIC_RELEASE);
+    }
+    return 0;
+}
+static void cpu_depart(void) {
+    char l[256], modele[200] = "?", reg[64] = "?", pref[64] = "";
+    FILE *f = fopen("/proc/cpuinfo", "r");
+    while (f && fgets(l, sizeof l, f))
+        if (!strncmp(l, "model name", 10) && strchr(l, ':')) { snprintf(modele, sizeof modele, "%s", strchr(l, ':') + 2); modele[strcspn(modele, "\n")] = 0; break; }
+    if (f) fclose(f);
+    cpuF.maxi = cpu_max("cpuinfo_max_freq");
+    if (!cpuF.maxi) { journal("processeur : %s ; frequence non indiquee par le noyau", modele); return; }
+    lire_ligne(SYS_CPU "/cpu0/cpufreq/scaling_governor", reg, sizeof reg);
+    lire_ligne(SYS_CPU "/cpu0/cpufreq/energy_performance_preference", pref, sizeof pref);
+    journal("processeur : %s ; %ld MHz au plus, permis %ld ; regulateur %s%s%s", modele, cpuF.maxi / 1000, cpu_max("scaling_max_freq") / 1000,
+            reg, pref[0] ? ", preference " : "", pref);
+}
+static void cpu_suivre(int app) {                         /* à chaque image ; parle une fois, après 10 s */
+    int n = __atomic_load_n(&cpuF.n, __ATOMIC_ACQUIRE);
+    if (n < 5 || cpuF.dit) return;
+    long mhz = __atomic_load_n(&cpuF.somme, __ATOMIC_RELAXED) / n, part = 100 * mhz / (cpuF.maxi / 1000);
+    cpuF.dit = 1;
+    journal("processeur pendant l'animation : %ld MHz en moyenne sur 10 s, %ld %% du maximum", mhz, part);
+    if (part >= 65) return;
+    journal("ATTENTION : le profil d'energie ralentit le processeur, donc l'animation. Sous Trinity : choisir le profil "
+            "Performance (icone de la prise ou de la batterie, barre des taches)");
+    if (app) rendu_annoncer("Processeur ralenti par le profil d'\xc3\xa9nergie : moins d'images par seconde (voir journal.txt)");
 }
 
 /* ---------------------------------------------------------------- arrêt propre (SIGTERM, SIGINT, SIGHUP) */
@@ -463,6 +526,7 @@ int main(int argc, char **argv) {
         }
     }
     journal_pilotes();
+    cpu_depart();
     if (!charger_glx()) { relancer_logiciel(argv, "GLX indisponible"); return SORTIE_GRAPHIQUE; }
     int attr[] = { GLX_X_RENDERABLE, True, GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT, GLX_RENDER_TYPE, GLX_RGBA_BIT,
                    GLX_X_VISUAL_TYPE, GLX_TRUE_COLOR, GLX_RED_SIZE, 8, GLX_GREEN_SIZE, 8, GLX_BLUE_SIZE, 8,
@@ -565,6 +629,8 @@ int main(int argc, char **argv) {
     journal("rendu pret en %.1f s ; fenetre %dx%d", pf_secondes() - tCreer, W, H);
 
     /* ---------- boucle */
+    pthread_t fil;
+    if (cpuF.maxi > 0 && pthread_create(&fil, 0, cpu_fil, 0) == 0) pthread_detach(fil);       /* r29 : fréquence du processeur */
     double debut = pf_secondes(), prochaine = debut, tErreurs = debut;
     long images = 0;
     int code = SORTIE_OK, erreursGL = 0;
@@ -605,6 +671,7 @@ int main(int argc, char **argv) {
                 if (e == GL_OUT_OF_MEMORY || e == GL_CONTEXT_LOST) { code = SORTIE_GPU; arreter = 1; break; }
             }
         }
+        cpu_suivre(app);
         if (duree > 0 && t - debut >= duree) break;
         double iv = rendu_intervalle();               /* plafond d'images par seconde (réglage, 30 par défaut) */
         if (iv > 0) {
@@ -615,6 +682,7 @@ int main(int argc, char **argv) {
         }
     }
     double tt = pf_secondes() - debut;
+    if (cpuF.n) journal("processeur : %ld MHz en moyenne pendant toute l'animation (au plus %ld)", cpuF.somme / cpuF.n, cpuF.maxi / 1000);
     journal("fin : %ld images en %.0f s (%.1f i/s), code %d", images, tt, tt > 0 ? images / tt : 0.0, code);
     rendu_detruire();
     glx.makeCurrent(dpy, None, 0);

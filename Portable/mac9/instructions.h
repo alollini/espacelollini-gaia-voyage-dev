@@ -20,6 +20,8 @@ void instr_preparer(const Instr *t);        /* opérandes, VSCR (NJ) selon la va
 void instr_finir(void);                     /* FPSCR et VSCR rendus tels qu'au lancement */
 void instr_sauver(void);                    /* au lancement : FPSCR et VSCR d'origine */
 unsigned long instr_vide(long n);           /* la boucle seule (mtctr, bdnz) */
+extern unsigned long instr_etat;            /* r29 : si non nul, remplace le FPSCR dans l'empreinte (résultat seul) */
+unsigned long instr_fpscr(void);
 extern int instr_altivec;                        /* 1 si le processeur a AltiVec (rempli par banc_sss.c) */
 
 #endif

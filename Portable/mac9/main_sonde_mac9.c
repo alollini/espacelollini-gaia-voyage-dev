@@ -474,6 +474,7 @@ static unsigned long qd_pict(long n) {
 static int qd_preparer(void) {
     int x, y, k;
     unsigned long g = 77;
+    if (pict) return 1;                                        /* r29 : déjà fait (NIVEAU, puis l'animation) */
     SetRect(&r256, 0, 0, 256, 256); SetRect(&r384, 0, 0, 384, 384); SetRect(&r128, 64, 64, 192, 192);
     gqs = nouveau(256, 256, 32); gq = nouveau(256, 256, 32); gqg = nouveau(384, 384, 32); gq8 = nouveau(256, 256, 8);
     rgA = NewRgn(); rgB = NewRgn(); rgC = NewRgn();
@@ -546,6 +547,15 @@ int pf_essais(const Essai **l) {
     *l = liste;
     return n;
 }
+
+/* r29 : les essais de l'animation que NIVEAU reprend tels quels (essai_niveau.c) */
+int sonde_68k_pret(void) { return preparer_68k(); }
+int sonde_qd_pret(void) { return qd_preparer(); }
+unsigned long sonde_crc_68k(long n) { return e_crc_68k(n); }
+unsigned long sonde_crc_ppc(long n) { return e_crc_ppc(n); }
+unsigned long sonde_mixed_mode(long n) { return e_appels(n); }
+unsigned long sonde_qd_texte(long n) { return qd_texte(n); }
+double sonde_qd_texte_car(void) { return 2.0 * (double)CHAINE[0]; }
 
 /* fres et frsqrte : estimations du processeur (absentes du 601) ; leur précision varie d'un modèle à l'autre */
 unsigned long emp_fres(void) {               /* 0.18 : aussi appelée par le banc */
@@ -707,14 +717,16 @@ static void sans_catalogue(void) {
    essai, récrite sur place quand l'essai finit. Pendant l'exécution, « Gaia etat.txt » dit l'essai en cours : s'il
    est encore là au lancement suivant, il y a eu arrêt brutal ; l'essai fautif est décoché d'office et les
    circonstances vont dans le nouveau journal. À la fin normale il ne reste que le journal. */
+int niveau_essai(WindowPtr fenetre, char *verdict);          /* essai_niveau.c : r29, SSS et PP au même niveau */
 int rave_essai(WindowPtr fenetre, Texte *t, char *verdict);   /* essai_rave.c */
 int ravecheck_essai(WindowPtr fenetre, char *verdict);        /* essai_ravecheck.c : RaveCheck 1 du fil SSS */
 long sonde_sss_essai(char *verdict);                          /* essai_sonde_sss.c : la Sonde 1.4 du fil SSS */
 int banc_sss_rates(void);
 double banc_sss_mhz(void);
-enum { E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_VISUEL, NESSAIS };
-static const char *e_titre[NESSAIS] = {"THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "VISUEL"};
+enum { E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_VISUEL, NESSAIS };
+static const char *e_titre[NESSAIS] = {"NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "VISUEL"};
 static const char *e_case[NESSAIS] = {
+    "Niveau : 30 mesures pour comparer deux machines (30 s)",
     "Théière : les moteurs RAVE, images par seconde (10 s)",
     "RaveCheck : 18 scènes par chaque moteur RAVE (30 s)",
     "Animation, et essais pendant l'animation (3 min)",
@@ -722,7 +734,7 @@ static const char *e_case[NESSAIS] = {
     "Banc graphique : QuickDraw, DrawSprocket, OpenGL (5 min)",
     "Sonde de SSS : 21 684 cas d'instructions (journal lourd)",
     "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
-static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1};
+static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1};
 #define GAIA_ETAT "Gaia etat.txt"
 
 static void heure(Texte *t) {
@@ -781,10 +793,11 @@ static int fautif_lire(void) {        /* l'essai en cours quand le lancement pr�
     return n > 0 && trouve < 0 ? NESSAIS : trouve;            /* NESSAIS : arrêt brutal, essai inconnu */
 }
 
-/* La fenêtre du lancement. Rend 1 (Lancer) ou 0 (Quitter). Bouton par défaut à droite, l'autre à sa gauche. */
+/* La fenêtre du lancement. Rend 1 (Lancer) ou 0 (Quitter). Bouton par défaut à droite, l'autre à sa gauche. r29 : à
+   part, à gauche, « Niveau seul » : l'essai de 30 s sans avoir à décocher les autres. */
 static int cases(int fautif) {
     WindowPtr w;
-    ControlHandle c[NESSAIS], lancer, sortir;
+    ControlHandle c[NESSAIS], lancer, sortir, niveau;
     Rect r;
     Str255 p;
     int i, haut = 44 + NESSAIS * 24 + (fautif >= 0 ? 44 : 0) + 56, reponse = -1;
@@ -802,6 +815,8 @@ static int cases(int fautif) {
     lancer = NewControl(w, &r, "\pLancer", true, 0, 0, 1, pushButProc, 100);
     SetRect(&r, 470 - 16 - 90 - 14 - 90, (short)(haut - 36), 470 - 16 - 90 - 14, (short)(haut - 16));
     sortir = NewControl(w, &r, "\pQuitter", true, 0, 0, 1, pushButProc, 101);
+    SetRect(&r, 16, (short)(haut - 36), 16 + 150, (short)(haut - 16));
+    niveau = NewControl(w, &r, "\pNiveau seul (30 s)", true, 0, 0, 1, pushButProc, 102);
     InitCursor();
     while (reponse < 0) {
         EventRecord ev;
@@ -850,6 +865,10 @@ static int cases(int fautif) {
                 if (FindControl(pt, w, &touche) && touche && TrackControl(touche, pt, 0)) {
                     if (touche == lancer) reponse = 1;
                     else if (touche == sortir) reponse = 0;
+                    else if (touche == niveau) {
+                        for (i = 0; i < NESSAIS; i++) SetControlValue(c[i], (short)(i == E_NIVEAU));
+                        reponse = 1;
+                    }
                     else SetControlValue(touche, (short)!GetControlValue(touche));
                 }
             }
@@ -905,6 +924,8 @@ int main(void) {
         t_init(&t, 3000);
         t_ajout(&t, "Gaia " GV_VERSION " - journal "); t_ajout(&t, mac9_journal); t_ajout(&t, " - lance a "); heure(&t); t_ligne(&t, "");
         if (mac9_sssi(sssi, 201)) { t_ajout(&t, "SSSi : "); t_ligne(&t, sssi); }
+        else if (mac9_identite(sssi, 201)) { t_ajout(&t, "Emulateur : "); t_ligne(&t, sssi); }
+        else if (mac9_classic(sssi, 24)) { t_ajout(&t, "SSSi : absent ; Classic dans Mac OS X "); t_ligne(&t, sssi[0] ? sssi : "(version illisible)"); }
         else t_ligne(&t, "SSSi : absent (vrai Mac, ou autre emulateur)");
         t_ajout(&t, "Journal et etat : "); t_ligne(&t, mac9_sortie);
         t_ajout(&t, "Essais coches :");
@@ -955,7 +976,11 @@ int main(void) {
         v.n = 0;
         partie(e_titre[e]);
         t0 = pf_secondes();
-        if (e == E_THEIERE) {
+        if (e == E_NIVEAU) {
+            char verdict[100];
+            niveau_essai(fen, verdict);
+            t_ajout(&v, verdict);
+        } else if (e == E_THEIERE) {
             char verdict[100];
             pf_message("Théière : les moteurs RAVE, une seconde par mesure…");
             t_init(&t, 6000);
@@ -1012,6 +1037,14 @@ int main(void) {
         tout_redessiner();
     }
     mac9_effacer(GAIA_ETAT);              /* fin normale : il ne reste que le journal */
+    if (!e_coche[E_VISUEL] && !automatique && !quitter) {      /* r29 : sans le visuel, le programme se fermait sans un mot */
+        Texte t;
+        t_init(&t, 200);
+        t_ajout(&t, "Fini. Journal : "); t_ajout(&t, mac9_journal); t_ajout(&t, "   (un clic, ou la touche q, pour quitter)");
+        pf_message(t.b);
+        pf_free(t.b);
+        while (!pf_interrompu()) { LONGINT x; Delay(6, &x); }
+    }
     sortie(1, "essais finis, avant le nettoyage");
     banc_sss_nettoyer();                  /* tâches, FPSCR, VSCR, fichiers temporaires : rendus quoi qu'il arrive */
     sortie(2, "nettoyage fait (taches, FPSCR, VSCR, fichiers temporaires)");

@@ -66,6 +66,11 @@ static QAVGouraud sg[TH_MAX_S];
 static QAVTexture st[TH_MAX_S];
 static unsigned long damier[64 * 64];
 
+/* r29, essai NIVEAU : le mode direct avec texture seulement, une seconde par moteur ; les deux nombres gardés */
+static int rapide = 0;
+static double ipsLogiciel = 0.0, ipsAutre = 0.0;
+static char nomAutre[64];
+
 /* L'essai. Écrit ses lignes dans t ; rend le nombre de mesures faites, et dans « verdict » (au moins 100 caractères)
    une ligne pour le résumé. */
 int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
@@ -100,18 +105,19 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
     zone = z;
     OffsetRect(&zone, (short)(((**gd).gdRect.right - (**gd).gdRect.left - LARGEUR) / 2),
                (short)(((**gd).gdRect.bottom - (**gd).gdRect.top - HAUTEUR) / 2));     /* dans l'écran, et dans la fenêtre plein écran */
-    if (NewGWorld(&gw, 32, &z, 0, 0, 0) != noErr || !gw || !LockPixels(GetGWorldPixMap(gw))) {
+    if (!rapide && (NewGWorld(&gw, 32, &z, 0, 0, 0) != noErr || !gw || !LockPixels(GetGWorldPixMap(gw)))) {
         if (gw) DisposeGWorld(gw);
         gw = 0;
         t_ligne(t, "Mode fenetre : pas de memoire pour l'image (saute).");
     }
     for (i = 0; i < 64; i++) for (k = 0; k < 64; k++) damier[i * 64 + k] = (((i >> 3) + (k >> 3)) & 1) ? 0x00FFFFFFUL : 0x00808CB8UL;
     th_construire();
-    for (mode = 0; mode < 2 && !pf_interrompu(); mode++) {
+    for (mode = rapide; mode < 2 && !pf_interrompu(); mode++) {
         QADevice app;
         void *moteurs[MOTEURS_MAX];
         char noms[MOTEURS_MAX][64];
         long options[MOTEURS_MAX];
+        int apple[MOTEURS_MAX];                      /* le moteur logiciel d'Apple : vendeur 0, moteur 0 */
         int n = 0;
         void *m;
         const char *nomMode = mode ? "direct" : "fenetre";
@@ -131,6 +137,7 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
             moteurs[n] = m; options[n] = 0;
             gestalt(m, 0, &options[n]); gestalt(m, 1, &rapides); gestalt(m, 2, &vendeur); gestalt(m, 3, &ident);
             gestalt(m, 4, &revision); gestalt(m, 7, &memoire);
+            apple[n] = vendeur == 0 && ident == 0;
             nom[0] = 0;
             if (gestalt(m, 5, &l) == 0 && l > 0 && l < 250) gestalt(m, 6, nom);
             nom[259] = 0;
@@ -180,7 +187,7 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
                 errTex = texNeuve(moteurs[k], 0, 3 /* kQAPixel_RGB32 */, &im, &tx);
                 if (!errTex && tx) { if (texDetacher) texDetacher(moteurs[k], tx); texture = tx; }
             }
-            for (tex = 0; tex < 2 && !pf_interrompu(); tex++) {
+            for (tex = rapide; tex < 2 && !pf_interrompu(); tex++) {
                 double t0 = pf_secondes(), d;
                 long images = 0;
                 t_ajout(t, "TEST rave."); t_ajout(t, nomMode); t_ajout(t, ".moteur"); t_entier(t, k + 1);
@@ -226,6 +233,8 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
                     t_reel(t, ips, 1); t_ajout(t, " images/s CRC=00000000 NS="); t_reel(t, d * 1.0e9 / (double)images, 1);
                     t_ajout(t, " ; "); t_ligne(t, noms[k]);
                     mesures++;
+                    if (apple[k]) { if (ips > ipsLogiciel) ipsLogiciel = ips; }
+                    else if (ips > ipsAutre) { ipsAutre = ips; for (i = 0; i < 63 && noms[k][i]; i++) nomAutre[i] = noms[k][i]; nomAutre[i] = 0; }
                     if (ips > meilleur) { meilleur = ips; for (i = 0; i < 63 && noms[k][i]; i++) meilleurNom[i] = noms[k][i]; meilleurNom[i] = 0; }
                 }
             }
@@ -249,4 +258,20 @@ int rave_essai(WindowPtr fen, Texte *t, char *verdict) {
     verdict[i] = 0;
     pf_free(v.b);
     return mesures;
+}
+
+/* r29, essai NIVEAU : images par seconde de la théière texturée, à l'écran : le moteur logiciel d'Apple, et le meilleur
+   des autres (celui de l'émulateur, ou de la carte) ; 0 : pas de tel moteur. « nom » (64 caractères) : cet autre. */
+void rave_niveau(WindowPtr fen, double *logiciel, double *autre, char *nom) {
+    char verdict[100];
+    Texte t;
+    int i;
+    rapide = 1; ipsLogiciel = 0.0; ipsAutre = 0.0; nomAutre[0] = 0;
+    t_init(&t, 4000);
+    rave_essai(fen, &t, verdict);
+    pf_free(t.b);
+    rapide = 0;
+    *logiciel = ipsLogiciel; *autre = ipsAutre;
+    for (i = 0; i < 63 && nomAutre[i]; i++) nom[i] = nomAutre[i];
+    nom[i] = 0;
 }

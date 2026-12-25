@@ -1,0 +1,248 @@
+/* Sonde 68k 1 — l'application 68k (68020 au moins, System 7.1 à Mac OS 9.2) : ORCHESTRE 005, 25 déc. 2026.
+   Elle tourne partout où tourne du code 68k de Mac : Basilisk II, SSS avec et sans DR ou traduction directe, Classic,
+   un vrai Mac. Un seul essai (bouton Lancer), un seul journal, au format de la sonde de SSS (compare.py le lit tel quel).
+   Réutilise de Gaia : le journal, les volumes, l'identité de l'émulateur (../mac9/commun_mac9.c). */
+#include "../mac9/commun_mac9.h"
+#include "coeur68k.h"
+#include "vitesse68k.h"
+
+#define VERSION68 "1"
+#define ETAT "Sonde68k etat.txt"       /* le groupe en cours : s'il est encore là au lancement suivant, il a planté */
+#define LARG 460
+#define HAUT 172
+
+static WindowPtr w;
+static ControlHandle bLancer, bQuitter;
+static char ligne[2][160];             /* les deux lignes d'état */
+static int arrete = 0;
+
+/* ------------------------------------------------------------------ la fenêtre */
+static void copier_texte(char *d, const char *s) { int i = 0; while (s[i] && i < 159) { d[i] = s[i]; i++; } d[i] = 0; }
+static void etat_dessiner(void) {
+    Rect r;
+    Str255 p;
+    int i;
+    SetPort((GrafPtr)w);
+    SetRect(&r, 0, 76, LARG, 124);
+    EraseRect(&r);
+    TextFont(0); TextSize(12);
+    for (i = 0; i < 2; i++) { MoveTo(16, (short)(92 + 20 * i)); pascal_mac(ligne[i], p); DrawString(p); }
+}
+static void etat(const char *a, const char *b) {
+    if (a) copier_texte(ligne[0], a);
+    copier_texte(ligne[1], b ? b : "");
+    etat_dessiner();
+}
+static void dessiner(void) {
+    Str255 p;
+    Rect b;
+    SetPort((GrafPtr)w);
+    EraseRect(&((GrafPtr)w)->portRect);
+    TextFont(0); TextSize(12); TextFace(0);
+    MoveTo(16, 26); pascal_mac("Le processeur 68k de cette machine calcule-t-il juste ? À quelle vitesse ?", p); DrawString(p);
+    MoveTo(16, 46); pascal_mac("Un seul essai, d'une à deux minutes au plus ; un seul journal.", p); DrawString(p);
+    etat_dessiner();
+    DrawControls(w);
+    if ((**bLancer).contrlVis) {
+        b = (**bLancer).contrlRect;
+        InsetRect(&b, -4, -4); PenSize(3, 3); FrameRoundRect(&b, 16, 16); PenNormal();
+    }
+}
+/* un événement ; rend 1 (Lancer), 2 (Quitter ou Arrêter), 0 (rien) */
+static int evenement(long attente) {
+    EventRecord ev;
+    if (!WaitNextEvent(everyEvent, &ev, attente, 0)) return 0;
+    if (ev.what == updateEvt) {
+        BeginUpdate((WindowPtr)ev.message);
+        if ((WindowPtr)ev.message == w) dessiner();
+        EndUpdate((WindowPtr)ev.message);
+    } else if (ev.what == keyDown) {
+        char k = (char)(ev.message & charCodeMask);
+        if ((k == 0x0D || k == 0x03) && (**bLancer).contrlVis) return 1;
+        if (k == 0x1B || ((ev.modifiers & cmdKey) && (k == '.' || k == 'q' || k == 'Q' || k == 'w' || k == 'W'))) return 2;
+    } else if (ev.what == mouseDown) {
+        WindowPtr ou;
+        short part = FindWindow(ev.where, &ou);
+        if (part == inSysWindow) SystemClick(&ev, ou);
+        else if (ou != w) return 0;
+        else if (part == inDrag) DragWindow(w, ev.where, &qd.screenBits.bounds);
+        else if (part == inGoAway) { if (TrackGoAway(w, ev.where)) return 2; }
+        else if (part == inContent) {
+            ControlHandle c = 0;
+            Point pt = ev.where;
+            SetPort((GrafPtr)w);
+            GlobalToLocal(&pt);
+            if (FindControl(pt, w, &c) && c && TrackControl(c, pt, 0)) return c == bLancer ? 1 : 2;
+        }
+    }
+    return 0;
+}
+
+/* ------------------------------------------------------------------ ce que le cœur demande */
+static const char *nomGroupe = "";
+static long faits, total;
+void s68_sortie(const char *t, long n) { mac9_journal_ajouter(t, n); }
+/* _HWPriv, sélecteur 9 (FlushCodeCacheRange) : seulement cette plage, les traductions du reste survivent ; sinon tout */
+static short plage_neuve(void *p, long n) {
+    register long d0 __asm__("d0") = 9;
+    register void *a0 __asm__("a0") = p;
+    register long a1 __asm__("a1") = n;
+    __asm__ volatile (".short 0xA098" : "+d"(d0), "+a"(a0), "+a"(a1) : : "d1", "d2", "cc", "memory");
+    return (short)d0;
+}
+static int hwpriv = 0;                  /* _HWPriv existe */
+void s68_code_neuf(void *p, long n) { if (!hwpriv || plage_neuve(p, n) != noErr) FlushCodeCache(); }
+u32 s68_us(void) { return (u32)mac9_us(); }
+int s68_arret(void) {
+    Texte t;
+    t_init(&t, 120);
+    t_ajout(&t, "Groupe "); t_ajout(&t, nomGroupe); t_ajout(&t, " : "); t_entier(&t, faits); t_ajout(&t, " cas sur "); t_entier(&t, total);
+    etat(0, t.b);
+    pf_free(t.b);
+    faits += 128;
+    if (evenement(0) == 2) arrete = 1;
+    return arrete;
+}
+
+/* ------------------------------------------------------------------ les vitesses */
+static void vitesses(void) {
+    const Vitesse *l;
+    int n = v68_liste(&l), i, r;
+    unsigned char *m = (unsigned char *)pf_alloc(65536 + 16);
+    Texte t;
+    if (!m) return;
+    v68_preparer((unsigned char *)(((unsigned long)m + 15) & ~15ul));
+    t_init(&t, 400);
+    for (i = 0; i < n && !arrete; i++) {
+        u32 tours = 1000, s = 0, juste = l[i].f(1000), t0, meilleur = 0xffffffffu;
+        etat("Vitesses…", l[i].nom);
+        for (;;) {                                                       /* combien de tours pour un quart de seconde ? */
+            t0 = s68_us(); l[i].f(tours); s = s68_us() - t0;
+            if (s >= 20000 || tours > 200000000u) break;
+            tours *= s < 2000 ? 8 : 2;
+        }
+        tours = (u32)((double)tours * 250000.0 / (double)(s ? s : 1));
+        for (r = 0; r < 3; r++) { t0 = s68_us(); l[i].f(tours); s = s68_us() - t0; if (s && s < meilleur) meilleur = s; }
+        t_ajout(&t, "bm "); t_ajout(&t, l[i].nom); t_ajout(&t, " ");
+        t_reel(&t, (double)l[i].instr * (double)tours / (double)meilleur, 1); t_ajout(&t, " MIPS");
+        if (l[i].octets) { t_ajout(&t, " "); t_reel(&t, (double)l[i].octets * (double)tours / (double)meilleur, 1); t_ajout(&t, " Mo/s"); }
+        t_ajout(&t, juste == l[i].attendu ? " juste" : " FAUX"); t_ajout(&t, " ; "); t_ligne(&t, l[i].quoi);
+        mac9_journal_ajouter(t.b, t.n);
+        t.n = 0;
+        if (evenement(0) == 2) arrete = 1;
+    }
+    pf_free(t.b);
+    pf_free(m);
+}
+
+/* ------------------------------------------------------------------ programme */
+static void ligne_gestalt(Texte *t) {
+    static const struct { long s; const char *nom; } S[] = {{0x70726F63, "proc"}, {0x63707574, "cput"}, {0x73797361, "sysa"}, {0x6D616368, "mach"},
+        {0x73797376, "sysv"}, {0x66707520, "fpu"}, {0x6D6D7520, "mmu"}, {0x766D2020, "vm"}, {0x62626F78, "bbox"}};
+    static const char h[] = "0123456789abcdef";
+    int i, k;
+    t_ajout(t, "# gestalt");
+    for (i = 0; i < (int)(sizeof S / sizeof S[0]); i++) {
+        long v = 0;
+        char x[10];
+        if (Gestalt(S[i].s, &v) != noErr) continue;
+        t_ajout(t, " "); t_ajout(t, S[i].nom); t_ajout(t, "=");
+        for (k = 0; k < 8; k++) x[k] = h[v >> (28 - 4 * k) & 15];
+        x[8] = 0;
+        t_ajout(t, x);
+    }
+    t_ligne(t, "");
+}
+static int fini(const char *a, const char *b) {                              /* un dernier mot, puis Quitter */
+    HideControl(bLancer);
+    InvalRect(&((GrafPtr)w)->portRect);
+    etat(a, b);
+    while (evenement(30) != 2) ;
+    return 0;
+}
+
+int main(void) {
+    Rect r;
+    Handle h;
+    const S68Groupe *g;
+    unsigned char *memoire, *etatLu = 0;
+    long v = 0, n, instables = 0, pileBasse;
+    int k, i, saute = -1, e;
+    Texte t;
+    volatile long *StkLowPt = (volatile long *)0x110;
+    __asm__ volatile ("" : "+a"(StkLowPt));
+    mac9_demarrer();
+    SetRect(&r, 0, 0, LARG, HAUT);
+    OffsetRect(&r, (short)((qd.screenBits.bounds.right - LARG) / 2), (short)((qd.screenBits.bounds.bottom - HAUT) / 3));
+    w = NewWindow(0, &r, "\pSonde 68k " VERSION68, true, noGrowDocProc, (WindowPtr)-1L, true, 0);
+    if (!w) return 1;
+    SetPort((GrafPtr)w);
+    SetRect(&r, LARG - 16 - 90, HAUT - 36, LARG - 16, HAUT - 16);
+    bLancer = NewControl(w, &r, "\pLancer", true, 0, 0, 1, pushButProc, 1);
+    SetRect(&r, LARG - 16 - 90 - 14 - 90, HAUT - 36, LARG - 16 - 90 - 14, HAUT - 16);
+    bQuitter = NewControl(w, &r, "\pQuitter", true, 0, 0, 1, pushButProc, 2);
+    InitCursor();
+    if (Gestalt(0x70726F63 /* 'proc' */, &v) != noErr || v < 3) return fini("Il faut un processeur 68020 au moins.", 0);
+    if (Gestalt(0x66707520 /* 'fpu ' */, &v) == noErr && v > 0) s68_fpu = 1;
+    hwpriv = GetOSTrapAddress(0xA098) != GetToolTrapAddress(0xA89F);     /* A89F : « trap absent » */
+    h = Get1Resource('GV68', 128);
+    memoire = (unsigned char *)pf_alloc(S68_MEMOIRE);
+    if (!h || !memoire) return fini("Pas assez de mémoire (il faut 1 500 Ko).", 0);
+    HLock(h);
+    total = s68_ouvrir((const u8 *)*h, GetHandleSize(h), memoire);
+    if (total <= 0) return fini("Les cas d'essai de l'application sont abîmés.", "La copier de nouveau.");
+    k = s68_groupes(&g);
+    n = pf_lire(ETAT, &etatLu);                                          /* arrêt brutal la dernière fois ? */
+    if (n > 0 && etatLu) for (i = 0; i < k; i++) {
+        const char *q = g[i].nom;
+        long j = 0;
+        while (*q && j < n && (char)etatLu[j] == *q) { q++; j++; }
+        if (!*q && (j == n || etatLu[j] < 32)) saute = i;
+    }
+    if (etatLu) pf_free(etatLu);
+    t_init(&t, 1500);
+    if (saute >= 0) { t_ajout(&t, "La dernière fois : arrêt brutal pendant le groupe "); t_ajout(&t, g[saute].nom); etat(t.b, "Ce groupe sera sauté."); }
+    else etat("Le journal ira dans le dossier debug du volume Unix,", "ou à côté de l'application.");
+    for (e = 0; !e; ) e = evenement(30);
+    if (e == 2) return 0;
+    HideControl(bLancer);
+    SetControlTitle(bQuitter, "\pArr\x90ter");
+    InvalRect(&((GrafPtr)w)->portRect);
+    mac9_prefixe = "68k";
+    mac9_journal_nommer(0);
+    t.n = 0;
+    t_ligne(&t, "# ShapeShift Probe 68k " VERSION68 ".0");
+    t_ligne(&t, "# Sonde 68k " VERSION68 " (Gaia " GV_VERSION "), Espace Lollini ; se compare avec compare.py (Portable/sonde68k)");
+    mac9_entete(&t);
+    ligne_gestalt(&t);
+    t_ajout(&t, "# caches : "); t_ligne(&t, hwpriv ? "FlushCodeCacheRange, sinon FlushCodeCache" : "FlushCodeCache");
+    t_ajout(&t, "# start cases="); t_entier(&t, total); t_ajout(&t, " crc=");
+    { char x[9]; u32 c = s68_crc(); for (i = 0; i < 8; i++) x[i] = "0123456789abcdef"[c >> (28 - 4 * i) & 15]; x[8] = 0; t_ajout(&t, x); }
+    t_ajout(&t, " passages="); t_entier(&t, 2 + S68_CHAUD); t_ligne(&t, "");
+    if (saute >= 0) { t_ajout(&t, "# groupe saute (arret brutal la derniere fois) : "); t_ligne(&t, g[saute].nom); }
+    mac9_journal_ajouter(t.b, t.n);
+    vitesses();
+    for (i = 0; i < k && !arrete; i++) {
+        long x;
+        if (i == saute) { faits += (long)g[i].nombre; continue; }
+        nomGroupe = g[i].nom;
+        etat("Les cas…", nomGroupe);
+        { char nom[16]; int j = 0; while (nomGroupe[j]) { nom[j] = nomGroupe[j]; j++; } nom[j++] = '\n'; pf_ecrire(ETAT, nom, j); }
+        /* pendant les cas, A7 est dans un bloc à nous : le système, qui 60 fois par seconde vérifie que la pile ne touche
+           pas la zone d'application, y verrait un débordement ; StkLowPt = 0 l'en dispense (comme le Thread Manager) */
+        pileBasse = *StkLowPt; *StkLowPt = 0;
+        x = s68_groupe(i);
+        *StkLowPt = pileBasse;
+        if (x > 0) instables += x;
+    }
+    t.n = 0;
+    t_ajout(&t, "# instables="); t_entier(&t, instables); t_ligne(&t, arrete ? " ; ARRETE par l'utilisateur" : "");
+    t_ligne(&t, "# done");
+    mac9_journal_ajouter(t.b, t.n);
+    mac9_effacer(ETAT);
+    t.n = 0;
+    t_ajout(&t, arrete ? "Arrêté. Journal : " : "Fini. Journal : "); t_ajout(&t, mac9_journal);
+    SetControlTitle(bQuitter, "\pQuitter");
+    fini(t.b, instables ? "Des cas donnent des résultats qui changent : voir le journal." : arrete ? "" : "Aucun résultat ne change d'un passage à l'autre.");
+    return 0;
+}

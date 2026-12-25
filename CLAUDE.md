@@ -23,8 +23,9 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r27 publiée le 21 déc. (et donnees-2). r28 en cours (pas publiée ; `docs/manual.txt` § 9, 23 déc.) : Linux sur HD 4000,
-  économiseur sous Catalina, trous noirs, ciel fin dans MINIMAL. Sous Mac OS 9 : UN programme d'essai en un
+- État : r28 publiée le 24 déc. (et donnees-2). r29 dans main, pas publiée (`docs/manual.txt` § 2 et § 11, 25 déc.) : essai
+  NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
+  fréquence du processeur au journal de Linux. Sous Mac OS 9 : UN programme d'essai en un
   seul fichier, `Gaia_rNN.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
   à la fin) ; étapes 1 et 2 livrées le 21 déc., lancées sous SSS r74 (THEIERE, RAVECHECK, VISUEL : bon) : sept essais, dont la Sonde 1.4 et RaveCheck de SSS (copies
   intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau (`docs/manual.txt` § 9, FILS.txt). Linux : une application,
@@ -34,9 +35,9 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 
-- Au début du tour : lire `docs/threads.txt` du dépôt public alollini/ShapeShiftShaver
-  (fil SSS) et répondre ici à tout ce qui y est OUVERT pour Gaia.
-- À la fin du tour : noter dans `FILS.txt` (racine de ce dépôt) les demandes à SSS et ce qui
+- Au début du tour : lire `docs/threads.txt` des dépôts publics alollini/ShapeShiftShaver (SSS)
+  et alollini/Ptolemy-Ports (PP), et répondre ici à tout ce qui y est OUVERT pour Gaia.
+- À la fin du tour : noter dans `FILS.txt` (racine de ce dépôt) les demandes à SSS et à PP, et ce qui
   change pour lui (version de la sonde, format du journal, Gestalt, réglage), puis pousser
   avec le reste.
 - Format : `AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]`,

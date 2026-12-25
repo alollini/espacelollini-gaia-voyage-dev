@@ -15,6 +15,7 @@ long dirApp = 0;
 short volSortie = 0;
 long dirSortie = 0;
 const char *mac9_sortie = "a cote de l'application";
+static short volUnix = 0;              /* r29 : le volume « Unix » de l'émulateur (0 : aucun) */
 int altivec = 0;
 long typeProcesseur = 0;
 
@@ -48,6 +49,7 @@ void mac9_demarrer(void) {
             if (nomv[0] == 4 && (nomv[1] | 32) == 'u' && (nomv[2] | 32) == 'n' && (nomv[3] | 32) == 'i' && (nomv[4] | 32) == 'x') {
                 short vol = pb.volumeParam.ioVRefNum;
                 HParamBlockRec d;
+                volUnix = vol;
                 CInfoPBRec c;
                 Str255 nd;
                 long dir = 0;
@@ -163,7 +165,16 @@ void *pf_alloc(unsigned long n) { return (void *)NewPtr((Size)n); }
 void pf_free(void *p) { if (p) DisposePtr((Ptr)p); }
 /* horloge : Microseconds (InterfaceLib), déclarée ici : les en-têtes libres de Retro68 ne l'ont pas */
 typedef struct { unsigned long hi, lo; } Micro64;
+#ifdef __m68k__                                                 /* r29 : Sonde 68k : le trap lui-même (A0 : poids fort, D0 : poids faible) */
+static void Microseconds(Micro64 *t) {
+    register unsigned long bas __asm__("d0"), haut __asm__("a0");
+    __asm__ volatile (".short 0xA193" : "=d"(bas), "=a"(haut) : : "d1", "d2", "a1", "cc", "memory");
+    t->hi = haut; t->lo = bas;
+}
+#else
 extern pascal void Microseconds(Micro64 *t);
+#endif
+unsigned long mac9_us(void) { Micro64 t; Microseconds(&t); return (unsigned long)t.lo; }
 double pf_secondes(void) {
     Micro64 w;
     Microseconds(&w);
@@ -229,6 +240,99 @@ int mac9_sssi(char *e, int max) {
     return k > 0;
 }
 
+/* r29 : le début d'un fichier (au plus max - 1 octets, terminé par un nul) ; 0 s'il n'existe pas */
+static int lire_debut(short vol, ConstStr255Param nom, char *d, long max) {
+    FSSpec s;
+    short ref;
+    long n = max - 1;
+    OSErr e;
+    d[0] = 0;
+    if (FSMakeFSSpec(vol, 2 /* la racine */, nom, &s) != noErr || FSpOpenDF(&s, fsRdPerm, &ref) != noErr) return 0;
+    e = FSRead(ref, &n, d);
+    FSClose(ref);
+    if ((e != noErr && e != eofErr) || n < 0) n = 0;
+    d[n] = 0;
+    return n > 0;
+}
+/* r29 : Classic (Mac OS 9 dans Mac OS X) : Gestalt 'bbox', bit 0. La version de Mac OS X : SystemVersion.plist, que
+   Classic voit sur le disque de démarrage de Mac OS X. */
+int mac9_classic(char *macosx, int max) {
+    long v = 0;
+    short i;
+    int k = 0;
+    macosx[0] = 0;
+    if (Gestalt(0x62626F78 /* 'bbox' */, &v) != noErr || !(v & 1)) return 0;
+    for (i = 1; i < 40 && !k; i++) {
+        HParamBlockRec pb;
+        Str255 nomv;
+        static char t[1024];
+        const char *p;
+        pb.volumeParam.ioCompletion = 0; pb.volumeParam.ioNamePtr = nomv; pb.volumeParam.ioVRefNum = 0; pb.volumeParam.ioVolIndex = i;
+        if (PBHGetVInfoSync(&pb) != noErr) break;
+        if (!lire_debut(pb.volumeParam.ioVRefNum, "\p:System:Library:CoreServices:SystemVersion.plist", t, sizeof t)) continue;
+        for (p = t; *p; p++) {
+            static const char cle[] = "ProductVersion</key>";
+            int j = 0;
+            while (cle[j] && p[j] == cle[j]) j++;
+            if (cle[j]) continue;
+            for (p += j; *p && !(*p >= '0' && *p <= '9'); p++) ;
+            while (k < max - 1 && ((*p >= '0' && *p <= '9') || *p == '.')) macosx[k++] = *p++;
+            break;
+        }
+        macosx[k] = 0;
+    }
+    return 1;
+}
+int mac9_identite(char *e, int max) {
+    static char t[256];
+    int k = 0;
+    if (mac9_sssi(e, max)) return 1;
+    e[0] = 0;
+    if (!volUnix || !lire_debut(volUnix, "\p:Ptolemy-Ports.txt", t, sizeof t)) return 0;
+    if (t[0] != 'P' || t[1] != 't' || t[2] != 'o') return 0;      /* autre chose sous ce nom */
+    while (k < max - 1 && t[k] && t[k] != '\r' && t[k] != '\n') { e[k] = (t[k] >= 32 && t[k] < 127) ? t[k] : '?'; k++; }
+    e[k] = 0;
+    return k > 0;
+}
+
+/* r29 : la machine, le système, l'émulateur et l'écran, une ligne « # » chacun (essai NIVEAU, Sonde 68k) */
+static void entete_hexa(Texte *t, unsigned long v) {
+    char s[9];
+    int i;
+    for (i = 7; i >= 0; i--) { s[i] = "0123456789abcdef"[v & 15]; v >>= 4; }
+    s[8] = 0;
+    t_ajout(t, s);
+}
+void mac9_entete(Texte *t) {
+    long v = 0;
+    char e[201], x[24];
+    Str255 s;
+    GDHandle gd;
+    int k;
+    t_ajout(t, "# machine : ");
+    if (Gestalt(0x6D616368 /* 'mach' */, &v) == noErr) {
+        GetIndString(s, -16395, (short)v);
+        for (k = 0; k < s[0] && k < 60; k++) e[k] = (s[k + 1] >= 32 && s[k + 1] < 127) ? (char)s[k + 1] : '?';
+        e[k] = 0;
+        t_ajout(t, k ? e : "?"); t_ajout(t, " (type "); t_entier(t, v); t_ajout(t, ")");
+    }
+    if (Gestalt(0x63707574 /* 'cput' */, &v) == noErr) { t_ajout(t, ", processeur 0x"); entete_hexa(t, (unsigned long)v); }
+    if (Gestalt(0x70636C6B /* 'pclk' */, &v) == noErr) { t_ajout(t, ", "); t_entier(t, v / 1000000L); t_ajout(t, " MHz"); }
+    if (Gestalt(0x72616D20 /* 'ram ' */, &v) == noErr) { t_ajout(t, ", "); t_entier(t, v / 1048576L); t_ajout(t, " Mo"); }
+    t_ligne(t, "");
+    t_ajout(t, "# systeme : Mac OS ");
+    if (Gestalt(0x73797376 /* 'sysv' */, &v) == noErr) { t_entier(t, ((v >> 12) & 15) * 10 + ((v >> 8) & 15)); t_ajout(t, "."); t_entier(t, (v >> 4) & 15); t_ajout(t, "."); t_entier(t, v & 15); }
+    if (mac9_classic(x, sizeof x)) { t_ajout(t, " dans Classic, Mac OS X "); t_ajout(t, x[0] ? x : "(version illisible)"); }
+    t_ligne(t, "");
+    t_ajout(t, "# emulateur : ");
+    if (mac9_identite(e, 201)) t_ligne(t, e);
+    else t_ligne(t, mac9_classic(x, sizeof x) ? "ne se nomme pas (Classic : Ptolemy, Ptolemy-Ports, ou un vrai G4)" : "aucun ne se nomme (vrai Mac, Basilisk II ?)");
+    if (Gestalt(0x71642020 /* 'qd  ' */, &v) == noErr && v >= 0x100 && (gd = GetMainDevice()) != 0) {      /* Color QuickDraw */
+        t_ajout(t, "# ecran : "); t_entier(t, (**gd).gdRect.right - (**gd).gdRect.left); t_ajout(t, " x ");
+        t_entier(t, (**gd).gdRect.bottom - (**gd).gdRect.top); t_ajout(t, ", "); t_entier(t, (**(**gd).gdPMap).pixelSize); t_ligne(t, " bits");
+    }
+}
+
 /* ------------------------------------------------------------------ r23 : le journal du lancement
    « Gaia-r23-AAMMJJHHMMSS.txt » (demande d'Alex : un seul journal, tous les essais à la suite). */
 char mac9_journal[32] = "";
@@ -250,6 +354,7 @@ static int mot(const char *e, const char *avant, char *d, int max) {      /* le 
     d[k] = 0;
     return k;
 }
+const char *mac9_prefixe = "";                                /* r29 : « 68k » pour la Sonde 68k : 68kSr79M4GG12251530.txt */
 void mac9_journal_nommer(const char *repris) {
     int k = 0;
     if (repris && repris[0]) { while (repris[k] && k < 31) { mac9_journal[k] = repris[k]; k++; } }
@@ -258,14 +363,25 @@ void mac9_journal_nommer(const char *repris) {
         unsigned long sec;
         DateTimeRec dt;
         int v[4], i;
+        long arch = 0;
         const char *p;
-        mac9_journal[k++] = 'S';
+        for (p = mac9_prefixe; *p; p++) mac9_journal[k++] = *p;
         if (mac9_sssi(e, 201)) {
+            mac9_journal[k++] = 'S';
             mot(e, "ShapeShiftShaver", rev, 6);
-            mot(e, "; machine", machine, 11);
+            mot(e, "; machine", machine, 11 - k + 1);
             for (p = rev; *p; p++) mac9_journal[k++] = *p;
             for (p = machine; *p; p++) mac9_journal[k++] = *p;
-        } else { mac9_journal[k++] = 'G'; mac9_journal[k++] = '4'; }
+        } else if (mac9_identite(e, 201)) {           /* r29 : Ptolemy-Ports : P<revision><machine>... */
+            mac9_journal[k++] = 'P';
+            mot(e, "Ptolemy-Ports", rev, 6);
+            mot(e, "; machine", machine, 11 - k + 1);
+            for (p = rev; *p; p++) mac9_journal[k++] = *p;
+            for (p = machine; *p; p++) mac9_journal[k++] = *p;
+        } else {
+            Gestalt(0x73797361 /* 'sysa' : 1 = 680x0 */, &arch);
+            for (p = mac9_classic(e, 20) ? "Classic" : arch == 1 ? "Mac" : "SG4"; *p; p++) mac9_journal[k++] = *p;
+        }
         GetDateTime(&sec);
         SecondsToDate(sec, &dt);
         v[0] = dt.month; v[1] = dt.day; v[2] = dt.hour; v[3] = dt.minute;

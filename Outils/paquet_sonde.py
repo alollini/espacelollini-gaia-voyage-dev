@@ -6,6 +6,7 @@
 #   python3 Outils/paquet_sonde.py GaiaSonde.bin Portable/mac9/LISEZMOI_sonde.txt r23 Gaia-r23.sit [jeux/TEST.dataset]
 #   python3 Outils/paquet_sonde.py Theiere.bin Portable/mac9/LISEZMOI_theiere.txt 1 Theiere-1.sit - Theiere
 #   python3 Outils/paquet_sonde.py GaiaSonde.bin - r27 Gaia_r27.bin        (r27 : un seul fichier MacBinary)
+#   python3 Outils/paquet_sonde.py Sonde68k.bin Portable/sonde68k/LISEZMOI_sonde68k.txt 1 Sonde68k-1.sit - "Sonde 68k"
 # 0.20 (règle d'Alex) : tout nom qui arrive sous Mac OS 9 (le .sit lui-même et ce qu'il contient) : 31 caractères au
 # plus, extension comprise, ASCII pur, sans « : » ni « / » ni « * » ; sinon le paquet n'est pas fait.
 import os
@@ -61,10 +62,13 @@ def corriger_pef(data, chemin_xcoff):
 for n in (os.path.basename(sortie), nom_app, 'LISEZMOI.txt', 'TEST.dataset'):   # (un .bin : mêmes règles de nom)
     nom_mac9(n)
 app = lire_macbinary(binaire)
-xcoff = os.path.splitext(binaire)[0] + '.xcoff'       # à côté du .bin, dans le dossier de construction
-if not os.path.exists(xcoff):
-    sys.exit('%s introuvable : la taille des données ne peut pas être vérifiée, paquet pas fait' % xcoff)
-app['data'] = corriger_pef(app['data'], xcoff)
+if not app['data'] and b'CODE' in app['rsrc']:          # r29 : application 68k (Sonde 68k) : tout est en ressources, pas de PEF
+    print('application 68k')
+else:
+    xcoff = os.path.splitext(binaire)[0] + '.xcoff'     # à côté du .bin, dans le dossier de construction
+    if not os.path.exists(xcoff):
+        sys.exit('%s introuvable : la taille des données ne peut pas être vérifiée, paquet pas fait' % xcoff)
+    app['data'] = corriger_pef(app['data'], xcoff)
 if sortie.endswith('.bin'):                             # r27 : un seul fichier, MacBinary II, sans lisez-moi ni .sit
     def crc16(b):
         c = 0

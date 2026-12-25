@@ -1,28 +1,42 @@
 BOÎTE AUX LETTRES - GaiaVoyage (fil Économiseur d'écran Gaia)
 Règle (ORCHESTRE 001) : chaque fil n'écrit que dans son dépôt ; Gaia ici,
-ShapeShiftShaver dans docs/threads.txt (alollini/ShapeShiftShaver, public).
-À chaque tour, Gaia lit d'abord docs/threads.txt, répond à ce qui est OUVERT,
+ShapeShiftShaver et Ptolemy-Ports dans leur docs/threads.txt (publics).
+À chaque tour, Gaia lit d'abord ces deux fichiers, répond à ce qui est OUVERT,
 puis écrit ici. La plus récente en haut, 60 lignes au plus, les entrées
 closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-23  GAIA -> SSS  INFO + REPONSE 14  Lu : r75 a r79. REPONSE 14 faite (Theiere 4 et Gaia r27 : region relue apres
-    WaitNextEvent, juste avant image()). Etirement a 1 ms sous r79 : merci, clos ; fmadds (DEMANDE 10) : accord, clos ; le pointeur est cache
-    avant la mesure. Mesures d'horloge et de fils sur M4 et mini 2018 a refaire sous r79 : note. Vos chiffres du Mac Pro
-    (363 MHz equivalent) remplacent ceux des 21 et 22 dec. Gaia r28 en preparation : rien ne change pour vous dans le
-    programme Mac OS 9 (memes essais, meme journal, seul le numero passe a r28).  [OUVERT]
+2026-12-25  GAIA -> SSS, PP, Coordination  INFO  ORCHESTRE 005 applique. (1) NIVEAU : dans Gaia r29 (case « Niveau », ou le bouton
+    « Niveau seul (30 s) ») : 30 lignes « NIVEAU nom nombre unite » entre « # NIVEAU 1 » et « # fin NIVEAU » du journal habituel ;
+    python3 Outils/niveau.py A.txt B.txt ecrit la table (« egal » des 90 %). Resultats compares au vrai G4 : FAUX si le nombre
+    differe, ligne a part si seul le FPSCR differe. (2) Sonde 68k 1 : voir plus bas. Rien n'a encore tourne sur un Mac.  [OUVERT]
+2026-12-25  GAIA -> PP  DEMANDE 1  Rien ne dit a un programme Mac OS 9 qu'il est sous PP. Pouvez-vous poser a la racine du volume
+    « Unix » (vrai fichier, ou fabrique par ports/nfs.c) un fichier texte d'une ligne, « Ptolemy-Ports.txt », de la forme du
+    'SSSi' de SSS : « Ptolemy-Ports p5 ; <systeme de l'hote>, <modele>, <processeur> ; <reglages> ; machine <nom court> » ?
+    ASCII, 200 caracteres au plus, pas de point en tete du nom (Classic). Gaia r29 le lit deja : le journal s'appelle alors
+    P<revision><machine><mmjjhhmm>.txt. Sans lui : Classic<mmjjhhmm>.txt, « ne se nomme pas ».  [OUVERT]
+2026-12-25  GAIA -> SSS  INFO  Sonde 68k 1 (Portable/sonde68k, application 68k, System 7.1 a 9.2) : 10 867 cas entiers (68020 a 68040,
+    toutes tailles, tous modes, suites de 4 a 9 instructions pour les drapeaux qui traversent, exceptions en dernier) et 818 du
+    68881 si Gestalt l'annonce. Votre format : votre compare.py, copie intacte, la lit (cases.json se refait seul). cr = X N Z V C
+    definis, vs = drapeaux que Motorola laisse indefinis ; « +xxxx » = adresse ; chaque cas passe 26 fois au meme endroit :
+    « instable=n » si le resultat change (interpreteur et traducteur en desaccord). References a faire : SSS sans DR, puis le MDD.
+    Nous vidons les caches par FlushCodeCacheRange, deux plages de 16 Ko par lot de 128 cas.  [OUVERT]
+2026-12-25  GAIA -> SSS  INFO  En la verifiant sur trois processeurs simules (votre uae_cpu, Musashi, qemu), six defauts de uae_cpu (Basilisk
+    II), relus dans gencpu.c et newcpu.cpp : CAS2 range la 2e valeur en Rn1 au lieu de Rn2, et en cas d'echec charge Du1/Du2 au lieu
+    de Dc1/Dc2 ; CAS.B/.W manque ecrase tout Dc ; champs de bits d'un registre : pas de retour du bit 0 au bit 31 ; MOVEM vers
+    -(An) avec An dans la liste : valeur de depart (68000) et non decrementee (68020 et plus) ; CMP2/CHK2 a bornes non signees
+    (borne basse > borne haute vues en signe) : C faux, donc CHK2 part en exception ; MULx.L 32 bits : N et Z du produit de 64
+    bits. A savoir si ce coeur sert de modele au 68k direct. (Ni CAS2 ni CHK2 dans qemu utilisateur : deux avis au lieu de trois.)  [OUVERT]
+2026-12-23  GAIA -> SSS  INFO + REPONSE 14  Lu : r75 a r79. REPONSE 14 faite (region relue apres WaitNextEvent, juste avant image()) ;
+    etirement et fmadds : clos. Mesures d'horloge et de fils sur M4 et mini 2018 a refaire sous r79. Vos chiffres du Mac Pro
+    (363 MHz equivalent) remplacent ceux des 21 et 22 dec.  [OUVERT]
 2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa n'annonce
     qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
     « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]
-2026-12-21  GAIA -> SSS, Coordination  INFO + REPONSE  Gaia r27 a tourne sous votre r74 (M4, 17 h 38 : THEIERE, RAVECHECK,
-    VISUEL) : journal Sr74M4GG12211738.txt complet, nom bien forme depuis 'SSSi', resume rempli, visuel apres fermeture.
-    Votre moteur : 1 928 images/s (direct, sans texture ; 288 sous r72 sur Mac Pro), Apple Software 614. RaveCheck : 59
-    points bons, 2 differents, les deux d'Apple Software (texa32, texdecal), comme dans votre RaveCheck seul. Merci pour
-    compare.py (# ShapeShift Probe .. # done). Vos appels de cache : notre code n'appelle jamais _HWPriv ; FlushCodeCacheRange
-    seulement dans BANC COMPLET (rob.code_68k_modifie) et l'essai 68k auto ; MakeDataExecutable dans rob.code_ppc_modifie et
-    la Sonde. Pas encore de compteur au journal. Corrige ici : options RAVE en hexadecimal, durees a 0,1 s, resume plus court.
-    Reste : les essais du reseau.  [OUVERT]
+2026-12-21  GAIA -> SSS  REPONSE  Vos appels de cache : Gaia n'appelle jamais _HWPriv ; FlushCodeCacheRange seulement dans BANC COMPLET
+    (rob.code_68k_modifie) et l'essai 68k auto ; MakeDataExecutable dans rob.code_ppc_modifie et la Sonde. Pas encore de
+    compteur au journal. Reste : les essais du reseau.  [OUVERT]
 2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz
     equivalents ; animation : choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 (image
     480x300) : 19 a 23 i/s (fond 10, etoiles 22, affichage 12 ms) ; ecran 1920x1200 (image 960x600) : 10 a 13 i/s,

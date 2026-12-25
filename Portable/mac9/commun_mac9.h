@@ -40,12 +40,18 @@ void mac9_demarrer(void);           /* Toolbox, emplacement de l'application, Al
 void pascal_mac(const char *s, Str255 p);   /* UTF-8 -> chaîne Pascal MacRoman (écran) */
 long pf_ascii(const char *s, long n, char *d);   /* 0.17 : UTF-8 -> ASCII pur, '\n' -> '\r' (d : 3 n octets) */
 void mac9_infos(Texte *t);          /* la machine, au journal */
+unsigned long mac9_us(void);        /* r29 : microsecondes, 32 bits du bas */
 
 /* r23 : un seul journal par lancement, « Gaia-r23-AAMMJJHHMMSS.txt » (25 caractères), tous les essais à la suite.
    pf_ecrire("GaiaVoyage journal.txt", …) (animation, performance max) y récrit sa partie ; le banc y ajoute ses lignes. */
 extern char mac9_journal[32];
 void mac9_journal_nommer(const char *repris);        /* nom d'après l'horloge, ou celui d'un lancement repris */
 int mac9_sssi(char *e, int max);                    /* la ligne 'SSSi' de l'émulateur ; 0 sur un vrai Mac */
+int mac9_classic(char *macosx, int max);            /* r29 : 1 dans Classic ; la version de Mac OS X, si elle se lit */
+int mac9_identite(char *e, int max);                /* r29 : l'émulateur, avec ses mots : 'SSSi' (SSS), ou la première ligne
+                                                       de « Ptolemy-Ports.txt » sur le volume Unix (PP) ; 0 : aucun */
+void mac9_entete(Texte *t);                          /* r29 : machine, système, émulateur, écran : une ligne « # » chacun */
+extern const char *mac9_prefixe;                     /* r29 : devant le nom du journal (« 68k ») */
 #define MAC9_RESUME 118                              /* largeur d'une ligne du résumé (r27) */
 long mac9_journal_taille(void);                      /* où finira la prochaine ligne ajoutée */
 void mac9_journal_ligne_a(long position, const char *t);   /* récrit sur place une ligne du résumé */
