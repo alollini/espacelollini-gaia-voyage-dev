@@ -131,6 +131,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   est refusée par Xcode 27, d'où la variante Catalina sur Xcode 16.4 (§ 17.4).
 - Aucune action publique au nom d'Alex (issue, version, message) sans son oui
   explicite. En attente : signalement MakePEF sur autc04/Retro68 (texte prêt, à poster par Alex).
+- r28 et donnees-2 ne bougent pas (Alex, 26 déc.) : sa page web (4 paquets r28, la page de la version, MEDIUM.dataset) en dépend. Le
+  workflow « build » crée la nouvelle version à côté : il ne supprime rien, et ne réécrit que la version qui porte VERSION.
 
 6. INTERFACE (« doc/UX guidelines.txt », classic-mac-tools, brouillon 2, lu le 17 déc.)
 - Règles qui touchent Gaia : 1.2 n'agir que sur demande ; 2 coin haut-gauche
@@ -334,6 +336,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   NIVEAU SSS r81 et PP p4 dans Bancs/.
 - 2026-12-26 (nuit, 2) r34 : « sublime » ; opacité, calques et fondu réglés sous Mac OS 9 ; le gaz texturé remplace les volumes dans GaiaVoyage
   (§ 13), sans nouveau jeu de données. SSS et PP lus : rien d'ouvert de neuf pour Gaia ; PP retire sa note sur le pilote radeon.
+- 2026-12-26 (nuit, 3) règle : r28 et donnees-2 restent en ligne (liens de la page web vérifiés, tous fixes ; § 5).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),

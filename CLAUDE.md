@@ -70,6 +70,8 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   (`cat ciel.bin.morceau0 ciel.bin.morceau1 > Donnees/ciel.bin`) ; le workflow « datasets » le fait seul.
 - Numéro de version rNN : le même dans PC/gv.h, Portable/noyau.h, build.yml (VERSION) et build.sh (plist).
   Révision des jeux : `revision` dans build.yml et essai-mac.yml, JEU_REVISION_MIN, Jeu.revisionMin.
+- r28 et donnees-2 restent en ligne, intactes (Alex, 26 déc.) : la page espacelollini.com/intro/gaiavoyage.php pointe directement sur
+  leurs fichiers. Ne jamais les supprimer, renommer ni republier tant qu'Alex n'a pas changé sa page.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) : seul le
   workflow « build » le fait (case « Publish Release »).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
