@@ -26,9 +26,9 @@ resource 'SIZE' (-1) {
 };
 
 resource 'vers' (1) {
-	0x32, 0x00, release, 0x00, 1,
-	"r32",
-	"Gaia r32 - Espace Lollini, 2026"
+	0x33, 0x00, release, 0x00, 1,
+	"r33",
+	"Gaia r33 - Espace Lollini, 2026"
 };
 
 /* r32 : plus de catalogue : les mesures dont monde.c tire le monde (Portable/Monde.bin) */

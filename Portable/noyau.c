@@ -12,7 +12,7 @@ static float lf32(const u8 *p) { union { u32 u; float f; } v; v.u = lu32(p); ret
 
 int ciel_ouvrir(Ciel *c, u8 *b, long n) {
     u32 o_lut, o_f, o_e, o_c, i;
-    c->f = 0; c->bloc = b; c->taille = n; c->b = 0; c->nb = 0; c->monde = 0;
+    c->f = 0; c->bloc = b; c->taille = n; c->b = 0; c->nb = 0; c->monde = 0; c->neb = 0; c->nneb = 0;
     if (n < 64 || b[0] != 'G' || b[1] != 'V' || b[2] != 'P' || b[3] != 'T') return 1;    /* pas GaiaPetit.bin */
     if (lu32(b + 4) != 1) return 2;                                                       /* autre version */
     c->nf = lu32(b + 8); c->ne = lu32(b + 12); c->K = lu32(b + 16);

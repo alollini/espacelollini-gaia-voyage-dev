@@ -23,6 +23,8 @@ static Texte J;                                     /* tout le journal (réécri
 static volatile unsigned long puits;                /* les résultats des tranches chronométrées (non jetés) */
 static void ecrire(void) { pf_ecrire(JOURNAL, J.b, J.n); }
 int sonde_visuel = 0;                               /* r27 : « performance max » en visuel final : une ligne à 1 s, puis plus rien d'écrit */
+double sonde_orbite = 0.0;                          /* r33 : > 0 : sonde_performance tourne autour des Pléiades tant de secondes, sans rien écrire */
+char sonde_bilan[200];                              /* r33 : ce que cette orbite a donné */
 double sonde_ips = 0.0;                             /* r27 : images/s de la dernière passe d'animation (verdict du résumé) */
 const Dessin *sonde_dessin = 0;                      /* r32 : le visuel par RAVE (Mac OS 9) ; 0 : par le processeur */
 int sonde_passes_max = 0;                           /* r23 : voir noyau.h */
@@ -314,13 +316,25 @@ unsigned long sonde_empreinte(int k) {
 }
 
 /* ------------------------------------------------------------------ voyage */
-typedef struct { const char *nom; float cible[3]; float arret; } Etape;
+typedef struct { const char *nom; float cible[3]; float arret, orbite, angle; } Etape;      /* r33 : secondes et radians autour de la cible */
 static const Etape TOUR[] = {
-    { "Pleiades",           { -121.50f,  28.85f,  -54.19f },   6.0f },
-    { "nebuleuse d'Orion",  { -333.0f,  -200.0f, -137.0f },   30.0f },
-    { "Hyades",             {  -43.5f,     0.0f,  -17.9f },    4.0f },
-    { "centre galactique",  { 8178.0f,     0.0f,    0.0f }, 8000.0f },
-    { "Soleil",             {    0.0f,     0.0f,    0.0f },    1.0f },
+    { "Pleiades",           { -121.50f,  28.85f,  -54.19f },   6.0f, 0, 0 },
+    { "nebuleuse d'Orion",  { -333.0f,  -200.0f, -137.0f },   30.0f, 0, 0 },
+    { "Hyades",             {  -43.5f,     0.0f,  -17.9f },    4.0f, 0, 0 },
+    { "centre galactique",  { 8178.0f,     0.0f,    0.0f }, 8000.0f, 0, 0 },
+    { "Soleil",             {    0.0f,     0.0f,    0.0f },    1.0f, 0, 0 },
+};
+/* r33 : le voyage du visuel : une halte devant chaque lieu, en tournant autour (demande d'Alex) ; celui de l'animation ne change pas */
+static const Etape TOUR_VISUEL[] = {
+    { "Pleiades",                { -121.50f,   28.85f,  -54.19f },   10.0f, 14.0f, 1.8f },
+    { "nebuleuse de la Californie", { -282.8f,  99.6f,   -64.0f },   17.0f, 14.0f, 2.0f },
+    { "nebuleuse d'Orion",       { -339.9f,  -188.5f,   -136.8f },   12.0f, 20.0f, 2.8f },
+    { "Tete de Cheval",          { -359.8f,  -183.0f,   -121.7f },   13.0f, 14.0f, 2.0f },
+    { "nebuleuse de la Rosette", { -1428.3f, -706.1f,    -57.6f },   42.0f, 18.0f, 2.6f },
+    { "centre galactique",       { 8178.0f,     0.0f,      0.0f }, 8000.0f, 0, 0 },
+    { "nebuleuse de l'Helice",   {   87.4f,    63.8f,   -167.4f },    1.3f, 16.0f, 2.8f },
+    { "Hyades",                  {  -43.5f,     0.0f,    -17.9f },    7.0f, 10.0f, 1.4f },
+    { "Soleil",                  {    0.0f,     0.0f,      0.0f },    1.0f, 0, 0 },
 };
 #define N_TOUR ((int)(sizeof(TOUR) / sizeof(TOUR[0])))
 #define T_ROTATION 3.5
@@ -334,7 +348,8 @@ static void normer(float v[3]) {
 
 typedef struct {
     int etape;              /* étape visée */
-    int phase;              /* 0 rotation, 1 trajet */
+    const Etape *lieux; int nlieux;
+    int phase;              /* 0 rotation, 1 trajet, 2 orbite */
     double debut;           /* début de la phase */
     float p0[3], d0[3];     /* position et direction au début de l'étape */
     float pos[3], dir[3];
@@ -342,31 +357,58 @@ typedef struct {
 
 static void tour_commencer(Tour *t, int etape, double maintenant) {
     int k;
-    t->etape = etape % N_TOUR; t->phase = 0; t->debut = maintenant;
+    t->etape = etape % t->nlieux; t->phase = 0; t->debut = maintenant;
     for (k = 0; k < 3; k++) { t->p0[k] = t->pos[k]; t->d0[k] = t->dir[k]; }
 }
-/* avance le voyage ; renvoie la part du trajet faite (0 à 1), -1 pendant la rotation */
+/* avance le voyage ; renvoie la part du trajet faite (0 à 1), -1 pendant la rotation et l'orbite */
 static float tour_avancer(Tour *t, double maintenant, Camera *cam) {
-    const Etape *e = &TOUR[t->etape];
+    const Etape *e = &t->lieux[t->etape];
     float vers[3], L, s, c[3];
     int k;
     for (k = 0; k < 3; k++) vers[k] = e->cible[k] - t->p0[k];
     L = m_sqrt(vers[0] * vers[0] + vers[1] * vers[1] + vers[2] * vers[2]);
     normer(vers);
-    if (t->phase == 0) {
+    if (t->phase == 0 && t->lieux != TOUR) {             /* r33 : vitesse égale sur un grand cercle ; un demi-tour prend plus de temps */
+        float d = t->d0[0] * vers[0] + t->d0[1] * vers[1] + t->d0[2] * vers[2], p[3], n = 0, angle, duree;
+        for (k = 0; k < 3; k++) { p[k] = vers[k] - d * t->d0[k]; n += p[k] * p[k]; }
+        n = m_sqrt(n); angle = m_atan2(n, d);
+        if (n < 0.02f) { p[0] = -t->d0[1]; p[1] = t->d0[0]; p[2] = 0.0f; }      /* juste derrière (ou devant) : par le côté */
+        normer(p);
+        duree = 2.0f + 1.7f * angle;
+        s = lisse((float)(maintenant - t->debut) / duree) * angle;
+        for (k = 0; k < 3; k++) t->dir[k] = t->d0[k] * m_cos(s) + p[k] * m_sin(s);
+        normer(t->dir);
+        if (maintenant - t->debut >= duree) { t->phase = 1; t->debut = maintenant; }
+        s = -1.0f;
+    } else if (t->phase == 0) {
         s = lisse((float)((maintenant - t->debut) / T_ROTATION));
         for (k = 0; k < 3; k++) t->dir[k] = t->d0[k] + (vers[k] - t->d0[k]) * s;
         normer(t->dir);
         if (maintenant - t->debut >= T_ROTATION) { t->phase = 1; t->debut = maintenant; }
         s = -1.0f;
+    } else if (t->phase == 2) {                          /* autour de la cible : départ et arrivée en douceur ; axe : le nord galactique redressé */
+        float a = (float)((maintenant - t->debut) / e->orbite), th, co, si, ax[3], q[3], v[3], n;
+        a = a > 1.0f ? 1.0f : a;
+        th = (a < 0.2f ? a * a * 2.5f : a > 0.8f ? 0.8f - (1.0f - a) * (1.0f - a) * 2.5f : a - 0.1f) * 1.25f * e->angle;
+        co = m_cos(th); si = m_sin(th);
+        for (k = 0; k < 3; k++) q[k] = t->p0[k] - e->cible[k];
+        n = q[0] * q[0] + q[1] * q[1] + q[2] * q[2];
+        for (k = 0; k < 3; k++) ax[k] = (k == 2 ? 1.0f : 0.0f) - q[k] * q[2] / n;
+        normer(ax);
+        v[0] = ax[1] * q[2] - ax[2] * q[1]; v[1] = ax[2] * q[0] - ax[0] * q[2]; v[2] = ax[0] * q[1] - ax[1] * q[0];
+        for (k = 0; k < 3; k++) { q[k] = q[k] * co + v[k] * si; t->pos[k] = e->cible[k] + q[k]; t->dir[k] = -q[k]; }
+        normer(t->dir);
+        if (a >= 1.0f) tour_commencer(t, t->etape + 1, maintenant);
+        s = -1.0f;
     } else {
         float parcours = L - e->arret, a;
         if (parcours < 0) parcours = 0;
-        if (parcours > 400.0f) parcours = 400.0f;        /* le centre galactique : 400 pc dans sa direction */
+        if (parcours > 400.0f && e->arret > 1000.0f) parcours = 400.0f;        /* le centre galactique : 400 pc dans sa direction */
         a = (float)((maintenant - t->debut) / T_TRAJET);
         s = lisse(a);
         for (k = 0; k < 3; k++) { t->pos[k] = t->p0[k] + vers[k] * parcours * s; t->dir[k] = vers[k]; }
-        if (a >= 1.0f) tour_commencer(t, t->etape + 1, maintenant);
+        if (a >= 1.0f && e->orbite > 0) { t->phase = 2; t->debut = maintenant; for (k = 0; k < 3; k++) t->p0[k] = t->pos[k]; }
+        else if (a >= 1.0f) tour_commencer(t, t->etape + 1, maintenant);
     }
     for (k = 0; k < 3; k++) c[k] = t->pos[k] + t->dir[k] * 10.0f;
     camera_viser(cam, t->pos, c);
@@ -552,6 +594,7 @@ int sonde_lancer(void) {
     /* ---- départ : Soleil, vers les Pléiades ; le premier fond calculé d'un coup */
     tour.pos[0] = tour.pos[1] = tour.pos[2] = 0.0f;
     tour.dir[0] = -0.88f; tour.dir[1] = 0.21f; tour.dir[2] = -0.40f; normer(tour.dir);
+    tour.lieux = TOUR; tour.nlieux = N_TOUR;
     tour_commencer(&tour, 0, 0.0);
     t0 = pf_secondes();
     tour_avancer(&tour, 0.0, &cam);
@@ -882,13 +925,14 @@ int sonde_performance(void) {
     double debutLigne, pasLigne = 10.0, pire = 0.0, s_ciel = 0.0, s_et = 0.0, s_aff = 0.0, s_bud = 0.0;
     double mini = 1.0e9, maxi = 0.0;                 /* images/s : la ligne la plus lente, la plus rapide */
     const Dessin *d3 = sonde_dessin;
-    int muet = 0;                                    /* r27, visuel final : le journal est fermé, on n'écrit plus */
+    double s_etoiles = 0.0;
+    int muet = sonde_orbite > 0.0;                                    /* r27, visuel final : le journal est fermé, on n'écrit plus */
 
     t_init(&J, 16384);
     t_ligne(&J, "Gaia " GV_VERSION " - performance max (le ciel et les etoiles seuls, tout l'ecran, aussi vite que possible)");
     t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
     pf_infos(&J);
-    if (sonde_ciel(&ciel, &source, 0, 0, 0)) { t_ligne(&J, MSG_CATALOGUE); ecrire(); return 1; }
+    if (sonde_ciel(&ciel, &source, 0, 0, 0)) { t_ligne(&J, MSG_CATALOGUE); if (!muet) ecrire(); return 1; }
     t_ajout(&J, "Donnees : "); t_ajout(&J, source); t_ajout(&J, ", "); t_entier(&J, (long)ciel.ne); t_ligne(&J, " etoiles");
     pf_ecran_plein(&W, &H, &facteur);
     p.W = W; p.H = H; p.champ = champ; p.magLimite = 10.0f; p.budget = 20000; p.K = (int)ciel.K; p.ciel = 1; p.lueurs = 0;
@@ -902,7 +946,7 @@ int sonde_performance(void) {
         if (!d3) { p.W = W; p.H = H; }
     }
     if (!d3 && (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1)))) {
-        t_ligne(&J, "Memoire insuffisante pour l'image."); ecrire(); ciel_fermer(&ciel); return 1;
+        t_ligne(&J, "Memoire insuffisante pour l'image."); if (!muet) ecrire(); ciel_fermer(&ciel); return 1;
     }
     t_ajout(&J, "Image calculee : "); t_entier(&J, W); t_ajout(&J, " x "); t_entier(&J, H);
     t_ajout(&J, " ; a l'ecran : "); t_entier(&J, W * facteur); t_ajout(&J, " x "); t_entier(&J, H * facteur);
@@ -911,12 +955,19 @@ int sonde_performance(void) {
     else t_ligne(&J, r.images_externes ? " ; dessin par le processeur, dans la memoire de l'affichage" : " ; dessin par le processeur, images recopiees vers l'affichage");
     t_ligne(&J, "Cadence : 15 images/s au moins (le nombre d'etoiles s'adapte, cible 20), 30 au plus ; pas de halos, pas de texte.");
     t_ligne(&J, "PERF temps_s images_s plus_longue_ms etoiles fond_ms etoiles_ms affichage_ms");
-    ecrire();
+    if (!muet) ecrire();
     if (sonde_visuel) pasLigne = 1.0;
 
     tour.pos[0] = tour.pos[1] = tour.pos[2] = 0.0f;
     tour.dir[0] = -0.88f; tour.dir[1] = 0.21f; tour.dir[2] = -0.40f; normer(tour.dir);
+    tour.lieux = TOUR_VISUEL; tour.nlieux = (int)(sizeof TOUR_VISUEL / sizeof TOUR_VISUEL[0]);
     tour_commencer(&tour, 0, 0.0);
+    if (sonde_orbite > 0.0) {                        /* vue du Soleil, puis on tourne : la forme connue des Pléiades d'abord */
+        float s = 1.0f - TOUR_VISUEL[0].arret / m_sqrt(TOUR_VISUEL[0].cible[0] * TOUR_VISUEL[0].cible[0] + TOUR_VISUEL[0].cible[1] * TOUR_VISUEL[0].cible[1] + TOUR_VISUEL[0].cible[2] * TOUR_VISUEL[0].cible[2]);
+        int k;
+        for (k = 0; k < 3; k++) tour.p0[k] = tour.pos[k] = TOUR_VISUEL[0].cible[k] * s;
+        tour.phase = 2;
+    }
     t0 = pf_secondes();
     tour_avancer(&tour, 0.0, &cam);
     if (!d3) { anim_ciel(&r, &ciel, &cam, champ, 1, 0, H); anim_echanger(&r); }
@@ -947,6 +998,7 @@ int sonde_performance(void) {
         dt = pf_secondes() - tc;
         if (part >= 0.0f && dt > t_tranche) t_tranche = dt;
         s_ciel += dt;
+        if (sonde_orbite > 0.0) budgetf = 30000.0;           /* toujours le même travail : une mesure */
         r.p.budget = (int)budgetf;
         if (d3) {
             if (!d3->image(&r, &ciel, &cam, &tm)) { d3->fermer(); rendu_detruire(&r); return 2; }      /* r32 : à refaire par le processeur */
@@ -961,7 +1013,7 @@ int sonde_performance(void) {
             pf_afficher(r.image, W, H);
             s_aff += pf_secondes() - tc;
         }
-        s_bud += (double)r.p.budget;
+        s_bud += (double)r.p.budget; s_etoiles += (double)tm.dessinees;
         iv = pf_secondes() - debutImage;             /* le travail d'une image, sans l'attente */
         /* sous 18 images/s : moins d'étoiles ; au-dessus de 24 : plus. r25 (journaux du 19 déc. : sur le Mac Pro 2013
            il ne restait que 300 étoiles alors que le fond et l'affichage prenaient 50 ms sur 60) : on ne retire des
@@ -974,12 +1026,28 @@ int sonde_performance(void) {
         }
         if (budgetf < 3000.0) budgetf = 3000.0;
         if (budgetf > 300000.0) budgetf = 300000.0;
-        arret = pf_interrompu();
-        while (!arret && pf_secondes() - debutImage < 1.0 / 30.0) arret = pf_interrompu();      /* 30 images/s au plus */
+        arret = pf_interrompu() || (sonde_orbite > 0.0 && maintenant >= sonde_orbite);
+        while (!arret && sonde_orbite <= 0.0 && pf_secondes() - debutImage < 1.0 / 30.0) arret = pf_interrompu();      /* 30 images/s au plus */
         iv = pf_secondes() - debutImage;
         if (iv > pire) pire = iv;
         if (iv > 1.0 / 15.0) n_lentes++;
         image++; n++;
+        if (sonde_orbite > 0.0) {
+            if (!arret) continue;
+            iv = pf_secondes() - t0; sonde_ips = iv > 0.0 ? (double)image / iv : 0.0;
+            {   Texte b;
+                int k;
+                t_init(&b, 200);
+                t_entier(&b, W); t_ajout(&b, " x "); t_entier(&b, H); t_ajout(&b, d3 ? ", RAVE, " : ", processeur"); if (d3) t_ajout(&b, d3->nom);
+                t_ajout(&b, " ; "); t_entier(&b, image); t_ajout(&b, " images en "); t_reel(&b, iv, 1); t_ajout(&b, " s ; par image : "); t_entier(&b, (long)(s_etoiles / (double)image));
+                t_ajout(&b, " etoiles, fond et gaz "); t_reel(&b, s_ciel * 1000.0 / (double)image, 1); t_ajout(&b, " ms, etoiles "); t_reel(&b, s_et * 1000.0 / (double)image, 1);
+                t_ajout(&b, ", affichage "); t_reel(&b, s_aff * 1000.0 / (double)image, 1); t_ajout(&b, ", au plus "); t_reel(&b, pire * 1000.0, 0);
+                for (k = 0; k < 199 && k < b.n; k++) sonde_bilan[k] = b.b[k];
+                sonde_bilan[k] = 0;
+                pf_free(b.b);
+            }
+            break;
+        }
         if (arret || pf_secondes() - debutLigne >= pasLigne) {
             double d = pf_secondes() - debutLigne, ips = d > 0.0 ? (double)n / d : 0.0;
             if (n > 0 && !muet) {

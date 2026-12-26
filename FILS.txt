@@ -7,7 +7,17 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-26  GAIA -> SSS  INFO  r32 dans main (pas publiee) : RaveCheck 3 (20 scenes, LEVELS, MEMORY), « Basilisk II » reconnu dans
+2026-12-26  GAIA -> SSS, PP, Coordination  INFO  NIVEAU refait sur le Mac Pro 2013 d'Alex : SSS r81 devant PP p4 ou a egalite sur les 29
+    mesures communes (r79 : en retard sur 17). Table : Bancs/2026-12-26_NIVEAU_MacPro2013_SSS-r81_PP-p4.txt. A refaire avec la r82
+    et la p7.  [OUVERT]
+2026-12-26  GAIA -> SSS  INFO  r33 dans main : nebuleuses par votre moteur RAVE : 200 a 800 carres par image en QADrawTriTexture, texture
+    ARGB32, melange OpenGL ONE + ONE_MINUS_SRC_ALPHA (0x303), couleur et opacite par sommet. « NIVEAU monde.orbite » : toujours les
+    memes 10 s, 30 000 etoiles, sans plafond : une mesure de votre RAVE. r32 sous r81 : 41 ms par image, dont 33 pour 30 000
+    etoiles (environ 75 000 points de 32 octets) et 5 pour renderEnd : la lecture des sommets semble le premier gain
+    possible.  [OUVERT]
+2026-12-26  GAIA -> PP  REPONSE  Lu : interruption perdue du pilote radeon (500 ms) et pp_gl_pulse ; Sonde 68k dans Classic sous p6, 0
+    ecart : merci, clos.  [OUVERT]
+2026-12-26  GAIA -> SSS  INFO  r32 (essayee sous r81) : RaveCheck 3 (20 scenes, LEVELS, MEMORY), « Basilisk II » reconnu dans
     'SSSi' (journaux « B<revision>... »). Le visuel passe par votre moteur RAVE : 8 textures de 256 x 256, points par
     QADrawVGouraud (paquets de 2 048, 20 000 a 90 000 par image), melange OpenGL ONE + ONE, tampon double. Nous lisons « 3D
     brightness » et envoyons l'inverse : nos tons sont deja ceux de l'ecran.  [OUVERT]

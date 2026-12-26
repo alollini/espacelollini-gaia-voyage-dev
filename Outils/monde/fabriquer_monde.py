@@ -5,17 +5,18 @@
 #   amas.tsv : catalogue d'amas de Hunt et Reffert 2024 (A&A 686, A42), par VizieR :
 #   curl -L -o amas.tsv "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/A%2BA/686/A42/clusters&-out.max=unlimited&-out=Type,N,CMDCl50,dist50,r50pc,logAge50,MassJ"
 # Contenu (petit-boutiste) : « GVMD », version, taille, CRC-32 de la suite, largeur et hauteur du guide, étoiles vraies, bulles, réservé
-#   (64 octets), dont les 4 empreintes attendues (étoiles et carte, monde entier puis petit) ; couleurs 256 x 3 flottants ; densités cumulées 3 x 51 flottants ; couleurs 3 x 50 x 8 octets ; quantiles des amas
-#   5 x 9 flottants ; bulles (x, y, z, rayon, magnitude absolue) ; guide ; étoiles (longitude, latitude, distance, M, couleur : 8 octets).
+#   (64 octets), dont les 6 empreintes attendues (étoiles et carte, monde entier puis petit ; nébuleuses, entier puis petit), nombre de nébuleuses, de taches ; couleurs 256 x 3 flottants ; densités cumulées 3 x 51 flottants ; couleurs 3 x 50 x 8 octets ; quantiles des amas
+#   5 x 9 flottants ; bulles (x, y, z, rayon, magnitude absolue) ; guide ; étoiles (longitude, latitude, distance, M, couleur : 8 octets) ;
+#   nébuleuses (nebules.py : centre et rayon, 4 flottants, puis les taches de 8 octets).
 import sys, os, struct, ctypes, subprocess, tempfile, zlib
 import numpy as np, cv2
 ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(ICI)); P = os.path.join(ICI, '..', '..', 'Portable')
-import apercu
+import apercu, nebules
 MAG_VRAIES = 6.0
 BULLES = [  # lieux du voyage de Gaia Mac OS 9 : rayon (pc), magnitude absolue jusqu'à laquelle les vraies étoiles y sont toutes
     ('Soleil', (0, 0, 0), 12.0, 11.0), ('Pleiades', (-121.5, 28.85, -54.19), 12.0, 7.0), ('Hyades', (-43.5, 0.0, -17.9), 12.0, 8.0),
     ("nebuleuse d'Orion", (-333.0, -200.0, -137.0), 25.0, 4.0)]
-ciel, petit, tsv, sortie = sys.argv[1:5]
+ciel, petit, tsv, sortie = sys.argv[1:5]; volumes = os.path.join(os.path.dirname(ciel), 'nebuleuses.bin')
 
 # ---- les étoiles de DR4
 k = apercu.decoder_v3(apercu.lire(ciel)['v3']); p = k['p'].astype(np.float64); k = k['k']; ok = (k >> 31) == 0
@@ -68,19 +69,21 @@ v['l'] = np.round(np.arctan2(q[:, 1], q[:, 0])*65536/(2*np.pi)).astype(int) & 65
 v['b'] = np.clip(np.round((np.arcsin(np.clip(q[:, 2]/dd, -1, 1))/np.pi + .5)*65535), 0, 65535)
 v['d'] = np.where(d[i] < .13, 0, np.clip(np.round((np.log2(dd) + 3)*3640), 1, 65535)); v['m'] = np.clip(np.round((M[i] + 14)*8), 0, 255); v['c'] = code[i]
 print(len(v), 'étoiles vraies')
+s = (np.sqrt(((p - np.array(BULLES[1][1]))**2).sum(1)) < 6) & (M < 0.5); NEB = nebules.toutes(volumes, (p[s], M[s]))      # r33
+for nom, c, R, b, e in NEB: print(f'{nom} : centre {np.round(c, 1)}, rayon {R:.2f} pc, écart {e:.3f}')
 gp = open(petit, 'rb').read(); lut, oc = gp[struct.unpack_from('<I', gp, 20)[0]:][:3072], struct.unpack_from('<I', gp, 32)[0]
 vrai = (np.frombuffer(gp, 'u1', 1024*512*3, oc).reshape(512, 1024, 3)/255.).astype(np.float32)**4
 bulles = b''.join(struct.pack('<5f', *c, R, Ml) for _, c, R, Ml in BULLES)
-def fichier(guide, emp=(0, 0, 0, 0)):
-    gh, gw = guide.shape; s = struct.pack('<HHII4I', gw, gh, len(v), len(BULLES), *emp).ljust(48, b'\0') + lut + tables + bulles + guide.tobytes() + v.tobytes()
-    return struct.pack('<4sIII', b'GVMD', 1, len(s) + 16, zlib.crc32(s)) + s
+def fichier(guide, emp=(0,)*6):
+    gh, gw = guide.shape; s = struct.pack('<HHII8I', gw, gh, len(v), len(BULLES), *emp, len(NEB), nebules.N).ljust(48, b'\0') + lut + tables + bulles + guide.tobytes() + v.tobytes() + nebules.octets(NEB)
+    return struct.pack('<4sIII', b'GVMD', 2, len(s) + 16, zlib.crc32(s)) + s
 
 # ---- le guide : rapport entre la vraie carte et la carte calculée (sans guide), adouci, 24 pas par octave
 t = tempfile.mkdtemp()
 subprocess.check_call(['gcc', '-O2', '-ffp-contract=off', '-shared', '-fPIC', '-I' + P, ICI + '/pont.c', P + '/monde.c', P + '/maths.c', '-o', t + '/monde.so'])
 so = ctypes.CDLL(t + '/monde.so')
 def carte(b):
-    o = np.zeros((512, 1024, 3), np.uint8); emp = (ctypes.c_uint32*4)(); e = so.pont_carte(b, ctypes.c_long(len(b)), o.ctypes.data_as(ctypes.c_void_p), emp); assert e == 0, e
+    o = np.zeros((512, 1024, 3), np.uint8); emp = (ctypes.c_uint32*6)(); e = so.pont_carte(b, ctypes.c_long(len(b)), o.ctypes.data_as(ctypes.c_void_p), emp); assert e == 0, e
     return (o/255.).astype(np.float32)**4, tuple(emp)
 vide = np.zeros((0, 0), np.uint8); pur = carte(fichier(vide))[0]
 doux = lambda a: cv2.GaussianBlur(np.concatenate([a[:, -64:], a, a[:, :64]], 1), (0, 0), 1.7)[:, 64:-64]

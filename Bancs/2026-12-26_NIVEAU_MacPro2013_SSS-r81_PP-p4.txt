@@ -1,0 +1,76 @@
+Essai NIVEAU sur le même Mac Pro 2013 (Q4OS), journaux d'Alex : ShapeShiftShaver r81 (Gaia r32, 26 déc. 2026) et Ptolemy-Ports p4
+(Classic, Gaia r30, 25 déc.). La p6 et la p7 de PP ne sont pas encore mesurées. Table de Outils/niveau.py.
+
+NIVEAU : SSS r81 et PP p4 (« égal » : le plus lent fait au moins 90 % du plus rapide)
+
+SSS r81   (Sr81pro13tde12261834.txt)
+  emulateur   : ShapeShiftShaver r81 ; Linux 6.12.122+deb13-amd64, MacPro6,1, Intel(R) Xeon(R) CPU E5-2697 v2 @ 2.70GHz ; Linux-x86_64 ; JIT common ; DR 68k on ; QD accel on ; RAVE on ; machine pro13tde
+  machine     :   Power Macintosh (type 67), processeur 0x0000010c, 867 MHz, 256 Mo
+  systeme     : Mac OS 9.0.4
+  ecran       : 1280 x 720, 32 bits
+  rave.moteur : ShapeShiftShaver OpenGL
+  empreintes  : 23 justes, 0 fausse
+
+PP p4   (Classic12251802.txt)
+  emulateur   : ne se nomme pas (Classic : Ptolemy, Ptolemy-Ports, ou un vrai G4)
+  machine     :   Classic (type 1206), processeur 0x00000113, 1666 MHz, 1536 Mo
+  systeme     : Mac OS 9.2.2 dans Classic, Mac OS X 10.4.12
+  ecran       : 1024 x 768, 32 bits
+  empreintes  : 23 justes, 0 fausse
+
+mesure                      unité          SSS r81       PP p4    écart   verdict
+monde.etoiles               ketoiles/s       295,2           -            absent : PP p4
+monde.carte                 Mpixels/s         0,04           -            absent : PP p4
+entier.add.chaine           Mi/s              3137        2975     -5 %   égal
+entier.add.indep            Mi/s              2541        2177    -14 %   SSS r81 devant, 1,2 fois plus vite
+entier.mullw.chaine         Mi/s             704,6       675,9     -4 %   égal
+entier.divw.chaine          Mi/s             126,6       122,2     -3 %   égal
+entier.rlwinm.chaine        Mi/s              3140        2993     -5 %   égal
+branche.cmpw_beq            Mi/s              1006       727,4    -28 %   SSS r81 devant, 1,4 fois plus vite
+appel.bl_blr                Mappels/s        270,2       199,8    -26 %   SSS r81 devant, 1,4 fois plus vite
+appel.mtctr_bctr            Msauts/s         334,1       311,2     -7 %   égal
+memoire.lwz.chaine          Mi/s             412,8       186,1    -55 %   SSS r81 devant, 2,2 fois plus vite
+memoire.stfd_lfd            Mi/s             774,7       524,8    -32 %   SSS r81 devant, 1,5 fois plus vite
+fpu.fadd.chaine             Mi/s             664,8       593,9    -11 %   SSS r81 devant, 1,12 fois plus vite
+fpu.fadd.indep              Mi/s             661,8       597,5    -10 %   égal
+fpu.fmul.chaine             Mi/s             464,8       337,7    -27 %   SSS r81 devant, 1,4 fois plus vite
+fpu.fmul.indep              Mi/s             665,0       634,9     -5 %   égal
+fpu.fmadd.chaine            Mi/s             122,6       111,6     -9 %   égal
+fpu.fmadd.indep             Mi/s             145,6       146,6     +1 %   égal
+fpu.fmadds.chaine           Mi/s             142,2       114,8    -19 %   SSS r81 devant, 1,2 fois plus vite
+fpu.fmadds.indep            Mi/s             118,5       119,0     +0 %   égal
+altivec.vaddfp.chaine       Mi/s             222,6       170,1    -24 %   SSS r81 devant, 1,3 fois plus vite
+altivec.vmaddfp.chaine      Mi/s              97,0        83,3    -14 %   SSS r81 devant, 1,2 fois plus vite
+altivec.vperm.chaine        Mi/s             868,2       510,9    -41 %   SSS r81 devant, 1,7 fois plus vite
+memoire.copie_64ko          Mo/s             21423        5100    -76 %   SSS r81 devant, 4,2 fois plus vite
+memoire.copie_4mo           Mo/s              6443        5039    -22 %   SSS r81 devant, 1,3 fois plus vite
+68k.crc32                   Mo/s              9,91        5,60    -43 %   SSS r81 devant, 1,8 fois plus vite
+68k.mixed_mode              kappels/s         1493        16,2    -99 %   SSS r81 devant, 92,2 fois plus vite
+quickdraw.copybits_memoire  Mpixels/s         2521       103,5    -96 %   SSS r81 devant, 24,4 fois plus vite
+quickdraw.copybits_ecran    Mpixels/s         2373        58,0    -98 %   SSS r81 devant, 40,9 fois plus vite
+quickdraw.texte             kcar/s           631,1       137,9    -78 %   SSS r81 devant, 4,6 fois plus vite
+rave.moteur                 images/s         425,6           -            absent : PP p4
+rave.logiciel_apple         images/s          63,3        23,8    -62 %   SSS r81 devant, 2,7 fois plus vite
+
+(écart : PP p4 par rapport à SSS r81)
+VERDICT : 10 mesures égales sur 29 ; 3 absentes.
+À reprendre, du plus grand écart au plus petit :
+  68k.mixed_mode              SSS r81 devant, 92,2 fois plus vite
+  quickdraw.copybits_ecran    SSS r81 devant, 40,9 fois plus vite
+  quickdraw.copybits_memoire  SSS r81 devant, 24,4 fois plus vite
+  quickdraw.texte             SSS r81 devant, 4,6 fois plus vite
+  memoire.copie_64ko          SSS r81 devant, 4,2 fois plus vite
+  rave.logiciel_apple         SSS r81 devant, 2,7 fois plus vite
+  memoire.lwz.chaine          SSS r81 devant, 2,2 fois plus vite
+  68k.crc32                   SSS r81 devant, 1,8 fois plus vite
+  altivec.vperm.chaine        SSS r81 devant, 1,7 fois plus vite
+  memoire.stfd_lfd            SSS r81 devant, 1,5 fois plus vite
+  branche.cmpw_beq            SSS r81 devant, 1,4 fois plus vite
+  fpu.fmul.chaine             SSS r81 devant, 1,4 fois plus vite
+  appel.bl_blr                SSS r81 devant, 1,4 fois plus vite
+  altivec.vaddfp.chaine       SSS r81 devant, 1,3 fois plus vite
+  memoire.copie_4mo           SSS r81 devant, 1,3 fois plus vite
+  fpu.fmadds.chaine           SSS r81 devant, 1,2 fois plus vite
+  entier.add.indep            SSS r81 devant, 1,2 fois plus vite
+  altivec.vmaddfp.chaine      SSS r81 devant, 1,2 fois plus vite
+  fpu.fadd.chaine             SSS r81 devant, 1,12 fois plus vite

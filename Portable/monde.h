@@ -6,8 +6,10 @@
 #include "noyau.h"
 
 typedef struct {
+    long nebules;                                   /* nébuleuses, dont T.nm vraies */
     long vraies, champ, amas, d_amas, complexes;    /* étoiles vraies, calculées, d'amas ; amas ; pouponnières */
     double t_etoiles, t_carte;                      /* secondes */
+    u32 e_nebules;
     u32 e_etoiles, e_carte;                         /* empreintes (CRC-32) : les mêmes partout, ou le processeur calcule faux */
     long octets;                                    /* mémoire gardée */
 } MondeBilan;
@@ -20,5 +22,5 @@ void monde_detruire(Ciel *c);
 /* sonde.c : le ciel commun à tous les essais, fait une fois (0 : bien) ; sonde_ciel_rendre avant de le refaire */
 int sonde_ciel(Ciel *c, const char **source, int petit, int (*avance)(int), MondeBilan *b);
 void sonde_ciel_rendre(void);
-u32 monde_attendu(int petit, int carte);            /* les empreintes justes (Monde.bin ; calculées sur x86, vérifiées sur PowerPC) */
+u32 monde_attendu(int petit, int quoi);             /* quoi : 0 étoiles, 1 carte, 2 nébuleuses ; les empreintes justes (Monde.bin ; calculées sur x86, vérifiées sur PowerPC) */
 #endif

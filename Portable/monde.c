@@ -57,19 +57,20 @@ static struct {
     const u8 *couleur[3];                           /* NBM x 8 quantiles */
     float flux[NBM];
     float age[NQ], rayon[NQ], masse[NQ], gr_rayon[NQ], gr_masse[NQ];     /* amas ouverts ; groupes en dispersion */
-    const u8 *guide, *vraies, *bulles;
-    int gw, gh, nv, nb;
-    u32 attendu[4];                                 /* empreintes : étoiles et carte, monde entier puis petit */
+    const u8 *guide, *vraies, *bulles, *modeles;    /* modeles (r33) : centre, rayon (4 flottants), puis les taches */
+    int gw, gh, nv, nb, nm;
+    u32 attendu[6];                                 /* empreintes : étoiles et carte, monde entier puis petit */
 } T;
 static float quantile(const float *q, float u) { int i = (int)(u * (NQ - 1)); return q[i] + (u * (NQ - 1) - (float)i) * (q[i + 1] - q[i]); }
 
 static int lire(Ciel *c, const u8 *b, long n) {
     int i, k;
     const u8 *p;
-    if (n < 64 || b[0] != 'G' || b[1] != 'V' || b[2] != 'M' || b[3] != 'D' || l32(b + 4) != 1 || (long)l32(b + 8) != n) return 1;
+    if (n < 64 || b[0] != 'G' || b[1] != 'V' || b[2] != 'M' || b[3] != 'D' || l32(b + 4) != 2 || (long)l32(b + 8) != n) return 1;
     if (crc(0, b + 16, n - 16) != l32(b + 12)) return 1;
     T.gw = (int)l16(b + 16); T.gh = (int)l16(b + 18); T.nv = (int)l32(b + 20); T.nb = (int)l32(b + 24);
-    for (i = 0; i < 4; i++) T.attendu[i] = l32(b + 28 + 4 * i);
+    for (i = 0; i < 6; i++) T.attendu[i] = l32(b + 28 + 4 * i);
+    T.nm = (int)l32(b + 52); if (l32(b + 56) != NEB_TACHES) return 1;
     p = b + 64;
     for (i = 0; i < 256; i++) for (k = 0; k < 3; k++, p += 4) c->lut[i][k] = lf(p);
     for (k = 0; k < 3; k++) for (i = 0; i <= NBM; i++, p += 4) T.cumul[k][i] = lf(p);
@@ -82,6 +83,7 @@ static int lire(Ciel *c, const u8 *b, long n) {
     T.bulles = p; p += 20 * T.nb;
     T.guide = p; p += (long)T.gw * T.gh;
     T.vraies = p; p += 8L * T.nv;
+    T.modeles = p; p += (16L + 8L * NEB_TACHES) * T.nm;
     for (i = 0; i < NBM; i++) T.flux[i] = m_pow(10.0f, -0.4f * (-8.0f + 0.5f * ((float)i + 0.5f)));
     return p - b == n ? 0 : 1;
 }
@@ -303,6 +305,53 @@ static void amas(Atelier *a, const float c[3], float masse, float age, float ray
     branche_fermer(a, br);
     if ((long)a->c->ne > avant) { a->b->amas += (long)a->c->ne - avant; a->b->d_amas++; }
 }
+/* ------------------------------------------------------------------ nébuleuses (r33) : les vraies, puis une par pouponnière */
+#define NEB_MAX 420
+static void nebule(Ciel *c, const float o[3], float R, int modele, float eclat, Hasard *g) {
+    Nebule *n = (Nebule *)c->neb + c->nneb;
+    float q[4], l = 0, w, x, y, z;
+    int k;
+    if (c->nneb >= NEB_MAX) return;
+    q[0] = 1.0f; q[1] = q[2] = q[3] = 0.0f;         /* une vraie : ses axes sont déjà ceux de la Galaxie */
+    if (g) for (k = 0; k < 4; k++) q[k] = gauss(g);
+    for (k = 0; k < 4; k++) l += q[k] * q[k];
+    l = 1.0f / racine(l + 1e-6f); w = q[0] * l; x = q[1] * l; y = q[2] * l; z = q[3] * l;
+    n->ax[0] = 1.0f - 2.0f * (y * y + z * z); n->ax[1] = 2.0f * (x * y - w * z); n->ax[2] = 2.0f * (x * z + w * y);
+    n->ax[3] = 2.0f * (x * y + w * z); n->ax[4] = 1.0f - 2.0f * (x * x + z * z); n->ax[5] = 2.0f * (y * z - w * x);
+    n->ax[6] = 2.0f * (x * z - w * y); n->ax[7] = 2.0f * (y * z + w * x); n->ax[8] = 1.0f - 2.0f * (x * x + y * y);
+    for (k = 0; k < 3; k++) n->c[k] = o[k];
+    n->R = R; n->modele = modele; n->eclat = eclat; c->nneb++;
+}
+static int nebules_vraies(Ciel *c) {
+    u8 *t;
+    int i;
+    long k, n = 8L * NEB_TACHES;
+    c->nneb = 0; c->nmod = T.nm; c->neb = (const Nebule *)pf_alloc(sizeof(Nebule) * NEB_MAX + (unsigned long)(n * T.nm));
+    if (!c->neb) return 2;
+    c->taches = t = (u8 *)(c->neb + NEB_MAX);
+    for (i = 0; i < T.nm; i++) {
+        const u8 *p = T.modeles + (16 + n) * i;
+        float o[3];
+        for (k = 0; k < 3; k++) o[k] = lf(p + 4 * k);
+        nebule(c, o, lf(p + 12), i, 1.0f, 0);
+        for (k = 0; k < n; k++) *t++ = p[16 + k];
+    }
+    return 0;
+}
+static u32 nebules_empreinte(const Ciel *c) {
+    u32 e = 0;
+    int i, j, k;
+    for (i = 0; i < c->nneb; i++) {
+        const float *f = c->neb[i].c;               /* c, R, ax, eclat se suivent */
+        for (j = 0; j < 14; j++) {
+            int v = (int)(f[j] * 256.0f);
+            u8 x[4];
+            for (k = 0; k < 4; k++) x[k] = (u8)((u32)v >> (24 - 8 * k));
+            e = crc(e, x, 4);
+        }
+    }
+    return crc(e, c->taches, 8L * NEB_TACHES * c->nmod);
+}
 /* 200 amas ouverts par kpc2 et 440 groupes en dispersion (Hunt et Reffert 2024, à moins de 600 pc) ; les jeunes naissent en groupes
    (pouponnières : 4 amas et une association d'étoiles bleues dans 40 pc) ; à moins de 200 pc du Soleil : seulement les vrais */
 #define MAILLE 250.0f
@@ -345,6 +394,13 @@ static void tous_les_amas(Atelier *a, float rmax) {
                 x = o[0] - R0; y = o[1]; R = racine(x * x + y * y); u = un(&g);
                 if (u * 9.6f > amas_ici(x, y) * (0.35f + 1.9f * bras(x, y, R)) * 1.25f || o[0] * o[0] + o[1] * o[1] + o[2] * o[2] < 40000.0f) continue;
                 a->b->complexes++;
+                {   /* sa nébuleuse : la forme d'une vraie, tournée au hasard ; un hasard à part, les étoiles n'en changent pas */
+                    static const u8 formes[8] = {2, 3, 4, 5, 6, 7, 8, 9};
+                    Hasard h;
+                    float r, l;
+                    h.s = meler(g.s ^ 0x9d2c5680u); u = un(&h); r = un(&h); l = un(&h);
+                    nebule(a->c, o, 7.0f + 18.0f * r * r, formes[(int)(u * 8.0f)], 0.45f + 0.5f * l, &h);
+                }
                 u = un(&g); amas(a, o, 400.0f + 2600.0f * u * u, 6.6f + 0.4f * u, 28.0f, &g);          /* l'association */
                 for (k = 0; k < 4; k++) {
                     float ma = un(&g), ray = un(&g);
@@ -492,13 +548,14 @@ static int carte(Ciel *c, int W, int H, u32 graine, int guidee, int (*avance)(in
 }
 
 /* ------------------------------------------------------------------ tout */
-u32 monde_attendu(int petit, int carte_) { return T.attendu[(petit ? 2 : 0) + (carte_ ? 1 : 0)]; }
+u32 monde_attendu(int petit, int quoi) { return T.attendu[quoi == 2 ? 4 + (petit != 0) : (petit ? 2 : 0) + quoi]; }
 void monde_detruire(Ciel *c) {
     if (c->f) pf_free(c->f);
     if (c->e) pf_free(c->e);
     if (c->b) pf_free(c->b);
     if (c->carte) pf_free((void *)c->carte);
-    c->f = 0; c->e = 0; c->b = 0; c->carte = 0; c->nf = c->ne = c->nb = 0; c->monde = 0;
+    if (c->neb) pf_free((void *)c->neb);
+    c->neb = 0; c->nneb = 0; c->f = 0; c->e = 0; c->b = 0; c->carte = 0; c->nf = c->ne = c->nb = 0; c->monde = 0;
 }
 int monde_creer(Ciel *c, const u8 *mesures, long taille, int petit, int (*avance)(int), MondeBilan *b) {
     Atelier a;
@@ -506,7 +563,7 @@ int monde_creer(Ciel *c, const u8 *mesures, long taille, int petit, int (*avance
     double t0 = pf_secondes();
     u32 i;
     int k, e;
-    c->f = 0; c->e = 0; c->b = 0; c->carte = 0; c->bloc = 0; c->nf = c->ne = c->nb = 0; c->K = 16; c->monde = 1;
+    c->f = 0; c->e = 0; c->b = 0; c->carte = 0; c->neb = 0; c->nneb = 0; c->bloc = 0; c->nf = c->ne = c->nb = 0; c->K = 16; c->monde = 1;
     c->cw = petit ? 256 : 1024; c->ch = c->cw / 2;
     for (i = 0; i < 256; i++) { u32 x = i; for (k = 0; k < 8; k++) x = x & 1 ? (x >> 1) ^ 0xEDB88320u : x >> 1; crc_table[i] = x; }
     for (k = 0; k < 4096; k++) expneg[k] = m_exp(-((float)k + 0.5f) * (1.0f / 256.0f));
@@ -515,8 +572,8 @@ int monde_creer(Ciel *c, const u8 *mesures, long taille, int petit, int (*avance
     a.c = c; a.mf = petit ? 12000 : 90000; a.me = a.mf * 16; a.mn = a.mf / 2; a.graine = 2027; a.plein = 0; a.b = b; a.avance = avance; a.dit = 0;
     c->f = (Feuille *)pf_alloc(sizeof(Feuille) * (unsigned long)a.mf); c->e = (Etoile *)pf_alloc(sizeof(Etoile) * (unsigned long)a.me);
     c->b = (Branche *)pf_alloc(sizeof(Branche) * (unsigned long)a.mn); c->carte = (const u8 *)pf_alloc((unsigned long)c->cw * (unsigned long)c->ch * 3);
-    b->octets = (long)sizeof(Feuille) * a.mf + (long)sizeof(Etoile) * a.me + (long)sizeof(Branche) * a.mn + (long)c->cw * c->ch * 3;
-    if (!c->f || !c->e || !c->b || !c->carte || vraies(&a)) { monde_detruire(c); return 2; }
+    b->octets = (long)sizeof(Feuille) * a.mf + (long)sizeof(Etoile) * a.me + (long)sizeof(Branche) * a.mn + (long)c->cw * c->ch * 3 + (long)sizeof(Nebule) * NEB_MAX + 8L * NEB_TACHES * T.nm;
+    if (!c->f || !c->e || !c->b || !c->carte || nebules_vraies(c) || vraies(&a)) { monde_detruire(c); return 2; }
     champ(&a, o, 16384.0f, petit ? 0.2f : 0.08f, a.graine, 1);
     tous_les_amas(&a, petit ? 500.0f : 3000.0f);
     if (a.plein == 2) { monde_detruire(c); return 3; }
@@ -526,6 +583,7 @@ int monde_creer(Ciel *c, const u8 *mesures, long taille, int petit, int (*avance
         x[6] = c->e[i].m; x[7] = c->e[i].c;
         b->e_etoiles = crc(b->e_etoiles, x, 8);
     }
+    b->nebules = c->nneb; b->e_nebules = nebules_empreinte(c);
     b->t_etoiles = pf_secondes() - t0; t0 = pf_secondes();
     e = carte(c, c->cw, c->ch, 1, T.gw > 0, avance);
     if (e) { monde_detruire(c); return e; }

@@ -37,6 +37,7 @@ static struct {
 static void fermer(void) {
     int i;
     for (i = 0; i < V3_TUILES; i++) if (v.ciel[i]) { qa.texFin(moteur, v.ciel[i]); v.ciel[i] = 0; }
+    if (v.gaz) { qa.texFin(moteur, v.gaz); v.gaz = 0; }
     for (i = 0; i < V3_HALOS; i++) if (v.halo[i]) { qa.texFin(moteur, v.halo[i]); v.halo[i] = 0; }
     if (v.ctx) { qa.ctxFin(v.ctx); v.ctx = 0; }
     if (v.envoi && v.envoi != v.ton) pf_free(v.envoi);
@@ -47,11 +48,11 @@ static void fermer(void) {
     if (decoupe) { DisposeRgn(decoupe); decoupe = 0; }
 }
 static int non(const char *pourquoi) { refus = pourquoi; fermer(); return 0; }
-static void *texture(u32 *pixels, int cote) {
+static void *texture(u32 *pixels, int cote, int genre) {
     QAImage im;
     void *t = 0;
     im.width = cote; im.height = cote; im.rowBytes = cote * 4; im.pixmap = pixels;
-    if (qa.texNeuve(moteur, 0, 3 /* kQAPixel_RGB32 */, &im, &t) != 0 || !t) return 0;
+    if (qa.texNeuve(moteur, 0, genre /* kQAPixel_RGB32 = 3, _ARGB32 = 4 */, &im, &t) != 0 || !t) return 0;
     if (qa.texDetacher && qa.texDetacher(moteur, t) != 0) { qa.texFin(moteur, t); return 0; }       /* le moteur garde sa copie */
     return t;
 }
@@ -89,7 +90,7 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
         if (qa.gestalt(m, 5, &l) == 0 && l > 0 && l < 250) qa.gestalt(m, 6, nom);
         for (i = 0; i < 63 && nom[i]; i++) nom_moteur[i] = nom[i] >= 32 && nom[i] < 127 ? (char)nom[i] : '?';
         nom_moteur[i] = 0;
-        if (sans_raveogl && mac9_est_raveogl(nom_moteur)) { refus = "RAVEOGL a plante plus haut"; continue; }
+        if (sans_raveogl && mac9_est_raveogl(nom_moteur)) { refus = "RAVEOGL mis de cote"; continue; }
         if (nom_moteur[0] == 'S' && nom_moteur[1] == 'h' && (options & 8)) eclat = mac9_eclat3d();       /* le moteur de SSS ; 8 : kQAOptional_TextureColor */
         moteur = m;
         break;
@@ -116,12 +117,14 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
     v.envoi = v.ton;
     if (eclat > 100 && (u = (u16 *)pf_alloc(65536UL * sizeof(u16))) != 0) { v.envoi = u; v3_eclat(&v, eclat); }
     v3_preparer(&v, r);
+    v.t_gaz = 0.0;
     gaia_etape("RAVE, textures du visuel");
     pixels = (u32 *)pf_alloc((unsigned long)V3_TUILE * V3_TUILE * 4);
     if (!pixels) return non("memoire insuffisante");
-    for (i = 0; i < V3_TUILES; i++) { v3_pixels_ciel(&v, c, i, pixels); if (!(v.ciel[i] = texture(pixels, V3_TUILE))) break; }
-    if (i == V3_TUILES) for (i = 0; i < V3_HALOS; i++) { v3_pixels_halo(&v, i, pixels); if (!(v.halo[i] = texture(pixels, V3_COTE))) { i = -1; break; } }
+    for (i = 0; i < V3_TUILES; i++) { v3_pixels_ciel(&v, c, i, pixels); if (!(v.ciel[i] = texture(pixels, V3_TUILE, 3))) break; }
+    if (i == V3_TUILES) for (i = 0; i < V3_HALOS; i++) { v3_pixels_halo(&v, i, pixels); if (!(v.halo[i] = texture(pixels, V3_COTE, 3))) { i = -1; break; } }
     else i = -1;
+    if (i >= 0 && c->nneb) { v3_preparer_gaz(&v, c, v.envoi != v.ton ? eclat : 100); v3_pixels_gaz(pixels); v.gaz = texture(pixels, V3_GAZ, 4); }      /* refusée : sans nébuleuses */
     pf_free(pixels);
     if (i < 0) return non("textures RAVE refusees");
     *W = v.W; *H = v.H;

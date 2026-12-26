@@ -33,9 +33,12 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Gaia r30 et Sonde 68k 4 dans Classic, PP p4, Mac Pro 2013 (18 h) : tout finit, en une fois ; le plantage de RAVEOGL est
   rattrapé pour de vrai. Pas essayé sur une machine : ce que la r31 et la Sonde 68k 5 ajoutent (§ 11).
 - Sonde 68k 3 essayée par Alex (17 h) : bonne sous SSS ; sous Basilisk II, JIT, BII se ferme au 11 079e cas (§ 11).
-- r32 dans main (26 déc.), PAS publiée : sans catalogue, le monde est calculé (§ 12) ; visuel par RAVE ; RaveCheck 3.
-- Attendu d'Alex, un seul essai : Gaia r32, sous SSS r82 d'abord ; plus tard Classic sous PP p6, et la Sonde 68k 5 dans
-  Basilisk II (son JIT est corrigé en r80).
+- r32 essayée par Alex le 26 déc. (18 h 34, SSS r81, Mac Pro 2013) : monde créé en 9,6 s (étoiles 3,2, carte 6,4), empreintes
+  justes ; visuel par RAVE 23,5 images/s en 1280 x 720, 29 922 étoiles, « bien fluide ». NIVEAU : SSS r81 devant PP p4 ou à
+  égalité partout (Bancs/2026-12-26_NIVEAU...). RaveCheck 3 : 19 DIFFERENT, normaux sous r81 (luminosité 3D 140 %, non dite).
+- r33 dans main (26 déc., soir), PAS publiée : orbite des Pléiades après la création, nébuleuses en volume, haltes (§ 12).
+- Attendu d'Alex, un seul essai : Gaia r33, cases Monde et Visuel seulement ; plus tard Classic sous PP p7, et la Sonde 68k 5
+  dans Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
@@ -151,6 +154,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r30 : après un arrêt brutal, la même fenêtre : seul ce qui reste est coché, « (fait) » et « (a planté) » à côté des autres,
   deux lignes disent où il s'est arrêté ; « Lancer » (Entrée) continue ; « Tout recommencer » prend la place de « Niveau
   seul », en bas à gauche.
+- r33 : la première case dit aussi l'orbite ; un clic pendant l'orbite arrête tout, comme pendant les autres essais.
 - r32 : une case de plus (Monde), dix au plus dans Classic : la fenêtre tient encore en 640 x 480.
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
@@ -324,6 +328,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-26 monde calculé : prototype et mesures (§ 12, Outils/monde/) ; pp_lswi.diff retirée (fausse après une faute de page : PP).
 - 2026-12-26 (soir) r32 : monde guidé dans Gaia Mac OS 9 (§ 12), essai MONDE, tri par branches, visuel par RAVE, RaveCheck 3,
   « Basilisk II » reconnu ; le prototype est retiré d'Outils/monde/ (remplacé par Portable/monde.c).
+- 2026-12-26 (nuit) r33, après l'essai d'Alex (« bien fluide ») : orbite des Pléiades, haltes en orbite, nébuleuses en volume ; table
+  NIVEAU SSS r81 et PP p4 dans Bancs/.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -477,9 +483,9 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - But : Gaia sans catalogue (1,2 Mo au lieu de 7,1) ; le même monde à chaque lancement et sur toute machine ; sa création,
   chronométrée, est le premier essai (MONDE). Guidé : tout est calculé, sauf nos grands nuages et les 11 000 étoiles les plus
   brillantes, vraies et à leur place (Orion, les Pléiades). Il s'annonce « monde calculé d'après Gaia DR4 ».
-- Portable/Monde.bin (139 Ko), fait par Outils/monde/fabriquer_monde.py : les mesures. Densités et couleurs de trois
+- Portable/Monde.bin (167 Ko), fait par Outils/monde/fabriquer_monde.py : les mesures. Densités et couleurs de trois
   populations mesurées dans DR4 (jeune, vieille, épaisse) ; quantiles des amas de Hunt et Reffert 2024 (masse, âge, rayon) ;
-  guide de la carte du ciel, 256 x 128 ; étoiles vraies, 8 octets chacune ; les quatre empreintes attendues.
+  guide de la carte du ciel, 256 x 128 ; étoiles vraies, 8 octets chacune ; nébuleuses (r33, 28 Ko) ; les six empreintes attendues.
 - Portable/monde.c : remplit les Feuille, Branche, Etoile et la carte du noyau. Le dessin ne sait pas d'où elles viennent.
   . Étoiles : octree plus fin près du Soleil ; dans chaque feuille, les 16 plus brillantes sont tirées directement (temps
     d'arrivée d'un processus de Poisson dans la table cumulée) ; la lumière des autres est connue par la table.
@@ -499,6 +505,22 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   paquets de points qui s'ajoutent, halos en carrés. Tout refus ou plantage : dessin par le processeur, dit au journal ; dans
   Classic, RAVEOGL est sauté s'il a planté à l'essai d'avant. « 3D brightness » de SSS (145 %) : on envoie l'inverse, l'image a
   les tons du dessin par le processeur (écart de 1 niveau sur 255 dans le faux moteur de Linux).
-- PAS ESSAYÉ sur un Mac ni un émulateur au 26 déc. : vitesse et aspect du RAVE, temps de création.
+- Nébuleuses (r33, idée d'Alex) : 17 vraies, le voile des Pléiades, et une par pouponnière (366 ; la forme d'une vraie, tournée au
+  hasard, 7 à 25 pc). Chacune : 192 taches de gaz de 8 octets (place dans l'espace, taille, couleur, opacité), 1,5 Ko.
+  . Outils/monde/nebules.py et ajuster.c les tirent des photos en volume de l'application (Donnees/nebuleuses.bin) : place sur
+    le ciel, taille, lumière ajustées à la photo ; teinte prise dans la photo (libre, elle donne des taches vertes et mauves
+    vues de côté) ; profondeur tirée du modèle de forme (cuvette ou coquille : PLAN.txt § 5, mêmes confiances). Les Pléiades : voiles
+    inventés autour des 7 plus vives (vraies places). Le Sac à Charbon est laissé de côté (photo d'attente).
+  . Dessin (v3_nebules) : un carré face à la caméra par tache, 4 textures de volutes calculées au lancement, 32 allures ; du fond
+    vers l'avant, lumière + voile (ONE, ONE_MINUS_SRC_ALPHA). L'illusion du volume vient du glissement des taches entre elles
+    et de ce que les proches voilent les lointaines. 1 100 carrés par image au plus, moins de taches quand c'est loin.
+  . Seulement par RAVE : par le processeur ce serait trop lent (5 millions de points par image). Empreinte à part (« nebuleuses »).
+- Voyage du visuel (TOUR_VISUEL, sonde.c) : Pléiades, Californie, Orion, Tête de Cheval, Rosette, centre galactique, Hélice, Hyades,
+  Soleil ; 10 à 20 s d'orbite à chaque halte ; rotations sur un grand cercle. Celui de l'essai ANIMATION n'a pas changé (mesures).
+- Orbite des Pléiades juste après la création (10 s, 30 000 étoiles, sans plafond) : « NIVEAU monde.orbite ». RAVEOGL n'y est pas
+  essayé (Classic : seulement à la fin).
+- Le ciel « pixellisé » pendant les rotations est celui du dessin par le processeur (ANIMATION, ou visuel sans RAVE), voulu ; par RAVE
+  il est toujours filtré.
+- PAS ESSAYÉ sur un Mac ni un émulateur au 26 déc. au soir : les nébuleuses (images de contrôle : faux moteur RAVE sous Linux).
 - Les images/s de la r32 (animation, visuel) ne se comparent pas à celles d'avant : autre ciel. NIVEAU se compare toujours.
 - Reste : le même code pour combler MINIMAL et MEDIUM à la place du complément actuel ; poussière devant les étoiles.

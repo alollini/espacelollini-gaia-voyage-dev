@@ -1,16 +1,16 @@
-GAIAVOYAGE r32 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+GAIAVOYAGE r33 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
 Linux : OpenGL 4.3, ou 4.2 sur Intel HD 4000)
 ==============================================================================
 
-OÙ LE PRENDRE (r32)
+OÙ LE PRENDRE (r33)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r32-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r32-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r32-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r32-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia_r32.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
+    GaiaVoyage-r33-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r33-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r33-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r33-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
+    Gaia_r33.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 JEUX DE DONNÉES (nouveau en r23)

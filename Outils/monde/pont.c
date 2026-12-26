@@ -12,11 +12,11 @@ int pont_carte(const u8 *m, long n, u8 *sortie, u32 *empreintes) {
     MondeBilan b;
     int e = monde_creer(&c, m, n, 1, 0, &b);
     if (e) return e;
-    empreintes[2] = b.e_etoiles; empreintes[3] = b.e_carte;
+    empreintes[2] = b.e_etoiles; empreintes[3] = b.e_carte; empreintes[5] = b.e_nebules;
     monde_detruire(&c);
     e = monde_creer(&c, m, n, 0, 0, &b);
     if (e) return e;
-    empreintes[0] = b.e_etoiles; empreintes[1] = b.e_carte;
+    empreintes[0] = b.e_etoiles; empreintes[1] = b.e_carte; empreintes[4] = b.e_nebules;
     memcpy(sortie, c.carte, (unsigned long)c.cw * c.ch * 3);
     monde_detruire(&c);
     return 0;

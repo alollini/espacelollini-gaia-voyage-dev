@@ -725,7 +725,7 @@ double banc_sss_mhz(void);
 enum { E_MONDE, E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_RAVEOGL, E_VISUEL, NESSAIS };
 static const char *e_titre[NESSAIS] = {"MONDE", "NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "RAVEOGL", "VISUEL"};
 static const char *e_case[NESSAIS] = {
-    "Monde : créer les étoiles et le ciel, chronométré",
+    "Monde : le créer, chronométré, puis 10 s autour des Pléiades",
     "Niveau : 30 mesures pour comparer deux machines",
     "Théière : les moteurs RAVE, images par seconde",
     "RaveCheck : 20 scènes par chaque moteur RAVE",
@@ -735,7 +735,7 @@ static const char *e_case[NESSAIS] = {
     "Sonde de SSS : 21 684 cas d'instructions",
     "RAVEOGL : le moteur RAVE de Classic, qui peut planter",
     "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
-static const char *e_duree[NESSAIS] = {"20 s", "30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
+static const char *e_duree[NESSAIS] = {"30 s", "30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
 static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 enum { A_FAIRE, FAIT, PLANTE };
 static int e_statut[NESSAIS];
@@ -1161,8 +1161,25 @@ int main(void) {
             pf_free(t.b);
         } else if (e == E_MONDE) {
             char verdict[100];
-            monde_essai(verdict);
+            r = monde_essai(verdict);
             t_ajout(&v, verdict);
+            if ((r == 0 || r == 4) && !quitter) {             /* r33 (Alex) : dix secondes autour des Pléiades, tout de suite, par RAVE si possible */
+                char mots[100];
+                Texte t;
+                int rave;
+                sonde_orbite = 10.0; sonde_ips = 0.0; sonde_bilan[0] = 0;
+                rave = visuel_rave(mots, 1);                  /* RAVEOGL (Classic) : seulement à la fin, il peut planter */
+                if (!rave && !quitter) sonde_performance();
+                sonde_orbite = 0.0;
+                t_init(&t, 500);
+                if (!rave) { t_ajout(&t, "Orbite par RAVE : non ("); t_ajout(&t, mots); t_ligne(&t, ") ; par le processeur."); }
+                t_ajout(&t, "Orbite des Pleiades : "); t_ligne(&t, sonde_bilan);
+                t_ajout(&t, "NIVEAU monde.orbite "); t_reel(&t, sonde_ips, 1); t_ligne(&t, " images/s");
+                mac9_journal_ajouter(t.b, t.n);
+                pf_free(t.b);
+                t_ajout(&v, " ; orbite "); t_reel(&v, sonde_ips, 1); t_ajout(&v, rave ? " i/s, RAVE" : " i/s");
+            }
+            r = 0;
         } else if (e == E_SONDE) {
             char verdict[100];
             sonde_sss_essai(verdict);

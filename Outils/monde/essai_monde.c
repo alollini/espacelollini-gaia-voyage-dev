@@ -15,9 +15,9 @@ int main(int ac, char **av) {
         Ciel c; MondeBilan b; u32 i, j;
         int e = (dit(-1), monde_creer(&c, m, n, petit, dit, &b));
         if (e) { printf("erreur %d\n", e); return 1; }
-        printf("%s : %u feuilles, %u branches, %u etoiles (%ld vraies, %ld du champ, %ld de %ld amas, %ld pouponnieres), %.1f Mo ; etoiles %08x en %.2f s ; carte %08x en %.2f s\n",
-               petit ? "petit " : "entier", c.nf, c.nb, c.ne, b.vraies, b.champ, b.amas, b.d_amas, b.complexes, b.octets / 1e6, b.e_etoiles, b.t_etoiles, b.e_carte, b.t_carte);
-        if (b.e_etoiles != monde_attendu(petit, 0) || b.e_carte != monde_attendu(petit, 1)) printf("EMPREINTE FAUSSE\n");
+        printf("%s : %u feuilles, %u branches, %u etoiles (%ld vraies, %ld du champ, %ld de %ld amas, %ld pouponnieres), %ld nebuleuses %08x, %.1f Mo ; etoiles %08x en %.2f s ; carte %08x en %.2f s\n",
+               petit ? "petit " : "entier", c.nf, c.nb, c.ne, b.vraies, b.champ, b.amas, b.d_amas, b.complexes, b.nebules, b.e_nebules, b.octets / 1e6, b.e_etoiles, b.t_etoiles, b.e_carte, b.t_carte);
+        if (b.e_etoiles != monde_attendu(petit, 0) || b.e_carte != monde_attendu(petit, 1) || b.e_nebules != monde_attendu(petit, 2)) printf("EMPREINTE FAUSSE\n");
         for (i = 0; i < c.nb; i++) {               /* chaque branche contient ses feuilles, et sa suite la dépasse */
             const Branche *q = &c.b[i];
             if (q->suite <= i || q->suite > c.nb || q->fin <= q->debut || (i + 1 < q->suite && (c.b[i + 1].debut < q->debut || c.b[q->suite - 1].fin > q->fin))) { printf("BRANCHE %u FAUSSE\n", i); return 1; }

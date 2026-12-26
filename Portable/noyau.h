@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "r32"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
+#define GV_VERSION "r33"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
 
 /* ---- données */
 typedef struct {
@@ -26,6 +26,9 @@ typedef struct {
 typedef struct { s16 q[3]; u8 m, c; } Etoile;   /* position × 32 767 / demi-côté ; M = -14 + m/8 ; couleur */
 
 /* r32 : une branche = des feuilles qui se suivent ; hors du champ ou trop faible, on passe à « suite » sans les lire */
+/* r33 : une nébuleuse : un modèle (NEB_TACHES taches de 8 octets, Monde.bin), tourné par ax, à la taille R (pc) */
+#define NEB_TACHES 192
+typedef struct { float c[3], R, ax[9], eclat; int modele; } Nebule;
 typedef struct { float c[3], r; u32 debut, fin, suite; u8 m; } Branche;      /* boule ; feuilles ; branche d'après ; magnitude la plus vive */
 
 typedef struct {
@@ -39,6 +42,7 @@ typedef struct {
     long taille;
     Branche *b;                 /* r32 : 0 et nb = 0 pour un catalogue lu */
     u32 nb;
+    const Nebule *neb; const u8 *taches; int nneb, nmod;     /* r33 : nébuleuses (monde calculé ; dessinées par le visuel RAVE) */
     int monde;                  /* r32 : 1 = monde calculé (monde.c) */
 } Ciel;
 
@@ -136,7 +140,8 @@ int banc_lancer(void);
 /* ---- 0.13 : sonde (animation plein écran, essais pendant l'animation, gels et plantages ; voir sonde.c) */
 int sonde_lancer(void);
 extern int sonde_visuel;            /* r27 : voir sonde.c */
-extern double sonde_ips;
+extern double sonde_ips, sonde_orbite;
+extern char sonde_bilan[200];
 extern int sonde_passes_max;        /* r23 : 0 = passes d'endurance jusqu'à l'arrêt ; n : l'animation s'arrête seule après n passes */
 /* r32 : un autre dessin pour le visuel : ouvrir (1 : prêt, à cette définition), image (0 : perdu, retour au processeur), fermer */
 typedef struct {

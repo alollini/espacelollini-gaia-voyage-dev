@@ -2,6 +2,8 @@
    Le ciel : la carte du monde en 8 textures de 256 x 256, sur une sphère de 35 000 AL autour du Soleil (la parallaxe du noyau).
    Les étoiles : triées par le noyau (branches), envoyées par paquets de points qui ajoutent leur lumière ; chacune sur ses 4
    pixels, comme le rendu par le processeur. Les brillantes : un carré avec une tache douce, dont la largeur suit l'éclat.
+   Les nébuleuses (r33) : 192 taches de gaz chacune, des carrés face à la caméra mais placés dans l'espace : en tournant autour, les
+   proches glissent devant les lointaines ; du fond vers l'avant, chacune ajoute sa lumière et voile un peu ce qui est derrière.
    Tout est coupé au bord de l'image ici : RAVE ne le promet pas. */
 typedef struct { float x, y, z, invW, r, g, b, a; } QAVGouraud;
 typedef struct { float x, y, z, invW, r, g, b, a, uOverW, vOverW, kd_r, kd_g, kd_b, ks_r, ks_g, ks_b; } QAVTexture;
@@ -26,12 +28,19 @@ struct QAContexte {                    /* TQADrawContext : le début, jusqu'aux 
 #define V3_HALOS 8
 #define V3_COTE 32                     /* texture d'une tache */
 #define V3_PAQUET 2048
+#define V3_GAZ 256                     /* texture du gaz : 4 taches de 128 x 128 */
+#define V3_MODELES 24
+#define V3_TACHES 1100                 /* carrés de gaz par image, environ */
 #define V3_ETOILES 60000L
 #define V3_RAYON 10731.0f              /* pc : la même que le noyau */
 
 typedef struct {
     QAContexte *ctx;
-    void *ciel[V3_TUILES], *halo[V3_HALOS];
+    void *ciel[V3_TUILES], *halo[V3_HALOS], *gaz;
+    float poids[V3_MODELES][NEB_TACHES + 1];              /* lumière des n premières taches d'un modèle */
+    u8 creux[V3_MODELES][NEB_TACHES];  /* v3_eclat : ce qu'une tache doit perdre quand la 3D est éclaircie à l'écran */
+    double t_gaz;
+    long taches;                       /* carrés de l'image */
     int W, H;
     u16 *ton, *envoi;                  /* lumière -> ton d'écran (65 280 = 255) ; lumière -> ton envoyé à la carte (v3_eclat) */
     float gain[V3_TUILES];             /* tuile sombre : ses tons multipliés d'autant dans la texture, rendus par la couleur du dessin */
@@ -105,6 +114,43 @@ static void v3_pixels_halo(const V3 *v, int niveau, u32 *o) {
     }
 }
 
+/* ---- le gaz : une tache douce, déformée et froissée par un bruit fractal en crêtes ; ARVB : lumière = opacité */
+static u32 v3_h(u32 x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; return x ^ x >> 16; }
+static float v3_bruit(float x, float y, u32 g) {                              /* bruit lissé, 0 à 1 */
+    int ix = (int)(x + 1000.0f) - 1000, iy = (int)(y + 1000.0f) - 1000, k;
+    float c[4], fx = x - (float)ix, fy = y - (float)iy;
+    for (k = 0; k < 4; k++) c[k] = (float)(v3_h((u32)(ix + (k & 1)) * 7919u ^ v3_h((u32)(iy + (k >> 1)) + g)) >> 16) * (1.0f / 65536.0f);
+    fx = fx * fx * (3.0f - 2.0f * fx); fy = fy * fy * (3.0f - 2.0f * fy);
+    return (c[0] + (c[1] - c[0]) * fx) * (1.0f - fy) + (c[2] + (c[3] - c[2]) * fx) * fy;
+}
+static void v3_pixels_gaz(u32 *o) {
+    int i, j, k, q;
+    for (q = 0; q < 4; q++) {
+        u32 g = 100u * (u32)(q + 1);
+        float somme = 0, voulu = 0;
+        u32 *l = o + 128 * (q & 1) + 128L * V3_GAZ * (q >> 1);
+        for (j = 0; j < 128; j++) for (i = 0; i < 128; i++) {
+            float x = ((float)i - 63.5f) * (1.0f / 62.0f), y = ((float)j - 63.5f) * (1.0f / 62.0f), d = 1.0f - x * x - y * y, n = 0, a = 0.5f, p = 2.6f, u, v, e;
+            if (d < 0) d = 0;
+            else {                                                           /* contour irrégulier, crêtes fines : des volutes, pas des boules */
+                voulu += d * d * d * d;
+                u = x + 0.7f * (v3_bruit(x * 1.6f, y * 1.6f, g) - 0.5f) + 0.3f * (v3_bruit(x * 4.1f, y * 4.1f, g + 3) - 0.5f);
+                v = y + 0.7f * (v3_bruit(x * 1.6f, y * 1.6f, g + 7) - 0.5f) + 0.3f * (v3_bruit(x * 4.1f, y * 4.1f, g + 5) - 0.5f);
+                for (k = 0; k < 5; k++, a *= 0.62f, p *= 2.03f) { float b = 2.0f * v3_bruit(u * p, v * p, g + 20 + (u32)k) - 1.0f; b = 1.0f - 1.7f * (b < 0 ? -b : b); n += a * (b < 0 ? 0 : b * b); }
+                e = 1.0f - 1.2f * (u * u + v * v); e = e < 0 ? 0 : e * e;
+                d = d * e * (0.45f + 1.2f * n);
+            }
+            somme += d;
+            l[j * V3_GAZ + i] = (u32)(d * 60000.0f);
+        }
+        voulu /= somme * 60000.0f;                                           /* la même lumière qu'une tache ronde (1 - d²)^4 : celle des mesures */
+        for (j = 0; j < 128; j++) for (i = 0; i < 128; i++) {
+            float d = (float)l[j * V3_GAZ + i] * voulu;
+            u32 t = (u32)((d > 1.0f ? 1.0f : d) * 255.0f + 0.5f);
+            l[j * V3_GAZ + i] = t << 24 | t << 16 | t << 8 | t;
+        }
+    }
+}
 /* ---- triangles avec texture, coupés au bord de l'image (interpolation juste : x, y, 1/w, u/w, v/w sont affines à l'écran) */
 static void v3_couper(const V3 *v, const QAVTexture *t[], int n) {
     QAVTexture tampon[2][12];
@@ -214,15 +260,123 @@ static void v3_point(V3 *v, int x, int y, const long I[3], int poids) {      /* 
     int k, vu = 0;
     if (x < 0 || y < 0 || x >= v->W || y >= v->H) return;
     f = v->fond[(y >> 5 > 63 ? 63 : y >> 5) * v->fw + (x >> 5 >= v->fw ? v->fw - 1 : x >> 5)];
-    for (k = 0; k < 3; k++) { l[k] = f[k] + ((I[k] * poids) >> 16); if (v->ton[l[k]] - v->ton[f[k]] >= 512) vu = 1; }
-    if (!vu) return;                                                         /* moins de 2 niveaux sur 255 : ne se verrait pas */
+    for (k = 0; k < 3; k++) { l[k] = f[k] + ((I[k] * poids) >> 16); if (v->ton[l[k]] - v->ton[f[k]] >= 768) vu = 1; }
+    if (!vu) return;                                                         /* moins de 3 niveaux sur 255 : ne se verrait pas */
     if (v->npoints == V3_PAQUET) v3_vider(v);
     p = &v->points[v->npoints++];
     p->x = (float)x + 0.5f; p->y = (float)y + 0.5f; p->z = 0.5f; p->invW = 1.0f;
     p->r = (float)(v->envoi[l[0]] - v->envoi[f[0]]) * (1.0f / 65280.0f); p->g = (float)(v->envoi[l[1]] - v->envoi[f[1]]) * (1.0f / 65280.0f);
     p->b = (float)(v->envoi[l[2]] - v->envoi[f[2]]) * (1.0f / 65280.0f); p->a = 1.0f;
 }
-static void v3_etoiles(V3 *v, const Ciel *c, long n) {
+/* Les nébuleuses de l'image, de la plus lointaine à la plus proche. Loin : seulement les taches les plus lumineuses (elles sont rangées ainsi). */
+static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) {
+    static struct { float z, px; int i; } vu[420];
+    static struct { float z; int j; } ordre[NEB_TACHES];
+    static float ps[NEB_TACHES][3];
+    QAContexte *x = v->ctx;
+    float W2 = 0.5f * (float)v->W, H2 = 0.5f * (float)v->H, f = r->focale, total = 0, serre = 1.0f, coin = m_sqrt(W2 * W2 + H2 * H2) / f;
+    int i, j, k, n, nv = 0;
+    v->taches = 0;
+    for (i = 0; i < c->nneb && nv < 420; i++) {
+        const Nebule *b = &c->neb[i];
+        float d[3], z, l = 0, px;
+        for (k = 0; k < 3; k++) { d[k] = b->c[k] - cam->pos[k]; l += d[k] * d[k]; }
+        z = d[0] * cam->avant[0] + d[1] * cam->avant[1] + d[2] * cam->avant[2];
+        if (z < -1.5f * b->R) continue;
+        px = b->R * f / (m_sqrt(l) + 0.3f * b->R);
+        if (px < 2.5f || m_sqrt(l - z * z > 0 ? l - z * z : 0) - 1.9f * b->R > (z > 0 ? z : 0) * coin + b->R * coin) continue;
+        for (j = nv++; j > 0 && vu[j - 1].z < l; j--) vu[j] = vu[j - 1];      /* la plus lointaine d'abord */
+        vu[j].z = l; vu[j].px = px; vu[j].i = i;
+        total += px > 220.0f ? 0 : 5.0f + 0.8f * px;
+    }
+    if (!nv) return;
+    if (total > (float)V3_TACHES) serre = (float)V3_TACHES / total;
+    if (x->setInt) { x->setInt(x, 9, 2); x->setInt(x, 109, 1); x->setInt(x, 110, 0x303); x->setInt(x, 11, 1); x->setInt(x, 12, 1); }      /* ONE, ONE_MINUS_SRC_ALPHA */
+    x->setPtr(x, 13, v->gaz);
+    for (i = 0; i < nv; i++) {
+        const Nebule *b = &c->neb[vu[i].i];
+        const u8 *t = c->taches + 8L * NEB_TACHES * b->modele;
+        float m[3][3], o[3], gain, e = b->eclat;
+        int nt = 0;
+        n = vu[i].px > 220.0f ? NEB_TACHES : (int)((5.0f + 0.8f * vu[i].px) * serre);
+        if (n > NEB_TACHES) n = NEB_TACHES;
+        if (n < 3) n = 3;
+        gain = v->poids[b->modele][NEB_TACHES] / v->poids[b->modele][n]; if (gain > 1.5f) gain = 1.5f;
+        if (vu[i].px < 8.0f) e *= (vu[i].px - 2.5f) * (1.0f / 5.5f);           /* elle naît peu à peu */
+        for (k = 0; k < 3; k++) {                                            /* axes du modèle -> axes de la caméra, taille comprise */
+            const float *q = k == 0 ? cam->droite : k == 1 ? cam->haut : cam->avant;
+            for (j = 0; j < 3; j++) m[k][j] = (q[0] * b->ax[j] + q[1] * b->ax[3 + j] + q[2] * b->ax[6 + j]) * b->R * (1.0f / 127.0f);
+            o[k] = q[0] * (b->c[0] - cam->pos[0]) + q[1] * (b->c[1] - cam->pos[1]) + q[2] * (b->c[2] - cam->pos[2]);
+        }
+        for (j = 0; j < n; j++) {
+            const u8 *p = t + 8 * j;
+            float q[3], z, R = (float)p[3] * b->R * (1.0f / 255.0f);
+            for (k = 0; k < 3; k++) q[k] = (float)(signed char)p[k];
+            z = o[2] + m[2][0] * q[0] + m[2][1] * q[1] + m[2][2] * q[2];
+            if (z < 0.45f * R) continue;                                     /* la caméra est dedans : elle s'efface (plus bas) */
+            ps[j][0] = o[0] + m[0][0] * q[0] + m[0][1] * q[1] + m[0][2] * q[2]; ps[j][1] = o[1] + m[1][0] * q[0] + m[1][1] * q[1] + m[1][2] * q[2]; ps[j][2] = R;
+            for (k = nt++; k > 0 && ordre[k - 1].z < z; k--) ordre[k] = ordre[k - 1];
+            ordre[k].z = z; ordre[k].j = j;
+        }
+        for (k = 0; k < nt; k++) {
+            const u8 *p;
+            float z = ordre[k].z, s = f / z, R, X, Y, a = e, kd[3];
+            int q, h, w1;
+            QAVTexture w[4];
+            const QAVTexture *pw[4];
+            j = ordre[k].j; p = t + 8 * j; R = ps[j][2]; X = W2 + ps[j][0] * s; Y = H2 - ps[j][1] * s;
+            if (z < 1.6f * R) a *= (z / R - 0.45f) * (1.0f / 1.15f);
+            R *= s;
+            if (X + R < 0 || Y + R < 0 || X - R > (float)v->W || Y - R > (float)v->H) continue;
+            a *= gain * (1.0f / 255.0f);
+            for (q = 0; q < 3; q++) { kd[q] = (float)p[4 + q] * a * (v->envoi != v->ton ? (float)v->creux[b->modele][j] * (1.0f / 255.0f) : 1.0f); if (kd[q] > 1.0f) kd[q] = 1.0f; }
+            a *= (float)p[7]; if (a > 1.0f) a = 1.0f;
+            if (a < 0.004f && kd[0] < 0.004f && kd[1] < 0.004f && kd[2] < 0.004f) continue;
+            h = (int)(v3_h((u32)(j + 200 * b->modele)) >> 8 & 31);             /* laquelle des 4 taches, et dans quel sens : 32 allures */
+            w1 = h >> 2;
+            for (q = 0; q < 4; q++) {
+                int d = q == 1 || q == 2, bas = q >= 2, tu = d ^ (w1 & 1), tv = bas ^ (w1 >> 1 & 1);
+                if (w1 & 4) { int y = tu; tu = tv; tv = y; }
+                w[q].x = X + (d ? R : -R); w[q].y = Y + (bas ? R : -R); w[q].z = 0.45f; w[q].invW = 1.0f; w[q].r = w[q].g = w[q].b = 1.0f; w[q].a = a;
+                w[q].kd_r = kd[0]; w[q].kd_g = kd[1]; w[q].kd_b = kd[2]; w[q].ks_r = w[q].ks_g = w[q].ks_b = 0;
+                w[q].uOverW = 0.5f * (float)(h & 1) + (tu ? 0.496f : 0.004f); w[q].vOverW = 0.5f * (float)(h >> 1 & 1) + (tv ? 0.496f : 0.004f);
+                pw[q] = &w[q];
+            }
+            v3_couper(v, pw, 4);
+            v->taches++;
+        }
+    }
+}
+/* une fois, après v3_eclat : la lumière cumulée des taches, et ce que chacune perd si l'écran éclaircit la 3D (ton puissance p - 1, au point où elle est) */
+static void v3_preparer_gaz(V3 *v, const Ciel *c, int eclat) {
+    int i, j, k;
+    for (i = 0; i < c->nmod && i < V3_MODELES; i++) {
+        const u8 *t = c->taches + 8L * NEB_TACHES * i;
+        v->poids[i][0] = 0;
+        for (j = 0; j < NEB_TACHES; j++) {
+            const u8 *p = t + 8 * j;
+            int m = p[4] > p[5] ? p[4] : p[5];
+            float s = 0;
+            if (p[6] > m) m = p[6];
+            v->poids[i][j + 1] = v->poids[i][j] + (float)m * (float)p[3] * (float)p[3] + 1.0f;
+            v->creux[i][j] = 255;
+            if (eclat <= 100) continue;
+            for (k = 0; k < NEB_TACHES; k++) {
+                const u8 *q = t + 8 * k;
+                float R = (float)q[3] * 0.498f, d = 0;                        /* 255 = 127 unités de position */
+                int l, n = q[4] > q[5] ? q[4] : q[5];
+                for (l = 0; l < 3; l++) { float y = (float)((signed char)p[l] - (signed char)q[l]); d += y * y; }
+                d = 1.0f - 0.67f * d / (R * R + 0.1f);                        /* 2/3 : la distance vue de côté, en moyenne */
+                if (d <= 0) continue;
+                if (q[6] > n) n = q[6];
+                d *= d; s += d * d * (float)n * (1.0f / 255.0f);
+            }
+            s = 1.0f - m_exp(-s); if (s < 0.02f) s = 0.02f;
+            v->creux[i][j] = (u8)(255.0f * m_pow(s, (float)(eclat - 100) * 0.01f) + 0.5f);
+        }
+    }
+}
+static void v3_etoiles(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam, long n) {
     QAContexte *x = v->ctx;
     long i, brillantes = 0;
     int k, niveau, dernier = -1;
@@ -242,6 +396,7 @@ static void v3_etoiles(V3 *v, const Ciel *c, long n) {
         v3_point(v, ix, iy + 1, I, (256 - fx) * fy); v3_point(v, ix + 1, iy + 1, I, fx * fy);
     }
     v3_vider(v);
+    if (v->gaz && c->nneb) { double t0 = pf_secondes(); v3_nebules(v, r, c, cam); v->t_gaz = pf_secondes() - t0; if (x->setInt) x->setInt(x, 110, 1); }
     if (!brillantes) return;
     if (x->setInt) { x->setInt(x, 11, 1); x->setInt(x, 12, 1); }             /* filtre ; texture x couleur */
     for (niveau = 0; niveau < V3_HALOS; niveau++) for (i = 0; i < brillantes; i++) {
@@ -274,8 +429,8 @@ static int v3_image(V3 *v, Rendu *r, const Ciel *c, const Camera *cam, Temps *t)
     v3_ciel(v, r, cam);
     v3_fond(v, r, c, cam);
     t1 = pf_secondes(); t->ciel = t1 - t0;
-    v3_etoiles(v, c, n);
-    t0 = pf_secondes(); t->etoiles += t0 - t1;
+    v3_etoiles(v, r, c, cam, n);
+    t0 = pf_secondes(); t->etoiles += t0 - t1 - v->t_gaz; t->ciel += v->t_gaz;
     if (v->ctx->renderEnd(v->ctx, 0) != 0) return 0;
     t->ecran = pf_secondes() - t0;
     return 1;
