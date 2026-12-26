@@ -39,8 +39,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r33 essayée par Alex le 26 déc. (19 h 37) : « Wow! c'est sublime ! » ; il demande : opacité - 10 %, calques - 4 %, naissance à 7 %.
 - r34 : ces trois réglages, et le même gaz dans GaiaVoyage (§ 13). Alex : Amérique du Nord bien, Orion non.
 - r35 dans main (26 déc., 22 h), PAS publiée : la matière suit chaque nébuleuse et chaque zone, plus de calques en MEDIUM, flou de loin.
-  Vu ici : Linux, dessin par le processeur. PAS essayé : une vraie puce graphique, Windows, Mac.
-- Attendu d'Alex, un seul essai : GaiaVoyage r35 sous Linux (Mac Pro 2013), touche N ; plus tard Classic sous PP p7, et la Sonde 68k 5
+  Vu ici : Linux et Windows (Wine), dessin par le processeur. PAS essayé : une vraie puce graphique, un Mac.
+- 26 déc., 22 h : Alex demande la publication ; il lance « build » lui-même. r28 reste en ligne (§ 5).
+- Attendu d'Alex, un seul essai, une fois la r35 publiée : la version Mac sur son M4, touche N ; plus tard Classic sous PP p7, et la Sonde 68k 5
   dans Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
@@ -80,7 +81,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   workflow) ; --jeu MINIMAL évite la question. Windows : bash PC/construire.sh
   windows construit (MinGW).
 - Mac sans Mac : workflow « essai-mac » (shaders Metal, construction, tournage
-  sans fenêtre ; 1,1 Go de fichiers produits, 3 jours).
+  sans fenêtre ; 1,1 Go de fichiers produits, 3 jours). Depuis la r35, « build » essaie aussi le Mac avant de publier : Orion et la
+  Rosette, une seconde chacune, sans fenêtre ; une faute (shader, lancement, nebules.bin) arrête tout, rien n'est publié ; les deux
+  films sont dans « essai-mac » (3 jours). Ici : Outils/essais_swift/verifier.sh (Swift 6.1.2, celui de la machine de GitHub).
+- Windows sans Windows : Wine 9 (paquet wine64), lancé par « env -i » (l'environnement de la session le fait planter), avec
+  WINEDLLOVERRIDES="d3dcompiler_47=n" et le vrai d3dcompiler_47.dll 10.0 à côté du programme (tiré d'Electron pour Windows ; ne jamais
+  le mettre dans le dépôt). Vu le 26 déc. : tous les shaders acceptés (55 s), gaz identique à OpenGL. Les étoiles manquent sous Wine,
+  avec la r28 aussi, bonne sur un vrai Windows : limite de Wine. Le d3dcompiler de Windows 8.1 (6.3) refuse vs_galaxie, comme avant.
+- Machines Mac de GitHub parfois introuvables (23 déc., « capacity constraints ») : relancer par « Re-run failed jobs ».
 - Sonde Mac OS 9 (Retro68, jamais d'essai sur machine dans la session) :
   R=/home/claude/r68/Retro68-build/toolchain
   export LD_LIBRARY_PATH=/home/claude/r68/libs/usr/lib/x86_64-linux-gnu
@@ -340,6 +348,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-26 (nuit, 3) règle : r28 et donnees-2 restent en ligne (liens de la page web vérifiés, tous fixes ; § 5).
 - 2026-12-26 (nuit, 4) r35 : quatre matières de gaz posées zone par zone, calques selon le jeu, flou de loin et net de près (§ 13) ; erreur de
   compilation du Mac corrigée, et de quoi la voir sans Mac (Outils/essais_swift).
+- 2026-12-26 (nuit, 5) avant publication : le Mac est essayé par « build » avant d'être publié ; Windows essayé sous Wine ; seuls les
+  cinq paquets sont publiés ; le journal du Mac dit la vraie version (il disait toujours r24) et si le gaz est là.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -566,4 +576,5 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   puce : à mesurer. Surface peinte, MEDIUM : 7 à 60 fois l'image (Carène), 1,5 fois celle de MINIMAL.
 - LEÇON (r34) : le Mac n'aurait pas compilé (Rendu.swift, « r » employé avant sa déclaration) ; un contrôle de syntaxe ne suffit pas.
   Désormais, avant chaque envoi qui touche à Sources/ : Outils/essais_swift/verifier.sh (le vrai compilateur Swift, de faux modules
-  Metal). HLSL : DXC de Microsoft. Metal : exécuté en C++ (Outils/essais_shaders). Reste à voir par Xcode : AppKit et le lien.
+  Metal). HLSL : DXC de Microsoft, puis le vrai compilateur de Windows sous Wine (§ 4). Metal : exécuté en C++ (Outils/essais_shaders).
+  Reste à voir par Xcode : AppKit et le lien ; Metal lui-même : l'essai du workflow « build ».

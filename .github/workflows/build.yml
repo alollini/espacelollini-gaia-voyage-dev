@@ -84,6 +84,34 @@ jobs:
           GV_MAC=$(echo "${{ matrix.variante }}" | tr 'A-Z' 'a-z') bash build.sh
           lipo -info GaiaVoyage.app/Contents/MacOS/GaiaVoyage GaiaVoyage.saver/Contents/MacOS/GaiaVoyage
           test -f GaiaVoyage.app/Contents/Resources/MINIMAL.dataset && test -f GaiaVoyage.saver/Contents/Resources/MINIMAL.dataset
+      # r35 : comme Linux et Windows, le Mac est essayé avant d'être publié : deux nébuleuses filmées sans fenêtre. Metal ne compile
+      # les shaders qu'au lancement : une faute ne se voit pas à la construction. Code 3 : pas de processeur graphique ici, on continue.
+      - name: Essai (deux nébuleuses filmées sans fenêtre)
+        if: matrix.variante == 'universel'
+        timeout-minutes: 10
+        run: |
+          mkdir -p /tmp/essai-mac
+          cat > /tmp/essai-mac/videos.txt <<'FIN'
+          [en-tête]
+          hd = 960 x 540 ; /tmp/essai-mac/hd
+          sous_images = 1
+          [parcours]
+          Orion   = orbite Nébuleuse d'Orion (M42) ; 1 s ; 3 °/s
+          Rosette = orbite Nébuleuse de la Rosette ; 1 s ; 3 °/s
+          FIN
+          printf 'langue = fr\n' > /tmp/essai-mac/reglages.txt
+          GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/essai-mac/videos.txt > /tmp/essai-mac/sortie.txt 2>&1 && code=0 || code=$?
+          cat /tmp/essai-mac/sortie.txt /tmp/essai-mac/videos_journal.txt || true
+          if [ $code = 3 ]; then echo "pas de processeur graphique sur cette machine : essai impossible"; exit 0; fi
+          if [ $code = 0 ] && ! grep -q "en gaz" /tmp/essai-mac/sortie.txt; then echo "nebules.bin n'a pas été lu"; code=5; fi
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.variante == 'universel'
+        with:
+          name: essai-mac
+          path: /tmp/essai-mac
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Paquet
         run: |
           mkdir -p paquet/GaiaVoyage
@@ -258,11 +286,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          rm -f fichiers/*.png fichiers/*-sans-cache.zip fichiers/*.dataset fichiers/SHA256SUMS
+          rm -f fichiers/*-sans-cache.zip
           ls -l fichiers
+          shopt -s nullglob
+          paquets=(fichiers/*.zip fichiers/*.tar.gz fichiers/*.bin)            # r35 : rien d'autre (images et films d'essai, jeux)
+          test ${#paquets[@]} = 5 || { echo "5 paquets attendus, ${#paquets[@]} trouvés"; exit 1; }
           if gh release view "${VERSION}" > /dev/null 2>&1; then
-            gh release upload "${VERSION}" fichiers/* --clobber
+            gh release upload "${VERSION}" "${paquets[@]}" --clobber
           else
-            gh release create "${VERSION}" fichiers/* --verify-tag --title "GaiaVoyage ${VERSION}" \
+            gh release create "${VERSION}" "${paquets[@]}" --verify-tag --title "GaiaVoyage ${VERSION}" \
               --notes-file .github/notes_version.md
           fi

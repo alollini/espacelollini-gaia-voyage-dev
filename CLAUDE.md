@@ -74,6 +74,7 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   leurs fichiers. Ne jamais les supprimer, renommer ni republier tant qu'Alex n'a pas changé sa page.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) : seul le
   workflow « build » le fait (case « Publish Release »).
+- « build » essaie Linux, Windows et le Mac (Orion et la Rosette filmées sans fenêtre) avant de publier : une faute, et rien n'est publié.
 - Toute retouche de `Sources/` : `bash Outils/essais_swift/verifier.sh /chemin/du/swift` avant l'envoi (la r34 ne se compilait pas sur Mac).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
 - Mac OS 9 : Gaia se livre en un seul fichier MacBinary, `Gaia_rNN.bin`, sans lisez-moi (r27) ; la Théière en .sit

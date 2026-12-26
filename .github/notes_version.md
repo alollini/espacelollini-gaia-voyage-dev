@@ -3,25 +3,26 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
 ## What's new in r35 / Nouveautés de la r35
 
-- Linux: the application says so when the power profile slows the processor down, and the log gives its real frequency.
-  / Linux : l'application prévient quand le profil d'énergie ralentit le processeur ; le journal donne sa vraie fréquence.
-- Nebulae: 640 textured puffs of gas each, placed in space, instead of a blurred volume. Sharper from every side, lighter for the
-  graphics chip, and they fade in as you get closer. Each region has its own texture (smooth,
-  curled, silky or fine threads) after the photograph; soft from afar, crisp up close; more layers with MEDIUM. The Pleiades now have their blue veil. `nebuleuses_gaz = 0` in reglages.txt
-  brings the old ones back.
-  / Nébuleuses : 640 taches de gaz texturées chacune, placées dans l'espace, au lieu d'un volume flou. Plus nettes de tous les côtés,
-  plus légères pour la puce graphique, elles montent en fondu quand on approche. Chaque zone a sa matière
-  (floue, bouclée, soyeuse, en fils fins) d'après la photo ; douces de loin, nettes de près ; plus de calques avec MEDIUM. Les Pléiades ont leur voile bleu.
-  `nebuleuses_gaz = 0` dans reglages.txt rend les anciennes.
-- Mac OS 9 test program: no star catalogue any more (1.2 MB instead of 7.1). The world is computed at launch after Gaia DR4,
-  always the same; its creation is timed as the first test. The view uses a 3D card (RAVE) when there is one,
-  and turns around nebulae made of 184 puffs of gas each.
-  / Programme d'essai Mac OS 9 : plus de catalogue (1,2 Mo au lieu de 7,1). Le monde est calculé au lancement d'après Gaia DR4,
-  toujours le même ; sa création, chronométrée, est le premier essai. Le visuel passe par la carte 3D (RAVE) quand il y en a une,
-  et tourne autour de nébuleuses faites de 184 taches de gaz chacune.
-- Mac OS 9 test program: a test that crashes no longer closes it; after a crash, the next launch goes on where it stopped.
-  / Programme d'essai Mac OS 9 : un essai qui plante ne le ferme plus ; après un arrêt brutal, il reprend où il en était.
-  No test of the full bench lasts for minutes any more. / Aucun essai du banc complet ne dure plus des minutes.
+- **Nebulae**: 640 textured puffs of gas each, placed in space, instead of a blurred volume. Each region has its own texture: smooth,
+  curled, silky or fine threads. Soft from afar, crisp up close; more layers with MEDIUM. The photograph gives place, size, colour and
+  direction; the fine detail is computed, not observed. The Pleiades have their blue veil, drawn around the true stars.
+  `nebuleuses_gaz = 0` in reglages.txt brings the old nebulae back.
+  / **Nébuleuses** : 640 taches de gaz texturées chacune, placées dans l'espace, au lieu d'un volume flou. Chaque zone a sa matière :
+  floue, bouclée, soyeuse ou en fils fins. Douces de loin, nettes de près ; plus de calques avec MEDIUM. La photo donne la place, la
+  taille, la teinte et le sens ; le détail fin est calculé, pas observé. Les Pléiades ont leur voile bleu, dessiné autour des vraies
+  étoiles. `nebuleuses_gaz = 0` dans reglages.txt rend les anciennes nébuleuses.
+- **Linux**: the application says so when the power profile slows the processor down, and the log gives its real frequency.
+  / **Linux** : l'application prévient quand le profil d'énergie ralentit le processeur ; le journal donne sa vraie fréquence.
+- **Mac OS 9 test program**: no star catalogue any more (1.2 MB instead of 7.1). The world is computed at launch after Gaia DR4, always
+  the same; its creation is timed as the first test. The view uses a 3D card (RAVE) when there is one, and turns around nebulae made of
+  184 puffs of gas each. A test that crashes no longer closes it; after a crash, the next launch goes on where it stopped.
+  / **Programme d'essai Mac OS 9** : plus de catalogue (1,2 Mo au lieu de 7,1). Le monde est calculé au lancement d'après Gaia DR4,
+  toujours le même ; sa création, chronométrée, est le premier essai. Le visuel passe par la carte 3D (RAVE) quand il y en a une, et
+  tourne autour de nébuleuses faites de 184 taches de gaz chacune. Un essai qui plante ne le ferme plus ; après un arrêt brutal, il
+  reprend où il en était.
+
+The previous version stays available: [r28](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/r28).
+/ La version précédente reste disponible : [r28](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/r28).
 
 ## How to install
 

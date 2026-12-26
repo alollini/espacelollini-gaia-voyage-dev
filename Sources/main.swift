@@ -116,7 +116,7 @@ if let i = arguments.firstIndex(of: "--tournage"), i + 1 < arguments.count {
     do {
         let grand = Jeu.chercher(res).lastIndex { $0.jeu != nil }              // r23 : le plus grand jeu présent
         let r = try Rendu(device: dev, format: .bgra8Unorm, ressources: res, apercu: false, jeu: grand)
-        print("GaiaVoyage : jeu de données \(r.jeu.nom), \(r.etoilesCatalogue) étoiles")
+        print("GaiaVoyage : jeu de données \(r.jeu.nom), \(r.etoilesCatalogue) étoiles, \(r.etatGaz)")
         let t = Tournage(fichier: u, rendu: r, ressources: res)
         if let j = arguments.firstIndex(of: "--format"), j + 1 < arguments.count { t.formatSortie = min(max(Int(arguments[j + 1]) ?? 0, 0), 2) }
         if arguments.contains("--verifier") {                // le plan lu et la durée des parcours, sans rien calculer

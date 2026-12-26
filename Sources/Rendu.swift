@@ -81,6 +81,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     private let nebuleuses: Nebuleuses?
     private let gaz: Gaz?                              // r34 : le gaz des nébuleuses (nebules.bin) ; sinon, en volume comme avant
     private let pipeGaz: MTLRenderPipelineState
+    var etatGaz: String { gaz.map { "\($0.nuages.count) nébuleuses en gaz" } ?? "nébuleuses en volume (nebules.bin absent ou illisible)" }
     let ressources: Ressources
     private(set) var voyage: Voyage
     private(set) var reglages: Reglages
@@ -1210,8 +1211,9 @@ final class Rendu: NSObject, MTKViewDelegate {
             }
             journal = try? FileHandle(forWritingTo: u)
             journal?.seekToEndOfFile()
-            let entete = "\n# GaiaVoyage r24, jeu \(jeu.nom) — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
-                + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles\n"
+            let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"        // r35 : disait toujours « r24 »
+            let entete = "\n# GaiaVoyage r\(v), jeu \(jeu.nom) — \(materiel.nom), \(materiel.coeurs) cœurs graphiques, puissance estimée "
+                + String(format: "%.2f", materiel.puissance) + ", catalogue \(ciel.nEtoiles) étoiles, \(etatGaz)\n"
                 + "# date heure ; niveau ; images/s ; GPU ms (étoiles + nébuleuses + final) ; étoiles lues ; lignes ; taches ; étape\n"
             journal?.write(entete.data(using: .utf8)!)
         }
