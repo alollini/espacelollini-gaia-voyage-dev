@@ -13,7 +13,7 @@ case "$1" in
     gcc -O2 -std=c99 -Wall -Wextra -Wno-unused-parameter $NOYAU linux/main_linux.c -o banc_linux
     echo "banc_linux construit" ;;
   sonde)
-    gcc -O2 -std=gnu99 -Wall -Wextra -Wno-unused-parameter maths.c noyau.c sonde.c linux/main_sonde_linux.c -o sonde_linux -lm
+    gcc -O2 -std=gnu99 -ffp-contract=off -Wall -Wextra -Wno-unused-parameter maths.c noyau.c monde.c sonde.c linux/main_sonde_linux.c -o sonde_linux -lm
     echo "sonde_linux construit" ;;
   windows)
     T=$(mktemp -d)

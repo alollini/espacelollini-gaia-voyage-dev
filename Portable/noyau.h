@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "r31"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
+#define GV_VERSION "r32"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
 
 /* ---- données */
 typedef struct {
@@ -25,6 +25,9 @@ typedef struct {
 
 typedef struct { s16 q[3]; u8 m, c; } Etoile;   /* position × 32 767 / demi-côté ; M = -14 + m/8 ; couleur */
 
+/* r32 : une branche = des feuilles qui se suivent ; hors du champ ou trop faible, on passe à « suite » sans les lire */
+typedef struct { float c[3], r; u32 debut, fin, suite; u8 m; } Branche;      /* boule ; feuilles ; branche d'après ; magnitude la plus vive */
+
 typedef struct {
     u32 nf, ne, K;
     float lut[256][3];          /* couleurs (lumière linéaire, luminance 1) */
@@ -34,6 +37,9 @@ typedef struct {
     int cw, ch;
     u8 *bloc;                   /* le fichier entier */
     long taille;
+    Branche *b;                 /* r32 : 0 et nb = 0 pour un catalogue lu */
+    u32 nb;
+    int monde;                  /* r32 : 1 = monde calculé (monde.c) */
 } Ciel;
 
 /* lit GaiaPetit.bin (déjà en mémoire, bloc alloué par pf_alloc) ; 0 si tout va bien, sinon un code d'erreur */
@@ -111,6 +117,11 @@ int anim_creer(Rendu *r, u32 *image0, u32 *image1);
 void anim_ciel(Rendu *r, const Ciel *c, const Camera *cam, float champ, int qualite, int y0, int y1);
 void anim_echanger(Rendu *r);
 void anim_image(Rendu *r, const Ciel *c, const Camera *cam, Temps *t);
+/* r32 : pour un rendu 3D (RAVE) : la liste des étoiles de l'image, la courbe de tons, le gain de la carte */
+typedef struct { float x, y, F; u8 couleur, diffuse; } EtoileVue;
+long anim_liste(Rendu *r, const Ciel *c, const Camera *cam, EtoileVue *o, long max, Temps *t);
+void anim_tons(u16 *ton16);
+float anim_gain_carte(const Rendu *r, float focale);
 
 /* ---- texte (journal) : ajouts dans un tampon, sans printf (même résultat partout) */
 typedef struct { char *b; long n, cap; } Texte;
@@ -127,6 +138,14 @@ int sonde_lancer(void);
 extern int sonde_visuel;            /* r27 : voir sonde.c */
 extern double sonde_ips;
 extern int sonde_passes_max;        /* r23 : 0 = passes d'endurance jusqu'à l'arrêt ; n : l'animation s'arrête seule après n passes */
+/* r32 : un autre dessin pour le visuel : ouvrir (1 : prêt, à cette définition), image (0 : perdu, retour au processeur), fermer */
+typedef struct {
+    int (*ouvrir)(Rendu *r, const Ciel *c, int *W, int *H);
+    int (*image)(Rendu *r, const Ciel *c, const Camera *cam, Temps *t);
+    void (*fermer)(void);
+    const char *nom;
+} Dessin;
+extern const Dessin *sonde_dessin;
 int sonde_performance(void);        /* r23 : « performance max » : le ciel seul, plein écran, jusqu'à l'arrêt */
 
 #endif

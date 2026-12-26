@@ -40,7 +40,7 @@ struct QAContexte {                    /* TQADrawContext : le début, jusqu'aux 
     long (*renderEnd)(const QAContexte *, const QARect *);
 };
 
-static Ptr symbole(const char *nom) {
+Ptr mac9_rave(const char *nom) {
     Str255 n, err;
     Ptr adresse = 0, principal;
     SymClass classe;
@@ -87,16 +87,16 @@ static void vider(Texte *t) {                       /* r30 : au journal moteur p
 /* L'essai. Écrit ses lignes dans t ; rend le nombre de mesures faites, et dans « verdict » (au moins 100 caractères)
    une ligne pour le résumé. */
 static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
-    void *(*premier)(const QADevice *) = (void *(*)(const QADevice *))symbole("QADeviceGetFirstEngine");
-    void *(*suivant)(const QADevice *, const void *) = (void *(*)(const QADevice *, const void *))symbole("QADeviceGetNextEngine");
-    long (*gestalt)(const void *, long, void *) = (long (*)(const void *, long, void *))symbole("QAEngineGestalt");
+    void *(*premier)(const QADevice *) = (void *(*)(const QADevice *))mac9_rave("QADeviceGetFirstEngine");
+    void *(*suivant)(const QADevice *, const void *) = (void *(*)(const QADevice *, const void *))mac9_rave("QADeviceGetNextEngine");
+    long (*gestalt)(const void *, long, void *) = (long (*)(const void *, long, void *))mac9_rave("QAEngineGestalt");
     long (*ctxNeuf)(const QADevice *, const QARect *, const QAClip *, const void *, unsigned long, QAContexte **) =
-        (long (*)(const QADevice *, const QARect *, const QAClip *, const void *, unsigned long, QAContexte **))symbole("QADrawContextNew");
-    void (*ctxFin)(QAContexte *) = (void (*)(QAContexte *))symbole("QADrawContextDelete");
+        (long (*)(const QADevice *, const QARect *, const QAClip *, const void *, unsigned long, QAContexte **))mac9_rave("QADrawContextNew");
+    void (*ctxFin)(QAContexte *) = (void (*)(QAContexte *))mac9_rave("QADrawContextDelete");
     long (*texNeuve)(const void *, unsigned long, long, const QAImage *, void **) =
-        (long (*)(const void *, unsigned long, long, const QAImage *, void **))symbole("QATextureNew");
-    long (*texDetacher)(const void *, void *) = (long (*)(const void *, void *))symbole("QATextureDetach");
-    void (*texFin)(const void *, void *) = (void (*)(const void *, void *))symbole("QATextureDelete");
+        (long (*)(const void *, unsigned long, long, const QAImage *, void **))mac9_rave("QATextureNew");
+    long (*texDetacher)(const void *, void *) = (long (*)(const void *, void *))mac9_rave("QATextureDetach");
+    void (*texFin)(const void *, void *) = (void (*)(const void *, void *))mac9_rave("QATextureDelete");
     GDHandle gd = GetMainDevice();
     GWorldPtr gw = 0;
     RgnHandle decoupe = NewRgn();

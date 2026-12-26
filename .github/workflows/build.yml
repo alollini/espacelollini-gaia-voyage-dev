@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: "r31"
+  VERSION: "r32"
 
 jobs:
   jeux:

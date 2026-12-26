@@ -12,7 +12,7 @@ static float lf32(const u8 *p) { union { u32 u; float f; } v; v.u = lu32(p); ret
 
 int ciel_ouvrir(Ciel *c, u8 *b, long n) {
     u32 o_lut, o_f, o_e, o_c, i;
-    c->f = 0; c->bloc = b; c->taille = n;
+    c->f = 0; c->bloc = b; c->taille = n; c->b = 0; c->nb = 0; c->monde = 0;
     if (n < 64 || b[0] != 'G' || b[1] != 'V' || b[2] != 'P' || b[3] != 'T') return 1;    /* pas GaiaPetit.bin */
     if (lu32(b + 4) != 1) return 2;                                                       /* autre version */
     c->nf = lu32(b + 8); c->ne = lu32(b + 12); c->K = lu32(b + 16);
@@ -45,7 +45,7 @@ int ciel_ouvrir(Ciel *c, u8 *b, long n) {
     return 0;
 }
 
-void ciel_fermer(Ciel *c) { if (c->f) pf_free(c->f); c->f = 0; }
+void ciel_fermer(Ciel *c) { if (c->monde) return; if (c->f) pf_free(c->f); c->f = 0; }      /* le monde calculé reste jusqu'à la fin */
 
 /* ------------------------------------------------------------------ caméra */
 static float dot3(const float a[3], const float b[3]) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -337,14 +337,28 @@ static long compter_tout(Rendu *r, const Ciel *c, float aj) {
 /* feuilles dans le champ, distance la plus courte ; puis la limite de magnitude qui tient le budget ; étoiles lues */
 static long choisir(Rendu *r, const Ciel *c, const Camera *cam) {
     int W = r->p.W, H = r->p.H, i, k;
-    long total;
-    float f = r->focale, tx, ty, nx, ny, lo, hi;
+    long total, br = 0;
+    float f = r->focale, tx, ty, nx, ny, lo, hi, M0;
     tx = ((float)W * 0.5f + 64.0f) / f; ty = ((float)H * 0.5f + 64.0f) / f;
     nx = m_sqrt(1.0f + tx * tx); ny = m_sqrt(1.0f + ty * ty);
     r->nsel = 0;
+    /* r32 : la limite sans décalage ; le décalage n'est jamais positif : une feuille (ou une branche entière) dont l'étoile la plus
+       vive est au-delà ne donnera rien, l'image est la même sans la lire. Avec les lueurs, toutes comptent. */
+    M0 = r->p.lueurs ? 1e6f : -2.5f * m_log10(FMIN_PART * r->seuil / (100.0f * r->expo));
     for (i = 0; i < (int)c->nf && r->nsel < 32768; i++) {
-        const Feuille *fe = &c->f[i];
-        float v[3], x, y, z, R = fe->h * 1.7320508f, d;
+        const Feuille *fe;
+        float v[3], x, y, z, R, d;
+        while (br < (long)c->nb && c->b[br].debut <= (u32)i) {              /* les branches qui commencent ici, la plus grande d'abord */
+            const Branche *b = &c->b[br];
+            float w[3], bz, bd;
+            w[0] = b->c[0] - cam->pos[0]; w[1] = b->c[1] - cam->pos[1]; w[2] = b->c[2] - cam->pos[2];
+            bz = dot3(w, cam->avant); bd = m_sqrt(dot3(w, w)) - b->r;
+            if (bz < -b->r || m_abs(dot3(w, cam->droite)) - bz * tx > b->r * nx || m_abs(dot3(w, cam->haut)) - bz * ty > b->r * ny
+                || (bd > 0.001f && (int)((M0 - 5.0f * m_log10(bd) + 14.0f) * 8.0f) < (int)b->m)) { i = (int)b->fin; br = (long)b->suite; }
+            else br++;
+        }
+        if (i >= (int)c->nf) break;
+        fe = &c->f[i]; R = fe->h * 1.7320508f;
         v[0] = fe->c[0] - cam->pos[0]; v[1] = fe->c[1] - cam->pos[1]; v[2] = fe->c[2] - cam->pos[2];
         z = dot3(v, cam->avant);
         if (z < -R) continue;
@@ -354,6 +368,7 @@ static long choisir(Rendu *r, const Ciel *c, const Camera *cam) {
         if (d < 0.001f) d = 0.001f;
         r->sel_f[r->nsel] = i; r->sel_d[r->nsel] = d;
         r->sel_l[r->nsel] = -5.0f * m_log10(d) + (fe->drap ? 5.0f : 0.0f);
+        if (!r->p.lueurs && (fe->n == 0 || (int)((M0 + r->sel_l[r->nsel] + 14.0f) * 8.0f) <= (int)c->e[fe->debut].m)) continue;
         r->nsel++;
     }
     total = compter_tout(r, c, r->ajust);
@@ -526,6 +541,55 @@ static const u8 BAYER8[64] = {
      0, 32,  8, 40,  2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44,  4, 36, 14, 46,  6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
      3, 35, 11, 43,  1, 33,  9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47,  7, 39, 13, 45,  5, 37, 63, 31, 55, 23, 61, 29, 53, 21 };
 
+void anim_tons(u16 *ton16) {                          /* lumière (1,0 = 4 096) -> sRGB x 256 */
+    long i;
+    for (i = 0; i < 65536; i++) {
+        float x = (float)i / 4096.0f, cc = 1.0f - m_exp(-x), e;
+        long v;
+        e = cc <= 0.0031308f ? 12.92f * cc : 1.055f * m_pow(cc, 1.0f / 2.4f) - 0.055f;
+        v = (long)(e * 255.0f * 256.0f + 0.5f);
+        ton16[i] = (u16)(v > 65280 ? 65280 : (v < 0 ? 0 : v));
+    }
+}
+float anim_gain_carte(const Rendu *r, float f) {      /* lumière de la carte (décodée) -> 1,0 = 4 096 ; selon l'angle solide d'un pixel */
+    return 0.4f * (180.0f / (M_PI_F * f)) * (180.0f / (M_PI_F * f)) * r->expo * VOIE_LACTEE * m_pow(1.25f, VL_DECALAGE) * 4096.0f;
+}
+/* r32 : les étoiles de l'image, sans les dessiner (visuel RAVE) : position dans l'image, éclat, couleur ; rend leur nombre */
+long anim_liste(Rendu *r, const Ciel *c, const Camera *cam, EtoileVue *o, long max, Temps *tm) {
+    float f = r->focale, W = (float)r->p.W, H = (float)r->p.H, marge = 9.0f, Fmin = FMIN_PART * r->seuil;
+    double t0 = pf_secondes();
+    long n = 0;
+    int i, k;
+    tm->lues = choisir(r, c, cam);
+    tm->selection = pf_secondes() - t0;
+    for (i = 0; i < r->nsel; i++) {
+        const Feuille *fe = &c->f[r->sel_f[i]];
+        const Etoile *e = c->e + fe->debut;
+        float s = fe->h * (1.0f / 32767.0f), gain = fe->drap ? GAIN_DIFFUS : 1.0f;
+        int m = r->sel_n[i];
+        for (k = 0; k < m && n < max; k++) {
+            float v[3], z, inv, F;
+            EtoileVue *p = &o[n];
+            v[0] = fe->c[0] + (float)e[k].q[0] * s - cam->pos[0];
+            v[1] = fe->c[1] + (float)e[k].q[1] * s - cam->pos[1];
+            v[2] = fe->c[2] + (float)e[k].q[2] * s - cam->pos[2];
+            z = dot3(v, cam->avant);
+            if (z < 1e-6f) continue;
+            inv = f / z; p->x = 0.5f * W + dot3(v, cam->droite) * inv; p->y = 0.5f * H - dot3(v, cam->haut) * inv;
+            if (p->x < -marge || p->y < -marge || p->x > W + marge || p->y > H + marge) continue;
+            F = r->flux10[e[k].m] * 100.0f / dot3(v, v) * r->expo * gain;
+            if (F < Fmin) continue;
+            if (F >= 0.5f && !fe->drap) { float fs = r->seuil * 2.0f * M_PI_F * 0.45f; if (F > fs) F *= m_pow(F / fs, CONTRASTE - 1.0f); }
+            p->F = F; p->couleur = e[k].c; p->diffuse = (u8)fe->drap;
+            n++;
+        }
+    }
+    tm->dessinees = n; tm->taches = 0; tm->lueurs = tm->ciel = tm->ecran = 0.0;
+    tm->etoiles = pf_secondes() - t0 - tm->selection;
+    tm->total = pf_secondes() - t0;
+    return n;
+}
+
 int anim_creer(Rendu *r, u32 *image0, u32 *image1) {
     long np = (long)r->p.W * r->p.H, n, i;
     r->Wh = r->p.W / 2 + 1; r->Hh = r->p.H / 2 + 1;  /* 0.14 : fond à demi-définition */
@@ -544,13 +608,7 @@ int anim_creer(Rendu *r, u32 *image0, u32 *image1) {
     if (!r->image || !r->image_b || !r->ciel_a || !r->ciel_b || !r->acc16 || !r->ton16 || !r->marque || !r->touches) return 1;
     for (i = 0; i < n; i++) { r->ciel_a[i] = 0; r->ciel_b[i] = 0; }
     for (i = 0; i < np; i++) { r->marque[i] = 0; r->image[i] = 0; r->image_b[i] = 0; }
-    for (i = 0; i < 65536; i++) {
-        float x = (float)i / 4096.0f, cc = 1.0f - m_exp(-x), e;
-        long v;
-        e = cc <= 0.0031308f ? 12.92f * cc : 1.055f * m_pow(cc, 1.0f / 2.4f) - 0.055f;
-        v = (long)(e * 255.0f * 256.0f + 0.5f);
-        r->ton16[i] = (u16)(v > 65280 ? 65280 : (v < 0 ? 0 : v));
-    }
+    anim_tons(r->ton16);
     r->lin_champ = 0.0f; r->ntouches = 0; r->image_n = 0;
     return 0;
 }
@@ -617,8 +675,7 @@ void anim_ciel(Rendu *r, const Ciel *c, const Camera *cam, float champ, int qual
     long ut[400], vt[400], ub[400], vb[400];          /* coins du haut et du bas d'une rangée de cases (16.16) */
     if (c->cw <= 0 || nb + 1 > 400) return;
     if (champ != r->lin_champ) {                      /* gain par pixel : selon l'angle solide d'un pixel */
-        float K = 0.4f * (180.0f / (M_PI_F * f)) * (180.0f / (M_PI_F * f)) * r->expo * VOIE_LACTEE
-                  * m_pow(1.25f, VL_DECALAGE) * 4096.0f;
+        float K = anim_gain_carte(r, f);
         for (i = 0; i < 256; i++) { float x = K * r->decode[i]; r->lin16[i] = (u16)(x > 65535.0f ? 65535.0f : x); }
         r->lin_champ = champ;
     }
@@ -799,7 +856,9 @@ static void tache16(Rendu *r, float x, float y, float F, const float col[3]) {
             int xx = ix - d + a;
             u32 w = wy * noyaux[lvl][px][a], v;       /* sur 16 bits */
             u16 *o;
-            if (xx < 0 || xx >= W || (Im * w >> 8) < 16u || !toucher(r, xx, yy)) continue;   /* part invisible */
+            if (xx < 0 || xx >= W || (Im * w >> 8) < 16u) continue;                          /* part invisible */
+            if ((a - d) * (a - d) + (b - d) * (b - d) > d * d + d) continue;                 /* r32 : un rond, les plus vives étaient carrées */
+            if (!toucher(r, xx, yy)) continue;
             o = r->acc16 + 3 * ((long)yy * W + xx);
             v = o[0] + (I[0] * w >> 8); o[0] = (u16)(v > 65535u ? 65535u : v);
             v = o[1] + (I[1] * w >> 8); o[1] = (u16)(v > 65535u ? 65535u : v);

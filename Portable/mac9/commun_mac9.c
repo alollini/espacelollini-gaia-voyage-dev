@@ -354,6 +354,12 @@ static int mot(const char *e, const char *avant, char *d, int max) {      /* le 
     d[k] = 0;
     return k;
 }
+int mac9_eclat3d(void) {                                       /* « ... ; 3D brightness 145 % » (SSS r82) */
+    char e[401], n[4];
+    int i, v = 0;
+    if (mac9_sssi(e, 401)) { mot(e, "3D brightness", n, 3); for (i = 0; n[i] >= '0' && n[i] <= '9'; i++) v = v * 10 + n[i] - '0'; }
+    return v > 100 && v <= 400 ? v : 0;
+}
 const char *mac9_prefixe = "";                                /* r29 : « 68k » pour la Sonde 68k : 68kSr79M4GG12251530.txt */
 /* r31 : la machine en un mot de 23 caractères au plus (Sr79pro13tde, Classic, 68kMac...) : le début du nom du journal, et ce qui
    dit à qui est un fichier d'état (deux émulateurs peuvent avoir le même dossier partagé). Rend sa longueur. */
@@ -361,11 +367,11 @@ int mac9_machine(char *m) {
     char e[201], rev[8], nom[12];
     long arch = 0;
     const char *p;
-    int k = 0, sss = mac9_sssi(e, 201);
+    int k = 0, sss = mac9_sssi(e, 201), bii = sss && e[0] == 'B';
     for (p = mac9_prefixe; *p; p++) m[k++] = *p;
     if (sss || mac9_identite(e, 201)) {               /* S<révision><machine>, ou (r29) Ptolemy-Ports : P<révision><machine> */
-        m[k++] = sss ? 'S' : 'P';
-        mot(e, sss ? "ShapeShiftShaver" : "Ptolemy-Ports", rev, 6);
+        m[k++] = bii ? 'B' : sss ? 'S' : 'P';             /* r32 : B, « Basilisk II r80 » (68k) */
+        mot(e, bii ? "Basilisk II" : sss ? "ShapeShiftShaver" : "Ptolemy-Ports", rev, 6);
         mot(e, "; machine", nom, 11 - k + 1);
         for (p = rev; *p; p++) m[k++] = *p;
         for (p = nom; *p; p++) m[k++] = *p;

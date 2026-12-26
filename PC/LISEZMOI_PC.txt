@@ -1,4 +1,4 @@
-GaiaVoyage r31 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+GaiaVoyage r32 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
 =============================================================================
 
 Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes

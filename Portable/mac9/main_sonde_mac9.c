@@ -697,8 +697,8 @@ static void partie(const char *titre) {
 static void sans_catalogue(void) {
     Texte t;
     t_init(&t, 300);
-    t_ligne(&t, catalogue == -1 ? "Sautee : le catalogue reduit manque dans l'application (ressource GVdt 128)."
-                                : "Sautee : le catalogue reduit de l'application est illisible, ou la memoire manque.");
+    t_ligne(&t, catalogue == -1 ? "Sautee : les mesures manquent dans l'application (ressource GVdt 128)."
+                                : "Sautee : les mesures de l'application sont illisibles, ou la memoire manque.");
     mac9_journal_ajouter(t.b, t.n);
     pf_free(t.b);
 }
@@ -714,30 +714,32 @@ static void sans_catalogue(void) {
       restent : au lancement suivant, seuls ceux qui restent sont cochés ; Lancer continue, dans le même journal.
       « Tout recommencer » oublie tout cela. Le fichier d'une autre version ne sert qu'au journal.
    À la fin normale il ne reste que le journal. */
+int monde_essai(char *verdict);                               /* essai_monde.c : r32, le monde calculé */
 int niveau_essai(WindowPtr fenetre, char *verdict);          /* essai_niveau.c : r29, SSS et PP au même niveau */
 int rave_essai(WindowPtr fenetre, Texte *t, char *verdict);   /* essai_rave.c */
-int ravecheck_essai(WindowPtr fenetre, char *verdict);        /* essai_ravecheck.c : RaveCheck 1 du fil SSS */
+int ravecheck_essai(WindowPtr fenetre, char *verdict);        /* essai_ravecheck.c : RaveCheck 3 du fil SSS */
 long sonde_sss_essai(char *verdict);                          /* essai_sonde_sss.c : la Sonde 1.4 du fil SSS */
 int banc_sss_rates(void);
 double banc_sss_mhz(void);
 #define BANC_ETAT "GaiaVoyage banc etat.txt"                  /* banc_sss.c : l'étape en cours, et celles qu'il saute */
-enum { E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_RAVEOGL, E_VISUEL, NESSAIS };
-static const char *e_titre[NESSAIS] = {"NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "RAVEOGL", "VISUEL"};
+enum { E_MONDE, E_NIVEAU, E_THEIERE, E_RAVECHECK, E_ANIM, E_BANC, E_GRAPH, E_SONDE, E_RAVEOGL, E_VISUEL, NESSAIS };
+static const char *e_titre[NESSAIS] = {"MONDE", "NIVEAU", "THEIERE", "RAVECHECK", "ANIMATION", "BANC COMPLET", "BANC GRAPHIQUE", "SONDE SSS", "RAVEOGL", "VISUEL"};
 static const char *e_case[NESSAIS] = {
+    "Monde : créer les étoiles et le ciel, chronométré",
     "Niveau : 30 mesures pour comparer deux machines",
     "Théière : les moteurs RAVE, images par seconde",
-    "RaveCheck : 18 scènes par chaque moteur RAVE",
+    "RaveCheck : 20 scènes par chaque moteur RAVE",
     "Animation, et essais pendant l'animation",
     "Banc complet : processeur, système, robustesse",
     "Banc graphique : QuickDraw, DrawSprocket, OpenGL",
     "Sonde de SSS : 21 684 cas d'instructions",
     "RAVEOGL : le moteur RAVE de Classic, qui peut planter",
     "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
-static const char *e_duree[NESSAIS] = {"30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
-static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const char *e_duree[NESSAIS] = {"20 s", "30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
+static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 enum { A_FAIRE, FAIT, PLANTE };
 static int e_statut[NESSAIS];
-static int e_present[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 0, 1};  /* RAVEOGL : seulement dans Classic */
+static int e_present[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 0, 1};  /* RAVEOGL : seulement dans Classic */
 #define GAIA_ETAT "Gaia etat.txt"
 
 static void heure(Texte *t) {
@@ -1157,6 +1159,10 @@ int main(void) {
                 t_ajout(&v, "PLANTE : "); t_ajout(&v, etape); t_ajout(&v, " ; "); t_ajout(&v, mots);
             } else t_ajout(&v, x.verdict);
             pf_free(t.b);
+        } else if (e == E_MONDE) {
+            char verdict[100];
+            monde_essai(verdict);
+            t_ajout(&v, verdict);
         } else if (e == E_SONDE) {
             char verdict[100];
             sonde_sss_essai(verdict);
@@ -1170,7 +1176,7 @@ int main(void) {
             t_ajout(&v, "essais sautes ou rates : "); t_entier(&v, banc_sss_rates());
         } else if (catalogue != 0) {
             sans_catalogue();
-            t_ajout(&v, "SAUTE : catalogue reduit absent ou illisible");
+            t_ajout(&v, "SAUTE : mesures absentes ou illisibles");
             r = -1;
         } else if (e == E_ANIM) {
             sonde_passes_max = 1; sonde_ips = 0.0;
@@ -1183,7 +1189,18 @@ int main(void) {
             ligne_resume(pos[e], e, v.b);
             sonde_visuel = 1;
             journal_ferme = 1;
-            sonde_performance();
+            {                                                 /* r32 : par RAVE si un moteur le permet, sinon par le processeur */
+                char mots[100];
+                quitter = 0;
+                if (!visuel_rave(mots, e_statut[E_RAVEOGL] == PLANTE) && !quitter) {
+                    Texte t;
+                    t_init(&t, 200);
+                    t_ajout(&t, "Visuel par RAVE : non ("); t_ajout(&t, mots); t_ligne(&t, ") ; par le processeur.");
+                    mac9_journal_ajouter(t.b, t.n);
+                    pf_free(t.b);
+                    sonde_performance();
+                }
+            }
             sonde_visuel = 0;
             pf_free(v.b);
             break;

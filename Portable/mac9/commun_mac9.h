@@ -51,6 +51,7 @@ int mac9_classic(char *macosx, int max);            /* r29 : 1 dans Classic ; la
 int mac9_identite(char *e, int max);                /* r29 : l'émulateur, avec ses mots : 'SSSi' (SSS), ou la première ligne
                                                        de « Ptolemy-Ports.txt » sur le volume Unix (PP) ; 0 : aucun */
 void mac9_entete(Texte *t);                          /* r29 : machine, système, émulateur, écran : une ligne « # » chacun */
+int mac9_eclat3d(void);                              /* r32 : « 3D brightness » de SSS, en pour cent ; 0 : rien */
 int mac9_machine(char *m);                           /* r31 : la machine en un mot (24 caractères) : Sr79pro13tde, Classic */
 extern const char *mac9_prefixe;                     /* r29 : devant le nom du journal (« 68k ») */
 #define MAC9_RESUME 118                              /* largeur d'une ligne du résumé (r27) */
@@ -62,6 +63,8 @@ int mac9_existe(const char *nom);                    /* r30 : ce fichier est-il 
 /* r30 (la sonde seulement) : lance f(arg) ; si f plante, la main revient quand même (essayer.c). Rend 0, ou le numéro de
    l'exception ; « mots » (100 caractères) la dit en une ligne ; t (ou 0) reçoit les registres, pour le journal. */
 int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t);
+char *mac9_rave(const char *nom);                    /* une fonction de RAVE, cherchée à l'exécution (essai_rave.c) */
+int visuel_rave(char *mots, int raveogl_plante);                         /* r32 : visuel_rave.c */
 void gaia_etape(const char *quoi);                   /* r30 : ce qui commence, dans « Gaia etat.txt » : après un arrêt brutal, on sait où */
 /* r30 : le moteur RAVE « RAVEOGL » d'Apple (vendeur 1, moteur 16) ferme l'application dans Classic : les essais le
    laissent de côté (0) ; le dernier essai avant le visuel, à part, le tente (1). */

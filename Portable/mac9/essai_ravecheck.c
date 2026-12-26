@@ -1,5 +1,5 @@
-/* Gaia r27 — l'essai RAVECHECK : RaveCheck 1 du fil ShapeShiftShaver (sss/ravecheck.c, copié sans un octet changé),
-   dans le journal unique : les mêmes 18 scènes par chaque moteur RAVE, les points attendus, la comparaison au
+/* Gaia r27 — l'essai RAVECHECK : RaveCheck 3 du fil ShapeShiftShaver (sss/ravecheck.c, copié sans un octet changé),
+   dans le journal unique : les mêmes 20 scènes par chaque moteur RAVE, les points attendus, la comparaison au
    moteur logiciel d'Apple. Ses lignes (SCENE, EXPECT, COMPARE, ENGINE) sont gardées telles quelles.
    Comment : ravecheck.c est inclus ici, son « main » renommé (jamais appelé). On n'écrit aucun fichier : ni
    RaveCheck.txt (son texte va au journal, scène par scène), ni les images .ppm.
@@ -11,11 +11,15 @@
 #define main ravecheck_main_d_origine
 #define volApp rc_vol_inutile                  /* ses deux variables de dossier : même nom que les nôtres */
 #define dirApp rc_dir_inutile
+#define pow rc_pow                             /* la bibliothèque mathématique n'est pas liée : la nôtre suffit pour 256 tons */
+#include "../maths.h"
 #include "sss/ravecheck.c"
+#undef pow
 #undef main
 #undef volApp
 #undef dirApp
 
+double rc_pow(double a, double b) { return a > 0 ? (double)m_exp2((float)b * m_log2((float)a)) : 0.0; }
 static int compte(const char *mot) {             /* combien de fois « mot » dans le texte en attente */
     long i, j;
     int n = 0;
@@ -48,6 +52,8 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     else {
         make_textures();
         list_engines();
+        e = brightness();
+        if (e) { j_txt("ShapeShiftShaver's 3D brightness, undone for the comparison: "); j_nb(e); j_txt(" %"); j_end(); }
         if (nEng == 0) { j_txt("No RAVE engine for the main screen."); j_end(); arret = "aucun moteur RAVE : rien fait"; }
         else if (apple < 0) { j_txt("Apple's software engine is not among them: no comparison, only the expected points."); j_end(); }
         for (e = 0; e < nEng; e++) {
@@ -80,6 +86,9 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
         scenesFaites++;
     }
     if (!arret) {
+        for (e = 0; e < nEng; e++) if (!mac9_est_raveogl(eng[e].name) || mac9_raveogl) { check_levels(e); check_memory(e); }
+        bons += compte(" ; ok");
+        differents += compte("DIFFERENT");
         j_txt("Nothing left undeleted here (other tests follow in the same program)."); j_end();
         j_txt("Normal end."); j_end();
         mac9_journal_ajouter(journal, nJournal);

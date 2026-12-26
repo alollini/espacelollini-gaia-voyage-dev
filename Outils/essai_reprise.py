@@ -19,7 +19,7 @@ s = 'static unsigned char *PAS(const char *t) { static Str255 p[4]; static int k
 open(os.path.join(tmp, 'extrait.inc'), 'w', encoding='utf-8').write(s)
 subprocess.run(['gcc', '-g', '-O1', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined', '-w', '-I' + tmp, '-I' + P,
                 os.path.join(ici, 'essai_reprise.c'), P + '/noyau.c', P + '/maths.c', '-o', tmp + '/r', '-lm'], check=True)
-TOUS = ['NIVEAU', 'THEIERE', 'RAVECHECK', 'ANIMATION', 'BANC COMPLET', 'BANC GRAPHIQUE', 'SONDE SSS', 'RAVEOGL', 'VISUEL']
+TOUS = ['MONDE', 'NIVEAU', 'THEIERE', 'RAVECHECK', 'ANIMATION', 'BANC COMPLET', 'BANC GRAPHIQUE', 'SONDE SSS', 'RAVEOGL', 'VISUEL']
 class Suite:
     def __init__(s, nom):
         s.nom = nom; s.d = tempfile.mkdtemp(dir=tmp); s.n = 0
@@ -37,7 +37,7 @@ class Suite:
             sys.exit('FAUX : %s, lancement %d : %s\n%s' % (s.nom, s.n, quoi, s.sortie))
     def coches(s, *attendus):
         c = [bool(m[1].strip()) for m in re.finditer(r'^  \[(.)\] ', s.sortie, re.M)]
-        t = TOUS if len(c) == 9 else [x for x in TOUS if x != 'RAVEOGL']
+        t = TOUS if len(c) == 10 else [x for x in TOUS if x != 'RAVEOGL']
         vu = [x for x, y in zip(t, c) if y]
         s.dire(vu == list(attendus), 'coches : %s, attendu %s' % (vu, list(attendus)))
         return s
@@ -46,7 +46,7 @@ class Suite:
         return s
     def resume(s, journal, **attendu):
         t = open(os.path.join(s.d, journal), 'rb').read().decode().replace('\r', '\n')
-        bloc = t[t.index('RESUME :'):].split('\n')[1:10]
+        bloc = t[t.index('RESUME :'):].split('\n')[1:11]
         if bavard: print('\n'.join(x.rstrip() for x in bloc))
         for k, v in attendu.items():
             k = k.replace('_', ' ')
@@ -58,18 +58,18 @@ SSS = [x for x in TOUS if x != 'RAVEOGL']
 s = Suite('tout va bien sous SSS')
 s.lancer().coches(*SSS).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', SONDE_SSS='fait en', VISUEL='lance a')
 s = Suite('Classic, une exception rattrapée : un seul lancement')
-s.lancer(c='1', e='raveogl').coches(*TOUS).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', RAVEOGL='PLANTE : RAVE, RAVEOGL ; exception 4', VISUEL='lance a')
-s.dire('PLANTE, rattrape' in s.journal and '(registres)' in s.journal, 'journal')
+s.lancer(c='1', e='raveogl').coches(*TOUS).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', MONDE='fait en', RAVEOGL='PLANTE : RAVE, RAVEOGL ; exception 4', VISUEL='lance a')
+s.dire('sans RAVEOGL' in s.sortie and 'PLANTE, rattrape' in s.journal and '(registres)' in s.journal, 'journal')
 s = Suite('arrêt brutal dans la théière, puis Entrée')
 s.lancer(c='1', p='theiere').coches(*TOUS).fichiers('J1.txt', 'Gaia etat.txt')
-s.lancer(c='1').coches(*TOUS[2:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', THEIERE=r'PLANTE \(arret brutal\) ; THEIERE, RAVE, Apple', RAVECHECK='fait en', VISUEL='lance a')
+s.lancer(c='1').coches(*TOUS[3:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', THEIERE=r'PLANTE \(arret brutal\) ; THEIERE, RAVE, Apple', RAVECHECK='fait en', VISUEL='lance a')
 s.dire(s.journal.count('REPRISE a') == 1 and '> theiere' not in s.sortie and '> niveau' not in s.sortie, 'reprise')
 s = Suite('trois arrêts brutaux de suite : ils se cumulent')
-s.lancer(c='1', p='niveau').lancer(c='1', p='theiere').coches(*TOUS[1:]).lancer(c='1', p='ravecheck').coches(*TOUS[2:])
-s.lancer(c='1').coches(*TOUS[3:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='PLANTE', THEIERE='PLANTE', RAVECHECK='PLANTE', ANIMATION='fait en')
+s.lancer(c='1', p='niveau').lancer(c='1', p='theiere').coches(*TOUS[2:]).lancer(c='1', p='ravecheck').coches(*TOUS[3:])
+s.lancer(c='1').coches(*TOUS[4:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='PLANTE', THEIERE='PLANTE', RAVECHECK='PLANTE', ANIMATION='fait en')
 s = Suite('arrêt brutal dans un banc : il est refait sans son étape fautive')
 s.lancer(c='1', p='gfx.gl.ouverture').fichiers('J1.txt', 'Gaia etat.txt', 'GaiaVoyage banc etat.txt')
-s.lancer(c='1').coches(*TOUS[5:]).fichiers('J1.txt').resume('J1.txt', BANC_COMPLET='fait en', BANC_GRAPHIQUE='fait en', SONDE_SSS='fait en')
+s.lancer(c='1').coches(*TOUS[6:]).fichiers('J1.txt').resume('J1.txt', BANC_COMPLET='fait en', BANC_GRAPHIQUE='fait en', SONDE_SSS='fait en')
 s.dire('SAUTE par le banc' in s.sortie and 'sans gfx.gl.ouverture' in s.sortie, 'étape sautée')
 s = Suite('« Niveau seul », puis arrêt brutal : les autres restent décochés')
 s.lancer(b='Niveau seul (30 s)', p='niveau').lancer().coches().resume('J1.txt', NIVEAU='PLANTE', THEIERE='decoche')
@@ -77,7 +77,7 @@ s = Suite('« Tout recommencer »')
 s.lancer(p='animation').lancer(b='Tout recommencer').fichiers('J1.txt', 'J2.txt').resume('J2.txt', NIVEAU='fait en', ANIMATION='fait en')
 s = Suite('journal enlevé entre les deux')
 s.lancer(p='animation'); os.remove(s.d + '/J1.txt')
-s.lancer().coches(*SSS[4:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait au lancement precedent', ANIMATION='PLANTE au lancement precedent', BANC_COMPLET='fait en')
+s.lancer().coches(*SSS[5:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait au lancement precedent', ANIMATION='PLANTE au lancement precedent', BANC_COMPLET='fait en')
 s = Suite("état laissé par une autre version")
 s.lancer(p='gfx.gl.ouverture')
 e = s.d + '/Gaia etat.txt'; b = open(e, 'rb').read(); open(e, 'wb').write(re.sub(rb'Gaia r\d+', b'Gaia r1', b, count=1))

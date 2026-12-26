@@ -101,14 +101,16 @@ int mac9_essayer(void (*f)(void *), void *a, char *mots, Texte *t) {
     if (setjmp(retour)) { garde = 0; strcpy(mots, "exception 4 (adresse absente), PC 01234567, adresse 00000010"); t_ligne(t, "  (registres)"); return 4; }
     garde = 1; f(a); garde = 0; return 0;
 }
+int monde_essai(char *v) { etape_faite("monde"); strcpy(v, "1 103 093 etoiles"); return 1; }
+int visuel_rave(char *m, int sans) { etape_faite("visuel"); if (sans) printf("  sans RAVEOGL\n"); return 1; }
 int niveau_essai(WindowPtr f, char *v) { gaia_etape("processeur"); etape_faite("niveau"); strcpy(v, "28 mesures"); return 1; }
 int rave_essai(WindowPtr f, Texte *t, char *v) { gaia_etape(mac9_raveogl ? "RAVE, RAVEOGL" : "RAVE, Apple"); etape_faite(mac9_raveogl ? "raveogl" : "theiere"); t_ligne(t, "TEST rave 1"); strcpy(v, "2 mesures"); return 1; }
-int ravecheck_essai(WindowPtr f, char *v) { gaia_etape("RaveCheck, scene 1"); etape_faite(mac9_raveogl ? "raveogl.check" : "ravecheck"); strcpy(v, "18 scenes"); return 1; }
+int ravecheck_essai(WindowPtr f, char *v) { gaia_etape("RaveCheck, scene 1"); etape_faite(mac9_raveogl ? "raveogl.check" : "ravecheck"); strcpy(v, "20 scenes"); return 1; }
 long sonde_sss_essai(char *v) { etape_faite("sonde"); strcpy(v, "21684 cas"); return 1; }
 static void banc(const char *nom) {                           /* comme banc_sss.c : il saute l'étape « en cours » d'un arrêt brutal */
     unsigned char *b = 0; long n = pf_lire("GaiaVoyage banc etat.txt", &b); char l[200];
     if (n > 0) { b[n] = 0; if (strstr((char *)b, nom)) { printf("  > %s SAUTE par le banc\n", nom); return; } }
-    sprintf(l, "Gaia banc r31 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
+    sprintf(l, "Gaia banc r32 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
     etape_faite(nom);
 }
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }

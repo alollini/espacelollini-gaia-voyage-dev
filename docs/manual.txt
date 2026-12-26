@@ -18,12 +18,13 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
   essai_banc_graphique.c (essai Linux du banc graphique, ASan), niveau.py (compare
   deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc), essai_reprise.py (la fenêtre,
-  l'état et la reprise après un plantage), essai_essayer.py (attraper un plantage).
+  l'état et la reprise après un plantage), essai_essayer.py (attraper un plantage), essai_visuel_rave.c (le visuel RAVE),
+  monde/ (fabrique et essai du monde calculé, § 12).
 - FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (25 déc. 2026, soir)
+2. ETAT (26 déc. 2026, soir)
 - r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
   (révision 2, ne pas la republier). r31 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
   processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 5.
@@ -32,9 +33,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Gaia r30 et Sonde 68k 4 dans Classic, PP p4, Mac Pro 2013 (18 h) : tout finit, en une fois ; le plantage de RAVEOGL est
   rattrapé pour de vrai. Pas essayé sur une machine : ce que la r31 et la Sonde 68k 5 ajoutent (§ 11).
 - Sonde 68k 3 essayée par Alex (17 h) : bonne sous SSS ; sous Basilisk II, JIT, BII se ferme au 11 079e cas (§ 11).
-- Attendu d'Alex : Gaia r31 dans Classic, sous PP p6, quand elle sera publiée.
-- En étude : r32 sans catalogue, monde calculé (§ 12). Elle prendra aussi RaveCheck 3 et le nom de Basilisk II (FILS.txt). Plus tard, la Sonde 68k 5 dans Basilisk II,
-  quand SSS aura corrigé son JIT.
+- r32 dans main (26 déc.), PAS publiée : sans catalogue, le monde est calculé (§ 12) ; visuel par RAVE ; RaveCheck 3.
+- Attendu d'Alex, un seul essai : Gaia r32, sous SSS r82 d'abord ; plus tard Classic sous PP p6, et la Sonde 68k 5 dans
+  Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
@@ -150,6 +151,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r30 : après un arrêt brutal, la même fenêtre : seul ce qui reste est coché, « (fait) » et « (a planté) » à côté des autres,
   deux lignes disent où il s'est arrêté ; « Lancer » (Entrée) continue ; « Tout recommencer » prend la place de « Niveau
   seul », en bas à gauche.
+- r32 : une case de plus (Monde), dix au plus dans Classic : la fenêtre tient encore en 640 x 480.
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
@@ -320,6 +322,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-25 (19 h) r31 et Sonde 68k 5 (§ 11) ; journaux de PP p4 lus : lswi (prouvé, corrigé ici pour PP), Mixed Mode, RAVEOGL ;
   PP DEMANDE 2 à 4 ; table du banc complet dans Bancs/.
 - 2026-12-26 monde calculé : prototype et mesures (§ 12, Outils/monde/) ; pp_lswi.diff retirée (fausse après une faute de page : PP).
+- 2026-12-26 (soir) r32 : monde guidé dans Gaia Mac OS 9 (§ 12), essai MONDE, tri par branches, visuel par RAVE, RaveCheck 3,
+  « Basilisk II » reconnu ; le prototype est retiré d'Outils/monde/ (remplacé par Portable/monde.c).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -469,25 +473,32 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - Vitesses (« bm nom MIPS ») : crc32 = notre code, 10 instructions par octet ; repères en Mo/s : G4 1,5 GHz 9 ; SSS M4 23, Mac Pro
   2013 5 ; Basilisk II 41 (interpréteur), 220 (compilateur).
 
-12. MONDE CALCULE (idée d'Alex, 26 déc. 2026 ; prototype, rien encore dans Gaia)
-- But : Gaia r32 sans catalogue (7,1 Mo aujourd'hui, dont 6,1 de GaiaPetit.bin) ; le même monde à chaque lancement ; la création
-  chronométrée est le premier essai ; ensuite le même code comble MINIMAL et MEDIUM à la place du complément actuel.
-- Prototype (Outils/monde/) : remplit directement les Feuille et Etoile du noyau et la carte ; noyau.c dessine sans changement.
+12. MONDE CALCULE (idée d'Alex, 26 déc. 2026 ; « Oui, monde guidé » ; dans Gaia Mac OS 9 depuis la r32)
+- But : Gaia sans catalogue (1,2 Mo au lieu de 7,1) ; le même monde à chaque lancement et sur toute machine ; sa création,
+  chronométrée, est le premier essai (MONDE). Guidé : tout est calculé, sauf nos grands nuages et les 11 000 étoiles les plus
+  brillantes, vraies et à leur place (Orion, les Pléiades). Il s'annonce « monde calculé d'après Gaia DR4 ».
+- Portable/Monde.bin (139 Ko), fait par Outils/monde/fabriquer_monde.py : les mesures. Densités et couleurs de trois
+  populations mesurées dans DR4 (jeune, vieille, épaisse) ; quantiles des amas de Hunt et Reffert 2024 (masse, âge, rayon) ;
+  guide de la carte du ciel, 256 x 128 ; étoiles vraies, 8 octets chacune ; les quatre empreintes attendues.
+- Portable/monde.c : remplit les Feuille, Branche, Etoile et la carte du noyau. Le dessin ne sait pas d'où elles viennent.
   . Étoiles : octree plus fin près du Soleil ; dans chaque feuille, les 16 plus brillantes sont tirées directement (temps
-    d'arrivée d'un processus de Poisson dans la table cumulée des densités), sans fabriquer les autres ; leur lumière est
-    connue par la table. Trois populations mesurées dans DR4 (jeune, vieille, épaisse) : 1 800 octets de tables (pop.h).
-  . Comptes vus du Soleil, calculé contre MEDIUM : mag 6 : 10 092 / 11 017 ; 7 : 34 592 / 33 122 ; 8 : 113 873 / 98 977 ;
-    9 : 345 598 / 282 609 ; 10 : 853 514 / 784 471 (finesse 0,05 ; pas encore de poussière devant les étoiles : trop de faibles).
-  . Amas : 120 par kpc2 (Piskunov 2006), masse en m^-2, âge, tournant : ordres de grandeur, PAS encore mesurés. Pas de pouponnières.
-  . Carte : 26 coquilles, disque, bulbe barré, 4 bras, poussière log-normale en bruit fractal. Détails trop faibles au-delà de
-    12 degrés de la Voie lactée. Une table de 256 x 128 octets (16 Ko comprimée) tirée de la vraie carte remet nos vrais nuages.
-- Déterminisme : entiers et flottants simples, maths.c, -ffp-contract=off, sa propre racine carrée (m_sqrt diffère sur x86) :
-  mêmes empreintes sur x86 (O0, O2, O3) et PowerPC (qemu). Une expression ne tire jamais deux nombres au hasard à la fois.
-- Mémoire : 3,1 M d'étoiles = 35 Mo. La limite est le tri par image (toutes les feuilles sont lues), pas la mémoire : au-delà de
-  50 000 feuilles environ, il faudra un tri par branches de l'octree.
-- EXPERIMENTAL.dataset : pas nécessaire. DR4 se lit d'ici par morceaux (1,02 M d'étoiles, 26 Mo, 5 s) : 100 fichiers tirés sur
-  tout le ciel suffisent aux distributions ; la carte de l'ESA (1,8 milliard d'étoiles) est déjà notre ciel cible.
-- Honnêteté (nom et logo de l'ESA) : un monde calculé s'annonce comme tel (« monde calculé d'après Gaia DR4 »).
-- Reste : vraies étoiles brillantes (mag <= 6 : 11 000, 88 Ko) pour garder les constellations, si Alex choisit le monde guidé ;
-  poussière devant les étoiles ; statistique des amas et des pouponnières ; vitesse de la carte (10 milliards d'instructions en
-  1024 x 512) ; rendu RAVE (ciel, halos ; étoiles : à mesurer).
+    d'arrivée d'un processus de Poisson dans la table cumulée) ; la lumière des autres est connue par la table.
+  . Pouponnières : les amas jeunes se tiennent ensemble (voisin à 26 pc, contre 59 au hasard : mesuré), les vieux non.
+  . Carte 1024 x 512 : 22 coquilles, disque, bulbe barré, bras, poussière fractale log-normale, puis le guide.
+  . 1 103 093 étoiles (12 632 vraies, 384 288 dans 7 493 amas, 366 pouponnières), 71 151 feuilles, 18,9 Mo de mémoire, 7 de
+    plus pendant le calcul. Mémoire insuffisante : petit monde (69 381 étoiles, carte 256 x 128).
+  . Comptes vus du Soleil, calculé contre DR4 (MEDIUM) : mag 5 : 3 669 / 3 662 ; 6 : 11 046 / 11 017 ; 7 : 35 907 / 33 122 ;
+    8 : 112 396 / 98 977 ; 9 : 280 874 / 282 609 ; 10 : 493 036 / 784 471 (les plus faibles manquent : finesse des feuilles).
+- Déterminisme : entiers et flottants simples, copie propre de maths.c, sa racine carrée, -ffp-contract=off ; une expression ne
+  tire jamais deux nombres au hasard à la fois. Empreintes égales : x86 O0 et O2, PowerPC (qemu), et le code de Retro68
+  (le compilateur de Mac OS 9) sur un G4 simulé (Unicorn, chargé comme dans essai_essayer.py) : les quatre, 26 déc.
+- Changer monde.c ou Monde.bin change les empreintes : relancer fabriquer_monde.py (il les récrit), puis essai_monde.c.
+- Tri par branches (noyau.c, choisir) : 60 vues, aucune image différente ; 0,57 ms au lieu de 0,93.
+- Visuel par RAVE (Portable/mac9/visuel_rave.c ; la part sans Mac : visuel3d.inc, essayée par Outils/essai_visuel_rave.c) :
+  premier moteur qui n'est pas celui d'Apple, avec textures et mélange OpenGL ; ciel en 8 textures sur une sphère, étoiles en
+  paquets de points qui s'ajoutent, halos en carrés. Tout refus ou plantage : dessin par le processeur, dit au journal ; dans
+  Classic, RAVEOGL est sauté s'il a planté à l'essai d'avant. « 3D brightness » de SSS (145 %) : on envoie l'inverse, l'image a
+  les tons du dessin par le processeur (écart de 1 niveau sur 255 dans le faux moteur de Linux).
+- PAS ESSAYÉ sur un Mac ni un émulateur au 26 déc. : vitesse et aspect du RAVE, temps de création.
+- Les images/s de la r32 (animation, visuel) ne se comparent pas à celles d'avant : autre ciel. NIVEAU se compare toujours.
+- Reste : le même code pour combler MINIMAL et MEDIUM à la place du complément actuel ; poussière devant les étoiles.

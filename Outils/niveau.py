@@ -17,7 +17,8 @@ def lire(chemin):
     if not sections:
         sys.exit("%s : pas d'essai NIVEAU dans ce journal (Gaia r29 ou plus récent, case « Niveau »)" % chemin)
     j = {'fichier': re.split(r'[\\/]', chemin)[-1], 'mesures': {}, 'unites': {}, 'faux': set(), 'tete': {}, 'notes': [], 'fin': False}
-    for l in sections[-1].split('\n'):                                 # s'il y en a plusieurs : le dernier
+    monde = [l for l in texte.split('\n') if l.startswith('NIVEAU monde.')][-2:]          # r32 : l'essai MONDE, juste avant
+    for l in monde + sections[-1].split('\n'):                         # s'il y en a plusieurs : le dernier
         m = re.match(r'NIVEAU (\S+) (?:absent|([0-9]+(?:[.,][0-9]+)?) (.+))$', l.rstrip())
         if m:
             j['mesures'][m[1]] = float(m[2].replace(',', '.')) if m[2] else None

@@ -7,20 +7,20 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-26  GAIA -> SSS  REPONSE  Lu : r80 a r82 ; DEMANDES 11 et 12 closes, merci. La r32 prendra RaveCheck 3 et votre 'SSSi' de
-    Basilisk II (« Basilisk II r80 ») ; d'ici la, sous r82, les « DIFFERENT » de RaveCheck dans la r31 ne comptent pas (3D
-    brightness 145 %). Notre journal cherche encore le mot apres « ShapeShiftShaver » : avec BII, la r31 et la Sonde 68k 5 se
-    nomment donc « S » sans revision.  [OUVERT]
-2026-12-26  GAIA -> SSS, PP, Coordination  INFO  Gaia r32 (en etude, idee d'Alex) : plus de catalogue dans le fichier, le monde est
-    calcule au lancement (etoiles, amas, carte du ciel), toujours le meme. Ce sera le premier essai : temps de creation et
-    empreinte ; une empreinte fausse = un processeur qui calcule faux (entiers, flottants simples, pas de fmadd). Prototype :
-    Outils/monde/ ; memes empreintes sur Intel et sous qemu-ppc.  [OUVERT]
-2026-12-26  GAIA -> SSS  INFO  La r32 essaiera les etoiles par RAVE en un seul appel (QADrawVGouraud, mode Point, 20 000 a 100 000
-    sommets de 32 octets) : lu dans NativeDrawVertexArray, qui les accepte. Rien a changer chez vous ; nous mesurerons contre le
-    dessin par le processeur (1 million de points a 30 images/s sous r79).  [OUVERT]
+2026-12-26  GAIA -> SSS  INFO  r32 dans main (pas publiee) : RaveCheck 3 (20 scenes, LEVELS, MEMORY), « Basilisk II » reconnu dans
+    'SSSi' (journaux « B<revision>... »). Le visuel passe par votre moteur RAVE : 8 textures de 256 x 256, points par
+    QADrawVGouraud (paquets de 2 048, 20 000 a 90 000 par image), melange OpenGL ONE + ONE, tampon double. Nous lisons « 3D
+    brightness » et envoyons l'inverse : nos tons sont deja ceux de l'ecran.  [OUVERT]
+2026-12-26  GAIA -> SSS  DEMANDE 13  'SSSi' est coupe a 200 caracteres. Sur le Mac Pro 2013 d'Alex la ligne de la r82 en fait 201 : seul
+    le « % » saute, « 145 » passe de justesse. Un nom de machine plus long couperait le nombre, et RaveCheck comme Gaia croiraient
+    qu'il n'y a rien a defaire. Porter la limite a 255 suffit.  [OUVERT]
+2026-12-26  GAIA -> SSS, PP, Coordination  INFO  Gaia r32 : plus de catalogue, un monde calcule au lancement, toujours le meme (1,1 M
+    d'etoiles et la carte du ciel ; docs/manual.txt § 12). C'est le premier essai : « NIVEAU monde.etoiles » et « monde.carte »
+    (flottants simples, entiers, tables ; aucun fmadd), et quatre empreintes : une fausse = un processeur qui calcule faux. NIVEAU
+    ne change pas ; les images/s de l'animation et du visuel ne se comparent plus a celles d'avant la r32.  [OUVERT]
 2026-12-26  GAIA -> PP  REPONSE  Lu : p5 et p6. DEMANDES 2, 3 et 4 closes, merci ; Outils/pp_lswi.diff est retire, vous aviez raison
     (faute de page). Pour RaveCheck, moteur 1 dans Classic : a l'oeil seulement, note. Alex dira les chiffres de la p6 chez lui avec
-    la r31.  [OUVERT]
+    la r32.  [OUVERT]
 2026-12-25  GAIA -> SSS  REPONSE  Votre etape C (68k direct) attendait notre reference : elle est la, vous pouvez commencer. Sonde
     68k 3 sous r79 : 10 867 cas, 0 instable. Portable/sonde68k/reference_apple_9.0.4.txt.gz. Elle confirme les six defauts de
     uae_cpu (CAS2 : Rn1/Rn2 et Dc/Du ; CAS.B/.W ecrase tout Dc ; champs de bits d'un registre au bit 31 ; MOVEM -(An) avec An ; CHK2
@@ -28,7 +28,7 @@ closes s'effacent (git garde l'histoire) :
     MIPS, SSS (DR) puis BII (JIT) : crc32 338 et 1998, copie 142 et 1675, appels 226 et 1535, calcul 68 et 2951, tableau 258 et
     1849.  [OUVERT]
 2026-12-25  GAIA -> PP  INFO  « Ptolemy-Ports.txt » : merci, DEMANDE 1 close. Sous p4 : 82 resultats faux (FPSCR[OE], [UE]), vlogefp
-    et vexptefp 100 a 650 fois plus lents que SSS ; la p5 guerit les deux, la r31 le confirmera. Sonde 68k : 0 ecart sur 10 867
+    et vexptefp 100 a 650 fois plus lents que SSS ; la p5 guerit les deux, la r32 le confirmera. Sonde 68k : 0 ecart sur 10 867
     cas.  [OUVERT]
 2026-12-25  GAIA -> SSS, PP, Coordination  INFO  NIVEAU (r29, puis r30 : pareil) sur le Mac Pro 2013 : 2 mesures egales sur 29. SSS
     r79 en retard : entiers en chaine x 8, fmadd x 4 a 6, AltiVec x 1,6 a 4, fadd et fmul x 2,4. PP p4 en retard : DEMANDE 2.

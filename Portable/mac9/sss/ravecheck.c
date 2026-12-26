@@ -32,8 +32,11 @@
 #include <Memory.h>
 #include <ToolUtils.h>
 #include <OSUtils.h>
+#include <Gestalt.h>
+#include <math.h>
+#include <stdlib.h>
 
-#define VERSION "1"
+#define VERSION "3"
 #define W 256
 #define H 256
 #define ENGINES_MAX 6
@@ -315,6 +318,9 @@ static int s_texA16(int e, QAContext *c) { return tex_scene(e, c, kPixARGB16, te
 static int s_texA32(int e, QAContext *c) { return tex_scene(e, c, kPixARGB32, texA32, 32, kOpNone, 0, 1, 1, 1, 0, 1.0f, kBlendInterpolate); }
 static int s_tex_mod(int e, QAContext *c) { return tex_scene(e, c, kPixRGB32, tex32, 32, kOpModulate, 0, 0.5f, 0.5f, 0.5f, 0, 1.0f, -1); }
 static int s_tex_modc(int e, QAContext *c) { return tex_scene(e, c, kPixRGB32, tex32, 32, kOpModulate, 0, 1.0f, 0.5f, 0.25f, 0, 1.0f, -1); }
+/* r81: light above 1 makes a texture brighter (RAVE's documentation) */
+static int s_tex_over(int e, QAContext *c) { return tex_scene(e, c, kPixRGB32, tex32, 32, kOpModulate, 0, 2.0f, 2.0f, 2.0f, 0, 1.0f, -1); }
+static int s_tex_overc(int e, QAContext *c) { return tex_scene(e, c, kPixRGB32, tex32, 32, kOpModulate, 0, 1.5f, 1.0f, 0.25f, 0, 1.0f, -1); }
 static int s_tex_hi(int e, QAContext *c) { return tex_scene(e, c, kPixRGB32, tex32, 32, kOpModulate | kOpHighlight, 0, 0.5f, 0.5f, 0.5f, 0.25f, 1.0f, -1); }
 static int s_tex_decal(int e, QAContext *c) { return tex_scene(e, c, kPixARGB32, texA32, 32, kOpDecal, 0, 1, 1, 1, 0, 1.0f, -1); }
 static int s_tex_persp(int e, QAContext *c) { return tex_scene(e, c, kPixRGB32, tex32, 32, kOpNone, 0, 1, 1, 1, 0, 0.25f, -1); }
@@ -403,7 +409,8 @@ static int s_bitmap(int e, QAContext *c)
 static const struct { const char *name; Scene draw; } scenes[] = {
 	{ "gouraud", s_gouraud }, { "depth", s_depth }, { "tex32", s_tex32 }, { "tex32best", s_tex32_best },
 	{ "tex16", s_tex16 }, { "texa16", s_texA16 }, { "texa32", s_texA32 }, { "tex8", s_tex8 },
-	{ "texmod", s_tex_mod }, { "texmodc", s_tex_modc }, { "texhi", s_tex_hi }, { "texdecal", s_tex_decal },
+	{ "texmod", s_tex_mod }, { "texmodc", s_tex_modc }, { "texover", s_tex_over }, { "texoverc", s_tex_overc },
+	{ "texhi", s_tex_hi }, { "texdecal", s_tex_decal },
 	{ "texpersp", s_tex_persp }, { "blendint", s_blend_interp }, { "blendpre", s_blend_premul },
 	{ "lines", s_lines }, { "stripfan", s_strip_fan }, { "bitmap", s_bitmap }
 };
@@ -435,6 +442,8 @@ static const struct { const char *scene; short x, y; unsigned char r, g, b; } ex
 	{ "tex8", 44, 212, 255, 0, 0 },
 	{ "texmod", 212, 212, 0, 128, 0 },			/* green at half light */
 	{ "texmodc", 212, 44, 255, 128, 0 },		/* yellow under light 1, 0.5, 0.25 */
+	{ "texover", 116, 68, 216, 255, 255 },		/* 108, 216, 252 under light 2 */
+	{ "texoverc", 116, 68, 162, 216, 63 },		/* under light 1.5, 1, 0.25 */
 	{ "texhi", 212, 212, 64, 191, 64 },			/* green at half light plus a quarter of white */
 	{ "texa32", 44, 44, 0, 0, 255 },			/* alpha 1 */
 	{ "texa32", 212, 212, 16, 160, 64 },		/* green at alpha 128/255 over the background */
@@ -455,6 +464,26 @@ static const struct { const char *scene; short x, y; unsigned char r, g, b; } ex
 };
 #define EXPECTED ((int)(sizeof expected / sizeof expected[0]))
 
+/* ShapeShiftShaver shows its engine's pictures brighter, as a Mac's monitor did
+   (r82: 145 %, a setting that Gestalt 'SSSi' tells): undone here, since what is
+   compared is what the engine draws. 0: nothing to undo. */
+static unsigned char undo[256];
+static int brightness(void)
+{
+	static const char key[] = "3D brightness ";
+	long v = 0; const char *p; int i, n = 0;
+	if (Gestalt('SSSi', &v) != noErr || !v) return 0;
+	for (p = (const char *)v; *p; p++) {
+		for (i = 0; key[i] && p[i] == key[i]; i++) ;
+		if (key[i]) continue;
+		for (p += i; *p >= '0' && *p <= '9'; p++) n = n * 10 + *p - '0';
+		break;
+	}
+	if (n <= 100 || n > 400) return 0;
+	for (i = 0; i < 256; i++) undo[i] = (unsigned char)(255 * pow(i / 255.0, n / 100.0) + 0.5);
+	return n;
+}
+
 static int same_name(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
 static void run_scene(int s, int e)
@@ -473,6 +502,10 @@ static void run_scene(int s, int e)
 	else if (how == 1) c->renderEnd(c, 0);
 	if (how && c->sync) c->sync(c);
 	if (how) { grab(pic[e]); drawn[e] = 1; }
+	if (how && undo[255] && same_name(eng[e].name, "ShapeShiftShaver OpenGL")) {
+		long i;
+		for (i = 0; i < (long)W * H * 3; i++) pic[e][i] = undo[pic[e][i]];
+	}
 	QAContextDelete(c);
 	j_txt("SCENE "); j_txt(scenes[s].name); j_txt(" ; engine "); j_nb(e + 1);
 	if (!how) j_txt(" ; not drawn (the engine does not say it can)");
@@ -535,6 +568,53 @@ static void check_expected(int s, int e)
 	}
 }
 
+/* A picture drawn in memory (a program may keep it in a file): the colours as
+   they are, whatever the 3D brightness of the screen. */
+static void check_memory(int e)
+{
+	static unsigned long pix[64 * 64];
+	QADevice d; QARect r; QAContext *c = 0; unsigned long v; int i;
+	d.type = 0; d.m[0] = 64 * 4; d.m[1] = kPixRGB32; d.m[2] = 64; d.m[3] = 64; d.m[4] = (long)pix;
+	r.left = r.top = 0; r.right = r.bottom = 64;
+	for (i = 0; i < 64 * 64; i++) pix[i] = 0x00ff00ffUL;
+	j_txt("MEMORY ; engine "); j_nb(e + 1);
+	if (QAContextNew(&d, &r, 0, eng[e].e, 0, &c) != 0 || !c) { j_txt(" ; no draw context in memory"); j_end(); return; }
+	c->setFloat(c, kTagBGa, 1.0f); c->setFloat(c, kTagBGr, BG[0]); c->setFloat(c, kTagBGg, BG[1]); c->setFloat(c, kTagBGb, BG[2]);
+	c->renderStart(c, 0, 0); c->renderEnd(c, 0);
+	if (c->sync) c->sync(c);
+	QAContextDelete(c);
+	v = pix[32 * 64 + 32];
+	j_txt(" ; got "); j_nb((v >> 16) & 255); j_txt(" "); j_nb((v >> 8) & 255); j_txt(" "); j_nb(v & 255);
+	j_txt(" ; wanted 32 64 128"); 
+	i = labs((long)((v >> 16) & 255) - 32) <= 1 && labs((long)((v >> 8) & 255) - 64) <= 1 && labs((long)(v & 255) - 128) <= 1;	/* 1: rounding */
+	j_txt(i ? " ; ok" : " ; DIFFERENT"); j_end();
+}
+
+/* Bands (r82): a slope from black to a dark grey (0.15), 256 pixels wide; how
+   many different greys reach the screen, and the widest step between two
+   neighbours. Made brighter from 256 levels: about 38, steps of 3 to 6. */
+static void check_levels(int e)
+{
+	QAContext *c = 0; QAVGouraud a, b, p, q; int x, n = 0, step = 0;
+	unsigned char seen[256];
+	if (QAContextNew(&dev, &place, 0, eng[e].e, 4, &c) != 0 || !c) return;
+	c->setFloat(c, kTagBGa, 1.0f); c->setFloat(c, kTagBGr, 0); c->setFloat(c, kTagBGg, 0); c->setFloat(c, kTagBGb, 0);
+	a = vg(0, 0, 0.5f, 0, 0, 0, 1); b = vg(W, 0, 0.5f, 0.15f, 0.15f, 0.15f, 1); p = vg(W, H, 0.5f, 0.15f, 0.15f, 0.15f, 1); q = vg(0, H, 0.5f, 0, 0, 0, 1);
+	c->renderStart(c, 0, 0);
+	c->drawTriGouraud(c, &a, &b, &p, 0); c->drawTriGouraud(c, &a, &p, &q, 0);
+	c->renderEnd(c, 0);
+	if (c->sync) c->sync(c);
+	grab(pic[e]);
+	QAContextDelete(c);
+	for (x = 0; x < 256; x++) seen[x] = 0;
+	for (x = 0; x < W; x++) {
+		const unsigned char *g = pic[e] + ((long)128 * W + x) * 3;
+		if (!seen[*g]) { seen[*g] = 1; n++; }
+		if (x && *g - g[-3] > step) step = *g - g[-3];
+	}
+	j_txt("LEVELS ; engine "); j_nb(e + 1); j_txt(" ; dark slope: "); j_nb(n); j_txt(" greys, widest step "); j_nb(step); j_end();
+}
+
 int main(void)
 {
 	Rect r; ProcessSerialNumber psn; ProcessInfoRec info; FSSpec app; Point p; int s, e;
@@ -559,6 +639,8 @@ int main(void)
 	if (!bind_rave()) { j_txt("No RAVE library (QuickDraw 3D Accelerator) in this Mac OS."); j_end(); journal_write(); return 0; }
 	make_textures();
 	list_engines();
+	e = brightness();
+	if (e) { j_txt("ShapeShiftShaver's 3D brightness, undone for the comparison: "); j_nb(e); j_txt(" %"); j_end(); }
 	if (nEng == 0) { j_txt("No RAVE engine for the main screen."); j_end(); journal_write(); return 0; }
 	if (apple < 0) { j_txt("Apple's software engine is not among them: no comparison, only the expected points."); j_end(); }
 	journal_write();
@@ -574,7 +656,9 @@ int main(void)
 		journal_write();
 		{ EventRecord ev; if (WaitNextEvent(everyEvent, &ev, 1, 0) && ev.what == keyDown) break; }	/* a key stops it */
 	}
+	for (e = 0; e < nEng; e++) check_levels(e);
 	ShowCursor();
+	for (e = 0; e < nEng; e++) check_memory(e);
 
 	/* On purpose: a draw context and a texture of the first engine are left
 	   behind when the program ends. The engine must let them go by itself. */

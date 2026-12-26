@@ -20,18 +20,20 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   étiquette ou à la main ; il appelle « datasets » (jeux de données) ; Mac et Windows seulement avec la case « Mac et Windows »
   ou « Publish Release » ; fichiers produits gardés 3 jours au plus. Les essais courants
   se font sous Linux (Xvfb, rendu processeur).
-- En étude (26 déc.) : r32 sans catalogue, monde calculé : `docs/manual.txt` § 12, prototype dans `Outils/monde/`.
+- Monde calculé (r32, Mac OS 9) : plus de catalogue ; `Portable/monde.c` + `Portable/Monde.bin` (fait par `Outils/monde/`) ; toute retouche change
+  les empreintes : `docs/manual.txt` § 12. À faire : le même code pour combler MINIMAL et MEDIUM.
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r28 publiée le 24 déc. (et donnees-2). r31 dans main, pas publiée (`docs/manual.txt` § 2 et § 11, 25 déc.) : essai
+- État : r28 publiée le 24 déc. (et donnees-2). r32 dans main, pas publiée (`docs/manual.txt` § 2, § 11 et § 12, 26 déc.) : monde calculé, visuel par RAVE
+  (sinon le processeur), essai MONDE ; depuis la r29 : essai
   NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 5 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
   fréquence du processeur au journal de Linux. Sous Mac OS 9 : UN programme d'essai en un
   seul fichier, `Gaia_rNN.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
   à la fin). r30 : un essai qui plante est rattrapé (`essayer.c`) ; après un arrêt brutal, le lancement suivant coche seulement ce
   qui reste et continue le même journal (essayer après tout changement : `Outils/essai_reprise.py`, `Outils/essai_essayer.py`) ;
-  le moteur RAVEOGL de Classic, qui ferme l'application, est essayé à part, en dernier. Huit essais, dont la Sonde 1.4 et
-  RaveCheck de SSS (copies intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau
+  le moteur RAVEOGL de Classic, qui ferme l'application, est essayé à part, en dernier. Neuf essais, dont la Sonde 1.4 et
+  RaveCheck 3 de SSS (copies intactes dans `Portable/mac9/sss/`, voir PROVENANCE.txt) ; reste : les essais du réseau
   (`docs/manual.txt` § 9, FILS.txt). Linux : une application,
   plus d'économiseur d'écran. La Théière 4 reste un outil à part (essais à la main avec UX fixer). Le noyau Mac OS 9
   reste sans fmadds (priorité à l'émulation). Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;
@@ -78,7 +80,7 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   pas de coprocesseur 68881 ; tout code 68k se compile avec -msoft-float (seule exception : `sonde68k/fpu68k.c`, appelé si la puce est là).
 - Gaia Mac OS 9 : toujours livrer le fichier fait par Outils/paquet_sonde.py (il corrige la taille des données
   du conteneur PEF, que MakePEF de Retro68 donne parfois trop courte de 8 à 24 octets : PLAN.txt § 29.4).
-  Code nouveau du banc graphique : le passer d'abord par Outils/essai_banc_graphique.c (Linux, ASan).
+  Code nouveau du banc graphique : le passer d'abord par Outils/essai_banc_graphique.c (Linux, ASan) ; du visuel RAVE : Outils/essai_visuel_rave.c.
 - Mac Pro 2013 (Q4OS, radeon, OpenGL 4.5, pas de Vulkan) : sous Linux, OpenGL par
   sokol_gfx, rendu processeur en secours, journal du pilote, de GL_RENDERER et GL_VERSION.
   Tout programme GPU nouveau passe 30 min sous `bash gpu-test-2.sh 30 /chemin/GaiaVoyage`

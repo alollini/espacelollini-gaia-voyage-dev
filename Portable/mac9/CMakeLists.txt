@@ -10,6 +10,7 @@ project(GaiaBanc C)
 # 0.13 : le catalogue réduit va dans l'application (ressource 'GVdt' 128, lue par banc.r dans ce dossier)
 set(GAIAPETIT "${CMAKE_CURRENT_SOURCE_DIR}/../GaiaPetit.bin" CACHE FILEPATH "catalogue réduit (Outils/preparer_petit.py)")
 configure_file(${GAIAPETIT} ${CMAKE_CURRENT_BINARY_DIR}/GaiaPetit.dat COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/../Monde.bin ${CMAKE_CURRENT_BINARY_DIR}/Monde.dat COPYONLY)     # r32
 
 add_application(GaiaBanc
     main_mac9.c
@@ -61,8 +62,10 @@ add_application(GaiaSonde
     commun_mac9.c
     essais_altivec.c
     banc_sss.c
+    essai_monde.c
     essai_niveau.c
     essai_rave.c
+    visuel_rave.c
     essai_ravecheck.c
     essayer.c
     essai_sonde_sss.c
@@ -72,6 +75,7 @@ add_application(GaiaSonde
     ../image_ps.c
     ../maths.c
     ../noyau.c
+    ../monde.c
     ../sonde.c
     sonde.r
     CREATOR "GVsn")
@@ -89,7 +93,7 @@ set_source_files_properties(banc_sss.c instructions.c PROPERTIES COMPILE_OPTIONS
 # pour fmuls et autant pour fadds (0,15 fois le vrai G4) ; le choix des feuilles, la projection des étoiles et le
 # fond du ciel en sont faits. Coût sur un vrai G4 : une instruction de plus par produit-somme (quelques %). Les
 # bancs et les empreintes (sonde.c, banc_sss.c, instructions.c) ne changent pas : ils mesurent toujours fmadd.
-set_source_files_properties(../noyau.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(../noyau.c ../monde.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # ---- La Théière (ORCHESTRE 004) : moteurs RAVE et images par seconde ; rien du noyau de Gaia
 add_application(Theiere
