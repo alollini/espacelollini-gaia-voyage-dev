@@ -84,7 +84,8 @@ bandeau         = 1           # 1 = logo de l'ESA plein ; 2 = logo en lignes ; 0
 bandeau_mesures = 0           # app de test : mesures (images/s, GPU, lignes, niveau) avec l'aide (H ou ?) ; 1 = toujours
 
 # --- Nébuleuses en volume (18 ; touche N pour aller à l'une d'elles)
-nebuleuses     = 12          # renfort de l'éclat réel (1 = physique, presque invisible) ; 0 = aucune
+nebuleuses     = 12          # éclat des nébuleuses (12 : ordinaire) ; 0 = aucune
+nebuleuses_gaz = 1           # r34 : 1 = 640 taches de gaz texturées par nébuleuse ; 0 = les volumes d'avant (flous, plus lents)
 nebuleuses_pas = 128         # finesse du calcul le long de chaque rayon (64 : plus rapide ; 192 : plus fin)
 
 # --- Mouvement

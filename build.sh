@@ -132,8 +132,8 @@ universel() {
     mv "$2.arm64" "$2"
   fi
 }
-COMMUNS="Sources/Reglages.swift Sources/Langue.swift Sources/Materiel.swift Sources/Images.swift Sources/Jeu.swift Sources/Ciel.swift Sources/Nebuleuses.swift Sources/Voyage.swift Sources/Texte.swift Sources/Rendu.swift Sources/Bandeau.swift Sources/VueGaia.swift"
-RESSOURCES="Sources/GaiaVoyage.metal destinations.txt langues.txt reglages.txt $MINIMAL"
+COMMUNS="Sources/Reglages.swift Sources/Langue.swift Sources/Materiel.swift Sources/Images.swift Sources/Jeu.swift Sources/Ciel.swift Sources/Nebuleuses.swift Sources/Gaz.swift Sources/Voyage.swift Sources/Texte.swift Sources/Rendu.swift Sources/Bandeau.swift Sources/VueGaia.swift"
+RESSOURCES="Sources/GaiaVoyage.metal destinations.txt langues.txt reglages.txt Donnees/nebules.bin $MINIMAL"
 
 plist() {   # $1 = type (APPL ou BNDL), $2 = identifiant, $3 = classe principale
 cat <<EOF
@@ -144,8 +144,8 @@ cat <<EOF
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>33</string>
-  <key>CFBundleVersion</key><string>33</string>
+  <key>CFBundleShortVersionString</key><string>34</string>
+  <key>CFBundleVersion</key><string>34</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>

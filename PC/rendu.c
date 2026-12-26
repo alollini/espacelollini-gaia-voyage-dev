@@ -46,8 +46,8 @@ typedef char verif_uf[sizeof(UniformesFinal) == 752 ? 1 : -1];
 /* ================================================================ programmes (shaders) et leurs liaisons
    Tampons de stockage : rang GLSL (binding) et registre HLSL (t en lecture, u en écriture), comme glsl.inc, hlsl.inc */
 enum { R_ARGS, R_ACC, R_CAT, R_LUT, R_FDL, R_FEUILLES, R_SEL, R_COMP, R_RAYONS, R_TABLES, R_BRILL, R_AIGR, R_REFL,
-       R_GAL, R_LUEURS, R_PARTS, N_TAMPONS };
-enum { X_HDR, X_NEB, X_VL, X_HA, X_CG, X_IMG, X_BRUIT, X_FIN, X_T0, X_T1, N_TEX };
+       R_GAL, R_LUEURS, R_PARTS, R_GAZ, N_TAMPONS };
+enum { X_HDR, X_NEB, X_VL, X_HA, X_CG, X_IMG, X_BRUIT, X_FIN, X_T0, X_T1, X_GAZ, N_TEX };
 enum { E_PROCHE, E_LIN, E_VL, E_CG, E_IMG, E_BRUIT, N_ECH };
 enum { V_ = SG_SHADERSTAGE_VERTEX, F_ = SG_SHADERSTAGE_FRAGMENT, C_ = SG_SHADERSTAGE_COMPUTE };
 typedef struct { int etage; const char *nom; int nvec4, reg; } DBloc;
@@ -60,7 +60,7 @@ typedef struct {
 } DProg;
 
 enum { P_RAZ, P_BORNER, P_EFFACER, P_COMPLEMENT, P_TRIER, P_CHAUD, P_CHAUD_TOTAL, P_GAL, P_LUEUR, P_ETOILE, P_AIGR,
-       P_REFL, P_DISQUE, P_NEB, P_FINAL, P_AFF, N_PROG };
+       P_REFL, P_DISQUE, P_GAZ, P_NEB, P_FINAL, P_AFF, N_PROG };
 #define U35(e) { e, "U", 35, 0 }
 static const DProg PROGS[N_PROG] = {
     [P_RAZ] = { "raz", 0, 0, "RAZ", .tampons = { { C_, R_ARGS, 1, 0, 0 } } },
@@ -81,6 +81,8 @@ static const DProg PROGS[N_PROG] = {
     [P_REFL] = { "reflets", "VS_REFLET", "FS_REFLET", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_REFL, 0, 13, 13 } } },
     [P_DISQUE] = { "disque", "VS_DISQUE", "FS_DISQUE", 0,
         { U35(V_), { V_, "DQ", 9, 1 }, U35(F_), { F_, "DQ", 9, 1 } } },
+    [P_GAZ] = { "gaz", "VS_GAZ", "FS_GAZ", 0, { U35(V_) }, { { V_, R_GAZ, 0, 13, 13 } },
+        { { F_, X_GAZ, 16, 0, "t_gaz", 0 } }, { { F_, E_IMG, 0 } } },
     [P_NEB] = { "nebuleuse", "VS_ECRAN", "FS_NEBULEUSE", 0, { U35(F_), { F_, "NB", 12, 1 } }, { { 0 } },
         { { F_, X_IMG, 16, 0, "t_img", 0 }, { F_, X_BRUIT, 17, 1, "t_bruit", 1 } },
         { { F_, E_IMG, 0 }, { F_, E_BRUIT, 1 } } },
@@ -102,6 +104,7 @@ static struct {
     Jeu jeu;                      /* r23 : le jeu de données ouvert (jeu.c) et ses règles */
     Ciel ciel;
     Nebuleuses nebs; int avecNebs;
+    Gaz gaz; int avecGaz; float *gazCPU;    /* r34 */
     Destination *dest; int ndest;
     Voyage v;
     double puissance;
@@ -638,6 +641,12 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     }
     dj = jeu_lire(&S.jeu, "nebuleuses", "neb-3", &td);
     S.avecNebs = dj && nebuleuses_lire(&S.nebs, dj, td) == 0;
+    char cg[1100];
+    chemin(cg, sizeof cg, "Donnees/nebules.bin");
+    S.gazCPU = malloc(GAZ_MAX * 32);
+    int eg = gaz_lire(&S.gaz, cg);
+    S.avecGaz = eg == 0 && S.gazCPU;
+    if (eg) journal("Donnees/nebules.bin illisible (%d) : nebuleuses en volume, comme avant la r34", eg);
     char pl[64] = "pas de plafond d'images";
     if (cadence() > 0) snprintf(pl, sizeof pl, "%s%.0f images/s au plus", S.r.imagesParSeconde > 0 ? "reglage : " : "", cadence());
     journal("# GaiaVoyage %s - %s, puissance estimee %.2f, niveau de depart %d, jeu %s (revision %d, %.0f Mo) : %d etoiles, "
@@ -654,9 +663,9 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     cache_ecrire();
     sg_pixel_format ecran = env->defaults.color_format ? env->defaults.color_format : SG_PIXELFORMAT_RGBA8;
     for (int k = 0; k < N_PROG; k++) {
-        int melange = (k >= P_GAL && k <= P_REFL) || k == P_NEB ? 1 : k == P_DISQUE ? 2 : 0;
+        int melange = (k >= P_GAL && k <= P_REFL) || k == P_NEB ? 1 : k == P_DISQUE || k == P_GAZ ? 2 : 0;
         sg_pixel_format f = k == P_FINAL ? SG_PIXELFORMAT_RGBA8 : k == P_AFF ? ecran : SG_PIXELFORMAT_RGBA16F;
-        sg_primitive_type prim = (k >= P_GAL && k <= P_DISQUE) ? SG_PRIMITIVETYPE_TRIANGLE_STRIP : SG_PRIMITIVETYPE_TRIANGLES;
+        sg_primitive_type prim = (k >= P_GAL && k <= P_GAZ) ? SG_PRIMITIVETYPE_TRIANGLE_STRIP : SG_PRIMITIVETYPE_TRIANGLES;
         S.pip[k] = faire_pipeline(k, f, melange, prim);
         if (sg_query_pipeline_state(S.pip[k]) != SG_RESOURCESTATE_VALID) {
             journal("pipeline %s refuse", PROGS[k].nom);
@@ -687,6 +696,7 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     S.tampon[R_GAL] = tampon_gpu(ci->galaxies, (size_t)(ci->ng > 0 ? ci->ng : 1) * 48, 0, 0, "galaxies");
     S.tampon[R_LUEURS] = tampon_gpu(0, (size_t)ci->nf * 32, 0, 1, "lueurs");
     S.tampon[R_PARTS] = tampon_gpu(0, 65 * 16, 0, 0, "point chaud");
+    S.tampon[R_GAZ] = tampon_gpu(0, GAZ_MAX * 32, 0, 1, "gaz");
     for (int k = 0; k < N_TAMPONS; k++) {
         if (k == R_ACC) continue;
         if (sg_query_buffer_state(S.tampon[k]) != SG_RESOURCESTATE_VALID) {
@@ -709,6 +719,11 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     S.videRG = image_gpu(1, 1, 1, SG_PIXELFORMAT_RG8, 1, zeros, 2, 0, "vide rg");
     S.vNoir = vue_texture(S.noir); S.vVide = vue_texture(S.vide); S.vVideRG = vue_texture(S.videRG);
     charger_textures();
+    if (S.avecGaz) {
+        S.img[X_GAZ] = image_gpu(S.gaz.cote, S.gaz.cote, 1, SG_PIXELFORMAT_R8, S.gaz.nmips, S.gaz.pixels, S.gaz.taille, 0, "gaz");
+        S.vx[X_GAZ] = vue_texture(S.img[X_GAZ]);
+        free(S.gaz.pixels); S.gaz.pixels = 0;
+    }
     if (S.avecNebs) {
         S.img[X_BRUIT] = image_gpu(S.nebs.nb, S.nebs.nb, S.nebs.nb, SG_PIXELFORMAT_R8, S.nebs.nmipsBruit, S.nebs.bruit,
                                    S.nebs.tailleBruit, 0, "bruit");
@@ -744,7 +759,7 @@ void rendu_detruire(void) {
     if (sg_isvalid()) sg_shutdown();
     voyage_liberer(&S.v);
     free(S.dest); free(S.idx); free(S.mLim0); free(S.selCPU); free(S.lueursCPU);
-    free(S.imNebs); free(S.vxNebs);
+    free(S.imNebs); free(S.vxNebs); free(S.gaz.l); free(S.gaz.d); free(S.gazCPU); S.gaz.l = 0; S.gaz.d = 0; S.gazCPU = 0;
     calque_liberer(&S.cAnn); calque_liberer(&S.cBan);
     S.dest = 0; S.idx = 0; S.mLim0 = 0; S.selCPU = 0; S.lueursCPU = 0; S.imNebs = 0; S.vxNebs = 0;
 }
@@ -1485,7 +1500,9 @@ static void tailles(int We, int He) {
         S.vt[R_ACC] = vue_tampon(S.tampon[R_ACC]);
         S.W = W; S.H = H; S.lignesCalculees = H;
     }
-    int hn = (H + 1) / 2, nl = qualite()->nebLignes > 120 ? qualite()->nebLignes : 120;
+    /* r34 : le gaz coûte bien moins qu'un calcul en volume : deux fois plus de lignes, jusqu'à la définition de l'image */
+    int g = S.avecGaz && S.r.nebuleusesGaz > 0, hn = g ? H : (H + 1) / 2, nl = qualite()->nebLignes > 120 ? qualite()->nebLignes : 120;
+    if (g) nl *= 2;
     if (hn > nl) hn = nl;
     if (hn < 1) hn = 1;
     if (hn != S.hn || !S.img[X_NEB].id || S.wn != (int)fmax(floor((double)W * hn / H + 0.5), 1)) {
@@ -1695,7 +1712,22 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
 
     /* ---------- passe 1 bis : nébuleuses, à demi-résolution */
     int avecNebuleuses = 0;
-    if (S.avecNebs && r->nebuleuses > 0 && q->nebLignes > 0) {
+    if (S.avecGaz && r->nebuleusesGaz > 0 && r->nebuleuses > 0 && q->nebLignes > 0) {          /* r34 : le gaz, du fond vers l'avant */
+        int n = gaz_image(&S.gaz, &cam, W, H, focale, r->nebuleuses / 12 * pow(1.25, S.niveau - 6), fmin(1, q->nebPas / 128), S.gazCPU, GAZ_MAX);
+        if (n > 0) {
+            sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.gazCPU, (size_t)n * 32 }, .dst.buffer = S.tampon[R_GAZ] });
+            sg_pass pn = pass;
+            pn.attachments.colors[0] = S.caNeb;
+            pn.label = "gaz";
+            sg_begin_pass(&pn);
+            sg_apply_pipeline(S.pip[P_GAZ]);
+            lier_appliquer(P_GAZ);
+            appliquer(0, &u, sizeof u);
+            sg_draw(0, 4, n);
+            sg_end_pass();
+            avecNebuleuses = 1;
+        }
+    } else if (S.avecNebs && r->nebuleuses > 0 && q->nebLignes > 0) {
         double tx = W * 0.5 / focale, ty = H * 0.5 / focale;
         for (int i = 0; i < S.nebs.n; i++) {
             Nebuleuse *nb = &S.nebs.l[i];

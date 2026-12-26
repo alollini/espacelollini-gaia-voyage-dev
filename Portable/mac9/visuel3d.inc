@@ -2,7 +2,7 @@
    Le ciel : la carte du monde en 8 textures de 256 x 256, sur une sphère de 35 000 AL autour du Soleil (la parallaxe du noyau).
    Les étoiles : triées par le noyau (branches), envoyées par paquets de points qui ajoutent leur lumière ; chacune sur ses 4
    pixels, comme le rendu par le processeur. Les brillantes : un carré avec une tache douce, dont la largeur suit l'éclat.
-   Les nébuleuses (r33) : 192 taches de gaz chacune, des carrés face à la caméra mais placés dans l'espace : en tournant autour, les
+   Les nébuleuses (r33) : 184 taches de gaz chacune, des carrés face à la caméra mais placés dans l'espace : en tournant autour, les
    proches glissent devant les lointaines ; du fond vers l'avant, chacune ajoute sa lumière et voile un peu ce qui est derrière.
    Tout est coupé au bord de l'image ici : RAVE ne le promet pas. */
 typedef struct { float x, y, z, invW, r, g, b, a; } QAVGouraud;
@@ -30,7 +30,9 @@ struct QAContexte {                    /* TQADrawContext : le début, jusqu'aux 
 #define V3_PAQUET 2048
 #define V3_GAZ 256                     /* texture du gaz : 4 taches de 128 x 128 */
 #define V3_MODELES 24
-#define V3_TACHES 1100                 /* carrés de gaz par image, environ */
+#define V3_TACHES 1050                 /* carrés de gaz par image, environ */
+#define V3_OPACITE 0.9f                /* r34 (Alex) : un peu plus de transparence */
+#define V3_NAISSANCE 0.07f             /* r34 (Alex) : une tache apparaît à 7 % de son opacité, puis monte à mesure qu'on approche */
 #define V3_ETOILES 60000L
 #define V3_RAYON 10731.0f              /* pc : la même que le noyau */
 
@@ -268,12 +270,14 @@ static void v3_point(V3 *v, int x, int y, const long I[3], int poids) {      /* 
     p->r = (float)(v->envoi[l[0]] - v->envoi[f[0]]) * (1.0f / 65280.0f); p->g = (float)(v->envoi[l[1]] - v->envoi[f[1]]) * (1.0f / 65280.0f);
     p->b = (float)(v->envoi[l[2]] - v->envoi[f[2]]) * (1.0f / 65280.0f); p->a = 1.0f;
 }
+static float v3_loin(float px) { float t = (px - 150.0f) * (1.0f / 150.0f); t = t < 0 ? 0 : t > 1.0f ? 1.0f : t; return 1.0f - t * t * (3.0f - 2.0f * t); }      /* 1 : loin ; 0 : près, jamais allégée */
 /* Les nébuleuses de l'image, de la plus lointaine à la plus proche. Loin : seulement les taches les plus lumineuses (elles sont rangées ainsi). */
 static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) {
     static struct { float z, px; int i; } vu[420];
     static struct { float z; int j; } ordre[NEB_TACHES];
     static float ps[NEB_TACHES][3];
     QAContexte *x = v->ctx;
+    static float part[NEB_TACHES];
     float W2 = 0.5f * (float)v->W, H2 = 0.5f * (float)v->H, f = r->focale, total = 0, serre = 1.0f, coin = m_sqrt(W2 * W2 + H2 * H2) / f;
     int i, j, k, n, nv = 0;
     v->taches = 0;
@@ -287,7 +291,7 @@ static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) 
         if (px < 2.5f || m_sqrt(l - z * z > 0 ? l - z * z : 0) - 1.9f * b->R > (z > 0 ? z : 0) * coin + b->R * coin) continue;
         for (j = nv++; j > 0 && vu[j - 1].z < l; j--) vu[j] = vu[j - 1];      /* la plus lointaine d'abord */
         vu[j].z = l; vu[j].px = px; vu[j].i = i;
-        total += px > 220.0f ? 0 : 5.0f + 0.8f * px;
+        total += v3_loin(px) * (5.0f + 0.8f * px);
     }
     if (!nv) return;
     if (total > (float)V3_TACHES) serre = (float)V3_TACHES / total;
@@ -296,12 +300,19 @@ static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) 
     for (i = 0; i < nv; i++) {
         const Nebule *b = &c->neb[vu[i].i];
         const u8 *t = c->taches + 8L * NEB_TACHES * b->modele;
-        float m[3][3], o[3], gain, e = b->eclat;
+        float m[3][3], o[3], gain, e = b->eclat * V3_OPACITE, nf, large, lum = 0;
         int nt = 0;
-        n = vu[i].px > 220.0f ? NEB_TACHES : (int)((5.0f + 0.8f * vu[i].px) * serre);
-        if (n > NEB_TACHES) n = NEB_TACHES;
-        if (n < 3) n = 3;
-        gain = v->poids[b->modele][NEB_TACHES] / v->poids[b->modele][n]; if (gain > 1.5f) gain = 1.5f;
+        /* nf taches, un nombre à virgule qui grandit quand on approche : les dernières venues sont presque transparentes, les suivantes montent
+           en fondu ; la lumière qui manque encore est rendue par les autres (gain) : rien n'apparaît d'un coup */
+        nf = (5.0f + 0.8f * vu[i].px) * (1.0f - (1.0f - serre) * v3_loin(vu[i].px)); if (nf < 3.0f) nf = 3.0f;
+        large = 0.6f * nf + 3.0f; if (large > 90.0f) large = 90.0f;
+        n = nf > (float)NEB_TACHES ? NEB_TACHES : (int)nf;
+        for (j = 0; j < n; j++) {
+            float a = (nf - (float)j) / large;
+            a = a >= 1.0f ? 1.0f : V3_NAISSANCE + (1.0f - V3_NAISSANCE) * a * a * (3.0f - 2.0f * a);
+            part[j] = a; lum += a * (v->poids[b->modele][j + 1] - v->poids[b->modele][j]);
+        }
+        gain = v->poids[b->modele][NEB_TACHES] / lum; if (gain > 1.6f) gain = 1.6f;
         if (vu[i].px < 8.0f) e *= (vu[i].px - 2.5f) * (1.0f / 5.5f);           /* elle naît peu à peu */
         for (k = 0; k < 3; k++) {                                            /* axes du modèle -> axes de la caméra, taille comprise */
             const float *q = k == 0 ? cam->droite : k == 1 ? cam->haut : cam->avant;
@@ -328,7 +339,7 @@ static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) 
             if (z < 1.6f * R) a *= (z / R - 0.45f) * (1.0f / 1.15f);
             R *= s;
             if (X + R < 0 || Y + R < 0 || X - R > (float)v->W || Y - R > (float)v->H) continue;
-            a *= gain * (1.0f / 255.0f);
+            a *= gain * part[j] * (1.0f / 255.0f);
             for (q = 0; q < 3; q++) { kd[q] = (float)p[4 + q] * a * (v->envoi != v->ton ? (float)v->creux[b->modele][j] * (1.0f / 255.0f) : 1.0f); if (kd[q] > 1.0f) kd[q] = 1.0f; }
             a *= (float)p[7]; if (a > 1.0f) a = 1.0f;
             if (a < 0.004f && kd[0] < 0.004f && kd[1] < 0.004f && kd[2] < 0.004f) continue;

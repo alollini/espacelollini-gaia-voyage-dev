@@ -93,6 +93,14 @@ Galaxie lire_galaxie(uint i) {
 layout(std430, binding = 13) readonly buffer B_lueurs { vec4 lueurs_d[]; };
 Lueur lire_lueur(uint i) { Lueur l; l.c = lueurs_d[2u * i]; l.l = lueurs_d[2u * i + 1u]; return l; }
 #endif
+#if defined(ETAPE_VS_GAZ)
+layout(std430, binding = 13) readonly buffer B_gaz { vec4 gaz_d[]; };
+vec4 lire_gaz(uint i) { return gaz_d[i]; }
+#endif
+#if defined(ETAPE_FS_GAZ)
+uniform sampler2D t_gaz;
+float echant_gaz(vec2 uv) { return texture(t_gaz, uv).r; }
+#endif
 #if defined(ETAPE_POINT_CHAUD) || defined(ETAPE_POINT_CHAUD_TOTAL)
 layout(std430, binding = 2) buffer B_parts { vec4 parts_d[]; };
 vec4 lire_parts(uint i) { return parts_d[i]; }
@@ -107,7 +115,7 @@ uniform sampler2D t_vl;
 uniform sampler2D t_ha;
 uniform sampler2D t_cg;
 vec4 lire_hdr(ivec2 p) { return texelFetch(t_hdr, p, 0); }
-vec3 echant_neb(vec2 uv) { return textureLod(t_neb, uv, 0.0).rgb; }
+vec4 echant_neb(vec2 uv) { return textureLod(t_neb, uv, 0.0); }
 vec4 echant_vl(vec2 uv, float lod) { return textureLod(t_vl, uv, lod); }
 float echant_ha(vec2 uv, float lod) { return textureLod(t_ha, uv, lod).r; }
 float echant_cg(vec2 uv, float lod) { return textureLod(t_cg, uv, lod).r; }
@@ -261,6 +269,19 @@ void main() {
     t.couleur = v_couleur; t.couleurHalo = v_couleurHalo; t.creux = v_creux;
     couleur = fs_tache(t, gl_FragCoord.xy);
 }
+#endif
+#if defined(ETAPE_VS_GAZ)
+out vec2 v_uv; flat out vec4 v_couleur;
+void main() {
+    Gaze g = vs_gaz(uint(gl_VertexID), uint(gl_InstanceID), lire_u());
+    SORTIE(g.position);
+    v_uv = g.uv; v_couleur = g.couleur;
+}
+#endif
+#if defined(ETAPE_FS_GAZ)
+in vec2 v_uv; flat in vec4 v_couleur;
+out vec4 couleur;
+void main() { couleur = fs_gaz(v_uv, v_couleur); }
 #endif
 #if defined(ETAPE_VS_REFLET)
 flat out vec2 v_centre; flat out float v_rayon; flat out vec3 v_e;

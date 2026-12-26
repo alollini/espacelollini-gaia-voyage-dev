@@ -966,6 +966,27 @@ float4 fs_nebuleuse(float2 pos, Uniformes u, Nebuleuse n) {
 }
 #endif
 
+// ------------------------------------------------------------------ r34 : le gaz des nebuleuses, une tache = un carre (gaz.c)
+struct Gaze { float4 position; float2 uv; float4 couleur; };
+#ifdef ETAPE_VS_GAZ
+Gaze vs_gaz(uint vid, uint iid, Uniformes u) {
+    float4 p = lire_gaz(2u * iid);
+    float2 k = float2(float(vid & 1u), float(vid >> 1)), q = p.xy + (2.0f * k - V2(1.0f)) * p.z;
+    uint a = uint(p.w);                                      // 16 volutes de 256 x 256, 8 sens
+    if ((a & 1u) != 0u) k.x = 1.0f - k.x;
+    if ((a & 2u) != 0u) k.y = 1.0f - k.y;
+    if ((a & 4u) != 0u) k = k.yx;
+    Gaze g;
+    g.position = float4(q.x / u.p0.x * 2.0f - 1.0f, 1.0f - q.y / u.p0.y * 2.0f, 0.0f, 1.0f);
+    g.uv = (float2(float((a >> 3) & 3u), float((a >> 5) & 3u)) + V2(0.004f) + k * 0.992f) * 0.25f;
+    g.couleur = lire_gaz(2u * iid + 1u);
+    return g;
+}
+#endif
+#ifdef ETAPE_FS_GAZ
+float4 fs_gaz(float2 uv, float4 couleur) { float d = echant_gaz(uv); return couleur * float4(V3(d * d), d); }      // la texture garde la racine de la lumiere
+#endif
+
 // ------------------------------------------------------------------ trou noir (lentille) : uniformes seuls
 #ifdef A_UF
 struct Lentille { float3 dir; float3 emis; float trans; bool capture; float3 disque; };
@@ -1283,19 +1304,21 @@ float4 etoiles_ecran(float2 pe, UniformesFinal u) {
 float3 fond(float3 dc, UniformesFinal u) {
     float W = u.p0.z, H = u.p0.w, f = u.p1.y;
     float3 x = V3(0.0f);
-    float cache = 1.0f;
+    float cache = 1.0f, voile = 1.0f;                        // r34 : le gaz et sa poussiere voilent la Voie lactee
     if (dc.z > 1e-4f) {
         float2 q = float2(0.5f * W + f * dc.x / dc.z, 0.5f * H - f * dc.y / dc.z);
         if (q.x >= 0.0f && q.y >= 0.0f && q.x < W && q.y < H) {
             float2 t = q / float2(W, H);
             float4 e = etoiles_ecran(q, u);
             cache = 1.0f - clamp(e.w, 0.0f, 1.0f);
-            x = gamma_lum(max(e.xyz + echant_neb(t) * cache, V3(0.0f)), u.p1.x);
+            float4 g = echant_neb(t);
+            x = gamma_lum(max(e.xyz + g.rgb * cache, V3(0.0f)), u.p1.x);
+            voile = 1.0f - g.a;
         }
     }
     if (u.p1.z > 0.0f) {
         float3 d = normalize(dc.x * u.droite.xyz + dc.y * u.haut.xyz + dc.z * u.avant.xyz);
-        x += gamma_lum(max(ciel(d, u), V3(0.0f)), u.haut.w) * cache;
+        x += gamma_lum(max(ciel(d, u), V3(0.0f)), u.haut.w) * (cache * voile);
     }
     return x;
 }
@@ -1477,11 +1500,12 @@ float4 fs_final(float2 pos, UniformesFinal u) {
     } else {
         float4 e = etoiles_ecran(pos, u);
         float cache = 1.0f - clamp(e.w, 0.0f, 1.0f);
-        x = max(e.xyz + echant_neb(pos / u.p0.zw) * cache, V3(0.0f));
+        float4 g = echant_neb(pos / u.p0.zw);
+        x = max(e.xyz + g.rgb * cache, V3(0.0f));
         x = gamma_lum(x, u.p1.x);
         if (u.p1.z > 0.0f) {
             float3 d = normalize(dc.x * u.droite.xyz + dc.y * u.haut.xyz + dc.z * u.avant.xyz);
-            x += gamma_lum(max(ciel(d, u), V3(0.0f)), u.haut.w) * cache;
+            x += gamma_lum(max(ciel(d, u), V3(0.0f)), u.haut.w) * (cache * (1.0f - g.a));
         }
     }
     float4 ch = lire_chaud(64u);

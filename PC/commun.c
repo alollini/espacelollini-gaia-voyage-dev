@@ -63,7 +63,7 @@ void reglages_defaut(Reglages *r) {
     r->voieLacteeRayonAL = 35000; r->halpha = 0.10;
     r->etoilesResolues = 1; r->tailleEtoiles = 1; r->opaciteGlobe = 0.9;
     r->trousNoirs = 1; r->trousNoirsStyle = 0; r->trousNoirsEclat = 1;
-    r->bandeau = 1; r->bandeauMesures = 0; r->nebuleuses = 12; r->nebuleusesPas = 128;
+    r->bandeau = 1; r->bandeauMesures = 0; r->nebuleuses = 12; r->nebuleusesPas = 128; r->nebuleusesGaz = 1;
     r->obturateur = 1; r->vitesseDepartAL = 0.7; r->vitesseMaxAL = 275; r->acceleration = 0.46;
     r->dureeContemplation = 20; r->dureeVirage = 6; r->ralentiEtoiles = 0.25; r->lointains = 1;
     r->texte = 1; r->tailleTexte = 17;
@@ -89,7 +89,7 @@ static const struct { const char *nom; size_t o; } NOMS_REGLAGES[] = {
     CHAMP("poids_trous_noirs", poidsTrousNoirs), CHAMP("poids_systemes", poidsSystemes), CHAMP("reflets", reflets),
     CHAMP("reflets_magnitude", refletsMagnitude), CHAMP("complement", complement),
     CHAMP("complement_rayon_AL", complementRayonAL), CHAMP("complement_cellule_AL", complementCelluleAL),
-    CHAMP("extinction_kpc", extinctionKpc), CHAMP("nebuleuses", nebuleuses), CHAMP("nebuleuses_pas", nebuleusesPas),
+    CHAMP("extinction_kpc", extinctionKpc), CHAMP("nebuleuses", nebuleuses), CHAMP("nebuleuses_pas", nebuleusesPas), CHAMP("nebuleuses_gaz", nebuleusesGaz),
     CHAMP("voie_lactee", voieLactee), CHAMP("centre_galactique", centreGalactique),
     CHAMP("voie_lactee_couleur", voieLacteeCouleur), CHAMP("voie_lactee_rayon_AL", voieLacteeRayonAL),
     CHAMP("voie_lactee_decalage", voieLacteeDecalage), CHAMP("bandeau", bandeau), CHAMP("bandeau_mesures", bandeauMesures),

@@ -65,6 +65,7 @@ struct Reglages {
     var bandeauMesures = 0.0        // app de test : mesures avec l'aide (H ou ?) ; 1 = toujours au bout du bandeau
     // Nébuleuses en volume
     var nebuleuses = 12.0           // renfort de l'éclat physique (0 = aucune nébuleuse)
+    var nebuleusesGaz = 1.0         // r34 : 1 = gaz en taches texturées (nebules.bin) ; 0 = volumes d'avant
     var nebuleusesPas = 128.0       // pas de calcul le long de chaque rayon (qualité contre vitesse)
     // Mouvement
     var obturateur = 1.0            // durée de pose / intervalle entre images (1 = flou continu)
@@ -99,7 +100,7 @@ struct Reglages {
         "reflets": \.reflets, "reflets_magnitude": \.refletsMagnitude,
         "complement": \.complement, "complement_rayon_AL": \.complementRayonAL,
         "complement_cellule_AL": \.complementCelluleAL, "extinction_kpc": \.extinctionKpc,
-        "nebuleuses": \.nebuleuses, "nebuleuses_pas": \.nebuleusesPas,
+        "nebuleuses": \.nebuleuses, "nebuleuses_pas": \.nebuleusesPas, "nebuleuses_gaz": \.nebuleusesGaz,
         "voie_lactee": \.voieLactee, "centre_galactique": \.centreGalactique, "voie_lactee_couleur": \.voieLacteeCouleur,
         "voie_lactee_rayon_AL": \.voieLacteeRayonAL, "voie_lactee_decalage": \.voieLacteeDecalage, "bandeau": \.bandeau, "bandeau_mesures": \.bandeauMesures,
         "obturateur": \.obturateur, "vitesse_depart_AL": \.vitesseDepartAL, "vitesse_max_AL": \.vitesseMaxAL,

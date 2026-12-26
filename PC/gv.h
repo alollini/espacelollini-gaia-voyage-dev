@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "r33"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
+#define GV_VERSION_PC "r34"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -65,7 +65,7 @@ typedef struct {
     double complement, complementRayonAL, complementCelluleAL, extinctionKpc;
     double voieLactee, centreGalactique, voieLacteeCouleur, voieLacteeDecalage, voieLacteeRayonAL, halpha;
     double etoilesResolues, tailleEtoiles, opaciteGlobe, trousNoirs, trousNoirsStyle, trousNoirsEclat;
-    double bandeau, bandeauMesures, nebuleuses, nebuleusesPas;
+    double bandeau, bandeauMesures, nebuleuses, nebuleusesPas, nebuleusesGaz;
     double obturateur, vitesseDepartAL, vitesseMaxAL, acceleration, dureeContemplation, dureeVirage;
     double ralentiEtoiles, lointains, texte, tailleTexte;
     double arcMax, inclinaison;          /* 0.20 : trajectoires en arc, roulis dans les virages */
@@ -145,6 +145,7 @@ int ciel_ouvrir(Ciel *c, uint8_t *d, size_t t);            /* d : l'entrée « c
 void ciel_liberer_fichier(Ciel *c);                        /* après l'envoi au GPU : seuls restent les tableaux */
 int ciel_jumeau(const Ciel *c, V3 p, double M, double rayon, double tol, V3 *pOut, uint32_t *motOut, double *Mout);
 
+typedef struct { V3 pos, droite, haut, avant; } Camera;
 /* ---------------------------------------------------------------- nébuleuses (nebuleuses.bin, version 3) */
 typedef struct { F4 v[12]; } ParamNebuleuse;   /* centre, est, nord, visee, bmin, bmax, forme, epaisseur, ell0-2, rendu */
 typedef struct {
@@ -162,6 +163,15 @@ typedef struct {
     uint8_t *bruit;                   /* nb³ octets, puis les niveaux réduits */
     size_t tailleBruit;
 } Nebuleuses;
+/* ---- r34 : le gaz (gaz.c, Donnees/nebules.bin), qui remplace ces volumes sauf si nebuleuses_gaz = 0 */
+#define GAZ_TACHES 640
+#define GAZ_MAX 6000                  /* taches par image */
+#define GAZ_OPACITE 0.9
+#define GAZ_TEX 4.0                   /* lumière d'un texel blanc (TEX dans nebules.py) */
+typedef struct { V3 c; double R, lum; const uint8_t *t; float poids[GAZ_TACHES + 1]; } Nuage;
+typedef struct { Nuage *l; int n, nt; uint8_t *d; uint8_t *pixels; int cote, nmips; size_t taille; } Gaz;
+int gaz_lire(Gaz *g, const char *chemin);
+int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, float *o, int max);
 int nebuleuses_lire(Nebuleuses *n, uint8_t *d, size_t t);   /* d : l'entrée « nebuleuses » (libérée ici) ; 0 si tout va bien */
 
 /* ---------------------------------------------------------------- jeux de données (jeu.c ; NOM.dataset, conteneur GVDS) */
@@ -197,7 +207,6 @@ const char *jeu_raison(int etat);
 int jeux_lignes(const JeuVu vus[JEUX_N], int defaut, char lignes[][160], int ligneJeu[], int *nvalides);
 
 /* ---------------------------------------------------------------- caméra et voyage (voir Voyage.swift) */
-typedef struct { V3 pos, droite, haut, avant; } Camera;
 /* 0.20 : arc de Bézier du second degré, écrit depuis l'arrivée E : B(w) = E + w² a + 2 w (1 - w) b, a = S - E,
    b = C - E (S départ, C point de contrôle) ; w = 1 au départ, 0 à l'arrivée ; table : longueur restante aux
    nœuds w = k / 64 */

@@ -25,7 +25,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r28 publiée le 24 déc. (et donnees-2). r33 dans main, pas publiée (`docs/manual.txt` § 2, § 11 et § 12, 26 déc.) : monde calculé, nébuleuses en volume, visuel par RAVE
+- État : r28 publiée le 24 déc. (et donnees-2). r34 dans main, pas publiée (`docs/manual.txt` § 2, § 11 à § 13, 26 déc.) : gaz texturé des nébuleuses dans GaiaVoyage
+  (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble) ; Mac OS 9 : monde calculé, nébuleuses en volume, visuel par RAVE
   (sinon le processeur, sans nébuleuses), essai MONDE et son orbite des Pléiades ; depuis la r29 : essai
   NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 5 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
   fréquence du processeur au journal de Linux. Sous Mac OS 9 : UN programme d'essai en un

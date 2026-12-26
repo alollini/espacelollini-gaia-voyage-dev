@@ -1,18 +1,22 @@
-**GaiaVoyage r33** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r34** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
-## What's new in r33 / Nouveautés de la r33
+## What's new in r34 / Nouveautés de la r34
 
 - Linux: the application says so when the power profile slows the processor down, and the log gives its real frequency.
   / Linux : l'application prévient quand le profil d'énergie ralentit le processeur ; le journal donne sa vraie fréquence.
-- Mac and Windows: the same as r28.
-  / Mac et Windows : comme la r28.
+- Nebulae: 640 textured puffs of gas each, placed in space, instead of a blurred volume. Sharper from every side, lighter for the
+  graphics chip, and they fade in as you get closer. The Pleiades now have their blue veil. `nebuleuses_gaz = 0` in reglages.txt
+  brings the old ones back.
+  / Nébuleuses : 640 taches de gaz texturées chacune, placées dans l'espace, au lieu d'un volume flou. Plus nettes de tous les côtés,
+  plus légères pour la puce graphique, elles montent en fondu quand on approche. Les Pléiades ont leur voile bleu.
+  `nebuleuses_gaz = 0` dans reglages.txt rend les anciennes.
 - Mac OS 9 test program: no star catalogue any more (1.2 MB instead of 7.1). The world is computed at launch after Gaia DR4,
   always the same; its creation is timed as the first test. The view uses a 3D card (RAVE) when there is one,
-  and turns around nebulae made of 192 puffs of gas each.
+  and turns around nebulae made of 184 puffs of gas each.
   / Programme d'essai Mac OS 9 : plus de catalogue (1,2 Mo au lieu de 7,1). Le monde est calculé au lancement d'après Gaia DR4,
   toujours le même ; sa création, chronométrée, est le premier essai. Le visuel passe par la carte 3D (RAVE) quand il y en a une,
-  et tourne autour de nébuleuses faites de 192 taches de gaz chacune.
+  et tourne autour de nébuleuses faites de 184 taches de gaz chacune.
 - Mac OS 9 test program: a test that crashes no longer closes it; after a crash, the next launch goes on where it stopped.
   / Programme d'essai Mac OS 9 : un essai qui plante ne le ferme plus ; après un arrêt brutal, il reprend où il en était.
   No test of the full bench lasts for minutes any more. / Aucun essai du banc complet ne dure plus des minutes.
@@ -21,10 +25,10 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r33-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r33-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r33-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r33-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r34-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r34-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r34-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r34-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
@@ -71,5 +75,5 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 `GaiaVoyage`, à côté de l'application, puis refaire l'installation.
 
 ---
-Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r33.bin` is a test program for Mac OS 9 and the
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r34.bin` is a test program for Mac OS 9 and the
 ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.

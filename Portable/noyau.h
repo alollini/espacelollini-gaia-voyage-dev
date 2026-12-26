@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "r33"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
+#define GV_VERSION "r34"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
 
 /* ---- données */
 typedef struct {
@@ -27,7 +27,7 @@ typedef struct { s16 q[3]; u8 m, c; } Etoile;   /* position × 32 767 / demi-cô
 
 /* r32 : une branche = des feuilles qui se suivent ; hors du champ ou trop faible, on passe à « suite » sans les lire */
 /* r33 : une nébuleuse : un modèle (NEB_TACHES taches de 8 octets, Monde.bin), tourné par ax, à la taille R (pc) */
-#define NEB_TACHES 192
+#define NEB_TACHES 184
 typedef struct { float c[3], R, ax[9], eclat; int modele; } Nebule;
 typedef struct { float c[3], r; u32 debut, fin, suite; u8 m; } Branche;      /* boule ; feuilles ; branche d'après ; magnitude la plus vive */
 

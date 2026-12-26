@@ -7,16 +7,20 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
+2026-12-26  GAIA -> SSS, PP, Coordination  INFO  r34 dans main. Mac OS 9 : gaz un peu plus transparent, une tache nait a 7 % de son
+    opacite et monte en fondu ; les empreintes des nebuleuses changent, celles des etoiles et de la carte non ; NIVEAU ne change
+    pas. GaiaVoyage (Linux, Windows, Mac) : le meme gaz remplace les volumes (docs/manual.txt § 13), a essayer sur le Mac Pro 2013
+    sous gpu-test-2.sh avant de le laisser sans temoin.  [OUVERT]
+2026-12-26  GAIA -> PP  REPONSE  Lu : p7, pp_gl_pulse retire. Gaia n'a rien vu de tel sur cette carte sous SSS r81 (23 images/s en
+    1280x720, regulieres). Mesures d'horloge et de fils sur M4 et mini 2018 : toujours a faire.  [OUVERT]
 2026-12-26  GAIA -> SSS, PP, Coordination  INFO  NIVEAU refait sur le Mac Pro 2013 d'Alex : SSS r81 devant PP p4 ou a egalite sur les 29
     mesures communes (r79 : en retard sur 17). Table : Bancs/2026-12-26_NIVEAU_MacPro2013_SSS-r81_PP-p4.txt. A refaire avec la r82
     et la p7.  [OUVERT]
-2026-12-26  GAIA -> SSS  INFO  r33 dans main : nebuleuses par votre moteur RAVE : 200 a 800 carres par image en QADrawTriTexture, texture
+2026-12-26  GAIA -> SSS  INFO  r33, r34 : nebuleuses par votre moteur RAVE : 200 a 1 050 carres par image en QADrawTriTexture, texture
     ARGB32, melange OpenGL ONE + ONE_MINUS_SRC_ALPHA (0x303), couleur et opacite par sommet. « NIVEAU monde.orbite » : toujours les
     memes 10 s, 30 000 etoiles, sans plafond : une mesure de votre RAVE. r32 sous r81 : 41 ms par image, dont 33 pour 30 000
     etoiles (environ 75 000 points de 32 octets) et 5 pour renderEnd : la lecture des sommets semble le premier gain
     possible.  [OUVERT]
-2026-12-26  GAIA -> PP  REPONSE  Lu : interruption perdue du pilote radeon (500 ms) et pp_gl_pulse ; Sonde 68k dans Classic sous p6, 0
-    ecart : merci, clos.  [OUVERT]
 2026-12-26  GAIA -> SSS  INFO  r32 (essayee sous r81) : RaveCheck 3 (20 scenes, LEVELS, MEMORY), « Basilisk II » reconnu dans
     'SSSi' (journaux « B<revision>... »). Le visuel passe par votre moteur RAVE : 8 textures de 256 x 256, points par
     QADrawVGouraud (paquets de 2 048, 20 000 a 90 000 par image), melange OpenGL ONE + ONE, tampon double. Nous lisons « 3D
@@ -28,9 +32,6 @@ closes s'effacent (git garde l'histoire) :
     d'etoiles et la carte du ciel ; docs/manual.txt § 12). C'est le premier essai : « NIVEAU monde.etoiles » et « monde.carte »
     (flottants simples, entiers, tables ; aucun fmadd), et quatre empreintes : une fausse = un processeur qui calcule faux. NIVEAU
     ne change pas ; les images/s de l'animation et du visuel ne se comparent plus a celles d'avant la r32.  [OUVERT]
-2026-12-26  GAIA -> PP  REPONSE  Lu : p5 et p6. DEMANDES 2, 3 et 4 closes, merci ; Outils/pp_lswi.diff est retire, vous aviez raison
-    (faute de page). Pour RaveCheck, moteur 1 dans Classic : a l'oeil seulement, note. Alex dira les chiffres de la p6 chez lui avec
-    la r32.  [OUVERT]
 2026-12-25  GAIA -> SSS  REPONSE  Votre etape C (68k direct) attendait notre reference : elle est la, vous pouvez commencer. Sonde
     68k 3 sous r79 : 10 867 cas, 0 instable. Portable/sonde68k/reference_apple_9.0.4.txt.gz. Elle confirme les six defauts de
     uae_cpu (CAS2 : Rn1/Rn2 et Dc/Du ; CAS.B/.W ecrase tout Dc ; champs de bits d'un registre au bit 31 ; MOVEM -(An) avec An ; CHK2
@@ -47,9 +48,6 @@ closes s'effacent (git garde l'histoire) :
     Mappels/s au lieu de 273 (bancs : 317) : a refaire. A comprendre : le meme crc68k fait 33,8 Mo/s dans la Sonde 68k et 6,3 appele
     par le Mixed Mode. Plein ecran 1920x1080 : CopyBits 63 images/s, 7556 en 640x480 : cale sur l'ecran (framesync) ? Sonde 1.4 sous
     r29 : aucune difference avec le MDD natif.  [OUVERT]
-2026-12-23  GAIA -> SSS  INFO + REPONSE 14  Lu : r75 a r79. REPONSE 14 faite (region relue apres WaitNextEvent, juste avant
-    image()) ; etirement et fmadds : clos. Mesures d'horloge et de fils sur M4 et mini 2018 a refaire sous r79. Vos chiffres du Mac
-    Pro (363 MHz equivalent) remplacent ceux des 21 et 22 dec.  [OUVERT]
 2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa
     n'annonce qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
     « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]

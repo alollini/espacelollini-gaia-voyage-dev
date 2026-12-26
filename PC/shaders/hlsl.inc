@@ -85,6 +85,15 @@ Galaxie lire_galaxie(uint i) {
 ByteAddressBuffer lueurs_d : register(t13);
 Lueur lire_lueur(uint i) { Lueur l; l.c = asfloat(lueurs_d.Load4(i * 32u)); l.l = asfloat(lueurs_d.Load4(i * 32u + 16u)); return l; }
 #endif
+#if defined(ETAPE_VS_GAZ)
+ByteAddressBuffer gaz_d : register(t13);
+float4 lire_gaz(uint i) { return asfloat(gaz_d.Load4(i * 16u)); }
+#endif
+#if defined(ETAPE_FS_GAZ)
+Texture2D<float4> t_gaz : register(t16);
+SamplerState s_gaz : register(s0);
+float echant_gaz(float2 uv) { return t_gaz.Sample(s_gaz, uv).r; }
+#endif
 #if defined(ETAPE_POINT_CHAUD) || defined(ETAPE_POINT_CHAUD_TOTAL)
 RWByteAddressBuffer parts_d : register(u6);
 float4 lire_parts(uint i) { return asfloat(parts_d.Load4(i * 16u)); }
@@ -103,7 +112,7 @@ SamplerState s_lin : register(s1);
 SamplerState s_vl : register(s2);
 SamplerState s_cg : register(s3);
 float4 lire_hdr(int2 p) { return t_hdr.Load(int3(p, 0)); }
-float3 echant_neb(float2 uv) { return t_neb.SampleLevel(s_lin, uv, 0.0f).rgb; }
+float4 echant_neb(float2 uv) { return t_neb.SampleLevel(s_lin, uv, 0.0f); }
 float4 echant_vl(float2 uv, float lod) { return t_vl.SampleLevel(s_vl, uv, lod); }
 float echant_ha(float2 uv, float lod) { return t_ha.SampleLevel(s_vl, uv, lod).r; }
 float echant_cg(float2 uv, float lod) { return t_cg.SampleLevel(s_cg, uv, lod).r; }
@@ -254,6 +263,21 @@ float4 main(SortieTache i) : SV_Target0 {
     t.couleur = i.couleur; t.couleurHalo = i.couleurHalo; t.creux = i.creux;
     return fs_tache(t, i.pos.xy);
 }
+#endif
+struct SortieGaz {
+    float4 pos : SV_Position;
+    float2 uv : TEXCOORD0;
+    nointerpolation float4 couleur : TEXCOORD1;
+};
+#if defined(ETAPE_VS_GAZ)
+SortieGaz main(uint vid : SV_VertexID, uint iid : SV_InstanceID) {
+    Gaze g = vs_gaz(vid, iid, lire_u());
+    SortieGaz o; o.pos = g.position; o.uv = g.uv; o.couleur = g.couleur;
+    return o;
+}
+#endif
+#if defined(ETAPE_FS_GAZ)
+float4 main(SortieGaz i) : SV_Target0 { return fs_gaz(i.uv, i.couleur); }
 #endif
 struct SortieReflet {
     float4 pos : SV_Position;
