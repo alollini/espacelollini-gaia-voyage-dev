@@ -31,7 +31,7 @@ case "$CIBLE" in
     ;;
   *) echo "usage : bash PC/construire.sh linux|windows [dossier]"; exit 1 ;;
 esac
-cp Donnees/nebules.bin "$P/Donnees/"                      # r34 : le gaz des nébuleuses (248 Ko)
+cp Donnees/nebules.bin "$P/Donnees/"                      # r34 : le gaz des nébuleuses (281 Ko)
 cp Donnees/apercu.jpg "$P/Donnees/"                       # vignette de l'aperçu des réglages (le reste : dans le jeu)
 if [ -f "$JEUX/MINIMAL.dataset" ]; then cp "$JEUX/MINIMAL.dataset" "$P/"
 else echo "ATTENTION : $JEUX/MINIMAL.dataset absent : paquet sans jeu de données (à poser à côté du programme)"; fi

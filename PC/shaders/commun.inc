@@ -966,25 +966,24 @@ float4 fs_nebuleuse(float2 pos, Uniformes u, Nebuleuse n) {
 }
 #endif
 
-// ------------------------------------------------------------------ r34 : le gaz des nebuleuses, une tache = un carre (gaz.c)
-struct Gaze { float4 position; float2 uv; float4 couleur; };
+// ------------------------------------------------------------------ r34 : le gaz des nebuleuses, une tache = un rectangle couche le long de son fil (gaz.c)
+struct Gaze { float4 position; float3 uv; float4 couleur; };      // uv.z : flou, de 0 (de pres) a 1 (de loin)
 #ifdef ETAPE_VS_GAZ
 Gaze vs_gaz(uint vid, uint iid, Uniformes u) {
-    float4 p = lire_gaz(2u * iid);
-    float2 k = float2(float(vid & 1u), float(vid >> 1)), q = p.xy + (2.0f * k - V2(1.0f)) * p.z;
-    uint a = uint(p.w);                                      // 16 volutes de 256 x 256, 8 sens
-    if ((a & 1u) != 0u) k.x = 1.0f - k.x;
-    if ((a & 2u) != 0u) k.y = 1.0f - k.y;
-    if ((a & 4u) != 0u) k = k.yx;
+    float4 p = lire_gaz(3u * iid), t = lire_gaz(3u * iid + 1u);
+    float2 k = float2(float(vid & 1u), float(vid >> 1)), q = p.xy + (2.0f * k.x - 1.0f) * p.zw + (2.0f * k.y - 1.0f) * t.xy;
+    uint a = uint(t.z);                                      // 16 textures de 256 x 256 (une matiere par rangee), 4 sens
+    if ((a & 16u) != 0u) k.x = 1.0f - k.x;
+    if ((a & 32u) != 0u) k.y = 1.0f - k.y;
     Gaze g;
     g.position = float4(q.x / u.p0.x * 2.0f - 1.0f, 1.0f - q.y / u.p0.y * 2.0f, 0.0f, 1.0f);
-    g.uv = (float2(float((a >> 3) & 3u), float((a >> 5) & 3u)) + V2(0.004f) + k * 0.992f) * 0.25f;
-    g.couleur = lire_gaz(2u * iid + 1u);
+    g.uv = float3((float2(float(a & 3u), float((a >> 2) & 3u)) + V2(0.004f) + k * 0.992f) * 0.25f, t.w);
+    g.couleur = lire_gaz(3u * iid + 2u);
     return g;
 }
 #endif
 #ifdef ETAPE_FS_GAZ
-float4 fs_gaz(float2 uv, float4 couleur) { float d = echant_gaz(uv); return couleur * float4(V3(d * d), d); }      // la texture garde la racine de la lumiere
+float4 fs_gaz(float3 uv, float4 couleur) { float d = echant_gaz(uv); return couleur * float4(V3(d * d), d); }      // la texture garde la racine de la lumiere
 #endif
 
 // ------------------------------------------------------------------ trou noir (lentille) : uniformes seuls

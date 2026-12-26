@@ -85,7 +85,7 @@ bandeau_mesures = 0           # app de test : mesures (images/s, GPU, lignes, ni
 
 # --- Nébuleuses en volume (18 ; touche N pour aller à l'une d'elles)
 nebuleuses     = 12          # éclat des nébuleuses (12 : ordinaire) ; 0 = aucune
-nebuleuses_gaz = 1           # r34 : 1 = 640 taches de gaz texturées par nébuleuse ; 0 = les volumes d'avant (flous, plus lents)
+nebuleuses_gaz = 1           # r34 : 1 = 640 taches de gaz texturées par nébuleuse (MEDIUM : deux calques chacune) ; 0 = les volumes d'avant (flous, plus lents)
 nebuleuses_pas = 128         # finesse du calcul le long de chaque rayon (64 : plus rapide ; 192 : plus fin)
 
 # --- Mouvement

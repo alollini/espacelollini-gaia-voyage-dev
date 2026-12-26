@@ -25,8 +25,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : r28 publiée le 24 déc. (et donnees-2). r34 dans main, pas publiée (`docs/manual.txt` § 2, § 11 à § 13, 26 déc.) : gaz texturé des nébuleuses dans GaiaVoyage
-  (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble) ; Mac OS 9 : monde calculé, nébuleuses en volume, visuel par RAVE
+- État : r28 publiée le 24 déc. (et donnees-2). r35 dans main, pas publiée (`docs/manual.txt` § 2, § 11 à § 13, 26 déc.) : gaz texturé des nébuleuses dans GaiaVoyage
+  (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble ; réglé dans `Outils/monde/gaz.py`) ; Mac OS 9 : monde calculé, nébuleuses en volume, visuel par RAVE
   (sinon le processeur, sans nébuleuses), essai MONDE et son orbite des Pléiades ; depuis la r29 : essai
   NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 5 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
   fréquence du processeur au journal de Linux. Sous Mac OS 9 : UN programme d'essai en un
@@ -74,6 +74,7 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
   leurs fichiers. Ne jamais les supprimer, renommer ni republier tant qu'Alex n'a pas changé sa page.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) : seul le
   workflow « build » le fait (case « Publish Release »).
+- Toute retouche de `Sources/` : `bash Outils/essais_swift/verifier.sh /chemin/du/swift` avant l'envoi (la r34 ne se compilait pas sur Mac).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
 - Mac OS 9 : Gaia se livre en un seul fichier MacBinary, `Gaia_rNN.bin`, sans lisez-moi (r27) ; la Théière en .sit
   (application + lisez-moi en ASCII pur, retours CR). Journal produit par l'application en ASCII pur. Tout nom qui arrive sous Mac OS 9 (le .sit

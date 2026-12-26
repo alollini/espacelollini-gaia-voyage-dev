@@ -1297,7 +1297,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         }
         // nébuleuses : lumière douce, demi-définition au plus, selon le niveau de qualité (tournage : demi-définition)
         // r34 : le gaz coûte bien moins qu'un calcul en volume : deux fois plus de lignes, jusqu'à la définition de l'image
-        let avecGaz = gaz != nil && r.nebuleusesGaz > 0
+        let avecGaz = gaz != nil && reglages.nebuleusesGaz > 0
         let hn = avecGaz ? (hors != nil ? H : max(min(H, 2 * max(q.nebLignes, 120)), 1))
                          : hors != nil ? max((H + 1) / 2, 1) : max(min((H + 1) / 2, max(q.nebLignes, 120)), 1)
         if neb == nil || neb!.height != hn {
@@ -1498,7 +1498,8 @@ final class Rendu: NSObject, MTKViewDelegate {
         var avecNebuleuses = false
         if avecGaz, let g = gaz, let cible = neb, r.nebuleuses > 0, q.nebLignes > 0, let cmdN = file.makeCommandBuffer() {
             let (taches, n) = g.image(Int(image % 4), cam, Double(W), Double(H), focale: focale,
-                                      eclat: r.nebuleuses / 12 * pow(1.25, Double(niveau) - 6), part: hors != nil ? 1 : min(1, q.nebPas / 128))
+                                      eclat: r.nebuleuses / 12 * pow(1.25, Double(niveau) - 6), part: hors != nil ? 1 : min(1, q.nebPas / 128),
+                                      calques: max(1, Jeu.noms.firstIndex(of: jeu.nom) ?? 1))
             let pn = MTLRenderPassDescriptor()
             pn.colorAttachments[0].texture = cible
             pn.colorAttachments[0].loadAction = .clear

@@ -92,7 +92,7 @@ float4 lire_gaz(uint i) { return asfloat(gaz_d.Load4(i * 16u)); }
 #if defined(ETAPE_FS_GAZ)
 Texture2D<float4> t_gaz : register(t16);
 SamplerState s_gaz : register(s0);
-float echant_gaz(float2 uv) { return t_gaz.Sample(s_gaz, uv).r; }
+float echant_gaz(float3 uv) { return lerp(t_gaz.Sample(s_gaz, uv.xy).r, t_gaz.SampleLevel(s_gaz, uv.xy, 4.0f).r, uv.z); }
 #endif
 #if defined(ETAPE_POINT_CHAUD) || defined(ETAPE_POINT_CHAUD_TOTAL)
 RWByteAddressBuffer parts_d : register(u6);
@@ -266,7 +266,7 @@ float4 main(SortieTache i) : SV_Target0 {
 #endif
 struct SortieGaz {
     float4 pos : SV_Position;
-    float2 uv : TEXCOORD0;
+    float3 uv : TEXCOORD0;
     nointerpolation float4 couleur : TEXCOORD1;
 };
 #if defined(ETAPE_VS_GAZ)

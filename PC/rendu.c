@@ -104,7 +104,7 @@ static struct {
     Jeu jeu;                      /* r23 : le jeu de données ouvert (jeu.c) et ses règles */
     Ciel ciel;
     Nebuleuses nebs; int avecNebs;
-    Gaz gaz; int avecGaz; float *gazCPU;    /* r34 */
+    Gaz gaz; int avecGaz, gazCalques; float *gazCPU;    /* r34 ; calques par tache : 1 (TEST, MINIMAL), 2 (MEDIUM), 3 (ENORME) */
     Destination *dest; int ndest;
     Voyage v;
     double puissance;
@@ -643,9 +643,9 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     S.avecNebs = dj && nebuleuses_lire(&S.nebs, dj, td) == 0;
     char cg[1100];
     chemin(cg, sizeof cg, "Donnees/nebules.bin");
-    S.gazCPU = malloc(GAZ_MAX * 32);
+    S.gazCPU = malloc(GAZ_MAX * GAZ_F * 4);
     int eg = gaz_lire(&S.gaz, cg);
-    S.avecGaz = eg == 0 && S.gazCPU;
+    S.avecGaz = eg == 0 && S.gazCPU; S.gazCalques = jeu > 1 ? jeu : 1;
     if (eg) journal("Donnees/nebules.bin illisible (%d) : nebuleuses en volume, comme avant la r34", eg);
     char pl[64] = "pas de plafond d'images";
     if (cadence() > 0) snprintf(pl, sizeof pl, "%s%.0f images/s au plus", S.r.imagesParSeconde > 0 ? "reglage : " : "", cadence());
@@ -696,7 +696,7 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     S.tampon[R_GAL] = tampon_gpu(ci->galaxies, (size_t)(ci->ng > 0 ? ci->ng : 1) * 48, 0, 0, "galaxies");
     S.tampon[R_LUEURS] = tampon_gpu(0, (size_t)ci->nf * 32, 0, 1, "lueurs");
     S.tampon[R_PARTS] = tampon_gpu(0, 65 * 16, 0, 0, "point chaud");
-    S.tampon[R_GAZ] = tampon_gpu(0, GAZ_MAX * 32, 0, 1, "gaz");
+    S.tampon[R_GAZ] = tampon_gpu(0, GAZ_MAX * GAZ_F * 4, 0, 1, "gaz");
     for (int k = 0; k < N_TAMPONS; k++) {
         if (k == R_ACC) continue;
         if (sg_query_buffer_state(S.tampon[k]) != SG_RESOURCESTATE_VALID) {
@@ -1713,9 +1713,9 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     /* ---------- passe 1 bis : nébuleuses, à demi-résolution */
     int avecNebuleuses = 0;
     if (S.avecGaz && r->nebuleusesGaz > 0 && r->nebuleuses > 0 && q->nebLignes > 0) {          /* r34 : le gaz, du fond vers l'avant */
-        int n = gaz_image(&S.gaz, &cam, W, H, focale, r->nebuleuses / 12 * pow(1.25, S.niveau - 6), fmin(1, q->nebPas / 128), S.gazCPU, GAZ_MAX);
+        int n = gaz_image(&S.gaz, &cam, W, H, focale, r->nebuleuses / 12 * pow(1.25, S.niveau - 6), fmin(1, q->nebPas / 128), S.gazCalques, S.gazCPU, GAZ_MAX);
         if (n > 0) {
-            sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.gazCPU, (size_t)n * 32 }, .dst.buffer = S.tampon[R_GAZ] });
+            sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.gazCPU, (size_t)n * GAZ_F * 4 }, .dst.buffer = S.tampon[R_GAZ] });
             sg_pass pn = pass;
             pn.attachments.colors[0] = S.caNeb;
             pn.label = "gaz";

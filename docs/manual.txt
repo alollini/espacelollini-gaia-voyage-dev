@@ -19,7 +19,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   essai_banc_graphique.c (essai Linux du banc graphique, ASan), niveau.py (compare
   deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc), essai_reprise.py (la fenêtre,
   l'état et la reprise après un plantage), essai_essayer.py (attraper un plantage), essai_visuel_rave.c (le visuel RAVE),
-  monde/ (fabrique et essai du monde calculé, § 12, et du gaz, § 13).
+  monde/ (fabrique et essai du monde calculé, § 12, et du gaz, § 13), essais_swift/ (types de Swift sans Mac, § 13).
 - FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
@@ -37,9 +37,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   justes ; visuel par RAVE 23,5 images/s en 1280 x 720, 29 922 étoiles, « bien fluide ». NIVEAU : SSS r81 devant PP p4 ou à
   égalité partout (Bancs/2026-12-26_NIVEAU...). RaveCheck 3 : 19 DIFFERENT, normaux sous r81 (luminosité 3D 140 %, non dite).
 - r33 essayée par Alex le 26 déc. (19 h 37) : « Wow! c'est sublime ! » ; il demande : opacité - 10 %, calques - 4 %, naissance à 7 %.
-- r34 dans main (26 déc., 20 h 30), PAS publiée : ces trois réglages, et le même gaz dans GaiaVoyage (Linux, Windows, Mac ; § 13).
+- r34 : ces trois réglages, et le même gaz dans GaiaVoyage (§ 13). Alex : Amérique du Nord bien, Orion non.
+- r35 dans main (26 déc., 22 h), PAS publiée : la matière suit chaque nébuleuse et chaque zone, plus de calques en MEDIUM, flou de loin.
   Vu ici : Linux, dessin par le processeur. PAS essayé : une vraie puce graphique, Windows, Mac.
-- Attendu d'Alex, un seul essai : GaiaVoyage r34 sous Linux (Mac Pro 2013), touche N ; plus tard Classic sous PP p7, et la Sonde 68k 5
+- Attendu d'Alex, un seul essai : GaiaVoyage r35 sous Linux (Mac Pro 2013), touche N ; plus tard Classic sous PP p7, et la Sonde 68k 5
   dans Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
@@ -337,6 +338,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-26 (nuit, 2) r34 : « sublime » ; opacité, calques et fondu réglés sous Mac OS 9 ; le gaz texturé remplace les volumes dans GaiaVoyage
   (§ 13), sans nouveau jeu de données. SSS et PP lus : rien d'ouvert de neuf pour Gaia ; PP retire sa note sur le pilote radeon.
 - 2026-12-26 (nuit, 3) règle : r28 et donnees-2 restent en ligne (liens de la page web vérifiés, tous fixes ; § 5).
+- 2026-12-26 (nuit, 4) r35 : quatre matières de gaz posées zone par zone, calques selon le jeu, flou de loin et net de près (§ 13) ; erreur de
+  compilation du Mac corrigée, et de quoi la voir sans Mac (Outils/essais_swift).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -535,22 +538,32 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - Les images/s de la r32 (animation, visuel) ne se comparent pas à celles d'avant : autre ciel. NIVEAU se compare toujours.
 - Reste : le même code pour combler MINIMAL et MEDIUM à la place du complément actuel ; poussière devant les étoiles.
 
-13. LE GAZ DES NEBULEUSES DANS GAIAVOYAGE (r34, idée d'Alex, 26 déc. 2026)
+13. LE GAZ DES NEBULEUSES DANS GAIAVOYAGE (r34, r35, idées d'Alex, 26 déc. 2026)
 - Pourquoi : les volumes (rayons dans une photo étirée) étaient flous, pauvres sur les bords et à l'arrière, et lourds. Des taches
-  texturées, comme dans Gaia pour Mac OS 9 : la photo donne la place, la taille et la teinte ; le calcul donne la matière.
-- Donnees/nebules.bin (248 Ko), livré à côté de l'application (Mac : dans ses ressources) : 19 nébuleuses de 640 taches de 12 octets, et 16 volutes
-  de 256 x 256 (JPEG, racine de la lumière). Fait par « python3 Outils/monde/nebules.py --hd Donnees/nebuleuses.bin Donnees/ciel.bin
-  Donnees/nebules.bin » (30 s). PAS de nouveau jeu de données : donnees-2 reste bonne. Quand Alex aura approuvé le gaz, l'entrée
-  « nebuleuses » (3,4 Mo) pourra quitter les jeux, à la prochaine révision.
-- 130 taches grandes et lisses (4 premières volutes) font le gaz diffus ; les autres, le détail. Le bit bas de l'opacité dit laquelle.
-  Ajustées en lumière, courbe de l'application à l'envers, sur 256 x 256. Pléiades : voile inventé autour des 7 plus vives. Sac à
-  Charbon : nuage sombre, forme inventée ; il voile vraiment la Voie lactée (l'opacité du gaz atténue le fond, pas les étoiles).
-- Calcul : PC/gaz.c et Sources/Gaz.swift, ligne pour ligne pareils ; dessin : vs_gaz, fs_gaz (PC/shaders), vsGaz, fsGaz (Metal). Taches rangées
-  par distance (tourner la tête ne change pas l'ordre), 6 000 par image au plus, même fondu que sous Mac OS 9 (7 %, puis 100 %).
-  Le niveau de qualité règle le nombre de taches (nebPas / 128) et les lignes (2 x nebLignes, jusqu'à celles de l'image).
+  texturées, comme dans Gaia pour Mac OS 9 : la photo donne la place, la taille, la teinte et le sens ; le calcul donne la matière.
+- Donnees/nebules.bin (281 Ko), livré à côté de l'application (Mac : dans ses ressources) : 19 nébuleuses de 640 taches de 16 octets, et 16
+  textures de 256 x 256 (JPEG, racine de la lumière). Fait en une minute par « python3 Outils/monde/gaz.py Donnees/nebuleuses.bin
+  Donnees/ciel.bin Donnees/nebules.bin » (format en tête de gaz.py). PAS de nouveau jeu de données : donnees-2 reste bonne. Quand Alex
+  aura approuvé le gaz, l'entrée « nebuleuses » (3,4 Mo) pourra quitter les jeux, à la prochaine révision.
+- Matières (r35, Alex : « la texture n'est pas adaptée à toutes les nébuleuses ») : floue, bouclée, droite (soyeuse), fils fins ; une rangée
+  de 4 textures chacune. Choisie zone par zone d'après la photo : le détail, et s'il file dans une direction (tenseur de structure) ;
+  corrigée par un penchant par nébuleuse (table ASPECT de gaz.py : c'est là qu'on règle à l'œil). Amérique du Nord : bouclée,
+  approuvée par Alex, ne pas toucher. Orion : soyeuse et floue. Les taches sont allongées et couchées le long des filaments, en 3D.
+- Ajustement (ajuster_gaz.c) en lumière, courbe de l'application à l'envers, sur 320 x 320. 120 taches grandes et floues font le gaz diffus.
+  Pléiades : voile inventé, brossé dans un sens, autour des 7 plus vives. Sac à Charbon : nuage sombre, forme inventée ; il voile la Voie
+  lactée (l'opacité du gaz atténue le fond, pas les étoiles).
+- Calques (r35, Alex) : TEST et MINIMAL 1 par tache, MEDIUM 2, ENORME 3 : plus petits, écartés dans l'espace, de textures différentes, ils se
+  partagent la lumière et le voile de la tache : plus fins, plus transparents. Essayé et écarté : 1 200 taches ajustées au lieu
+  de 640 ; presque rien à l'œil, deux fois plus de surface à peindre.
+- De loin flou et fondu, net de près (r35, Alex) : selon le rayon apparent px (lignes sur 1080) : au-dessous de 220, textures adoucies (niveau
+  4), taches 2,1 fois plus larges et moins étirées ; le contraste entier vient à 850. Une tache ne fait jamais moins de 3 pixels :
+  sinon elle scintille en tournant (mesuré : plus fort saut d'un pixel, 128 niveaux avant, 14 à 59 après).
+- Calcul : PC/gaz.c et Sources/Gaz.swift, pareils (comparés sur 25 vues et 3 nombres de calques : 0,07 % d'écart au plus) ; dessin : vs_gaz,
+  fs_gaz (PC/shaders), vsGaz, fsGaz (Metal). Taches rangées par distance, 8 000 par image au plus, fondu à la naissance comme
+  sous Mac OS 9 (7 %, puis 100 %). Le niveau de qualité règle le nombre de taches (nebPas / 128) et les lignes (2 x nebLignes).
 - Réglage : nebuleuses_gaz = 1 (0 : les volumes d'avant). nebules.bin absent ou abîmé : volumes d'avant, dit au journal.
-- Mesures ici (processeur, 1280 x 720, mêmes huit vues) : niveau 7 : 3,9 images/s contre 0,8 ; niveau 1, Orion : 14,7 contre 8,5. Approche de
-  4 nébuleuses, 400 images : aucun saut (écart entre images régulier). Sur une vraie puce : à mesurer.
-- Contrôlé sans machine : HLSL compilé par DXC (Microsoft, modèle 6.0), Metal exécuté en C++ (Outils/essais_shaders), syntaxe de Swift par
-  tree-sitter. Un vrai compilateur Swift ne l'a pas encore vu : workflow « essai-mac », ou build, à lancer par Alex.
-- Faible : les Dentelles du Cygne (filaments trop fins pour 640 taches rondes).
+- Mesures ici (processeur, 1280 x 720, niveau 7) : volumes 0,8 image/s ; r34 3,9 ; r35 3,7 avec MINIMAL, 2,0 avec MEDIUM. Sur une vraie
+  puce : à mesurer. Surface peinte, MEDIUM : 7 à 60 fois l'image (Carène), 1,5 fois celle de MINIMAL.
+- LEÇON (r34) : le Mac n'aurait pas compilé (Rendu.swift, « r » employé avant sa déclaration) ; un contrôle de syntaxe ne suffit pas.
+  Désormais, avant chaque envoi qui touche à Sources/ : Outils/essais_swift/verifier.sh (le vrai compilateur Swift, de faux modules
+  Metal). HLSL : DXC de Microsoft. Metal : exécuté en C++ (Outils/essais_shaders). Reste à voir par Xcode : AppKit et le lien.

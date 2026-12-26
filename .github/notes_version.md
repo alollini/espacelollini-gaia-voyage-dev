@@ -1,15 +1,17 @@
-**GaiaVoyage r34** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r35** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
-## What's new in r34 / Nouveautés de la r34
+## What's new in r35 / Nouveautés de la r35
 
 - Linux: the application says so when the power profile slows the processor down, and the log gives its real frequency.
   / Linux : l'application prévient quand le profil d'énergie ralentit le processeur ; le journal donne sa vraie fréquence.
 - Nebulae: 640 textured puffs of gas each, placed in space, instead of a blurred volume. Sharper from every side, lighter for the
-  graphics chip, and they fade in as you get closer. The Pleiades now have their blue veil. `nebuleuses_gaz = 0` in reglages.txt
+  graphics chip, and they fade in as you get closer. Each region has its own texture (smooth,
+  curled, silky or fine threads) after the photograph; soft from afar, crisp up close; more layers with MEDIUM. The Pleiades now have their blue veil. `nebuleuses_gaz = 0` in reglages.txt
   brings the old ones back.
   / Nébuleuses : 640 taches de gaz texturées chacune, placées dans l'espace, au lieu d'un volume flou. Plus nettes de tous les côtés,
-  plus légères pour la puce graphique, elles montent en fondu quand on approche. Les Pléiades ont leur voile bleu.
+  plus légères pour la puce graphique, elles montent en fondu quand on approche. Chaque zone a sa matière
+  (floue, bouclée, soyeuse, en fils fins) d'après la photo ; douces de loin, nettes de près ; plus de calques avec MEDIUM. Les Pléiades ont leur voile bleu.
   `nebuleuses_gaz = 0` dans reglages.txt rend les anciennes.
 - Mac OS 9 test program: no star catalogue any more (1.2 MB instead of 7.1). The world is computed at launch after Gaia DR4,
   always the same; its creation is timed as the first test. The view uses a 3D card (RAVE) when there is one,
@@ -25,10 +27,10 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r34-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r34-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r34-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r34-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r35-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r35-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r35-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r35-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
@@ -75,5 +77,5 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 `GaiaVoyage`, à côté de l'application, puis refaire l'installation.
 
 ---
-Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r34.bin` is a test program for Mac OS 9 and the
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r35.bin` is a test program for Mac OS 9 and the
 ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.

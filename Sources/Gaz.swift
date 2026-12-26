@@ -1,17 +1,19 @@
-// GaiaVoyage — le gaz des nébuleuses (r34). Même calcul que PC/gaz.c, où tout est expliqué ; né dans Gaia pour Mac OS 9
-// (Portable/mac9/visuel3d.inc). nebules.bin (Outils/monde/nebules.py) : par nébuleuse, 640 taches placées dans l'espace, rangées de la plus
-// lumineuse à la moins lumineuse ; chacune est un carré face à la caméra, avec une texture de volutes. Du fond vers
-// l'avant, elle ajoute sa lumière et voile ce qui est derrière (vsGaz, fsGaz dans GaiaVoyage.metal).
+// GaiaVoyage — le gaz des nébuleuses (r34, r35). Même calcul que PC/gaz.c, où tout est expliqué ; né dans Gaia pour Mac OS 9
+// (Portable/mac9/visuel3d.inc). nebules.bin (Outils/monde/gaz.py) : par nébuleuse, 640 taches placées dans l'espace, rangées de la plus
+// lumineuse à la moins lumineuse ; chacune est un rectangle face à la caméra, couché le long des filaments, avec la texture de sa zone
+// (floue, bouclée, droite, fils). Du fond vers l'avant, elle ajoute sa lumière et voile ce qui est derrière (vsGaz, fsGaz).
 import Foundation
 import Metal
 import simd
 
 final class Gaz {
-    struct Tache { let p: SIMD3<Double>; let r: Double; let c: SIMD3<Double>; let a: Double; let lisse: Bool }     // pc ; lumière ; opacité
-    struct Nuage { let c: SIMD3<Double>; let R: Double; let t: [Tache]; let poids: [Double] }      // poids : lumière cumulée des taches
-    static let maximum = 6000, opacite = 0.9, blanc = 4.0      // GAZ_MAX, GAZ_OPACITE, GAZ_TEX de PC/gv.h
+    struct Tache {                                         // place (pc), rayon, lumière, opacité, direction du fil, allongement, rangée de textures
+        let p: SIMD3<Double>, r: Double, c: SIMD3<Double>, a: Double, fil: SIMD3<Double>, allonge: Double, matiere: UInt32
+    }
+    struct Nuage { let c: SIMD3<Double>, R: Double, t: [Tache], poids: [Double] }      // poids : lumière cumulée des taches
+    static let maximum = 8000, flottants = 12, opacite = 0.9, blanc = 4.0      // GAZ_MAX, GAZ_F, GAZ_OPACITE, GAZ_TEX de PC/gv.h
     let nuages: [Nuage], texture: MTLTexture, nt: Int
-    private let tampons: [MTLBuffer]                           // quatre : trois images peuvent être en vol
+    private let tampons: [MTLBuffer]                       // quatre : trois images peuvent être en vol
 
     init?(donnees d: Data, device: MTLDevice, file: MTLCommandQueue) {
         guard d.count > 32, d.prefix(4) == Data("GVGZ".utf8) else { return nil }
@@ -20,7 +22,7 @@ final class Gaz {
         func court(_ o: Int) -> Int { Int(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: UInt16.self) }) }
         func signe(_ o: Int) -> Double { Double(d.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: o, as: Int16.self) }) }
         let n = entier(8), m = entier(12), pos = entier(16), taille = entier(20)
-        guard entier(4) == 1, n > 0, n <= 200, m > 0, m <= 640, pos == 32 + 80 * n + 12 * n * m, pos + taille == d.count,
+        guard entier(4) == 2, n > 0, n <= 200, m > 0, m <= 640, pos == 32 + 80 * n + 16 * n * m, pos + taille == d.count,
               let im = decoderImage(d.subdata(in: pos..<(pos + taille))), im.largeur == im.hauteur else { return nil }
         var l: [Nuage] = []
         for i in 0..<n {
@@ -28,12 +30,15 @@ final class Gaz {
             var t: [Tache] = [], poids = [0.0]
             t.reserveCapacity(m); poids.reserveCapacity(m + 1)
             for j in 0..<m {
-                let o = 32 + 80 * n + 12 * (m * i + j)
+                let o = 32 + 80 * n + 16 * (m * i + j)
                 let r = Double(court(o + 6)) / 65535
-                let b = [UInt8](d[(d.startIndex + o + 8)..<(d.startIndex + o + 12)])
+                let b = [UInt8](d[(d.startIndex + o + 8)..<(d.startIndex + o + 16)])
                 let v = SIMD3<Double>(Double(b[0]), Double(b[1]), Double(b[2])), vif = max(v.x, v.y, v.z) / 255
                 let p = SIMD3<Double>(signe(o), signe(o + 2), signe(o + 4))
-                t.append(Tache(p: p * k, r: r * R, c: (v * v) * lum, a: Double(b[3]) / 255, lisse: b[3] & 1 == 1))
+                let f = SIMD3<Double>(Double(Int8(bitPattern: b[4])), Double(Int8(bitPattern: b[5])), Double(Int8(bitPattern: b[6])))
+                let allonge = 1 + Double(b[7] >> 2) * 4 / 63
+                t.append(Tache(p: p * k, r: r * R, c: (v * v) * lum, a: Double(b[3]) / 255, fil: f / 127, allonge: allonge,
+                               matiere: UInt32(b[7] & 3) * 4))
                 let surface = r * r, force = vif * vif + 1e-5
                 poids.append(poids[j] + force * surface)
             }
@@ -45,7 +50,7 @@ final class Gaz {
         for i in 0..<(c * c) { gris[i] = im.pixels[4 * i] }
         let dt = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: c, height: c, mipmapped: true)
         dt.usage = [.shaderRead, .renderTarget]
-        let tm = (0..<4).compactMap { _ in device.makeBuffer(length: Gaz.maximum * 32, options: .storageModeShared) }
+        let tm = (0..<4).compactMap { _ in device.makeBuffer(length: Gaz.maximum * Gaz.flottants * 4, options: .storageModeShared) }
         guard tm.count == 4, let tex = device.makeTexture(descriptor: dt),
               let cmd = file.makeCommandBuffer(), let blit = cmd.makeBlitCommandEncoder() else { return nil }
         gris.withUnsafeBytes {
@@ -60,11 +65,23 @@ final class Gaz {
 
     private static func doux(_ x: Double) -> Double { let t = min(max(x, 0), 1); return t * t * (3 - 2 * t) }
 
-    // Les taches de l'image, du fond vers l'avant (8 flottants chacune : x, y, rayon en pixels, allure ; rouge, vert, bleu, opacité).
-    // part : 0 à 1, la part des 640 taches qu'une nébuleuse proche a le droit de montrer (niveau de qualité).
-    func image(_ n: Int, _ cam: Camera, _ W: Double, _ H: Double, focale: Double, eclat: Double, part: Double) -> (MTLBuffer, Int) {
-        let tampon = tampons[n % 4]
-        let sortie = tampon.contents().bindMemory(to: Float.self, capacity: Gaz.maximum * 8)
+    // l'écart d'un calque avec sa tache : au hasard, toujours le même, à l'opposé pour le calque suivant
+    private static func ecart(_ j: Int, _ k: Int, _ calques: Int) -> SIMD3<Double> {
+        let h = UInt32(truncatingIfNeeded: j + 1) &* 0x9E3779B1
+        let a = Double(h >> 16) * (6.283185307 / 65536) + Double(k) * 6.283185307 / Double(calques)
+        let z = (Double(h & 0xFFFF) / 32768 - 1) * (k & 1 == 1 ? -1.0 : 1.0), r = (1 - z * z).squareRoot()
+        return SIMD3<Double>(r * cos(a), r * sin(a), z)
+    }
+
+    // Les taches de l'image, du fond vers l'avant (12 flottants chacune : centre, demi-axe le long du fil ; demi-axe en travers, allure, flou ;
+    // rouge, vert, bleu, opacité). part : 0 à 1, la part des taches qu'une nébuleuse proche a le droit de montrer (niveau de qualité) ;
+    // calques par tache : 1 (TEST, MINIMAL), 2 (MEDIUM), 3 (ENORME).
+    func image(_ numero: Int, _ cam: Camera, _ W: Double, _ H: Double, focale: Double, eclat: Double, part: Double,
+               calques voulus: Int) -> (MTLBuffer, Int) {
+        let tampon = tampons[numero % 4], calques = min(max(voulus, 1), 3)
+        let taille = [1, 1, 0.86, 0.80][calques], ecarts = [0, 0, 0.42, 0.55][calques]
+        let lumiere = 1 / (Double(calques) * taille * taille)
+        let sortie = tampon.contents().bindMemory(to: Float.self, capacity: Gaz.maximum * Gaz.flottants)
         let ech = H / 1080, coin = (W * W + H * H).squareRoot() * 0.5 / focale, montrees = max(24, Int(Double(nt) * part))
         var vus: [(l: Double, i: Int)] = []
         for (i, q) in nuages.enumerated() {
@@ -87,24 +104,40 @@ final class Gaz {
                 lum += fondu[j] * (q.poids[j + 1] - q.poids[j])
             }
             let gain = min(q.poids[nt] / lum, 1.6), entree = px < 8 ? (px - 2.5) / 5.5 : 1.0, e = Gaz.opacite * gain * entree
+            // de loin, un gaz flou et fondu : textures adoucies, taches plus larges et moins étirées ; le contraste vient en approchant
+            let loin = 1 - Gaz.doux(log2(px / 220) / 1.95), large2 = 1 + 1.1 * loin
+            let grand = taille * large2, clair = lumiere * (1 + 0.08 * loin) / (large2 * large2)
             let dc = q.c - cam.pos
-            var ordre: [(z: Double, j: Int)] = []
-            ordre.reserveCapacity(n)
+            var ordre: [(l: Double, p: SIMD3<Double>, j: Int, k: Int)] = []
+            ordre.reserveCapacity(n * calques)
             for j in 0..<n {
-                let p = dc + q.t[j].p                      // rangées par distance : tourner la tête ne change pas l'ordre
-                if dot(p, cam.avant) > 0.45 * q.t[j].r { ordre.append((length(p), j)) }
+                let t = q.t[j], r = t.r * grand
+                for k in 0..<calques {
+                    var p = dc + t.p                       // rangées par distance : tourner la tête ne change pas l'ordre
+                    if calques > 1 { p += Gaz.ecart(j, k, calques) * (ecarts * t.r) }
+                    if dot(p, cam.avant) > 0.45 * r { ordre.append((length(p), p, j, k)) }
+                }
             }
-            ordre.sort { $0.z > $1.z }
+            ordre.sort { $0.l > $1.l }
             for o in ordre where no < Gaz.maximum {
-                let t = q.t[o.j], p = dc + t.p, z = dot(p, cam.avant), s = focale / z
+                let t = q.t[o.j], z = dot(o.p, cam.avant), s = focale / z, rayon = t.r * grand, allonge = 1 + (t.allonge - 1) * (1 - 0.5 * loin)
                 var a = e * fondu[o.j]
-                if z < 1.6 * t.r { a *= (z / t.r - 0.45) / 1.15 }      // la caméra entre dedans : elle s'efface
-                let X = W * 0.5 + dot(p, cam.droite) * s, Y = H * 0.5 - dot(p, cam.haut) * s, r = t.r * s
-                if X + r < 0 || Y + r < 0 || X - r > W || Y - r > H { continue }
-                let force = a * eclat * Gaz.blanc, c = t.c * force, h = UInt32(truncatingIfNeeded: o.j + 700 * vu.i) &* 2654435761
-                let w = sortie + 8 * no
-                w[0] = Float(X); w[1] = Float(Y); w[2] = Float(r); w[3] = Float(t.lisse ? h >> 27 : 32 + (h >> 16) % 96)          // 8 sens ; 4 volutes lisses, 12 fouillées
-                w[4] = Float(c.x); w[5] = Float(c.y); w[6] = Float(c.z); w[7] = Float(min(a * t.a * 1.4, 1))
+                if z < 1.6 * rayon { a *= (z / rayon - 0.45) / 1.15 }      // la caméra entre dedans : elle s'efface
+                let X = W * 0.5 + dot(o.p, cam.droite) * s, Y = H * 0.5 - dot(o.p, cam.haut) * s, r = rayon * s
+                // la tache est couchée le long de son fil ; vu en bout, il raccourcit
+                let fx = dot(t.fil, cam.droite), fy = -dot(t.fil, cam.haut), l2 = fx * fx + fy * fy, l = l2.squareRoot() + 1e-6
+                let vue = allonge * l2 + max(1 - l2, 0) / allonge
+                let fin = r * vue.squareRoot(), mince = r / allonge.squareRoot()
+                let lon = max(fin, 1.5), lar = max(mince, 1.5), D = lon + lar      // jamais plus mince que 3 pixels : sinon elle scintille
+                if X + D < 0 || Y + D < 0 || X - D > W || Y - D > H { continue }
+                a *= clair * (fin * mince) / (lon * lar)
+                let ux = fx / l, uy = fy / l, force = a * eclat * Gaz.blanc, c = t.c * force
+                let h = UInt32(truncatingIfNeeded: o.j + 700 * vu.i) &* 2654435761, k = UInt32(o.k)
+                let texture = t.matiere + (((h >> 30) + k) & 3), sens = ((h >> 28) + k) & 3      // 4 textures par matière, 4 sens
+                let w = sortie + Gaz.flottants * no
+                w[0] = Float(X); w[1] = Float(Y); w[2] = Float(ux * lon); w[3] = Float(uy * lon)
+                w[4] = Float(-uy * lar); w[5] = Float(ux * lar); w[6] = Float(texture + 16 * sens); w[7] = Float(loin)
+                w[8] = Float(c.x); w[9] = Float(c.y); w[10] = Float(c.z); w[11] = Float(min(a * t.a * 1.4, 1))
                 no += 1
             }
         }

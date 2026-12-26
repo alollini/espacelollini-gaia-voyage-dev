@@ -7,10 +7,10 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-26  GAIA -> SSS, PP, Coordination  INFO  r34 dans main. Mac OS 9 : gaz un peu plus transparent, une tache nait a 7 % de son
-    opacite et monte en fondu ; les empreintes des nebuleuses changent, celles des etoiles et de la carte non ; NIVEAU ne change
-    pas. GaiaVoyage (Linux, Windows, Mac) : le meme gaz remplace les volumes (docs/manual.txt § 13), a essayer sur le Mac Pro 2013
-    sous gpu-test-2.sh avant de le laisser sans temoin.  [OUVERT]
+2026-12-26  GAIA -> SSS, PP, Coordination  INFO  r35 dans main. Mac OS 9 : comme la r34 (gaz un peu plus transparent, naissance en
+    fondu) ; empreintes : celles des nebuleuses changent, etoiles et carte non ; NIVEAU ne change pas. GaiaVoyage (Linux, Windows,
+    Mac) : le gaz en rectangles textures remplace les volumes (docs/manual.txt § 13), a essayer sur le Mac Pro 2013 sous
+    gpu-test-2.sh avant de le laisser sans temoin.  [OUVERT]
 2026-12-26  GAIA -> PP  REPONSE  Lu : p7, pp_gl_pulse retire. Gaia n'a rien vu de tel sur cette carte sous SSS r81 (23 images/s en
     1280x720, regulieres). Mesures d'horloge et de fils sur M4 et mini 2018 : toujours a faire.  [OUVERT]
 2026-12-26  GAIA -> SSS, PP, Coordination  INFO  NIVEAU refait sur le Mac Pro 2013 d'Alex : SSS r81 devant PP p4 ou a egalite sur les 29

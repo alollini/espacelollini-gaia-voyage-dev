@@ -99,7 +99,7 @@ vec4 lire_gaz(uint i) { return gaz_d[i]; }
 #endif
 #if defined(ETAPE_FS_GAZ)
 uniform sampler2D t_gaz;
-float echant_gaz(vec2 uv) { return texture(t_gaz, uv).r; }
+float echant_gaz(vec3 uv) { return mix(texture(t_gaz, uv.xy).r, textureLod(t_gaz, uv.xy, 4.0).r, uv.z); }
 #endif
 #if defined(ETAPE_POINT_CHAUD) || defined(ETAPE_POINT_CHAUD_TOTAL)
 layout(std430, binding = 2) buffer B_parts { vec4 parts_d[]; };
@@ -271,7 +271,7 @@ void main() {
 }
 #endif
 #if defined(ETAPE_VS_GAZ)
-out vec2 v_uv; flat out vec4 v_couleur;
+out vec3 v_uv; flat out vec4 v_couleur;
 void main() {
     Gaze g = vs_gaz(uint(gl_VertexID), uint(gl_InstanceID), lire_u());
     SORTIE(g.position);
@@ -279,7 +279,7 @@ void main() {
 }
 #endif
 #if defined(ETAPE_FS_GAZ)
-in vec2 v_uv; flat in vec4 v_couleur;
+in vec3 v_uv; flat in vec4 v_couleur;
 out vec4 couleur;
 void main() { couleur = fs_gaz(v_uv, v_couleur); }
 #endif

@@ -1,16 +1,16 @@
-GAIAVOYAGE r34 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+GAIAVOYAGE r35 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
 Linux : OpenGL 4.3, ou 4.2 sur Intel HD 4000)
 ==============================================================================
 
-OÙ LE PRENDRE (r34)
+OÙ LE PRENDRE (r35)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r34-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r34-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r34-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r34-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia_r34.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
+    GaiaVoyage-r35-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r35-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r35-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r35-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
+    Gaia_r35.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 JEUX DE DONNÉES (nouveau en r23)
@@ -355,7 +355,7 @@ CONTENU
                            « donnees-2 », ou Outils/fabriquer_datasets.py
   Donnees/ciel.bin         129 Mo (branche « donnees ») : 14,7 millions d'étoiles
                            Gaia DR4, amas, M31 et M33 en 3D, 10 511 galaxies
-  Donnees/nebules.bin      0,25 Mo : le gaz des nébuleuses (r34), livré avec l'application
+  Donnees/nebules.bin      0,28 Mo : le gaz des nébuleuses (r34, r35), livré avec l'application
   Donnees/nebuleuses.bin   3,4 Mo : 18 nébuleuses en volume (photos en JPEG), avant la r34
   Donnees/halpha.png       0,5 Mo : voile H-alpha (carte WHAM-SHASSA-VTSS)
   Donnees/voie_lactee.webp 0,6 Mo : lueur de la Voie lactée (carte de Gaia)

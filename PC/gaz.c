@@ -1,8 +1,8 @@
 /* GaiaVoyage (Windows, Linux) — le gaz des nébuleuses (r34 ; même calcul : Sources/Gaz.swift ; né dans Gaia pour Mac OS 9 :
-   Portable/mac9/visuel3d.inc). Donnees/nebules.bin (Outils/monde/nebules.py) : par nébuleuse, 640 taches placées dans l'espace, rangées de
-   la plus lumineuse à la moins lumineuse. Chaque tache est un carré face à la caméra avec une texture de volutes ; du fond
-   vers l'avant, elle ajoute sa lumière et voile ce qui est derrière. Le processeur place et trie (0,1 ms), le GPU ne fait
-   que 640 petits carrés, au lieu de 128 pas de calcul par pixel. */
+   Portable/mac9/visuel3d.inc). Donnees/nebules.bin (Outils/monde/gaz.py) : par nébuleuse, 640 taches placées dans l'espace, rangées de la plus
+   lumineuse à la moins lumineuse. Chaque tache est un rectangle face à la caméra, couché le long des filaments (r35), avec la
+   texture qui convient à sa zone : floue, bouclée, droite ou en fils fins ; du fond vers l'avant, elle ajoute sa lumière et voile ce
+   qui est derrière. Le processeur place et trie, le GPU ne fait que ces rectangles, au lieu de 128 pas de calcul par pixel. */
 #include "gv.h"
 #include "images.h"
 #include <math.h>
@@ -24,8 +24,8 @@ int gaz_lire(Gaz *g, const char *chemin) {
     fclose(f);
     size_t nn = 0, nt = 0, pos = 0, taille = 0;
     if (bon) { nn = l32(d + 8); nt = l32(d + 12); pos = l32(d + 16); taille = l32(d + 20); }
-    if (!bon || memcmp(d, "GVGZ", 4) || l32(d + 4) != 1 || nn < 1 || nn > 200 || nt < 1 || nt > GAZ_TACHES
-        || pos != 32 + 80 * nn + 12 * nn * nt || taille > (size_t)n || pos + taille != (size_t)n) { free(d); return 2; }
+    if (!bon || memcmp(d, "GVGZ", 4) || l32(d + 4) != 2 || nn < 1 || nn > 200 || nt < 1 || nt > GAZ_TACHES
+        || pos != 32 + 80 * nn + 16 * nn * nt || taille > (size_t)n || pos + taille != (size_t)n) { free(d); return 2; }
     int w, h;
     uint8_t *rvba = image_decoder(d + pos, taille, &w, &h);
     if (!rvba || w != h) { free(rvba); free(d); return 3; }
@@ -39,9 +39,9 @@ int gaz_lire(Gaz *g, const char *chemin) {
         const uint8_t *e = d + 32 + 80 * i;
         Nuage *q = &g->l[i];
         q->c = v3(lf(e + 48), lf(e + 52), lf(e + 56)); q->R = lf(e + 60); q->lum = lf(e + 64);
-        q->t = d + 32 + 80 * nn + 12 * nt * i;
+        q->t = d + 32 + 80 * nn + 16 * nt * i;
         for (size_t j = 0; j < nt; j++) {
-            const uint8_t *t = q->t + 12 * j;
+            const uint8_t *t = q->t + 16 * j;
             double r = l16(t + 6) / 65535.0, m = fmax(t[8], fmax(t[9], t[10])) / 255.0;
             q->poids[j + 1] = q->poids[j] + (float)((m * m + 1e-5) * r * r);
         }
@@ -49,16 +49,33 @@ int gaz_lire(Gaz *g, const char *chemin) {
     return 0;
 }
 
+/* place d'un calque autour du centre de la nébuleuse : la tache, plus un écart au hasard, toujours le même, à l'opposé pour le calque suivant */
+static V3 tache_place(const Nuage *q, int j, int k, int calques, double ecart) {
+    const uint8_t *t = q->t + 16 * j;
+    double u = q->R / 32767, e = ecart * l16(t + 6) * q->R / 65535;
+    V3 p = v3((int16_t)l16(t) * u, (int16_t)l16(t + 2) * u, (int16_t)l16(t + 4) * u);
+    if (calques < 2) return p;
+    uint32_t h = (uint32_t)(j + 1) * 0x9E3779B1u;
+    double a = (h >> 16) * (6.283185307 / 65536) + k * 6.283185307 / calques, z = ((h & 0xFFFF) / 32768.0 - 1) * (k & 1 ? -1 : 1), r = sqrt(1 - z * z);
+    return v3(p.x + e * r * cos(a), p.y + e * r * sin(a), p.z + e * z);
+}
+
 static double doux3(double x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
 typedef struct { double z; int j; } Rang;
 static int plus_loin(const void *a, const void *b) { double x = ((const Rang *)a)->z, y = ((const Rang *)b)->z; return x < y ? 1 : x > y ? -1 : 0; }
 
-/* Les taches de l'image, du fond vers l'avant : 8 flottants chacune (x, y, rayon en pixels, allure ; rouge, vert, bleu, opacité).
-   part : 0 à 1, la part des 640 taches qu'une nébuleuse proche a le droit de montrer (niveau de qualité). Rend leur nombre. */
-int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, float *o, int max) {
-    Rang vu[200], ordre[GAZ_TACHES];
+/* Les taches de l'image, du fond vers l'avant : GAZ_F flottants chacune (centre, demi-axe le long du fil ; demi-axe en travers, allure, flou ;
+   rouge, vert, bleu, opacité), en pixels. part : 0 à 1, la part des taches qu'une nébuleuse proche a le droit de montrer (niveau de
+   qualité). calques (r35, Alex : plus de calques, plus transparents, dans les grands jeux de données) : TEST et MINIMAL 1, MEDIUM 2, ENORME 3 :
+   chaque tache est dédoublée en calques plus petits, un peu écartés dans l'espace, de textures différentes, qui se partagent sa
+   lumière et son voile. Rend le nombre de calques. */
+int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, int calques, float *o, int max) {
+    static const double TAILLE[4] = { 0, 1, 0.86, 0.80 }, ECART[4] = { 0, 0, 0.42, 0.55 };
+    static Rang ordre[GAZ_TACHES * 3];
+    Rang vu[200];
+    calques = calques < 1 ? 1 : calques > 3 ? 3 : calques;
     int nv = 0, no = 0, nt = (int)fmax(24, g->nt * part);
-    double ech = H / 1080, coin = hypot(W, H) * 0.5 / focale;
+    double ech = H / 1080, coin = hypot(W, H) * 0.5 / focale, taille = TAILLE[calques], lumiere = 1 / (calques * taille * taille);
     for (int i = 0; i < g->n; i++) {
         V3 d = v3_sub(g->l[i].c, cam->pos);
         double l = v3_len(d), z = v3_dot(d, cam->avant), R = g->l[i].R, px = R * focale / (l + 0.3 * R) / ech;
@@ -79,29 +96,40 @@ int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale
             lum += poids[j] * (q->poids[j + 1] - q->poids[j]);
         }
         double gain = fmin(q->poids[g->nt] / lum, 1.6), e = GAZ_OPACITE * gain * (px < 8 ? (px - 2.5) / 5.5 : 1);
+        /* de loin (r35, Alex), un gaz flou et fondu : textures adoucies, taches plus larges et moins étirées ; le contraste vient peu à
+           peu quand on approche, entier quand la nébuleuse a 850 lignes de rayon sur un écran de 1080 */
+        double loin = 1 - doux3(log2(px / 220) / 1.95), large2 = 1 + 1.1 * loin, grand = taille * large2, clair = lumiere * (1 + 0.08 * loin) / (large2 * large2);
         V3 dc = v3_sub(q->c, cam->pos);
-        for (int j = 0; j < n; j++) {
-            const uint8_t *t = q->t + 12 * j;
-            V3 p = v3_add(dc, v3_mul(v3((int16_t)l16(t), (int16_t)l16(t + 2), (int16_t)l16(t + 4)), R / 32767));
-            double z = v3_dot(p, cam->avant), r = l16(t + 6) * R / 65535;
-            if (z > 0.45 * r) { ordre[m].z = v3_len(p); ordre[m++].j = j; }      /* par distance : tourner la tête ne change pas l'ordre */
+        for (int j = 0; j < n; j++) for (int k = 0; k < calques; k++) {
+            V3 p = v3_add(dc, tache_place(q, j, k, calques, ECART[calques]));
+            double z = v3_dot(p, cam->avant), r = l16(q->t + 16 * j + 6) * R * grand / 65535;
+            if (z > 0.45 * r) { ordre[m].z = v3_len(p); ordre[m++].j = 4 * j + k; }      /* par distance : tourner la tête ne change pas l'ordre */
         }
         qsort(ordre, (size_t)m, sizeof *ordre, plus_loin);
-        for (int k = 0; k < m && no < max; k++) {
-            int j = ordre[k].j;
-            const uint8_t *t = q->t + 12 * j;
-            V3 p = v3_add(dc, v3_mul(v3((int16_t)l16(t), (int16_t)l16(t + 2), (int16_t)l16(t + 4)), R / 32767));
-            double z = v3_dot(p, cam->avant), s = focale / z, r = l16(t + 6) * R / 65535, a = e * poids[j];
+        for (int i = 0; i < m && no < max; i++) {
+            int j = ordre[i].j >> 2, k = ordre[i].j & 3;
+            const uint8_t *t = q->t + 16 * j;
+            V3 p = v3_add(dc, tache_place(q, j, k, calques, ECART[calques])), f = v3((int8_t)t[12] / 127.0, (int8_t)t[13] / 127.0, (int8_t)t[14] / 127.0);
+            double z = v3_dot(p, cam->avant), s = focale / z, r = l16(t + 6) * R * grand / 65535, a = e * poids[j];
             double X = W * 0.5 + v3_dot(p, cam->droite) * s, Y = H * 0.5 - v3_dot(p, cam->haut) * s;
             if (z < 1.6 * r) a *= (z / r - 0.45) / 1.15;                  /* la caméra entre dedans : elle s'efface */
             r *= s;
-            if (X + r < 0 || Y + r < 0 || X - r > W || Y - r > H) continue;
+            /* la tache est couchée le long de son fil ; vu en bout, il raccourcit */
+            double al = 1 + (t[15] >> 2) * 4 / 63.0 * (1 - 0.5 * loin), fx = v3_dot(f, cam->droite), fy = -v3_dot(f, cam->haut), l2 = fx * fx + fy * fy, l = sqrt(l2) + 1e-6;
+            double lon = r * sqrt(al * l2 + fmax(1 - l2, 0) / al), lar = r / sqrt(al), net = lon * lar;
+            lon = fmax(lon, 1.5); lar = fmax(lar, 1.5); net /= lon * lar;      /* jamais plus mince que 3 pixels : sinon elle scintille */
+            double D = lon + lar;
+            if (X + D < 0 || Y + D < 0 || X - D > W || Y - D > H) continue;
+            fx /= l; fy /= l;
+            a *= clair * net;
             double c = a * eclat * q->lum * GAZ_TEX / 65025;
             uint32_t h = (uint32_t)(j + 700 * vu[v].j) * 2654435761u;
-            float *w = o + 8 * no++;
-            w[0] = (float)X; w[1] = (float)Y; w[2] = (float)r; w[3] = (float)(t[11] & 1 ? h >> 27 : 32 + (h >> 16) % 96);      /* 8 sens ; 4 volutes lisses, 12 fouillées */
-            w[4] = (float)(c * t[8] * t[8]); w[5] = (float)(c * t[9] * t[9]); w[6] = (float)(c * t[10] * t[10]);
-            w[7] = (float)fmin(a * t[11] / 255 * 1.4, 1);
+            float *w = o + GAZ_F * no++;
+            w[0] = (float)X; w[1] = (float)Y; w[2] = (float)(fx * lon); w[3] = (float)(fy * lon);
+            w[4] = (float)(-fy * lar); w[5] = (float)(fx * lar); w[7] = (float)loin;
+            w[6] = (float)((t[15] & 3) * 4 + (((h >> 30) + k) & 3) + (((h >> 28) + k) & 3) * 16);                /* 4 textures par matière, 4 sens */
+            w[8] = (float)(c * t[8] * t[8]); w[9] = (float)(c * t[9] * t[9]); w[10] = (float)(c * t[10] * t[10]);
+            w[11] = (float)fmin(a * t[11] / 255 * 1.4, 1);
         }
     }
     return no;

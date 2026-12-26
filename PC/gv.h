@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "r34"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
+#define GV_VERSION_PC "r35"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -165,13 +165,14 @@ typedef struct {
 } Nebuleuses;
 /* ---- r34 : le gaz (gaz.c, Donnees/nebules.bin), qui remplace ces volumes sauf si nebuleuses_gaz = 0 */
 #define GAZ_TACHES 640
-#define GAZ_MAX 6000                  /* taches par image */
+#define GAZ_MAX 8000                  /* taches par image */
+#define GAZ_F 12                      /* flottants par tache */
 #define GAZ_OPACITE 0.9
-#define GAZ_TEX 4.0                   /* lumière d'un texel blanc (TEX dans nebules.py) */
+#define GAZ_TEX 4.0                   /* lumière d'un texel blanc (TEX dans gaz.py) */
 typedef struct { V3 c; double R, lum; const uint8_t *t; float poids[GAZ_TACHES + 1]; } Nuage;
 typedef struct { Nuage *l; int n, nt; uint8_t *d; uint8_t *pixels; int cote, nmips; size_t taille; } Gaz;
 int gaz_lire(Gaz *g, const char *chemin);
-int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, float *o, int max);
+int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, int calques, float *o, int max);
 int nebuleuses_lire(Nebuleuses *n, uint8_t *d, size_t t);   /* d : l'entrée « nebuleuses » (libérée ici) ; 0 si tout va bien */
 
 /* ---------------------------------------------------------------- jeux de données (jeu.c ; NOM.dataset, conteneur GVDS) */

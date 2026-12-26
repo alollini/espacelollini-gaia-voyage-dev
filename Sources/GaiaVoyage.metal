@@ -1100,25 +1100,24 @@ vertex Tache vsGalaxie(uint vid [[vertex_id]], uint iid [[instance_id]],
 // Hors de l'ellipse projetée, une seule couche au milieu (la photo y a été atténuée). Les couches ondulent (bruit 3D).
 // Vue de la Terre, la somme le long du rayon redonne la photo ; vue d'ailleurs, la forme est plausible.
 // Repère local : x vers l'est, y vers le nord, z en s'éloignant de la Terre.
-// r34 : le gaz : une tache = un carré (Gaz.swift) ; la texture garde la racine de la lumière
-struct GazE { float4 position [[position]]; float2 uv; float4 couleur [[flat]]; };
+// r34 : le gaz : une tache = un rectangle couché le long de son fil (Gaz.swift) ; la texture garde la racine de la lumière
+struct GazE { float4 position [[position]]; float3 uv; float4 couleur [[flat]]; };      // uv.z : flou, de 0 (de près) à 1 (de loin)
 vertex GazE vsGaz(uint vid [[vertex_id]], uint iid [[instance_id]],
                   constant Uniformes& u [[buffer(1)]], const device float4* taches [[buffer(3)]]) {
-    float4 p = taches[2u * iid];
-    float2 k = float2(float(vid & 1u), float(vid >> 1)), q = p.xy + (2.0f * k - 1.0f) * p.z;
-    uint a = uint(p.w);                                      // 16 volutes de 256 × 256, 8 sens
-    if ((a & 1u) != 0u) k.x = 1.0f - k.x;
-    if ((a & 2u) != 0u) k.y = 1.0f - k.y;
-    if ((a & 4u) != 0u) k = k.yx;
+    float4 p = taches[3u * iid], t = taches[3u * iid + 1u];
+    float2 k = float2(float(vid & 1u), float(vid >> 1)), q = p.xy + (2.0f * k.x - 1.0f) * p.zw + (2.0f * k.y - 1.0f) * t.xy;
+    uint a = uint(t.z);                                      // 16 textures de 256 × 256 (une matière par rangée), 4 sens
+    if ((a & 16u) != 0u) k.x = 1.0f - k.x;
+    if ((a & 32u) != 0u) k.y = 1.0f - k.y;
     GazE g;
     g.position = float4(q.x / u.p0.x * 2.0f - 1.0f, 1.0f - q.y / u.p0.y * 2.0f, 0.0f, 1.0f);
-    g.uv = (float2(float((a >> 3) & 3u), float((a >> 5) & 3u)) + 0.004f + k * 0.992f) * 0.25f;
-    g.couleur = taches[2u * iid + 1u];
+    g.uv = float3((float2(float(a & 3u), float((a >> 2) & 3u)) + 0.004f + k * 0.992f) * 0.25f, t.w);
+    g.couleur = taches[3u * iid + 2u];
     return g;
 }
 fragment float4 fsGaz(GazE g [[stage_in]], texture2d<float> gaz [[texture(0)]]) {
     constexpr sampler s(filter::linear, mip_filter::linear, address::clamp_to_edge);
-    float d = gaz.sample(s, g.uv).r;
+    float d = mix(gaz.sample(s, g.uv.xy).r, gaz.sample(s, g.uv.xy, level(4.0f)).r, g.uv.z);
     return g.couleur * float4(float3(d * d), d);
 }
 

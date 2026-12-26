@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: "r34"
+  VERSION: "r35"
 
 jobs:
   jeux:
