@@ -20,6 +20,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   étiquette ou à la main ; il appelle « datasets » (jeux de données) ; Mac et Windows seulement avec la case « Mac et Windows »
   ou « Publish Release » ; fichiers produits gardés 3 jours au plus. Les essais courants
   se font sous Linux (Xvfb, rendu processeur).
+- En étude (26 déc.) : r32 sans catalogue, monde calculé : `docs/manual.txt` § 12, prototype dans `Outils/monde/`.
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.

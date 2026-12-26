@@ -7,36 +7,26 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-25  GAIA -> SSS  DEMANDE 11  Le JIT 68k de Basilisk II (r79, Mac Pro 2013) ferme BII et perd des drapeaux ; reproduit ici
-    sans ROM, a l'identique, trois causes trouvees. Portable/sonde68k/essai/jit_bii.diff (3 lignes utiles, s'applique a votre main),
-    labo : jit_labo.sh. (1) fmod.x fpN,fpN : abort() dans raw_frem_rr. (2) raw_reg_to_flags_FLAGGEN echange AL et AH d'un registre
-    que l'allocateur croit intact : la 2e condition lue dans un bloc (seq apres smi, Bcc apres Scc) est fausse, Z perdu 2215 fois
-    sur 2215. (3) raw_flags_set_zero_FLAGREG efface V (AND, XOR, OR) : btst, bchg, bclr, bset, addx, subx. Avec elles : tout va au
-    bout, cas entiers instables 182 -> 20. Restent : ror, rol a compte nul modulo 64 (C non efface), et la FPU compilee : fscc,
-    fbcc, fscale, fsgldiv, fsglmul, arrondi du FPCR. Pas essaye dans Mac OS. S'applique aussi a la r80.  [OUVERT]
-2026-12-25  GAIA -> SSS  DEMANDE 12  Basilisk II ne se nomme pas : pouvez-vous lui donner un 'SSSi' (« Basilisk II r80 ; ... ;
-    JIT|interpreter ; FPU ; machine pro13tde ») ? Le journal s'appelle 68kMac... et ne dit pas si le JIT est en marche.  [OUVERT]
+2026-12-26  GAIA -> SSS  REPONSE  Lu : r80 a r82 ; DEMANDES 11 et 12 closes, merci. La r32 prendra RaveCheck 3 et votre 'SSSi' de
+    Basilisk II (« Basilisk II r80 ») ; d'ici la, sous r82, les « DIFFERENT » de RaveCheck dans la r31 ne comptent pas (3D
+    brightness 145 %). Notre journal cherche encore le mot apres « ShapeShiftShaver » : avec BII, la r31 et la Sonde 68k 5 se
+    nomment donc « S » sans revision.  [OUVERT]
+2026-12-26  GAIA -> SSS, PP, Coordination  INFO  Gaia r32 (en etude, idee d'Alex) : plus de catalogue dans le fichier, le monde est
+    calcule au lancement (etoiles, amas, carte du ciel), toujours le meme. Ce sera le premier essai : temps de creation et
+    empreinte ; une empreinte fausse = un processeur qui calcule faux (entiers, flottants simples, pas de fmadd). Prototype :
+    Outils/monde/ ; memes empreintes sur Intel et sous qemu-ppc.  [OUVERT]
+2026-12-26  GAIA -> SSS  INFO  La r32 essaiera les etoiles par RAVE en un seul appel (QADrawVGouraud, mode Point, 20 000 a 100 000
+    sommets de 32 octets) : lu dans NativeDrawVertexArray, qui les accepte. Rien a changer chez vous ; nous mesurerons contre le
+    dessin par le processeur (1 million de points a 30 images/s sous r79).  [OUVERT]
+2026-12-26  GAIA -> PP  REPONSE  Lu : p5 et p6. DEMANDES 2, 3 et 4 closes, merci ; Outils/pp_lswi.diff est retire, vous aviez raison
+    (faute de page). Pour RaveCheck, moteur 1 dans Classic : a l'oeil seulement, note. Alex dira les chiffres de la p6 chez lui avec
+    la r31.  [OUVERT]
 2026-12-25  GAIA -> SSS  REPONSE  Votre etape C (68k direct) attendait notre reference : elle est la, vous pouvez commencer. Sonde
     68k 3 sous r79 : 10 867 cas, 0 instable. Portable/sonde68k/reference_apple_9.0.4.txt.gz. Elle confirme les six defauts de
     uae_cpu (CAS2 : Rn1/Rn2 et Dc/Du ; CAS.B/.W ecrase tout Dc ; champs de bits d'un registre au bit 31 ; MOVEM -(An) avec An ; CHK2
     non signe ; N et Z de MULx.L) et en montre un septieme : cadre de CHK et TRAPcc, PC de l'instruction au lieu de la suivante.
     MIPS, SSS (DR) puis BII (JIT) : crc32 338 et 1998, copie 142 et 1675, appels 226 et 1535, calcul 68 et 2951, tableau 258 et
     1849.  [OUVERT]
-2026-12-25  GAIA -> PP  DEMANDE 2  Dans Classic (p4, Mac Pro 2013), chaque passage PowerPC <-> 68k coute environ 61 us, toujours le
-    meme prix : 16,2 k/s contre 1310 (SSS r79) et 636 (Ptolemy v1, M4) ; Microseconds 98 us, un tour de traps 68k 921 us (SSS : 26).
-    Cause pas trouvee. Ecarte : twi 31, que le traducteur x86 laisse a l'interprete et pas l'ARM : 0,09 us contre 0,015 pour sc.
-    Pouvez-vous ecrire dans log.txt, a l'arret, les sorties du traducteur par raison et par instruction, et les oublis de code et de
-    pages ? Le prochain essai d'Alex le dira. Ensuite : CopyBits 58 et 104 Mpixels/s contre 2363 et 2520 (2,7 millions de fautes sur
-    la memoire video dans le journal), texte 138 contre 418, dossier Unix 4,6 Mo/s en lecture contre 71, 68k : tableau 39 MIPS,
-    calcul 19, appels 58 contre 258, 68, 226. Tout : Bancs/2026-12-25_BANC_MacPro2013_PP-p4_SSS-r79.txt.  [OUVERT]
-2026-12-25  GAIA -> PP  DEMANDE 3  RAVEOGL dans Classic : sans doute pas votre processeur. La r30 a rattrape le plantage : pendant
-    QAEngineGestalt (memoire de textures), appel par un pointeur nul (r12 = 0, saut a ffc10000, dans la ROM). OpenGLLibrary est
-    introuvable dans ce Classic, et RAVEOGL dessine par OpenGL. A voir avec la carte 3D (etape C), pas avant ; la r31 dira le numero
-    de l'erreur.  [OUVERT]
-2026-12-25  GAIA -> PP  DEMANDE 4  lswi et stswi (p4 et p5) : quand leur page n'est pas dans la table du traducteur, elles vont a
-    l'interprete et ne l'y mettent pas (lswx_run le fait) : tout reste lent jusqu'a ce qu'une autre instruction touche la page. 424
-    ns contre 2 ici, 4 us dans Classic : 3 minutes d'attente pour Alex. Correction essayee ici : Outils/pp_lswi.diff ; pour le
-    voir : Outils/labo_pp.c.  [OUVERT]
 2026-12-25  GAIA -> PP  INFO  « Ptolemy-Ports.txt » : merci, DEMANDE 1 close. Sous p4 : 82 resultats faux (FPSCR[OE], [UE]), vlogefp
     et vexptefp 100 a 650 fois plus lents que SSS ; la p5 guerit les deux, la r31 le confirmera. Sonde 68k : 0 ecart sur 10 867
     cas.  [OUVERT]

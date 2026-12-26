@@ -32,7 +32,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Gaia r30 et Sonde 68k 4 dans Classic, PP p4, Mac Pro 2013 (18 h) : tout finit, en une fois ; le plantage de RAVEOGL est
   rattrapé pour de vrai. Pas essayé sur une machine : ce que la r31 et la Sonde 68k 5 ajoutent (§ 11).
 - Sonde 68k 3 essayée par Alex (17 h) : bonne sous SSS ; sous Basilisk II, JIT, BII se ferme au 11 079e cas (§ 11).
-- Attendu d'Alex : Gaia r31 dans Classic, sous PP p5, quand elle sera publiée. Plus tard, la Sonde 68k 5 dans Basilisk II,
+- Attendu d'Alex : Gaia r31 dans Classic, sous PP p6, quand elle sera publiée.
+- En étude : r32 sans catalogue, monde calculé (§ 12). Elle prendra aussi RaveCheck 3 et le nom de Basilisk II (FILS.txt). Plus tard, la Sonde 68k 5 dans Basilisk II,
   quand SSS aura corrigé son JIT.
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
@@ -318,6 +319,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-25 (18 h 15) boîte aux lettres : demandes explicites (SSS 11 et 12, PP 2 et 3) ; résumé donné à Alex pour Coordination.
 - 2026-12-25 (19 h) r31 et Sonde 68k 5 (§ 11) ; journaux de PP p4 lus : lswi (prouvé, corrigé ici pour PP), Mixed Mode, RAVEOGL ;
   PP DEMANDE 2 à 4 ; table du banc complet dans Bancs/.
+- 2026-12-26 monde calculé : prototype et mesures (§ 12, Outils/monde/) ; pp_lswi.diff retirée (fausse après une faute de page : PP).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -466,3 +468,26 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   d'Apple, 9.0.4) et le MDD (9.2.2) ; elles peuvent différer entre elles sur CHK, CMP2, CAS, TAS, MOVE CCR.
 - Vitesses (« bm nom MIPS ») : crc32 = notre code, 10 instructions par octet ; repères en Mo/s : G4 1,5 GHz 9 ; SSS M4 23, Mac Pro
   2013 5 ; Basilisk II 41 (interpréteur), 220 (compilateur).
+
+12. MONDE CALCULE (idée d'Alex, 26 déc. 2026 ; prototype, rien encore dans Gaia)
+- But : Gaia r32 sans catalogue (7,1 Mo aujourd'hui, dont 6,1 de GaiaPetit.bin) ; le même monde à chaque lancement ; la création
+  chronométrée est le premier essai ; ensuite le même code comble MINIMAL et MEDIUM à la place du complément actuel.
+- Prototype (Outils/monde/) : remplit directement les Feuille et Etoile du noyau et la carte ; noyau.c dessine sans changement.
+  . Étoiles : octree plus fin près du Soleil ; dans chaque feuille, les 16 plus brillantes sont tirées directement (temps
+    d'arrivée d'un processus de Poisson dans la table cumulée des densités), sans fabriquer les autres ; leur lumière est
+    connue par la table. Trois populations mesurées dans DR4 (jeune, vieille, épaisse) : 1 800 octets de tables (pop.h).
+  . Comptes vus du Soleil, calculé contre MEDIUM : mag 6 : 10 092 / 11 017 ; 7 : 34 592 / 33 122 ; 8 : 113 873 / 98 977 ;
+    9 : 345 598 / 282 609 ; 10 : 853 514 / 784 471 (finesse 0,05 ; pas encore de poussière devant les étoiles : trop de faibles).
+  . Amas : 120 par kpc2 (Piskunov 2006), masse en m^-2, âge, tournant : ordres de grandeur, PAS encore mesurés. Pas de pouponnières.
+  . Carte : 26 coquilles, disque, bulbe barré, 4 bras, poussière log-normale en bruit fractal. Détails trop faibles au-delà de
+    12 degrés de la Voie lactée. Une table de 256 x 128 octets (16 Ko comprimée) tirée de la vraie carte remet nos vrais nuages.
+- Déterminisme : entiers et flottants simples, maths.c, -ffp-contract=off, sa propre racine carrée (m_sqrt diffère sur x86) :
+  mêmes empreintes sur x86 (O0, O2, O3) et PowerPC (qemu). Une expression ne tire jamais deux nombres au hasard à la fois.
+- Mémoire : 3,1 M d'étoiles = 35 Mo. La limite est le tri par image (toutes les feuilles sont lues), pas la mémoire : au-delà de
+  50 000 feuilles environ, il faudra un tri par branches de l'octree.
+- EXPERIMENTAL.dataset : pas nécessaire. DR4 se lit d'ici par morceaux (1,02 M d'étoiles, 26 Mo, 5 s) : 100 fichiers tirés sur
+  tout le ciel suffisent aux distributions ; la carte de l'ESA (1,8 milliard d'étoiles) est déjà notre ciel cible.
+- Honnêteté (nom et logo de l'ESA) : un monde calculé s'annonce comme tel (« monde calculé d'après Gaia DR4 »).
+- Reste : vraies étoiles brillantes (mag <= 6 : 11 000, 88 Ko) pour garder les constellations, si Alex choisit le monde guidé ;
+  poussière devant les étoiles ; statistique des amas et des pouponnières ; vitesse de la carte (10 milliards d'instructions en
+  1024 x 512) ; rendu RAVE (ciel, halos ; étoiles : à mesurer).

@@ -1,5 +1,6 @@
 /* Laboratoire du traducteur x86-64 de Ptolemy-Ports (PP), sans Mac OS ni Mac (25 déc. 2026, demandes 2 et 4 à PP).
-   1. lswi et stswi sur une page que rien d'autre n'a touchée, puis la même après un lwz : Outils/pp_lswi.diff.
+   1. lswi et stswi sur une page que rien d'autre n'a touchée, puis la même après un lwz (corrigé par PP dans la p5 ;
+      ma correction, fausse après une faute de page, est retirée : leur essai est ports/lab/lswi-test.c).
    2. sc et twi 31 (les appels de Classic au noyau) : l'aller-retour vers le vecteur et rfi.
    Depuis un clone de PP (rien n'est installé) :
    gcc -std=gnu11 -O2 -w -DPP_G4 -include ports/compat/pp_compat.h -Iports/compat -iquote include -iquote epicycle -iquote src \
