@@ -230,7 +230,15 @@ struct Eval {
     float fondu;            // 0.16 : 1 - part de ses halos et aigrettes effacée (tout près, à la fin)
 };
 
-static Eval evaluer(Etoile e, constant Uniformes& u) {
+// r36 (Alex) : la poussière d'une nébuleuse éteint les étoiles qui sont derrière elle (part laissée ; q : pixels, d : pc ; voir Gaz.image) ;
+// un voile léger ne les cache pas, un nuage sombre les cache presque toutes
+static float passe(float2 q, float d, texture2d<float> neb, constant Uniformes& u) {
+    constexpr sampler bil(filter::linear, address::clamp_to_edge);
+    float f = clamp((d - u.haut.w) * u.avant.w, 0.0f, 1.0f);
+    return f > 0.0f ? 1.0f - 0.92f * f * smoothstep(0.3f, 0.9f, neb.sample(bil, q / u.p0.xy, level(0.0f)).a) : 1.0f;
+}
+
+static Eval evaluer(Etoile e, constant Uniformes& u, texture2d<float> neb) {
     Eval r;
     r.visible = false; r.brillante = false; r.diffus = false;
     r.q0 = 0.0f; r.q1 = 0.0f; r.flux = 0.0f; r.mapp = 99.0f; r.var0 = 1.0f; r.va = 0.0f; r.vb = 0.0f;
@@ -266,6 +274,7 @@ static Eval evaluer(Etoile e, constant Uniformes& u) {
     float dist = max(length(v1), 1e-6f);
     r.dist = dist;
     float flux0 = exp2(-1.3287712f * M) * (100.0f / (dist * dist));      // 10^(-0,4 M) × (10 pc / d)²
+    if (!visee) flux0 *= passe(r.q1, dist, neb, u);
     r.mapp = -2.5f * log10(max(flux0, 1e-30f));
     float flux = flux0 * u.p0.w * (r.diffus ? u.p2.z : 1.0f);
     // contraste : au-delà de l'éclat d'une étoile « à peine visible », les étoiles brillantes sont renforcées
@@ -507,7 +516,8 @@ kernel void trier(uint i [[thread_position_in_grid]],
                   const device uint2* sel [[buffer(9)]],
                   const device Etoile* comp [[buffer(10)]],
                   const device uchar* rayons [[buffer(11)]],
-                  const device ushort* tables [[buffer(12)]]) {
+                  const device ushort* tables [[buffer(12)]],
+                  texture2d<float> neb [[texture(0)]]) {
     Etoile e;                                                // par défaut : sur la caméra, donc écartée aussitôt
     e.p = packed_float3(u.pos.x, u.pos.y, u.pos.z); e.k = 0u;
     bool existe = false;
@@ -545,7 +555,7 @@ kernel void trier(uint i [[thread_position_in_grid]],
         float M = float(e.k & 0xFFFFu) * 0.001f - 20.0f;
         if (dot(dp, dp) < u.p10.w * u.p10.w && fabs(M - u.p11.x) < u.p11.y) existe = false;
     }
-    Eval v = evaluer(e, u);                                  // (tous les fils jusqu'ici : groupes SIMD complets)
+    Eval v = evaluer(e, u, neb);                                  // (tous les fils jusqu'ici : groupes SIMD complets)
     v.visible = v.visible && existe;
     bool faible = v.visible && !v.brillante, forte = v.visible && v.brillante;
 #if SANS_SIMD
@@ -613,9 +623,9 @@ static Tache vide() {
 vertex Tache vsEtoile(uint vid [[vertex_id]], uint iid [[instance_id]],
                       constant Uniformes& u [[buffer(1)]],
                       constant float4* lut [[buffer(2)]],
-                      const device Etoile* liste [[buffer(3)]]) {
+                      const device Etoile* liste [[buffer(3)]], texture2d<float> neb [[texture(0)]]) {
     if (iid >= u.n0.y) return vide();
-    Eval v = evaluer(liste[iid], u);
+    Eval v = evaluer(liste[iid], u, neb);
     if (!v.visible) return vide();
     float s = u.p1.x * 0.2f;                                   // on dessine jusqu'au 1/5 du seuil visible
     float r = 3.0f * sqrt(v.var0);
@@ -685,10 +695,10 @@ vertex Tache vsEtoile(uint vid [[vertex_id]], uint iid [[instance_id]],
 vertex Tache vsAigrette(uint vid [[vertex_id]], uint iid [[instance_id]],
                         constant Uniformes& u [[buffer(1)]],
                         constant float4* lut [[buffer(2)]],
-                        const device Etoile* liste [[buffer(3)]]) {
+                        const device Etoile* liste [[buffer(3)]], texture2d<float> neb [[texture(0)]]) {
     uint j = iid / 8u, k = iid % 8u;
     if (j >= MAX_AIGRETTES) return vide();
-    Eval v = evaluer(liste[j], u);
+    Eval v = evaluer(liste[j], u, neb);
     if (!v.visible || v.diffus) return vide();
     if (v.visee && k >= 2u) return vide();                     // 0.20 : étoile principale : Roman dans la passe finale
     float exces = u.p5.z - v.mapp;                             // magnitudes au-delà du seuil d'apparition
@@ -797,12 +807,12 @@ struct Reflet {
 vertex Reflet vsReflet(uint vid [[vertex_id]], uint iid [[instance_id]],
                        constant Uniformes& u [[buffer(1)]],
                        constant float4* lut [[buffer(2)]],
-                       const device Etoile* liste [[buffer(3)]]) {
+                       const device Etoile* liste [[buffer(3)]], texture2d<float> neb [[texture(0)]]) {
     Reflet o;
     o.position = float4(2.0f, 2.0f, 0.0f, 1.0f); o.centre = 0.0f; o.rayon = 1.0f; o.e = 0.0f;
     uint j = iid / 6u, k = iid % 6u;
     if (j >= MAX_REFLETS) return o;
-    Eval v = evaluer(liste[j], u);
+    Eval v = evaluer(liste[j], u, neb);
     if (!v.visible || v.diffus) return o;
     float2 C = float2(u.p0.x, u.p0.y) * 0.5f;
     float2 rel = (v.q1 - C) / C;                               // -1..1 dans l'image
@@ -833,7 +843,7 @@ fragment float4 fsReflet(Reflet r [[stage_in]]) {
 vertex Tache vsLueur(uint vid [[vertex_id]], uint iid [[instance_id]],
                      constant Uniformes& u [[buffer(1)]],
                      constant float4* lut [[buffer(2)]],
-                     const device Lueur* lu [[buffer(3)]]) {
+                     const device Lueur* lu [[buffer(3)]], texture2d<float> neb [[texture(0)]]) {
     Lueur L = lu[iid];
     float3 v1 = L.c.xyz - u.pos.xyz, v0 = L.c.xyz - u.posAv.xyz;
     float3 c1 = float3(dot(v1, u.droite.xyz), dot(v1, u.haut.xyz), dot(v1, u.avant.xyz));
@@ -842,7 +852,7 @@ vertex Tache vsLueur(uint vid [[vertex_id]], uint iid [[instance_id]],
     float W = u.p0.x, H = u.p0.y, f = u.p0.z;
     float2 q1 = float2(W * 0.5f + f * c1.x / c1.z, H * 0.5f - f * c1.y / c1.z);
     float2 q0 = float2(W * 0.5f + f * c0.x / c0.z, H * 0.5f - f * c0.y / c0.z);
-    float flux = min(L.l.x * (100.0f / max(dot(v1, v1), 1e-6f)) * u.p0.w, 3.0e4f);
+    float flux = min(L.l.x * (100.0f / max(dot(v1, v1), 1e-6f)) * u.p0.w, 3.0e4f) * passe(q1, length(v1), neb, u);
     float sp = f * L.c.w / c1.z;                              // dispersion à l'écran (px)
     float var = u.p1.y + sp * sp;
     float s = 0.001f * u.p1.x;                                // on dessine jusqu'au millième du seuil
@@ -1064,7 +1074,7 @@ fragment float4 fsDisque(Ecran s [[stage_in]],
 vertex Tache vsGalaxie(uint vid [[vertex_id]], uint iid [[instance_id]],
                        const device Galaxie* ga [[buffer(0)]],
                        constant Uniformes& u [[buffer(1)]],
-                       constant float4* lut [[buffer(2)]]) {
+                       constant float4* lut [[buffer(2)]], texture2d<float> neb [[texture(0)]]) {
     Galaxie g = ga[iid];
     float3 n = float3(g.n);
     float3 c1 = float3(dot(n, u.droite.xyz), dot(n, u.haut.xyz), dot(n, u.avant.xyz));
@@ -1083,7 +1093,7 @@ vertex Tache vsGalaxie(uint vid [[vertex_id]], uint iid [[instance_id]],
     float s12 = ja.x * ja.y + jb.x * jb.y;
     float s22 = ja.y * ja.y + jb.y * jb.y + u.p1.y;
     float det = s11 * s22 - s12 * s12;
-    float flux = min(g.f * u.p0.w * u.p2.z, 3.0e4f);
+    float flux = min(g.f * u.p0.w * u.p2.z, 3.0e4f) * passe(q1, 1e9f, neb, u);
     if (flux < 2e-4f * u.p1.x) return vide();
     Tache t;
     t.position = coin(vid, q0, q1 - q0, min(3.5f * sqrt(max(s11, s22)), u.p3.z), W, H);
@@ -1125,8 +1135,8 @@ vertex GazE vsGaz(uint vid [[vertex_id]], uint iid [[instance_id]],
 }
 fragment float4 fsGaz(GazE g [[stage_in]], texture2d<float> gaz [[texture(0)]]) {
     constexpr sampler s(filter::linear, mip_filter::linear, address::clamp_to_edge);
-    float d = mix(gaz.sample(s, g.uv.xy).r, gaz.sample(s, g.uv.xy, level(4.0f)).r, g.uv.z);
-    return g.couleur * float4(float3(d * d), d);
+    float d = mix(gaz.sample(s, g.uv.xy).r, gaz.sample(s, g.uv.xy, level(4.0f)).r, g.uv.z);       // la racine de la lumière
+    return float4(g.couleur.rgb * (d * d), g.couleur.a < 0.0f ? 1.0f - exp(g.couleur.a * d) : g.couleur.a * d);      // opacité négative : de la poussière, une épaisseur (r36)
 }
 
 struct Nebuleuse {

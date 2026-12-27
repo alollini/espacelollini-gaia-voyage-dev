@@ -183,6 +183,15 @@ struct Eval {
     float dist, taille, Rd, creux, fondu;
 };
 
+// r36 (Alex) : la poussière d'une nébuleuse éteint les étoiles qui sont derrière elle (part laissée ; q : pixels, d : pc ; voir gaz_image) ;
+// un voile léger ne les cache pas, un nuage sombre les cache presque toutes
+#ifdef A_LUT
+float passe(float2 q, float d, Uniformes u) {
+    float f = clamp((d - u.haut.w) * u.avant.w, 0.0f, 1.0f);
+    return f > 0.0f ? 1.0f - 0.92f * f * doux((lire_voile(q / u.p0.xy) - 0.3f) / 0.6f) : 1.0f;
+}
+#endif
+
 Eval evaluer(Etoile e, Uniformes u) {
     Eval r;
     r.visible = false; r.brillante = false; r.diffus = false;
@@ -215,6 +224,9 @@ Eval evaluer(Etoile e, Uniformes u) {
     float dist = max(length(v1), 1e-6f);
     r.dist = dist;
     float flux0 = exp2(-1.3287712f * M) * (100.0f / (dist * dist));
+#ifdef A_LUT
+    if (!visee) flux0 *= passe(r.q1, dist, u);
+#endif
     r.mapp = -2.5f * log10f_(max(flux0, 1e-30f));
     float flux = flux0 * u.p0.w * (r.diffus ? u.p2.z : 1.0f);
     float fs = u.p1.x * 2.0f * PI * u.p1.y;
@@ -696,7 +708,7 @@ Tache vs_lueur(uint vid, uint iid, Uniformes u) {
     float W = u.p0.x, H = u.p0.y, f = u.p0.z;
     float2 q1 = float2(W * 0.5f + f * c1.x / c1.z, H * 0.5f - f * c1.y / c1.z);
     float2 q0 = float2(W * 0.5f + f * c0.x / c0.z, H * 0.5f - f * c0.y / c0.z);
-    float flux = min(L.l.x * (100.0f / max(dot(v1, v1), 1e-6f)) * u.p0.w, 3.0e4f);
+    float flux = min(L.l.x * (100.0f / max(dot(v1, v1), 1e-6f)) * u.p0.w, 3.0e4f) * passe(q1, length(v1), u);
     float sp = f * L.c.w / c1.z;
     float var = u.p1.y + sp * sp;
     float s = 0.001f * u.p1.x;
@@ -886,7 +898,7 @@ Tache vs_galaxie(uint vid, uint iid, Uniformes u) {
     float s12 = ja.x * ja.y + jb.x * jb.y;
     float s22 = ja.y * ja.y + jb.y * jb.y + u.p1.y;
     float det = s11 * s22 - s12 * s12;
-    float flux = min(g.f * u.p0.w * u.p2.z, 3.0e4f);
+    float flux = min(g.f * u.p0.w * u.p2.z, 3.0e4f) * passe(q1, 1e9f, u);
     if (flux < 2e-4f * u.p1.x) return vide();
     Tache t;
     t.position = coin(vid, q0, q1 - q0, min(3.5f * sqrt(max(s11, s22)), u.p3.z), W, H);
@@ -993,7 +1005,10 @@ Gaze vs_gaz(uint vid, uint iid, Uniformes u) {
 }
 #endif
 #ifdef ETAPE_FS_GAZ
-float4 fs_gaz(float3 uv, float4 couleur) { float d = echant_gaz(uv); return couleur * float4(V3(d * d), d); }      // la texture garde la racine de la lumiere
+float4 fs_gaz(float3 uv, float4 couleur) {                         // la texture garde la racine de la lumiere ; opacite negative : de la poussiere, une epaisseur (r36)
+    float d = echant_gaz(uv);
+    return float4(couleur.rgb * (d * d), couleur.a < 0.0f ? 1.0f - exp(couleur.a * d) : couleur.a * d);
+}
 #endif
 
 // ------------------------------------------------------------------ trou noir (lentille) : uniformes seuls

@@ -59,5 +59,7 @@ CODES DE SORTIE
 CRÉDITS
   Données : ESA/Gaia/DPAC (Gaia DR4), Planck et autres (voir LISEZMOI.txt du projet). Logo de l'ESA : images
   Marque/logo1.png et logo2.png (droits d'Espace Lollini, éditeur philatélique officiel de l'ESA).
+  Nébuleuse du Crabe : d'après une image de Hubble, NASA, ESA and Allison Loll/Jeff Hester (Arizona State University),
+  Davide De Martin (ESA/Hubble), CC BY 4.0, transformée.
   Police Inter (Rasmus Andersson, licence SIL OFL 1.1 : polices/OFL.txt). sokol_gfx (Andre Weissflog, licence
   zlib), stb_image et stb_truetype (Sean Barrett, domaine public / MIT).

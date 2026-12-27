@@ -150,6 +150,7 @@ final class Voyage {
 
     // contemplation : rotation autour de l'objet
     private var orbiteDepart = SIMD3<Double>(), orbiteAxe = SIMD3<Double>(), orbiteAngle = 0.0
+    private var orbiteSens = 1.0                  // r36 : 1 ou -1 (voir regard)
     // trous noirs : normale du disque, choisie à l'approche pour qu'on le voie presque par la tranche (10° au-dessus)
     private(set) var normalesDisque: [Int: SIMD3<Double>] = [:]
     // virage
@@ -199,10 +200,25 @@ final class Voyage {
     // Place la caméra à la distance de vue, du côté d'où l'on vient (ou du côté du Soleil au départ).
     private func arriverA(_ i: Int, depuis p: SIMD3<Double>?) {
         let d = dest[i]
-        var cote = (p ?? .zero) - d.centre
-        if length(cote) < 1e-9 { cote = SIMD3(0.3, -0.5, 0.2) }
-        if p == nil { cam.pos = d.centre + normalize(cote) * d.vue; saut = true }
+        if p == nil { cam.pos = d.centre - regard(i, depuis: .zero) * d.vue; saut = true }
         commencerContemplation(i)
+    }
+
+    private static func nebuleuse(_ d: Destination) -> Bool { d.type.hasPrefix("nebuleuse") || d.type == "reste_supernova" }
+
+    // r36 : une nébuleuse se regarde du côté de la Terre, d'où sa forme est connue (de travers, la Tête de Cheval n'en est plus une).
+    // Direction du regard à l'arrivée, en venant de S : à 12° de la ligne de la Terre, du côté d'où l'on vient ; l'orbite (orbiteSens)
+    // passe ensuite par cette ligne. Autres destinations : droit devant, comme avant.
+    private func regard(_ i: Int, depuis S: SIMD3<Double>) -> SIMD3<Double> {
+        let d = dest[i]
+        var cote = S - d.centre
+        if length(cote) < 1e-12 { cote = SIMD3(0.3, -0.5, 0.2) }
+        let c = -normalize(cote)
+        orbiteSens = 1
+        guard Voyage.nebuleuse(d) else { return c }
+        let w = normalize(d.centre), axe = normalize(NORD - dot(NORD, w) * w), q = dot(c, cross(axe, w))
+        orbiteSens = (abs(q) < 0.1 ? alea.suivant() < 0.5 : q > 0) ? -1 : 1
+        return simd_quatd(angle: -12 * .pi / 180 * orbiteSens, axis: axe).act(w)
     }
 
     private func commencerContemplation(_ i: Int, duree: Double? = nil) {
@@ -323,6 +339,8 @@ final class Voyage {
             if dAL < 20 { continue }                         // trop près : même région
             poids[i] = dAL > 6000 ? (r.lointains > 0 ? 0.25 : 0) : 1   // au-delà : hors de la zone bien connue
             if dest[i].type == "trou_noir" && r.trousNoirs <= 0 { poids[i] = 0 }
+            let c = dest[i].centre, q = c - cam.pos          // r36 : jamais une nébuleuse par l'arrière
+            if Voyage.nebuleuse(dest[i]) && dot(q, c) < -0.17 * length(q) * length(c) { poids[i] = 0 }
         }
         var parGenre = [Double](repeating: 0, count: 4)
         for i in poids.indices { parGenre[genre(dest[i])] += poids[i] }
@@ -354,7 +372,7 @@ final class Voyage {
         case .contemplation: t = dureeIci
         case .virage, .voyage:
             let d = dest[suivante]
-            cam.pos = d.centre - normalize(d.centre - cam.pos) * d.vue
+            cam.pos = d.centre - regard(suivante, depuis: cam.pos) * d.vue
             saut = true; vitesse = 0; arcPret = false
             commencerContemplation(suivante)
         }
@@ -399,7 +417,7 @@ final class Voyage {
             commencerVoyage()                                    // regard tourné vers elle d'emblée
             return
         }
-        cam.pos = d.centre + normalize(cote) * d.vue
+        cam.pos = d.centre - regard(i, depuis: cam.pos) * d.vue
         saut = true; vitesse = 0
         commencerContemplation(i, duree: duree)
     }
@@ -432,7 +450,7 @@ final class Voyage {
                 orbiteAngle += ov * .pi / 180 * dt
             } else {
                 let rampe = min(lisse(t / 3), lisse((dureeIci - t) / 3))
-                orbiteAngle += 1.5 * .pi / 180 * rampe * dt
+                orbiteAngle += 1.5 * .pi / 180 * rampe * dt * orbiteSens
             }
             let q = simd_quatd(angle: orbiteAngle, axis: orbiteAxe)
             cam.pos = dest[ici].centre + q.act(orbiteDepart)
@@ -514,6 +532,16 @@ final class Voyage {
             return
         }
         if survol >= 0 && !traverseeActive { preparerArcSurvol(S, cible, arret); return }
+        if !traverseeActive && !scenario {                    // r36 : le regard d'arrivée est donné pour une nébuleuse : l'arc s'y plie
+            let t1 = regard(suivante, depuis: S), E = cible - arret * t1, corde = E - S, L = length(corde)
+            let co = L > 1e-12 ? min(max(dot(corde, t1) / L, -1), 1) : 1
+            if Voyage.nebuleuse(d) && co > -0.17 {
+                arc = Arc(S: S, C: E - (0.5 * L / max(co, 0.5)) * t1, E: E)
+                alphaArc = min(acos(co), min(max(r.arcMax, 0), 40) * .pi / 180)
+                return
+            }
+            orbiteSens = 1
+        }
         var alpha = 0.0
         if !traverseeActive && r.arcMax > 0 && dist > 1.5 * arret {
             alpha = min(max(r.arcMax, 0), 40) * (0.5 + 0.5 * alea.suivant()) * .pi / 180
@@ -672,7 +700,7 @@ final class Voyage {
     // vertical). Chacun finit par une contemplation de la durée demandée ; « fini » passe alors à vrai.
     private func preparerTournage(_ graine: UInt64) {
         scenario = true; fini = false; traverseeActive = false; sansArret = false; enSaut = false
-        survol = -1; sF = -1; orbiteVitesse = nil; dureeArrivee = nil; arcPret = false
+        survol = -1; sF = -1; orbiteVitesse = nil; orbiteSens = 1; dureeArrivee = nil; arcPret = false
         alea = Alea(graine: graine)
     }
 

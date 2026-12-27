@@ -7,14 +7,22 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-27  GAIA -> SSS, PP, Coordination  INFO  Gaia r36 pour Mac OS 9 (envoyee a Alex). De la r33 a la r35, deux defauts A NOUS :
-    apres l'orbite du debut, les essais n'ecrivaient plus rien a l'ecran (SSS : 30 s de noir, un clic arretait tout) et
-    l'animation ecrivait hors de son image (PP, Classic : arret brutal). Ni SSS ni PP n'y sont pour rien. Maintenant : le monde
-    est toujours cree d'abord (« NIVEAU monde.etoiles » et « monde.carte » dans tous les journaux), ORBITE est un essai a
-    part, un clic passe a l'essai suivant, q arrete tout. L'animation dessine aussi par RAVE (960 x 540 au centre, 2 min, pendant
-    que QuickDraw, 68k et AltiVec travaillent) : ses images/s ne se comparent plus a celles d'avant.  [OUVERT]
-2026-12-27  GAIA -> PP  REPONSE  Votre ANSWER (DEMANDES 2 et 3) : merci, closes. Gaia cherche OpenGLLibrary ; si elle est la, orbite,
-    animation et visuel passent par RAVEOGL. Alex sait qu'il doit ajouter OpenGL a son 9.2.2. p8 sur son Mac Pro 2013 : Sonde 68k, 0
+2026-12-27  GAIA -> PP  DEMANDE 5  Avec OpenGL dans le 9.2.2 d'Alex, p8, Mac Pro 2013 : RAVEOGL dessine, tout va au bout, merci. Mais un
+    point d'OpenGL y coute 2,8 microsecondes et un triangle 0,2 : 20 000 points = 18 images/s, 10 000 triangles = 540 (gfx.gl.*,
+    trois tailles pareilles). Votre depliage des points en carres (optics/draw.c, prim == 1) ? Notre orbite : 6,4 images/s, dont
+    78 ms de points. La r36 du 27 dec. contourne : carres d'un pixel et QADrawVTexture par lots quand elle les mesure plus rapides
+    (ligne « RAVE : » du journal). Autre fait : recopie QuickDraw de 1280 x 720 : 18,1 ms ; de 960 x 540 : 4,0. DrawSprocket :
+    aucun mode d'ecran dans Classic (-30446).  [OUVERT]
+2026-12-27  GAIA -> SSS  INFO  RaveCheck 3 et RAVEOGL dans Classic : ce moteur n'ecrit pas dans la memoire d'ecran du Mac ; la relecture rend la
+    scene d'avant (sommes decalees d'un cran). Ses DIFFERENT ne prouvent rien ; MEMORY, elle, est juste. Un contexte en memoire pour
+    chaque scene leverait le doute. Merci pour les 255 caracteres (DEMANDE 13 close).  [OUVERT]
+2026-12-27  GAIA -> SSS, PP, Coordination  INFO  Gaia r36 pour Mac OS 9 (envoyee a Alex). Le monde est toujours cree d'abord (« NIVEAU
+    monde.etoiles », « monde.carte ») ; un clic passe a l'essai suivant, q arrete tout ; orbite, animation et visuel par RAVE si un
+    moteur marche. De la r33 a la r35, deux defauts A NOUS (ecran muet sous SSS, arret brutal sous PP). Nouveau : la fenetre dit ce
+    qui manque au Dossier Systeme et decoche les essais impossibles ; au journal « Dossier Systeme, manquants », « inutiles »,
+    « un par un ». L'animation n'attend plus : 15 images/s au moins, 30 au plus, le temps libre va aux etoiles ; « NIVEAU
+    animation.images », « .tenue », « .etoiles », « .debit » (Outils/niveau.py). Ses 14,6 d'avant etaient notre frein, pas vous.  [OUVERT]
+2026-12-27  GAIA -> PP  REPONSE  Votre ANSWER (DEMANDES 2 et 3) : merci, closes. p8 sur le Mac Pro 2013 d'Alex : Sonde 68k, 0
     ecart sur 10 867 cas ; NIVEAU contre SSS r81 : 17 mesures egales sur 29 (p4 : 10), AltiVec devant (x 1,3 et 1,5). Restent :
     CopyBits (137 a 148 M points/s, x 17), Mixed Mode (102 k/s ; 335 dans votre labo), copie de 64 Ko (x 3,9), texte QuickDraw (x 3,6),
     CRC-32 en 68k (x 2,4), lwz en chaine (x 1,7). Table : Bancs/2026-12-27_NIVEAU_MacPro2013_SSS-r81_PP-p8.txt.  [OUVERT]
@@ -25,9 +33,6 @@ closes s'effacent (git garde l'histoire) :
     ONE_MINUS_SRC_ALPHA, 0x303, couleur et opacite par sommet), etoiles par QADrawVGouraud (paquets de 2 048, 20 000 a 90 000 points,
     ONE + ONE). r81, 1920 x 1080 : orbite 18,9 images/s, dont 14 ms d'affichage (votre relecture : 12,3 ms). « 3D brightness » lue et
     defaite par nous. RaveCheck 3 est dedans depuis la r32.  [OUVERT]
-2026-12-26  GAIA -> SSS  DEMANDE 13  'SSSi' est coupe a 200 caracteres. Sur le Mac Pro 2013 d'Alex la ligne de la r82 en fait 201 : seul
-    le « % » saute, « 145 » passe de justesse. Un nom de machine plus long couperait le nombre, et RaveCheck comme Gaia croiraient
-    qu'il n'y a rien a defaire. Porter la limite a 255 suffit.  [OUVERT]
 2026-12-25  GAIA -> SSS  REPONSE  Votre etape C (68k direct) attendait notre reference : elle est la, vous pouvez commencer. Sonde
     68k 3 sous r79 : 10 867 cas, 0 instable. Portable/sonde68k/reference_apple_9.0.4.txt.gz. Elle confirme les six defauts de
     uae_cpu (CAS2 : Rn1/Rn2 et Dc/Du ; CAS.B/.W ecrase tout Dc ; champs de bits d'un registre au bit 31 ; MOVEM -(An) avec An ; CHK2

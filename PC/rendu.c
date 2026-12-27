@@ -71,14 +71,20 @@ static const DProg PROGS[N_PROG] = {
     [P_TRIER] = { "trier", 0, 0, "TRIER", { U35(C_) },
         { { C_, R_ARGS, 1, 0, 0 }, { C_, R_ACC, 1, 1, 1 }, { C_, R_CAT, 0, 2, 2 }, { C_, R_LUT, 0, 3, 3 },
           { C_, R_FEUILLES, 0, 5, 5 }, { C_, R_SEL, 0, 6, 6 }, { C_, R_COMP, 0, 7, 7 }, { C_, R_RAYONS, 0, 8, 8 },
-          { C_, R_TABLES, 0, 9, 9 }, { C_, R_BRILL, 1, 10, 3 }, { C_, R_AIGR, 1, 11, 4 }, { C_, R_REFL, 1, 12, 5 } } },
+          { C_, R_TABLES, 0, 9, 9 }, { C_, R_BRILL, 1, 10, 3 }, { C_, R_AIGR, 1, 11, 4 }, { C_, R_REFL, 1, 12, 5 } },
+        { { C_, X_NEB, 16, 0, "t_voile", 0 } }, { { C_, E_LIN, 0 } } },
     [P_CHAUD] = { "point_chaud", 0, 0, "POINT_CHAUD", { { C_, "UF", 47, 0 } }, { { C_, R_PARTS, 1, 2, 6 } } },
     [P_CHAUD_TOTAL] = { "point_chaud_total", 0, 0, "POINT_CHAUD_TOTAL", { { C_, "UF", 47, 0 } }, { { C_, R_PARTS, 1, 2, 6 } } },
-    [P_GAL] = { "galaxies", "VS_GALAXIE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_GAL, 0, 13, 13 } } },
-    [P_LUEUR] = { "lueurs", "VS_LUEUR", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_LUEURS, 0, 13, 13 } } },
-    [P_ETOILE] = { "etoiles", "VS_ETOILE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_BRILL, 0, 13, 13 } } },
-    [P_AIGR] = { "aigrettes", "VS_AIGRETTE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_AIGR, 0, 13, 13 } } },
-    [P_REFL] = { "reflets", "VS_REFLET", "FS_REFLET", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_REFL, 0, 13, 13 } } },
+    [P_GAL] = { "galaxies", "VS_GALAXIE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_GAL, 0, 13, 13 } },
+        { { V_, X_NEB, 16, 0, "t_voile", 0 } }, { { V_, E_LIN, 0 } } },
+    [P_LUEUR] = { "lueurs", "VS_LUEUR", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_LUEURS, 0, 13, 13 } },
+        { { V_, X_NEB, 16, 0, "t_voile", 0 } }, { { V_, E_LIN, 0 } } },
+    [P_ETOILE] = { "etoiles", "VS_ETOILE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_BRILL, 0, 13, 13 } },
+        { { V_, X_NEB, 16, 0, "t_voile", 0 } }, { { V_, E_LIN, 0 } } },
+    [P_AIGR] = { "aigrettes", "VS_AIGRETTE", "FS_TACHE", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_AIGR, 0, 13, 13 } },
+        { { V_, X_NEB, 16, 0, "t_voile", 0 } }, { { V_, E_LIN, 0 } } },
+    [P_REFL] = { "reflets", "VS_REFLET", "FS_REFLET", 0, { U35(V_) }, { { V_, R_LUT, 0, 3, 3 }, { V_, R_REFL, 0, 13, 13 } },
+        { { V_, X_NEB, 16, 0, "t_voile", 0 } }, { { V_, E_LIN, 0 } } },
     [P_DISQUE] = { "disque", "VS_DISQUE", "FS_DISQUE", 0,
         { U35(V_), { V_, "DQ", 9, 1 }, U35(F_), { F_, "DQ", 9, 1 } } },
     [P_GAZ] = { "gaz", "VS_GAZ", "FS_GAZ", 0, { U35(V_) }, { { V_, R_GAZ, 0, 13, 13 } },
@@ -1625,6 +1631,29 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
         }
     }
 
+    /* ---------- le gaz des nébuleuses (r34), du fond vers l'avant ; r36 : avant les étoiles, que sa poussière éteint (passe, commun.inc) */
+    int gaz = S.avecGaz && r->nebuleusesGaz > 0 && r->nebuleuses > 0 && q->nebLignes > 0, avecNebuleuses = 0;
+    if (gaz) {
+        double devant[2];
+        int n = gaz_image(&S.gaz, &cam, W, H, focale, r->nebuleuses / 12 * pow(1.25, S.niveau - 6), fmin(1, q->nebPas / 128), S.gazCalques, S.gazCPU, GAZ_MAX, devant);
+        if (n > 0) {
+            u.haut.w = (float)devant[0]; u.avant.w = (float)devant[1];
+            sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.gazCPU, (size_t)n * GAZ_F * 4 }, .dst.buffer = S.tampon[R_GAZ] });
+            sg_pass pn;
+            memset(&pn, 0, sizeof pn);
+            pn.action.colors[0].load_action = SG_LOADACTION_CLEAR;
+            pn.attachments.colors[0] = S.caNeb;
+            pn.label = "gaz";
+            sg_begin_pass(&pn);
+            sg_apply_pipeline(S.pip[P_GAZ]);
+            lier_appliquer(P_GAZ);
+            appliquer(0, &u, sizeof u);
+            sg_draw(0, 4, n);
+            sg_end_pass();
+            avecNebuleuses = 1;
+        }
+    }
+
     /* ---------- calcul : étoiles faibles à zéro, compteurs à zéro, complément procédural, tri des étoiles */
     if (nSel > 0) sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.selCPU, (size_t)nSel * 8 }, .dst.buffer = S.tampon[R_SEL] });
     else sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.selCPU, 8 }, .dst.buffer = S.tampon[R_SEL] });
@@ -1710,24 +1739,8 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     }
     sg_end_pass();
 
-    /* ---------- passe 1 bis : nébuleuses, à demi-résolution */
-    int avecNebuleuses = 0;
-    if (S.avecGaz && r->nebuleusesGaz > 0 && r->nebuleuses > 0 && q->nebLignes > 0) {          /* r34 : le gaz, du fond vers l'avant */
-        int n = gaz_image(&S.gaz, &cam, W, H, focale, r->nebuleuses / 12 * pow(1.25, S.niveau - 6), fmin(1, q->nebPas / 128), S.gazCalques, S.gazCPU, GAZ_MAX);
-        if (n > 0) {
-            sg_write_buffer_transient(&(sg_write_buffer_desc){ .src.data = { S.gazCPU, (size_t)n * GAZ_F * 4 }, .dst.buffer = S.tampon[R_GAZ] });
-            sg_pass pn = pass;
-            pn.attachments.colors[0] = S.caNeb;
-            pn.label = "gaz";
-            sg_begin_pass(&pn);
-            sg_apply_pipeline(S.pip[P_GAZ]);
-            lier_appliquer(P_GAZ);
-            appliquer(0, &u, sizeof u);
-            sg_draw(0, 4, n);
-            sg_end_pass();
-            avecNebuleuses = 1;
-        }
-    } else if (S.avecNebs && r->nebuleuses > 0 && q->nebLignes > 0) {
+    /* ---------- passe 1 bis : nébuleuses calculées en volume (nebuleuses_gaz = 0), à demi-résolution */
+    if (!gaz && S.avecNebs && r->nebuleuses > 0 && q->nebLignes > 0) {
         double tx = W * 0.5 / focale, ty = H * 0.5 / focale;
         for (int i = 0; i < S.nebs.n; i++) {
             Nebuleuse *nb = &S.nebs.l[i];

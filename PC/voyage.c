@@ -87,6 +87,22 @@ static void viser(Voyage *v, V3 p) {
 
 static V3 cote_par_defaut(V3 c) { return v3_len(c) < 1e-12 ? v3(0.3, -0.5, 0.2) : c; }
 
+static int nebuleuse(const Destination *d) { return strncmp(d->type, "nebuleuse", 9) == 0 || est(d, "reste_supernova"); }
+
+/* r36 : une nébuleuse se regarde du côté de la Terre, d'où sa forme est connue (de travers, la Tête de Cheval n'en est plus une). Direction du
+   regard à l'arrivée, en venant de S : à 12° de la ligne de la Terre, du côté d'où l'on vient ; l'orbite (orbiteSens) passe ensuite par
+   cette ligne. Autres destinations : droit devant, comme avant. */
+static V3 regard(Voyage *v, int i, V3 S) {
+    const Destination *d = &v->dest[i];
+    V3 c = v3_norm(v3_mul(cote_par_defaut(v3_sub(S, d->centre)), -1));
+    v->orbiteSens = 1;
+    if (!nebuleuse(d)) return c;
+    V3 w = v3_norm(d->centre), axe = v3_norm(v3_sub(NORD, v3_mul(w, v3_dot(NORD, w))));
+    double q = v3_dot(c, v3_cross(axe, w));
+    v->orbiteSens = (fabs(q) < 0.1 ? alea01() < 0.5 : q > 0) ? -1 : 1;
+    return v3_tourner(w, axe, -12 * M_PI / 180 * v->orbiteSens);
+}
+
 V3 voyage_normale_disque(Voyage *v, int i) {
     if (v->aNormale[i]) return v->normales[i];
     V3 o = v3_norm(cote_par_defaut(v3_sub(v->cam.pos, v->dest[i].centre)));
@@ -173,6 +189,8 @@ static int choisir_suivante(Voyage *v) {
         if (dAL < 20) continue;                                         /* trop près : même région */
         poids[i] = dAL > 6000 ? (v->r.lointains > 0 ? 0.25 : 0) : 1;
         if (est(&v->dest[i], "trou_noir") && v->r.trousNoirs <= 0) poids[i] = 0;
+        V3 c = v->dest[i].centre, q = v3_sub(c, v->cam.pos);                /* r36 : jamais une nébuleuse par l'arrière */
+        if (nebuleuse(&v->dest[i]) && v3_dot(q, c) < -0.17 * v3_len(q) * v3_len(c)) poids[i] = 0;
     }
     for (int i = 0; i < n; i++) parGenre[genre(&v->dest[i])] += poids[i];
     double q[4] = { v->r.poidsEtoiles, v->r.poidsCielProfond, v->r.poidsTrousNoirs, v->r.poidsSystemes };
@@ -230,6 +248,16 @@ static void preparer_arc(Voyage *v) {
         arc_creer(&v->arc, S, v3_add(S, v3_mul(u, 0.5e-12)), v3_add(S, v3_mul(u, 1e-12)));
         v->alphaArc = 0; v->arretVoyage = arret; v->arcPret = 1;
         return;
+    }
+    if (!v->traverseeActive) {                /* r36 : le regard d'arrivée est donné pour une nébuleuse : l'arc s'y plie */
+        V3 t1 = regard(v, v->suivante, S), E = v3_sub(cible, v3_mul(t1, arret)), corde = v3_sub(E, S);
+        double L = v3_len(corde), co = L > 1e-12 ? borne(v3_dot(corde, t1) / L, -1, 1) : 1;
+        if (nebuleuse(d) && co > -0.17) {
+            arc_creer(&v->arc, S, v3_sub(E, v3_mul(t1, 0.5 * L / fmax(co, 0.5))), E);
+            v->alphaArc = fmin(acos(co), borne(v->r.arcMax, 0, 40) * M_PI / 180); v->arretVoyage = arret; v->arcPret = 1;
+            return;
+        }
+        v->orbiteSens = 1;
     }
     if (!v->traverseeActive && v->r.arcMax > 0 && dist > 1.5 * arret)
         alpha = borne(v->r.arcMax, 0, 40) * (0.5 + 0.5 * alea01()) * M_PI / 180;
@@ -333,9 +361,7 @@ void voyage_creer(Voyage *v, Destination *d, int n, const Reglages *r) {
     v->ici = 0;
     for (int i = 0; i < n; i++) if (!est(&d[i], "extremite") && k-- == 0) { v->ici = i; break; }
     /* arriver à ici, du côté du Soleil (comme arriverA(_, depuis: nil)) */
-    V3 cote = cote_par_defaut(v3_sub(v3(0, 0, 0), d[v->ici].centre));
-    if (v3_len(cote) < 1e-9) cote = v3(0.3, -0.5, 0.2);
-    v->cam.pos = v3_add(d[v->ici].centre, v3_mul(v3_norm(cote), d[v->ici].vue));
+    v->cam.pos = v3_sub(d[v->ici].centre, v3_mul(regard(v, v->ici, v3(0, 0, 0)), d[v->ici].vue));
     v->saut = 1;
     commencer_contemplation(v, v->ici, -1);
 }
@@ -349,7 +375,7 @@ void voyage_passer(Voyage *v) {                       /* flèche droite : étape
     v->traverseeActive = 0;
     if (v->phase == PH_CONTEMPLATION) { v->t = v->dureeIci; return; }
     const Destination *d = &v->dest[v->suivante];
-    v->cam.pos = v3_sub(d->centre, v3_mul(v3_norm(v3_sub(d->centre, v->cam.pos)), d->vue));
+    v->cam.pos = v3_sub(d->centre, v3_mul(regard(v, v->suivante, v->cam.pos), d->vue));
     v->saut = 1; v->vitesse = 0; v->arcPret = 0;
     commencer_contemplation(v, v->suivante, -1);
 }
@@ -368,7 +394,7 @@ static void sauter_vers(Voyage *v, int i, double duree) {
         commencer_voyage(v);
         return;
     }
-    v->cam.pos = v3_add(d->centre, v3_mul(v3_norm(cote), d->vue));
+    v->cam.pos = v3_sub(d->centre, v3_mul(regard(v, i, v->cam.pos), d->vue));
     v->saut = 1; v->vitesse = 0;
     commencer_contemplation(v, i, duree);
 }
@@ -445,7 +471,7 @@ void voyage_avance(Voyage *v, double dt) {
     v->t += dt;
     if (v->phase == PH_CONTEMPLATION) {
         double rampe = lisse(v->t / 3) < lisse((v->dureeIci - v->t) / 3) ? lisse(v->t / 3) : lisse((v->dureeIci - v->t) / 3);
-        v->orbiteAngle += 1.5 * M_PI / 180 * rampe * dt;          /* 1,5°/s, départ et arrêt en douceur (3 s) */
+        v->orbiteAngle += 1.5 * M_PI / 180 * rampe * dt * v->orbiteSens;     /* 1,5°/s, départ et arrêt en douceur (3 s) */
         v->cam.pos = v3_add(v->dest[v->ici].centre, v3_tourner(v->orbiteDepart, v->orbiteAxe, v->orbiteAngle));
         viser(v, v->dest[v->ici].centre);
         if (v->t >= v->dureeIci) {

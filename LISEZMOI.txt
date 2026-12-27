@@ -355,7 +355,7 @@ CONTENU
                            « donnees-2 », ou Outils/fabriquer_datasets.py
   Donnees/ciel.bin         129 Mo (branche « donnees ») : 14,7 millions d'étoiles
                            Gaia DR4, amas, M31 et M33 en 3D, 10 511 galaxies
-  Donnees/nebules.bin      0,28 Mo : le gaz des nébuleuses (r34, r35), livré avec l'application
+  Donnees/nebules.bin      0,34 Mo : le gaz et la poussière des nébuleuses (r34 à r36), livré avec l'application
   Donnees/nebuleuses.bin   3,4 Mo : 18 nébuleuses en volume (photos en JPEG), avant la r34
   Donnees/halpha.png       0,5 Mo : voile H-alpha (carte WHAM-SHASSA-VTSS)
   Donnees/voie_lactee.webp 0,6 Mo : lueur de la Voie lactée (carte de Gaia)
@@ -385,9 +385,14 @@ DONNÉES
     Carène : Harel Boren · Amérique du Nord : Adam Block, Steward Observatory,
     University of Arizona · Californie : Zhao Jingna · Haltère (M27), Anneau
     (M57), Hibou (M97), Crabe (M1) : Stephane Dumont · Dentelles du Cygne :
-    Jose A. Mtanous · Tête de Cheval : Manuel Peitsch, traitement Sun Shuwei ·
+    Jose A. Mtanous · Tête de Cheval : Manuel Peitsch, traitement Sun Shuwei
+    (r36 : la tête, la crête et la Flamme sont redessinées à la main) ·
     Rho Ophiuchi : ESO/S. Guisard · Sac à Charbon : nuage d'attente découpé
     dans ton image d'exemple (forme inventée).
+  Nébuleuse du Crabe (r36) : d'après la mosaïque de Hubble heic0515a, NASA, ESA
+    and Allison Loll/Jeff Hester (Arizona State University). Acknowledgement:
+    Davide De Martin (ESA/Hubble). CC BY 4.0 ; image réduite, étoiles effacées,
+    convertie en taches de gaz (Donnees/crabe_hst.jpg, Outils/monde/gaz.py).
   Voile H-alpha : composite WHAM-SHASSA-VTSS (Finkbeiner 2003), d'après
     l'image fournie.
   Centre galactique : image du Nancy Grace Roman Space Telescope, 7 déc. 2026

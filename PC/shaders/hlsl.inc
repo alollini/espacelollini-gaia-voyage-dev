@@ -61,6 +61,9 @@ void ecrire_reflet(uint i, Etoile e) { reflets_d.Store4(i * 16u, bits_de(e)); }
 #endif
 #if defined(A_LUT)
 ByteAddressBuffer lut_d : register(t3);
+Texture2D<float4> t_voile : register(t16);
+SamplerState s_voile : register(s0);
+float lire_voile(float2 uv) { return t_voile.SampleLevel(s_voile, uv, 0.0f).a; }
 float4 lire_lut(uint i) { return asfloat(lut_d.Load4(i * 16u)); }
 #endif
 #if defined(ETAPE_COMPLEMENT)

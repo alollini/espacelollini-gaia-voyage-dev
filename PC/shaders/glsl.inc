@@ -69,6 +69,8 @@ void ecrire_reflet(uint i, Etoile e) { reflets_d[i].p = e.p; reflets_d[i].k = e.
 #endif
 #if defined(A_LUT)
 layout(std430, binding = 3) readonly buffer B_lut { vec4 lut_d[]; };
+uniform sampler2D t_voile;
+float lire_voile(vec2 uv) { return textureLod(t_voile, uv, 0.0).a; }
 vec4 lire_lut(uint i) { return lut_d[i]; }
 #endif
 #if defined(ETAPE_COMPLEMENT)

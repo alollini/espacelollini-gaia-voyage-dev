@@ -164,15 +164,15 @@ typedef struct {
     size_t tailleBruit;
 } Nebuleuses;
 /* ---- r34 : le gaz (gaz.c, Donnees/nebules.bin), qui remplace ces volumes sauf si nebuleuses_gaz = 0 */
-#define GAZ_TACHES 640
-#define GAZ_MAX 8000                  /* taches par image */
+#define GAZ_TACHES 2000               /* par nébuleuse, au plus (r36 : chacune son nombre) */
+#define GAZ_MAX 10000                 /* taches par image */
 #define GAZ_F 12                      /* flottants par tache */
 #define GAZ_OPACITE 0.9
 #define GAZ_TEX 4.0                   /* lumière d'un texel blanc (TEX dans gaz.py) */
-typedef struct { V3 c; double R, lum; const uint8_t *t; float poids[GAZ_TACHES + 1]; } Nuage;
-typedef struct { Nuage *l; int n, nt; uint8_t *d; uint8_t *pixels; int cote, nmips; size_t taille; } Gaz;
+typedef struct { V3 c; double R, lum, flou; int nt; const uint8_t *t; float poids[GAZ_TACHES + 1]; } Nuage;
+typedef struct { Nuage *l; int n; uint8_t *d; uint8_t *pixels; int cote, nmips; size_t taille; float allonge[64]; } Gaz;
 int gaz_lire(Gaz *g, const char *chemin);
-int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, int calques, float *o, int max);
+int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale, double eclat, double part, int calques, float *o, int max, double devant[2]);
 int nebuleuses_lire(Nebuleuses *n, uint8_t *d, size_t t);   /* d : l'entrée « nebuleuses » (libérée ici) ; 0 si tout va bien */
 
 /* ---------------------------------------------------------------- jeux de données (jeu.c ; NOM.dataset, conteneur GVDS) */
@@ -225,7 +225,7 @@ typedef struct {
     int recents[6], nrecents;
     int saut;
     V3 orbiteDepart, orbiteAxe;
-    double orbiteAngle;
+    double orbiteAngle, orbiteSens;          /* r36 : sens : 1 ou -1 (voir regard, voyage.c) */
     V3 *normales; uint8_t *aNormale;          /* normale du disque de chaque trou noir (fixée à l'approche) */
     V3 avant0, avant1, axeVirage;
     Trajet arc;                              /* 0.20 : trajectoire du voyage (un seul arc) */

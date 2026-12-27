@@ -24,7 +24,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (26 déc. 2026, soir)
+2. ETAT (27 déc. 2026)
 - r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
   (révision 2, ne pas la republier). r31 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
   processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 5.
@@ -40,9 +40,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r34 : ces trois réglages, et le même gaz dans GaiaVoyage (§ 13). Alex : Amérique du Nord bien, Orion non.
 - r35 dans main (26 déc., 22 h), PAS publiée : la matière suit chaque nébuleuse et chaque zone, plus de calques en MEDIUM, flou de loin.
   Vu ici : Linux et Windows (Wine), dessin par le processeur. PAS essayé : une vraie puce graphique, un Mac.
-- 26 déc., 22 h : Alex demande la publication ; il lance « build » lui-même. r28 reste en ligne (§ 5).
-- Attendu d'Alex, un seul essai, une fois la r35 publiée : la version Mac sur son M4, touche N ; plus tard Classic sous PP p7, et la Sonde 68k 5
-  dans Basilisk II (son JIT est corrigé en r80).
+- r35 publiée par Alex le 26 déc. au soir ; le 27 à 10 h 30, sa version et son étiquette ne sont plus en ligne (pas retirées par une session).
+  En ligne : r28, r27, donnees-2 (§ 5). Films du Mac de GitHub pour la r35 (Orion, Rosette) : le gaz est bon en Metal.
+- r35 essayée par Alex le 27 déc. (Mac Pro 2013, Linux) : 60 images/s en MINIMAL. À reprendre : Tête de Cheval méconnaissable et trop près,
+  Dentelles « décousues », Crabe sans définition ni couleur, et des nuages sombres qui absorbent la lumière. Fait en r36 (§ 13).
+- r36 dans main (27 déc.), PAS publiée : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
+  dessin par RAVEOGL accéléré (§ 12). Vu ici : Linux, Windows (Wine) ; Mac : types contrôlés, ombres exécutées en C++.
+- Attendu d'Alex, un seul essai : Gaia_r36.bin (version du 27 déc., 10 h 30) sous PP p8 avec OpenGL ; ensuite GaiaVoyage r36 sous Linux ;
+  plus tard la Sonde 68k 5 dans Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
 
@@ -171,6 +176,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   sienne. À l'écran, chaque essai a son nom, son rang et les deux gestes : « un clic : essai suivant ; Échap ou q : tout arrêter ».
   Un clic dans la première seconde d'un essai ne compte pas (double-clic) ; la création du monde ne se saute pas. Avant l'orbite,
   l'animation et le visuel, 2,5 s pour dire qui dessine, RAVE ou processeur, et pourquoi. Dix cases au plus.
+  Au-dessus des coches (Alex, 27 déc.) : ce qui manque au Dossier Système, avec ce que cela retire, puis les pilotes d'un matériel absent.
+  Les essais impossibles sont décochés d'office, et la case dit pourquoi ; on peut les recocher : ils sont alors sautés sans planter.
+  Le programme ne touche jamais au Dossier Système : c'est un renseignement (SSS et PP ont mesuré que retirer ces pilotes ne change rien
+  de visible). Fenêtre de 470 points de large, mesurée puis montrée : elle tient en 640 x 480.
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
@@ -355,6 +364,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   PP p8 : Sonde 68k 0 écart, NIVEAU 17 mesures égales sur 29 (p4 : 10), table dans Bancs/.
 - 2026-12-26 (nuit, 5) avant publication : le Mac est essayé par « build » avant d'être publié ; Windows essayé sous Wine ; seuls les
   cinq paquets sont publiés ; le journal du Mac dit la vraie version (il disait toujours r24) et si le gaz est là.
+- 2026-12-27 (10 h) r36, suite. Mac OS 9 : bilan du Dossier Système (composants.c), 15 images/s au moins à toute étape et mesurées, étoiles en
+  carrés et textures par lots quand le moteur RAVE y gagne (§ 12). Nébuleuses : poussière, Tête de Cheval, Dentelles, Crabe, distances,
+  arrivée du côté de la Terre (§ 13). Reflets d'objectif : 30 % plus discrets, et ils ne clignotent plus (la limite en nombre était la cause).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -553,10 +565,22 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - RAVEOGL (Classic) dessine par OpenGL : sans OpenGLLibrary (-2804), il appelle l'adresse 0. On la cherche donc d'abord ; elle est
   là : RAVEOGL sert aux trois affichages. PP l'a vérifié chez lui : 80 à 155 images/s. Chez Alex, les extensions « OpenGL... »
   manquent au 9.2.2 de PP (son MDD les a).
+- Cadence (r36, Alex : « toujours au moins 15 fps quelle que soit la phase ») : l'animation attendait 66,7 ms par image et perdait 2 ms entre
+  deux : 14,6 images/s sur toutes les machines. Elle n'attend plus : 20 visées, 30 au plus ; le temps libre va aux étoiles (3 000 à 300 000
+  lues ; 150 000 dessinées par RAVE), puis à la cadence ; trop lent : moins d'étoiles, et par RAVE moins de taches de gaz (un quart au moins ;
+  le gaz revient en premier). L'orbite garde ses 30 000 étoiles : dix images de suite trop lentes, elle allège aussi, et le journal dit que ce
+  n'est plus le même travail. Au journal, pour comparer deux machines : NIVEAU animation.images, .tenue (% à 15 ou plus), .etoiles, .debit.
+- La façon de dessiner la plus rapide (r36, v3_mesurer) : à l'ouverture, trois images noires de chaque façon. Étoiles : points, ou carrés d'un
+  pixel en triangles ; textures : une à une (QADrawTriTexture) ou par lots (QADrawVTexture). Le journal donne les quatre temps (ligne
+  « RAVE : »). Raison : PP p8, RAVEOGL, Mac Pro 2013 : 2,8 microsecondes par point d'OpenGL, 0,2 par triangle ; orbite à 6,4 images/s, dont 78 ms
+  d'étoiles. Un carré et non un triangle : il couvre toujours un pixel, et un seul, où que le moteur en place le centre. Images égales au
+  point près des deux façons (Outils/essai_visuel_rave.c).
+- RAVEOGL dans Classic n'écrit pas dans la mémoire d'écran du Mac : RaveCheck y relit la scène d'avant (sommes décalées d'un cran). Ses
+  « DIFFERENT » pour ce moteur ne prouvent donc rien ; seule la scène MEMORY compte. DrawSprocket dans Classic : aucun mode d'écran (-30446).
 - LEÇON (r33 à r35) : chaque essai marchait seul, l'enchaînement non. L'orbite laissait l'écran « plein, sans texte » (SSS : trente
   secondes de noir, Alex cliquait, et un clic arrêtait tout) et deux images de 640 x 360 où l'animation écrivait en 960 x 540 (PP :
-  arrêt brutal, à chaque fois). Désormais Outils/essai_enchainement.py joue le programme entier (13 lancements, 7 minutes : clics,
-  arrêts, reprise, six tailles d'écran, RAVE bon, absent, perdu ou planté) en code PowerPC, chaque image suivie d'une page interdite
+  arrêt brutal, à chaque fois). Désormais Outils/essai_enchainement.py joue le programme entier (20 lancements, 10 minutes : clics,
+  arrêts, reprise, six tailles d'écran, RAVE bon, absent, perdu, planté ou lent, Dossier Système incomplet) en code PowerPC, chaque image suivie d'une page interdite
   : à passer après toute retouche de Portable/mac9 ou de sonde.c. Il reproduit les deux pannes d'Alex avec les sources de la r35.
 - Le ciel « pixellisé » pendant les rotations est celui du dessin par le processeur (ANIMATION, ou visuel sans RAVE), voulu ; par RAVE
   il est toujours filtré.
@@ -564,28 +588,40 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - Les images/s de la r32 (animation, visuel) ne se comparent pas à celles d'avant : autre ciel. NIVEAU se compare toujours.
 - Reste : le même code pour combler MINIMAL et MEDIUM à la place du complément actuel ; poussière devant les étoiles.
 
-13. LE GAZ DES NEBULEUSES DANS GAIAVOYAGE (r34, r35, idées d'Alex, 26 déc. 2026)
+13. LE GAZ DES NEBULEUSES DANS GAIAVOYAGE (r34 à r36, idées d'Alex, 26 et 27 déc. 2026)
+- r36, la poussière (Alex : « certains nuages sont en produit ») : chaque photo est séparée en gaz lumineux et en épaisseur de poussière ; la
+  poussière est posée devant, en taches sans lumière qui absorbent (opacité 1 - exp(-épaisseur)). De face on retrouve la photo ; de côté,
+  les bandes sombres glissent devant le gaz. Elle éteint aussi les étoiles placées derrière (92 % au plus) : le gaz est dessiné avant elles.
+- r36, trois nébuleuses à part, dans gaz.py. Tête de Cheval : tête, crête et branches de la Flamme tracées à la main d'après les photos célèbres
+  (celles envoyées par Alex : référence à l'œil, pas dans le dépôt). Le modèle est tourné autour de la ligne de visée, l'ouest en haut :
+  avec la Voie lactée à l'horizontale, comme partout ici, elle serait presque à l'envers. Seule entorse à la réalité. Dentelles : de
+  longs rubans flous qui se recouvrent, du même côté de la coquille, et des fils pâles qui ferment la boucle. Crabe : couleurs et fils de la
+  mosaïque de Hubble heic0515a (Donnees/crabe_hst.jpg, crédit dans LISEZMOI.txt) : lueur bleue au cœur, cage de fils verts et orange.
+- r36, distances (Alex : « trop près ») : Tête de Cheval 38 AL (25), Amérique du Nord 160 (125), Dentelles 200 (150).
+- r36, arrivée : une nébuleuse se regarde du côté de la Terre, à 12° de sa ligne, puis l'orbite passe par cette ligne (regard, voyage.c et
+  Voyage.swift) ; jamais choisie si l'on est derrière elle. Quarante heures de voyage jouées ici, en C et en Swift : 300 arrivées, toutes à 12°.
+- Vu en passant, depuis toujours : un virage qui passe près d'un pôle galactique fait tournoyer l'image (2 % des virages). À reprendre un jour.
 - Pourquoi : les volumes (rayons dans une photo étirée) étaient flous, pauvres sur les bords et à l'arrière, et lourds. Des taches
   texturées, comme dans Gaia pour Mac OS 9 : la photo donne la place, la taille, la teinte et le sens ; le calcul donne la matière.
-- Donnees/nebules.bin (281 Ko), livré à côté de l'application (Mac : dans ses ressources) : 19 nébuleuses de 640 taches de 16 octets, et 16
+- Donnees/nebules.bin (343 Ko, version 3), livré à côté de l'application (Mac : dans ses ressources) : 19 nébuleuses de 420 à 1 890 taches de 16 octets, et 16
   textures de 256 x 256 (JPEG, racine de la lumière). Fait en une minute par « python3 Outils/monde/gaz.py Donnees/nebuleuses.bin
-  Donnees/ciel.bin Donnees/nebules.bin » (format en tête de gaz.py). PAS de nouveau jeu de données : donnees-2 reste bonne. Quand Alex
+  Donnees/ciel.bin Donnees/crabe_hst.jpg Donnees/nebules.bin » (format en tête de gaz.py). PAS de nouveau jeu de données : donnees-2 reste bonne. Quand Alex
   aura approuvé le gaz, l'entrée « nebuleuses » (3,4 Mo) pourra quitter les jeux, à la prochaine révision.
 - Matières (r35, Alex : « la texture n'est pas adaptée à toutes les nébuleuses ») : floue, bouclée, droite (soyeuse), fils fins ; une rangée
   de 4 textures chacune. Choisie zone par zone d'après la photo : le détail, et s'il file dans une direction (tenseur de structure) ;
-  corrigée par un penchant par nébuleuse (table ASPECT de gaz.py : c'est là qu'on règle à l'œil). Amérique du Nord : bouclée,
+  corrigée par un penchant par nébuleuse (table NEB de gaz.py : c'est là qu'on règle à l'œil). Amérique du Nord : bouclée,
   approuvée par Alex, ne pas toucher. Orion : soyeuse et floue. Les taches sont allongées et couchées le long des filaments, en 3D.
 - Ajustement (ajuster_gaz.c) en lumière, courbe de l'application à l'envers, sur 320 x 320. 120 taches grandes et floues font le gaz diffus.
   Pléiades : voile inventé, brossé dans un sens, autour des 7 plus vives. Sac à Charbon : nuage sombre, forme inventée ; il voile la Voie
-  lactée (l'opacité du gaz atténue le fond, pas les étoiles).
+  lactée, et depuis la r36 les étoiles derrière lui.
 - Calques (r35, Alex) : TEST et MINIMAL 1 par tache, MEDIUM 2, ENORME 3 : plus petits, écartés dans l'espace, de textures différentes, ils se
   partagent la lumière et le voile de la tache : plus fins, plus transparents. Essayé et écarté : 1 200 taches ajustées au lieu
   de 640 ; presque rien à l'œil, deux fois plus de surface à peindre.
 - De loin flou et fondu, net de près (r35, Alex) : selon le rayon apparent px (lignes sur 1080) : au-dessous de 220, textures adoucies (niveau
   4), taches 2,1 fois plus larges et moins étirées ; le contraste entier vient à 850. Une tache ne fait jamais moins de 3 pixels :
   sinon elle scintille en tournant (mesuré : plus fort saut d'un pixel, 128 niveaux avant, 14 à 59 après).
-- Calcul : PC/gaz.c et Sources/Gaz.swift, pareils (comparés sur 25 vues et 3 nombres de calques : 0,07 % d'écart au plus) ; dessin : vs_gaz,
-  fs_gaz (PC/shaders), vsGaz, fsGaz (Metal). Taches rangées par distance, 8 000 par image au plus, fondu à la naissance comme
+- Calcul : PC/gaz.c et Sources/Gaz.swift, pareils (r36 : comparés sur 42 vues et 3 nombres de calques : 0,05 % d'écart au plus) ; dessin : vs_gaz,
+  fs_gaz (PC/shaders), vsGaz, fsGaz (Metal). Taches rangées par distance, 10 000 par image au plus, fondu à la naissance comme
   sous Mac OS 9 (7 %, puis 100 %). Le niveau de qualité règle le nombre de taches (nebPas / 128) et les lignes (2 x nebLignes).
 - Réglage : nebuleuses_gaz = 1 (0 : les volumes d'avant). nebules.bin absent ou abîmé : volumes d'avant, dit au journal.
 - Mesures ici (processeur, 1280 x 720, niveau 7) : volumes 0,8 image/s ; r34 3,9 ; r35 3,7 avec MINIMAL, 2,0 avec MEDIUM. Sur une vraie

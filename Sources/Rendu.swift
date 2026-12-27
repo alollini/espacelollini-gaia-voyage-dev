@@ -1400,6 +1400,32 @@ final class Rendu: NSObject, MTKViewDelegate {
         let tailleU = MemoryLayout<Uniformes>.stride
         let st = stats[Int(image % 3)]
 
+        // ---------- le gaz des nébuleuses (r34), du fond vers l'avant ; r36 : avant les étoiles, que sa poussière éteint (passe, GaiaVoyage.metal)
+        var avecNebuleuses = false, gazPris = false
+        if avecGaz, let g = gaz, let cible = neb, r.nebuleuses > 0, q.nebLignes > 0 {
+            gazPris = true
+            let (taches, n, devant) = g.image(Int(image % 4), cam, Double(W), Double(H), focale: focale,
+                                              eclat: r.nebuleuses / 12 * pow(1.25, Double(niveau) - 6), part: hors != nil ? 1 : min(1, q.nebPas / 128),
+                                              calques: max(1, Jeu.noms.firstIndex(of: jeu.nom) ?? 1))
+            let pn = MTLRenderPassDescriptor()
+            pn.colorAttachments[0].texture = cible
+            pn.colorAttachments[0].loadAction = .clear
+            pn.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
+            pn.colorAttachments[0].storeAction = .store
+            if n > 0, let cmdN = file.makeCommandBuffer(), let enc = cmdN.makeRenderCommandEncoder(descriptor: pn) {
+                u.haut.w = Float(devant.x); u.avant.w = Float(devant.y)
+                enc.setRenderPipelineState(pipeGaz)
+                enc.setVertexBytes(&u, length: tailleU, index: 1)
+                enc.setVertexBuffer(taches, offset: 0, index: 3)
+                enc.setFragmentTexture(g.texture, index: 0)
+                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: n)
+                enc.endEncoding()
+                avecNebuleuses = true
+                mesurer(cmdN, 1)
+                cmdN.commit()                                            // avant cmd : l'ordre des envois est celui du GPU
+            }
+        }
+
         // ---------- lumière des étoiles faibles remise à zéro
         if let b = cmd.makeBlitCommandEncoder() {
             b.fill(buffer: acc, range: 0..<acc.length, value: 0)
@@ -1439,6 +1465,7 @@ final class Rendu: NSObject, MTKViewDelegate {
                 c.setBuffer(comp, offset: 0, index: 10)
                 c.setBuffer(ciel.rayons, offset: 0, index: 11)
                 c.setBuffer(ciel.tablesGPU, offset: 0, index: 12)          // 0.11 : magnitude d'après le rang
+                c.setTexture(neb ?? noir, index: 0)
                 let groupe = min(calcTri.maxTotalThreadsPerThreadgroup, 256)
                 c.dispatchThreads(MTLSize(width: fils, height: 1, depth: 1),
                                   threadsPerThreadgroup: MTLSize(width: groupe, height: 1, depth: 1))
@@ -1459,6 +1486,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         if let enc = cmd.makeRenderCommandEncoder(descriptor: pass) {
             enc.setVertexBytes(&u, length: tailleU, index: 1)
             enc.setVertexBuffer(ciel.lut, offset: 0, index: 2)
+            enc.setVertexTexture(neb ?? noir, index: 0)
             if ciel.nGalaxies > 0 {
                 enc.setRenderPipelineState(pipeGalaxies)
                 enc.setVertexBuffer(ciel.galaxies, offset: 0, index: 0)
@@ -1497,29 +1525,8 @@ final class Rendu: NSObject, MTKViewDelegate {
         cmd.addCompletedHandler { [weak self] _ in self?.enVol.signal() }   // après la lecture des compteurs
         cmd.commit()
 
-        // ---------- passe 1 bis : nébuleuses, à demi-résolution (lumière douce : 4 fois moins de rayons)
-        var avecNebuleuses = false
-        if avecGaz, let g = gaz, let cible = neb, r.nebuleuses > 0, q.nebLignes > 0, let cmdN = file.makeCommandBuffer() {
-            let (taches, n) = g.image(Int(image % 4), cam, Double(W), Double(H), focale: focale,
-                                      eclat: r.nebuleuses / 12 * pow(1.25, Double(niveau) - 6), part: hors != nil ? 1 : min(1, q.nebPas / 128),
-                                      calques: max(1, Jeu.noms.firstIndex(of: jeu.nom) ?? 1))
-            let pn = MTLRenderPassDescriptor()
-            pn.colorAttachments[0].texture = cible
-            pn.colorAttachments[0].loadAction = .clear
-            pn.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 0)
-            pn.colorAttachments[0].storeAction = .store
-            if n > 0, let enc = cmdN.makeRenderCommandEncoder(descriptor: pn) {
-                enc.setRenderPipelineState(pipeGaz)
-                enc.setVertexBytes(&u, length: tailleU, index: 1)
-                enc.setVertexBuffer(taches, offset: 0, index: 3)
-                enc.setFragmentTexture(g.texture, index: 0)
-                enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: n)
-                enc.endEncoding()
-                avecNebuleuses = true
-                mesurer(cmdN, 1)
-            }
-            cmdN.commit()
-        } else if let nebs = nebuleuses, let cible = neb, r.nebuleuses > 0, q.nebLignes > 0, let cmdN = file.makeCommandBuffer() {
+        // ---------- passe 1 bis : nébuleuses calculées en volume (nebuleuses_gaz = 0), à demi-résolution (4 fois moins de rayons)
+        if !gazPris, let nebs = nebuleuses, let cible = neb, r.nebuleuses > 0, q.nebLignes > 0, let cmdN = file.makeCommandBuffer() {
             let tanX = Double(W) * 0.5 / focale, tanY = Double(H) * 0.5 / focale
             let visibles = nebs.liste.filter { Nebuleuses.visible($0.sphereCentre, $0.sphereRayon, cam, tanX: tanX, tanY: tanY) }
             let pn = MTLRenderPassDescriptor()
