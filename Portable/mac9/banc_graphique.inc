@@ -144,7 +144,7 @@ static void gfx_couleur(ul32 a, ul32 b) {
 static void sc_poly(long n, long image) {
     long k;
     int i, bw = gfx_W / 6, bh = gfx_H / 6;
-    SetGWorld(gfx_a.g, 0);
+    SetGWorld(gfx_a.g, gfx_gd);                                /* (l'appareil ne sert que si le tampon n'est pas un GWorld : celui de DrawSprocket) */
     ForeColor(blackColor); PaintRect(&gfx_r);
     gfx_graine = 777u + (ul32)image * 104729u;
     for (k = 0; k < n; k++) {
@@ -173,7 +173,7 @@ static void sc_poly(long n, long image) {
 static void sc_textures(long n, long image) {
     long k;
     Rect s, d;
-    SetGWorld(gfx_a.g, 0);
+    SetGWorld(gfx_a.g, gfx_gd);                                /* (l'appareil ne sert que si le tampon n'est pas un GWorld : celui de DrawSprocket) */
     ForeColor(blackColor); PaintRect(&gfx_r);
     BackColor(whiteColor);
     SetRect(&s, 0, 0, 64, 64);
@@ -487,14 +487,17 @@ static int dsp_ouvrir(const char *nom, int synchro) {
     a.masqueTampon = a.masqueEcran = (unsigned long)gfx_prof;  /* masque de 16 bits = 16, de 32 bits = 32 */
     a.profTampon = a.profEcran = (unsigned long)gfx_prof;
     a.pages = 1;                                               /* un tampon arrière en mémoire, recopié à l'échange */
-    a.options = synchro ? 0 : 4;                               /* 4 : kDSpContextOption_DontSyncVBL */
+    a.options = 0;                                             /* r37 : une option à la recherche fait répondre -30446 partout (lu par SSS dans DrawSprocket) */
     dsp_c = 0;
     e = dsp.f.FindBestContext(&a, &dsp_c);
     if (e || !dsp_c) { dsp_c = 0; gfx_echec(nom, e == -30446 ? "DSpFindBestContext, aucun mode d'ecran ne convient" : "DSpFindBestContext", e); return 0; }
+    a.options = synchro ? 0 : 4;                               /* 4 : kDSpContextOption_DontSyncVBL, à la réservation ; refusée : calé sur l'écran */
     e = dsp.f.Reserve(dsp_c, &a);
+    if (e && a.options) { a.options = 0; synchro = 1; e = dsp.f.Reserve(dsp_c, &a); }
     if (e) { dsp_c = 0; gfx_echec(nom, "DSpContext_Reserve", e); return 0; }
     e = dsp.f.SetState(dsp_c, 0);
-    if (e) { dsp.f.Release(dsp_c); dsp_c = 0; gfx_echec(nom, "DSpContext_SetState (actif)", e); return 0; }
+    if (e == -30448) e = 0;                                    /* kDSpConfirmSwitchWarning : actif, mais cette taille n'est pas marquée sûre */
+    if (e) { dsp.f.SetState(dsp_c, 2); dsp.f.Release(dsp_c); dsp_c = 0; gfx_echec(nom, "DSpContext_SetState (actif)", e); return 0; }
     gfx_a.g = 0; gfx_a.base = 0;
     abandon = 0;
     dsp_debut();
@@ -561,7 +564,7 @@ static void gfx_dsp(int SW, int SH) {
         finir(nom);
         if (!ok) continue;
         silence = 1;                                           /* (pas de ligne d'état QuickDraw sur cet écran) */
-        for (i = 0; i < 4 && !pf_interrompu(); i++) {
+        for (i = 0; i < (k == 0 ? 4 : 1) && !pf_interrompu(); i++) {   /* r37 : 640 x 480, la taille des jeux, en entier ; l'écran entier : l'échange seul */
             if (essais[i].f == sc_poly && (!gfx_poly || (**gfx_poly).polySize != 26)) continue;
             if (essais[i].f == sc_textures && !gfx_tex.g) continue;
             gfx_groupe(&essais[i]);
@@ -961,7 +964,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     j_texte(&t);
     pf_free(t.b);
     garde_poser();
-    total = 1 + nt * 6 + 1 + ((SW > 640 && SH > 480) ? 14 : 7) + 1 + nt * 6;      /* niveaux, qd, dsp, gl */
+    total = 1 + nt * 6 + 1 + ((SW > 640 && SH > 480) ? 11 : 7) + 1 + nt * 6;      /* niveaux, qd, dsp, gl */
     GetGWorld(&ancien, &ancienD);
     for (k = 0; k < nt; k++) { gfx_t[k][0] = tailles[k][0]; gfx_t[k][1] = tailles[k][1]; }
     gfx_nt = nt; gfx_ew = SW; gfx_eh = SH;

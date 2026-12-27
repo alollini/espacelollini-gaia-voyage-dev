@@ -1,0 +1,86 @@
+Essai NIVEAU, journaux d'Alex du 27 déc. 2026 : ShapeShiftShaver r83 sur le Mac mini 2018 (macOS 15.8.3, moteur commun) et sur le PC Windows 11 (JIT de SSS).
+Deux ordinateurs différents : le moteur ne fait pas tout l'écart. Table de Outils/niveau.py. À la fin : r69 (JIT de SSS) sur le même mini.
+
+NIVEAU : mini 2018 et PC Win. 11 (« égal » : le plus lent fait au moins 90 % du plus rapide)
+
+mini 2018   (Sr83mini18seq12271140.txt)
+  emulateur   : ShapeShiftShaver r83 ; macOS 15.8.3, Macmini8,1, Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz ; macOS-x86_64 ; JIT common ; DR 68k on ; QD accel on ; RAVE on ; machine mini18seq ; 3D brightness 145 %
+  machine     :   Power Macintosh (type 67), processeur 0x0000010c, 867 MHz, 256 Mo
+  systeme     : Mac OS 9.0.4
+  ecran       : 1024 x 768, 32 bits
+  rave.moteur : ShapeShiftShaver OpenGL
+  empreintes  : 23 justes, 0 fausse
+
+PC Win. 11   (Sr83amdwin12271323.txt)
+  emulateur   : ShapeShiftShaver r83 ; Windows 11 build 26200, AMD Ryzen 5 3600 6-Core Processor ; Windows-x86_64 ; JIT ; DR 68k on ; QD accel on ; RAVE on ; machine amdwin ; 3D brightness 145 %
+  machine     :   Power Macintosh (type 67), processeur 0x0000010c, 867 MHz, 256 Mo
+  systeme     : Mac OS 9.0.4
+  ecran       : 1920 x 1200, 32 bits
+  rave.moteur : ShapeShiftShaver OpenGL
+  empreintes  : 23 justes, 0 fausse
+
+mesure                      unité        mini 2018  PC Win. 11    écart   verdict
+monde.etoiles               ketoiles/s       538,8       251,2    -53 %   mini 2018 devant, 2,1 fois plus vite
+monde.carte                 Mpixels/s         0,07        0,03    -59 %   mini 2018 devant, 2,4 fois plus vite
+monde.orbite                images/s          34,3        12,9    -62 %   mini 2018 devant, 2,7 fois plus vite
+entier.add.chaine           Mi/s              4317       435,9    -90 %   mini 2018 devant, 9,9 fois plus vite
+entier.add.indep            Mi/s              3402        2421    -29 %   mini 2018 devant, 1,4 fois plus vite
+entier.mullw.chaine         Mi/s             980,8       389,3    -60 %   mini 2018 devant, 2,5 fois plus vite
+entier.divw.chaine          Mi/s             153,4       134,5    -12 %   mini 2018 devant, 1,14 fois plus vite
+entier.rlwinm.chaine        Mi/s              4197       412,7    -90 %   mini 2018 devant, 10,2 fois plus vite
+branche.cmpw_beq            Mi/s              1762       777,8    -56 %   mini 2018 devant, 2,3 fois plus vite
+appel.bl_blr                Mappels/s        304,4       372,3    +22 %   PC Win. 11 devant, 1,2 fois plus vite
+appel.mtctr_bctr            Msauts/s         544,4       569,0     +5 %   égal
+memoire.lwz.chaine          Mi/s             602,1       323,0    -46 %   mini 2018 devant, 1,9 fois plus vite
+memoire.stfd_lfd            Mi/s              1084       342,3    -68 %   mini 2018 devant, 3,2 fois plus vite
+fpu.fadd.chaine             Mi/s             736,9       247,4    -66 %   mini 2018 devant, 3,0 fois plus vite
+fpu.fadd.indep              Mi/s             693,7       428,8    -38 %   mini 2018 devant, 1,6 fois plus vite
+fpu.fmul.chaine             Mi/s             733,8       247,4    -66 %   mini 2018 devant, 3,0 fois plus vite
+fpu.fmul.indep              Mi/s             735,1       431,2    -41 %   mini 2018 devant, 1,7 fois plus vite
+fpu.fmadd.chaine            Mi/s             691,7       215,8    -69 %   mini 2018 devant, 3,2 fois plus vite
+fpu.fmadd.indep             Mi/s             690,4       431,2    -38 %   mini 2018 devant, 1,6 fois plus vite
+fpu.fmadds.chaine           Mi/s             288,8       165,2    -43 %   mini 2018 devant, 1,7 fois plus vite
+fpu.fmadds.indep            Mi/s             307,7       418,1    +36 %   PC Win. 11 devant, 1,4 fois plus vite
+altivec.vaddfp.chaine       Mi/s             271,0        85,3    -69 %   mini 2018 devant, 3,2 fois plus vite
+altivec.vmaddfp.chaine      Mi/s             274,5        52,1    -81 %   mini 2018 devant, 5,3 fois plus vite
+altivec.vperm.chaine        Mi/s              1410       328,0    -77 %   mini 2018 devant, 4,3 fois plus vite
+memoire.copie_64ko          Mo/s             47411       52545    +11 %   égal
+memoire.copie_4mo           Mo/s             28415       20024    -30 %   mini 2018 devant, 1,4 fois plus vite
+68k.crc32                   Mo/s              15,7        9,27    -41 %   mini 2018 devant, 1,7 fois plus vite
+68k.mixed_mode              kappels/s         2302       837,3    -64 %   mini 2018 devant, 2,7 fois plus vite
+quickdraw.copybits_memoire  Mpixels/s         6143        8059    +31 %   PC Win. 11 devant, 1,3 fois plus vite
+quickdraw.copybits_ecran    Mpixels/s         5674        7036    +24 %   PC Win. 11 devant, 1,2 fois plus vite
+quickdraw.texte             kcar/s            1151       592,7    -49 %   mini 2018 devant, 1,9 fois plus vite
+rave.moteur                 images/s         666,5       473,6    -29 %   mini 2018 devant, 1,4 fois plus vite
+rave.logiciel_apple         images/s         116,6        54,8    -53 %   mini 2018 devant, 2,1 fois plus vite
+
+(écart : PC Win. 11 par rapport à mini 2018)
+VERDICT : 2 mesures égales sur 33.
+
+Même Mac mini 2018 : r69 (JIT de SSS) et r83 (moteur commun) ; la r69 a été interrompue à la 19e mesure
+
+mesure                      unité              r69  r83 commun    écart   verdict
+monde.etoiles               ketoiles/s       289,7       538,8    +86 %   r83 commun devant, 1,9 fois plus vite
+monde.carte                 Mpixels/s         0,03        0,07   +127 %   r83 commun devant, 2,3 fois plus vite
+entier.add.chaine           Mi/s             573,7        4317   +652 %   r83 commun devant, 7,5 fois plus vite
+entier.add.indep            Mi/s              3082        3402    +10 %   égal
+entier.mullw.chaine         Mi/s             571,7       980,8    +72 %   r83 commun devant, 1,7 fois plus vite
+entier.divw.chaine          Mi/s             136,5       153,4    +12 %   r83 commun devant, 1,12 fois plus vite
+entier.rlwinm.chaine        Mi/s             677,8        4197   +519 %   r83 commun devant, 6,2 fois plus vite
+branche.cmpw_beq            Mi/s             850,9        1762   +107 %   r83 commun devant, 2,1 fois plus vite
+appel.bl_blr                Mappels/s        376,1       304,4    -19 %   r69 devant, 1,2 fois plus vite
+appel.mtctr_bctr            Msauts/s         472,1       544,4    +15 %   r83 commun devant, 1,2 fois plus vite
+memoire.lwz.chaine          Mi/s             400,8       602,1    +50 %   r83 commun devant, 1,5 fois plus vite
+memoire.stfd_lfd            Mi/s             523,2        1084   +107 %   r83 commun devant, 2,1 fois plus vite
+fpu.fadd.chaine             Mi/s             329,4       736,9   +124 %   r83 commun devant, 2,2 fois plus vite
+fpu.fadd.indep              Mi/s             360,1       693,7    +93 %   r83 commun devant, 1,9 fois plus vite
+fpu.fmul.chaine             Mi/s             329,0       733,8   +123 %   r83 commun devant, 2,2 fois plus vite
+fpu.fmul.indep              Mi/s             359,2       735,1   +105 %   r83 commun devant, 2,0 fois plus vite
+fpu.fmadd.chaine            Mi/s             329,6       691,7   +110 %   r83 commun devant, 2,1 fois plus vite
+fpu.fmadd.indep             Mi/s             373,6       690,4    +85 %   r83 commun devant, 1,8 fois plus vite
+fpu.fmadds.chaine           Mi/s             179,7       288,8    +61 %   r83 commun devant, 1,6 fois plus vite
+fpu.fmadds.indep            Mi/s             290,6       307,7     +6 %   égal
+altivec.vaddfp.chaine       Mi/s              90,8       271,0   +198 %   r83 commun devant, 3,0 fois plus vite
+
+(écart : r83 commun par rapport à r69)
+VERDICT : 2 mesures égales sur 22 ; 11 absentes.

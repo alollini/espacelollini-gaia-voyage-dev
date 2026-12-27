@@ -489,7 +489,8 @@ int sonde_etape(const char *nom) {
 
 /* le nombre d'étoiles à lire à l'image suivante, d'après celle-ci (secondes : toute l'image, les étoiles seules). r25 : on n'en retire que si
    elles pèsent (plus du quart) ; si elles ne pèsent presque rien (moins de 15 %), on en remet ; jamais moins de 3 000.
-   r36 : par RAVE, le temps de la carte ne dit pas à qui il est dû : trop lent, on retire des étoiles et du gaz ; le gaz revient en premier */
+   r36 : par RAVE, le temps de la carte ne dit pas à qui il est dû : trop lent, on retire des étoiles et du gaz ; le gaz revient en premier.
+   r37 : au plus deux fois ce qui tient dans l'image, si toutes se voyaient d'un coup : l'entrée dans un amas prenait 0,4 s (Mac mini 2018, 27 déc.) */
 static double regler(double budget, double image, double etoiles, double cible, long dessinees) {
     if (image > 1.1 * cible) {
         if (sonde_rave) { budget *= 0.85; sonde_gaz *= 0.95f; if (sonde_gaz < 0.25f) sonde_gaz = 0.25f; }
@@ -499,6 +500,7 @@ static double regler(double budget, double image, double etoiles, double cible, 
         if (sonde_gaz < 1.0f) { sonde_gaz *= 1.05f; if (sonde_gaz > 1.0f) sonde_gaz = 1.0f; }
         else if (!sonde_rave || dessinees < ETOILES_RAVE / 10 * 9) budget *= 1.06;
     }
+    if (dessinees > 500 && etoiles > 0.0 && budget > 2.0 * cible * (double)dessinees / etoiles) budget = 2.0 * cible * (double)dessinees / etoiles;
     return budget < 3000.0 ? 3000.0 : budget > 300000.0 ? 300000.0 : budget;
 }
 

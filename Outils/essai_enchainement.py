@@ -57,7 +57,7 @@ if __name__ == '__main__':
             ('SSS complet', dict(r='sss'), 'aucun\n', "ATI (3 fichiers), NVIDIA (1 fichier), USB (2 fichiers), FireWire (2 fichiers), AirPort (1 fichier), Apple Audio Extension, Apple Enet, Time Synchronizer, Energy Saver\n", ['Th', 'RaveCheck']),
             ('SSS sans RAVE ni DrawSprocket', dict(r='aucun', x='d'), 'QuickDraw 3D RAVE (ni théière, ni RaveCheck, ni nébulosités), DrawSprocketLib (', 'ATI (3', []),
             ('Classic, petit écran, sans rien', dict(r='ogl', x='d', e='640x480'), 'OpenGLLibrary, OpenGLEngine', 'ATI (3', ['Th', 'RaveCheck'])):
-            o, j, d = lancer('bilan : ' + nom, m=PETIT, c=COURT + cases, s=['MONDE:16:c'], **o_)
+            o, j, d = lancer('bilan : ' + nom, m=PETIT, c=COURT + cases, s=['MONDE:16:c', 'MONDE:45:c', 'MONDE:90:c'], **o_)      # un clic reçu avant la fin du monde ne compte pas
             exiger('manquants : ' + manque in j and 'inutiles sur cette machine : ' + inutile in j and 'fait en' in r(j, 'MONDE'), 'bilan', j[:2500])
             exiger(('decoche d\'office : il manque RAVE' in r(j, 'THEIERE') and 'decoche d\'office : il manque RAVE' in r(j, 'RAVECHECK')) == (o_['r'] == 'aucun'), 'cases', j[:2500])
         o, j, d = lancer('bilan : RAVEOGL recoché à la main, sans OpenGL : pas essayé, rien ne plante', r='ogl', m=PETIT, c=COURT + ['Th', 'RaveCheck', 'RAVEOGL'], s=['RAVEOGL:2:c'])
@@ -74,9 +74,9 @@ if __name__ == '__main__':
         o, j, d = lancer('contexte RAVE perdu en route', r='perdu', m=PETIT, c=['Niveau :', 'Th', 'RaveCheck', 'Banc complet', 'Banc graphique', 'Sonde'], s=['ANIMATION:6:c', FINALE])
         exiger(j.count('RAVE abandonne') == 1 and 'processeur (contexte RAVE perdu)' in r(j, 'ORBITE'), 'resume', j[:5000])
     if oui('points lents'):                                    # r36 : comme RAVEOGL sur le Mac Pro d'Alex : 2,8 microsecondes par point
-        for m, facon in (('sss+', 'etoiles par carres (ms les 9000 : points 2'), ('sss', 'etoiles par ')):
+        for m, facon in (('sss+', r'etoiles par carres \(ms les 9000 : points [2-9]\d,'), ('sss', 'etoiles par ')):
             o, j, d = lancer('points lents : la façon de dessiner la plus rapide, mesurée ; ' + m, r=m, m=PETIT, c=['Niveau :', 'Th', 'RaveCheck', 'Banc complet', 'Banc graphique', 'Sonde'], s=['ANIMATION:6:c', FINALE])
-            exiger(facon in j and '; textures ' in j and 'RAVE, Shape' in r(j, 'ORBITE') and 'contextes RAVE ouverts 0, textures 0' in o and ' 0 hors de l' in o, 'façon', j[:4000], o[-600:])
+            exiger(re.search(facon, j) and '; textures ' in j and 'RAVE, Shape' in r(j, 'ORBITE') and 'contextes RAVE ouverts 0, textures 0' in o and ' 0 hors de l' in o, 'façon', j[:4000], o[-600:])
     if oui('carte lente'):                                     # r36 (Alex) : 15 images/s au moins, quelle que soit la phase : moins d'étoiles et de gaz s'il le faut, et le journal le dit
         o, j, d = lancer('carte lente : 15 images/s quand même', r='sss-', m=PETIT, c=['Niveau :', 'Th', 'RaveCheck', 'Banc complet', 'Banc graphique', 'Sonde'], s=['ANIMATION:30:c', FINALE])
         t = re.search(r'15 tenu a (\d+) %', r(j, 'ANIMATION')); m = re.search(r'monde.orbite : (\d+) etoiles lues au lieu de 30000, (\d+) % du gaz', j)

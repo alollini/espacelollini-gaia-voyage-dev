@@ -25,12 +25,12 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : en ligne : r28, r27 et donnees-2 (r35 publiée le 26 déc., retirée depuis) ; r36 dans main, pas publiée (`docs/manual.txt` § 2, § 11 à § 13, 27 déc.) : gaz et poussière des nébuleuses dans GaiaVoyage
+- État : en ligne : r28, r27 et donnees-2 (r35 publiée le 26 déc., retirée par Alex) ; r37 dans main, pas publiée (`docs/manual.txt` § 2, § 11 à § 13, 27 déc.) : gaz et poussière des nébuleuses dans GaiaVoyage
   (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble ; réglé dans `Outils/monde/gaz.py`) ; Mac OS 9 : monde calculé, nébuleuses en volume, visuel par RAVE
   (sinon le processeur, sans nébuleuses), essai MONDE et son orbite des Pléiades ; depuis la r29 : essai
   NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 5 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
   fréquence du processeur au journal de Linux ; r36 : bilan du Dossier Système (`Portable/mac9/composants.c`), 15 images/s au moins à toute étape,
-  façon de dessiner mesurée (`v3_mesurer`) ; après toute retouche de Mac OS 9 : `Outils/essai_enchainement.py` et `Outils/essai_reprise.py`. Sous Mac OS 9 : UN programme d'essai en un
+  façon de dessiner mesurée (`v3_mesurer`) ; r37 : DrawSprocket mesuré ; après toute retouche de Mac OS 9 : `Outils/essai_enchainement.py` et `Outils/essai_reprise.py`. Sous Mac OS 9 : UN programme d'essai en un
   seul fichier, `Gaia_rNN.bin` (fenêtre à cases, un journal S<rév><machine><mmjjhhmm>.txt dans Unix:debug, rien d'autre
   à la fin). r30 : un essai qui plante est rattrapé (`essayer.c`) ; après un arrêt brutal, le lancement suivant coche seulement ce
   qui reste et continue le même journal (essayer après tout changement : `Outils/essai_reprise.py`, `Outils/essai_essayer.py`) ;
@@ -70,6 +70,7 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
 - ciel.bin (129 Mo) n'est pas dans main : branche « donnees », deux morceaux de 64 Mo
   (`cat ciel.bin.morceau0 ciel.bin.morceau1 > Donnees/ciel.bin`) ; le workflow « datasets » le fait seul.
 - Numéro de version rNN : le même dans PC/gv.h, Portable/noyau.h, build.yml (VERSION) et build.sh (plist).
+  Tout fichier envoyé à Alex porte un numéro jamais employé (deux r36 différentes ont faussé ses essais du 27 déc.) ; Gaia Mac OS 9 écrit sa date de construction.
   Révision des jeux : `revision` dans build.yml et essai-mac.yml, JEU_REVISION_MIN, Jeu.revisionMin.
 - r28 et donnees-2 restent en ligne, intactes (Alex, 26 déc.) : la page espacelollini.com/intro/gaiavoyage.php pointe directement sur
   leurs fichiers. Ne jamais les supprimer, renommer ni republier tant qu'Alex n'a pas changé sa page.

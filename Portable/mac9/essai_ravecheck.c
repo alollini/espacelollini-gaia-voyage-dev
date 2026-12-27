@@ -34,7 +34,7 @@ static int compte(const char *mot) {             /* combien de fois « mot » da
    Rend le nombre de scènes faites ; « verdict » (100 caractères au moins) : une ligne du résumé. */
 int ravecheck_essai(WindowPtr fen, char *verdict) {
     GDHandle gd = GetMainDevice();
-    int s, e, i, n = 0, bons = 0, differents = 0, scenesFaites = 0;
+    int s, e, i, n = 0, bons = 0, differents = 0, connus = 0, scenesFaites = 0;
     Texte v;
     const char *arret = 0;
     Rect noir;
@@ -75,7 +75,9 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
                 pf_free(q.b);
             }
             run_scene(s, e);
+            i = compte("DIFFERENT");
             if (drawn[e]) check_expected(s, e);
+            if (e == apple) connus += compte("DIFFERENT") - i;     /* r37 : le logiciel d'Apple, toujours les deux mêmes points (texa32, texdecal) */
         }
         for (e = 0; e < nEng; e++)
             if (apple >= 0 && e != apple && drawn[e] && drawn[apple]) compare(s, e);
@@ -105,7 +107,8 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
     if (arret) t_ajout(&v, arret);
     else {
         t_entier(&v, scenesFaites); t_ajout(&v, " scenes, "); t_entier(&v, n); t_ajout(&v, n > 1 ? " moteurs ; points : " : " moteur ; points : ");
-        t_entier(&v, bons); t_ajout(&v, " bons, "); t_entier(&v, differents); t_ajout(&v, differents ? " DIFFERENT" : " different");
+        t_entier(&v, bons); t_ajout(&v, " bons, "); t_entier(&v, differents - connus); t_ajout(&v, differents > connus ? " DIFFERENT" : " different");
+        if (connus) { t_ajout(&v, " (+ "); t_entier(&v, connus); t_ajout(&v, " du logiciel d'Apple, connus)"); }
         if (apple < 0) t_ajout(&v, " ; pas de moteur Apple");
     }
     for (i = 0; i < 99 && i < v.n; i++) verdict[i] = v.b[i];

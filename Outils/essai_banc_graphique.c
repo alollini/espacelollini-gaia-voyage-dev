@@ -4,7 +4,7 @@
      cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c \
         noyau.c maths.c -o /tmp/essai_gfx -lm
      /tmp/essai_gfx 1920 1200            (largeur, hauteur de l'écran)
-     /tmp/essai_gfx 1024 768 d           (d : sans DrawSprocket ; g : sans OpenGL)
+     /tmp/essai_gfx 1024 768 d           (d : sans DrawSprocket ; g : sans OpenGL ; o : options refusées à la réservation ; s : taille pas sûre)
      /tmp/essai_gfx 1024 768 x gfx.gl.640x480.poly      (un essai à sauter, comme après un plantage)
      /tmp/essai_gfx 1024 768 x - aglCreateContext       (r30 : cette fonction plante ; rattrapé, la suite se fait)
    Doit finir par « code 0 », sans message d'ASan ; « essais annonces » = « total affiche » quand rien ne manque. */
@@ -48,7 +48,8 @@ static void UnlockPixels(PixMapHandle pm) { }
 static void DisposeGWorld(GWorldPtr g) { port_libre(g); compte("DisposeGWorld"); }
 static Ptr GetPixBaseAddr(PixMapHandle pm) { return (**pm).baseAddr; }
 static CGrafPtr port_courant;
-static void SetGWorld(CGrafPtr p, GDHandle d) { port_courant = p; }
+static CGrafPtr dsp_port;                      /* r37 : le tampon de DrawSprocket n'est pas un GWorld : il lui faut un appareil */
+static void SetGWorld(CGrafPtr p, GDHandle d) { if (p == dsp_port && p && !d) { printf("FAUX : SetGWorld sans appareil sur le tampon de DrawSprocket\n"); abort(); } port_courant = p; }
 static void GetGWorld(CGrafPtr *p, GDHandle *d) { *p = port_courant; *d = 0; }
 static void ForeColor(long c) { } static void BackColor(long c) { } static void RGBForeColor(const RGBColor *c) { }
 static void CopyBits(const BitMap *s, const BitMap *d, const Rect *rs, const Rect *rd, short m, void *rg) { compte("CopyBits"); }
@@ -74,10 +75,11 @@ typedef struct { long frequence; unsigned long largeur, hauteur, r1, r2, couleur
 static struct Port *dsp_tampon; static int dsp_actif, dsp_reserve;
 static long fDSpStartup(void) { compte("DSpStartup"); return 0; }
 static long fDSpShutdown(void) { if (dsp_actif || dsp_reserve) abort(); compte("DSpShutdown"); return 0; }
-static long fFind(FAttr *a, void **c) { printf("    [DSp] trouver %lux%lu masques %lu/%lu prof %lu/%lu pages %lu couleurs %lu\n", a->largeur, a->hauteur, a->mT, a->mE, a->pT, a->pE, a->pages, a->couleurs); *c = (void *)0x1234; return 0; }
-static long fReserve(void *c, FAttr *a) { if (dsp_reserve) abort(); dsp_reserve = 1; dsp_tampon = port_neuf((int)a->largeur, (int)a->hauteur, (int)a->pT); printf("    [DSp] reserver options %lu\n", a->options); return 0; }
-static long fRelease(void *c) { if (!dsp_reserve || dsp_actif) abort(); dsp_reserve = 0; port_libre(dsp_tampon); dsp_tampon = 0; return 0; }
-static long fSetState(void *c, unsigned long e) { if (!dsp_reserve) abort(); dsp_actif = e == 0; return 0; }
+static long dsp_refus;                         /* essai « o » : la réservation refuse les options ; « s » : taille pas marquée sûre */
+static long fFind(FAttr *a, void **c) { if (a->options) return -30446; /* r37 : comme le vrai */ printf("    [DSp] trouver %lux%lu masques %lu/%lu prof %lu/%lu pages %lu couleurs %lu\n", a->largeur, a->hauteur, a->mT, a->mE, a->pT, a->pE, a->pages, a->couleurs); *c = (void *)0x1234; return 0; }
+static long fReserve(void *c, FAttr *a) { if (dsp_reserve) abort(); if (dsp_refus == 'o' && a->options) return -30443; dsp_reserve = 1; dsp_tampon = dsp_port = port_neuf((int)a->largeur, (int)a->hauteur, (int)a->pT); printf("    [DSp] reserver options %lu\n", a->options); return 0; }
+static long fRelease(void *c) { if (!dsp_reserve || dsp_actif) abort(); dsp_reserve = 0; port_libre(dsp_tampon); dsp_tampon = dsp_port = 0; return 0; }
+static long fSetState(void *c, unsigned long e) { if (!dsp_reserve) abort(); dsp_actif = e == 0; return e == 0 && dsp_refus == 's' ? -30448 : 0; }
 static long fBack(void *c, unsigned long s, CGrafPtr *p) { if (!dsp_actif) abort(); *p = dsp_tampon; return 0; }
 static long fSwap(void *c, void *o, void *r) { if (!dsp_actif) abort(); compte("DSpContext_SwapBuffers"); return 0; }
 static long fFreq(void *c, long *f) { *f = 60 << 16; return 0; }
@@ -189,7 +191,7 @@ int pf_interrompu(void) { return 0; } void pf_infos(void *t) { } const char *pf_
 int main(int argc, char **argv) {
     struct Port *e;
     int w = argc > 1 ? atoi(argv[1]) : 1920, h = argc > 2 ? atoi(argv[2]) : 1200, i;
-    if (argc > 3) { sans_dsp = strchr(argv[3], 'd') != 0; sans_gl = strchr(argv[3], 'g') != 0; }
+    if (argc > 3) { sans_dsp = strchr(argv[3], 'd') != 0; sans_gl = strchr(argv[3], 'g') != 0; dsp_refus = strchr(argv[3], 'o') ? 'o' : strchr(argv[3], 's') ? 's' : 0; }
     if (argc > 4) a_sauter_nom = argv[4];
     if (argc > 5) fautif = argv[5];
     e = port_neuf(w, h, 32);

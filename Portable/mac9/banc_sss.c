@@ -255,6 +255,13 @@ static int nrates = 0;
 static void rate(const char *nom, const char *raison) {
     if (nrates < 120) { copier(rates[nrates].nom, nom, 56); copier(rates[nrates].raison, raison, 160); nrates++; }
 }
+/* r37 : ce que cette machine n'a pas n'est pas un essai raté : dit, mais pas compté */
+static void sans_objet(const char *nom, const char *raison) {
+    Texte t;
+    t_init(&t, 260); t_ajout(&t, "  SANS OBJET ICI "); t_ajout(&t, nom); t_ajout(&t, " : "); t_ajout(&t, raison);
+    j_ligne(t.b);
+    pf_free(t.b);
+}
 static double dernier_mhz = 0.0;       /* r27 : pour le verdict du résumé */
 static void resultat(const char *nom, double valeur, const char *unite, ul32 crc, double ns) {
     Texte t;
@@ -1074,7 +1081,7 @@ static void r_fils(void) {
         MPAttendFile attend = (MPAttendFile)symbole("MPLibrary", "MPWaitOnQueue");
         MPDetruitFile detruit = (MPDetruitFile)symbole("MPLibrary", "MPDeleteQueue");
         MPNombre nproc = (MPNombre)symbole("MPLibrary", "MPProcessors");
-        if (!creefile || !creetache || !attend || !detruit) rate("rob.taches_mp", "MPLibrary absente : taches MP non essayees");
+        if (!creefile || !creetache || !attend || !detruit) sans_objet("rob.taches_mp", "MPLibrary absente : taches MP non essayees");
         else {
             void *q = 0, *taches[4];
             long lances = 0, eq;
@@ -1087,7 +1094,7 @@ static void r_fils(void) {
                 t_ajout(&t, "Multiprocessing Services indisponibles : MPCreateQueue erreur "); t_entier(&t, eq);
                 t_ajout(&t, " ; MPProcessors = "); t_entier(&t, nproc ? (long)nproc() : -1);
                 t_ajout(&t, " ; essai passe");
-                rate("rob.taches_mp", t.b);
+                sans_objet("rob.taches_mp", t.b);
                 pf_free(t.b);
             } else {
                 for (i = 0; i < 4; i++) {
@@ -1498,14 +1505,14 @@ static void attendre_ticks(double secondes) {          /* attente sur TickCount 
 
 static void r_horloges(void) {
     const char *nom = "rob.horloges";
-    double duree = complet ? 60.0 : 10.0, u0, u1, k0, k1;
+    double duree = complet ? 20.0 : 10.0, u0, u1, k0, k1;      /* r37 : 20 s et non 60 : un battement de TickCount y vaut 0,08 % */
     unsigned long long b0, b1, up0 = 0, up1 = 0;
     FonctionUpTime uptime = (FonctionUpTime)symbole("DriverServicesLib", "UpTime");
     TMTask tt;
     UniversalProcPtr u;
     if (!commencer(nom)) return;
     /* r27 : rien ne bouge à l'écran pendant cette mesure (rien ne doit la troubler) : le dire, on croyait l'ordinateur bloqué */
-    if (!silence) pf_message(complet ? "Mesure des horloges : attendre 60 s (l'écran ne bouge pas, c'est normal)"
+    if (!silence) pf_message(complet ? "Mesure des horloges : attendre 20 s (l'écran ne bouge pas, c'est normal)"
                                      : "Mesure des horloges : attendre 10 s (l'écran ne bouge pas, c'est normal)");
     u0 = us_micro(); b0 = tb(); k0 = (double)TickCount(); if (uptime) up0 = absolu(uptime());
     /* 1. InsTime, la moitié du temps */

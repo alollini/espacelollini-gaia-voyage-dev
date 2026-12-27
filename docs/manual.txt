@@ -40,13 +40,16 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r34 : ces trois réglages, et le même gaz dans GaiaVoyage (§ 13). Alex : Amérique du Nord bien, Orion non.
 - r35 dans main (26 déc., 22 h), PAS publiée : la matière suit chaque nébuleuse et chaque zone, plus de calques en MEDIUM, flou de loin.
   Vu ici : Linux et Windows (Wine), dessin par le processeur. PAS essayé : une vraie puce graphique, un Mac.
-- r35 publiée par Alex le 26 déc. au soir ; le 27 à 10 h 30, sa version et son étiquette ne sont plus en ligne (pas retirées par une session).
+- r35 publiée par Alex le 26 déc. au soir, retirée par lui le 27 (« à cause des problèmes »).
   En ligne : r28, r27, donnees-2 (§ 5). Films du Mac de GitHub pour la r35 (Orion, Rosette) : le gaz est bon en Metal.
 - r35 essayée par Alex le 27 déc. (Mac Pro 2013, Linux) : 60 images/s en MINIMAL. À reprendre : Tête de Cheval méconnaissable et trop près,
   Dentelles « décousues », Crabe sans définition ni couleur, et des nuages sombres qui absorbent la lumière. Fait en r36 (§ 13).
-- r36 dans main (27 déc.), PAS publiée : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
+- r37 dans main (27 déc.), PAS publiée. r36 : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
   dessin par RAVEOGL accéléré (§ 12). Vu ici : Linux, Windows (Wine) ; Mac : types contrôlés, ombres exécutées en C++.
-- Attendu d'Alex, un seul essai : Gaia_r36.bin (version du 27 déc., 10 h 30) sous PP p8 avec OpenGL ; ensuite GaiaVoyage r36 sous Linux ;
+- Journaux d'Alex du 27 déc., 11 h 30 à 13 h 30 (SSS r69 et r83, mini 2018 ; SSS r83, PC Windows 11) : c'était la PREMIERE r36, celle de
+  9 h. Tout est juste : 23 empreintes, 21 684 cas de la Sonde pareils avec le moteur commun et avec le JIT de SSS. Table :
+  Bancs/2026-12-27_NIVEAU_mini2018_PC-Windows_SSS-r83.txt.
+- Attendu d'Alex, un seul essai : Gaia_r37.bin, sous SSS r83 ou sous PP p8 avec OpenGL ; ensuite GaiaVoyage r36 sous Linux ;
   plus tard la Sonde 68k 5 dans Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
@@ -367,6 +370,13 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-27 (10 h) r36, suite. Mac OS 9 : bilan du Dossier Système (composants.c), 15 images/s au moins à toute étape et mesurées, étoiles en
   carrés et textures par lots quand le moteur RAVE y gagne (§ 12). Nébuleuses : poussière, Tête de Cheval, Dentelles, Crabe, distances,
   arrivée du côté de la Terre (§ 13). Reflets d'objectif : 30 % plus discrets, et ils ne clignotent plus (la limite en nombre était la cause).
+- 2026-12-27 (15 h) r37. Deux r36 différentes avaient le même nom : Alex a essayé la première. Désormais un numéro neuf par envoi, et la date de
+  construction à la première ligne du journal. DrawSprocket (-30446 depuis la 0.22) : l'option DontSyncVBL à la recherche, notre faute (lu par
+  SSS dans DrawSprocket) ; demandée à la réservation seulement ; 640 x 480 en entier, l'écran entier pour l'échange seul. Résumé plus
+  clair : les deux points du logiciel d'Apple (RaveCheck) et le Multiprocessing absent ne passent plus pour des fautes. Horloges : 20 s et non
+  60. Cadence : le nombre d'étoiles lues ne dépasse plus deux fois ce que l'image peut dessiner (0,4 s à l'entrée d'un amas sur le mini).
+  A SSS : la touche Tab (sous Windows, Ctrl + virgule laisse Ctrl « tenu »), le moteur commun allumé par défaut (FILS.txt, demandes 14 et 15).
+  Le scénario « bilan » d'essai_enchainement.py attendait un clic donné avant la fin du monde : trois clics, il ne dépend plus de la vitesse.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -576,7 +586,7 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   d'étoiles. Un carré et non un triangle : il couvre toujours un pixel, et un seul, où que le moteur en place le centre. Images égales au
   point près des deux façons (Outils/essai_visuel_rave.c).
 - RAVEOGL dans Classic n'écrit pas dans la mémoire d'écran du Mac : RaveCheck y relit la scène d'avant (sommes décalées d'un cran). Ses
-  « DIFFERENT » pour ce moteur ne prouvent donc rien ; seule la scène MEMORY compte. DrawSprocket dans Classic : aucun mode d'écran (-30446).
+  « DIFFERENT » pour ce moteur ne prouvent donc rien ; seule la scène MEMORY compte. DrawSprocket : -30446 partout jusqu'à la r36, notre faute (r37, § 9).
 - LEÇON (r33 à r35) : chaque essai marchait seul, l'enchaînement non. L'orbite laissait l'écran « plein, sans texte » (SSS : trente
   secondes de noir, Alex cliquait, et un clic arrêtait tout) et deux images de 640 x 360 où l'animation écrivait en 960 x 540 (PP :
   arrêt brutal, à chaque fois). Désormais Outils/essai_enchainement.py joue le programme entier (20 lancements, 10 minutes : clics,
