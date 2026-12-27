@@ -47,7 +47,7 @@ saturation_halos    = 1       # couleurs franches des halos des étoiles brillan
 trainee             = 1       # traînée horizontale du reflet de l'étoile visitée (façon objectif anamorphique) :
                               # 0.16 : bleu sursaturé, doré cuivré pour les étoiles orange et rouges et un trou noir
                               # actif ; 0 = aucune ; 0,5 = moitié moins forte
-reflets             = 0.012   # intensité des fantômes de l'objectif ; 0 = aucun
+reflets             = 0.0084  # intensité des fantômes de l'objectif ; 0 = aucun
 reflets_magnitude   = -1.5    # apparaissent pour les étoiles plus brillantes que cette magnitude
 
 # --- Complément d'étoiles faibles (surtout des naines rouges) calculé autour de la caméra

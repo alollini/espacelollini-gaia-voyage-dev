@@ -58,7 +58,7 @@ int ravecheck_essai(WindowPtr fen, char *verdict) {
         else if (apple < 0) { j_txt("Apple's software engine is not among them: no comparison, only the expected points."); j_end(); }
         for (e = 0; e < nEng; e++) {
             if (!mac9_est_raveogl(eng[e].name) || mac9_raveogl) { n++; continue; }
-            j_txt("ENGINE "); j_nb(e + 1); j_txt(" is set aside here: it closes the application in Classic (test RAVEOGL, at the end)."); j_end();
+            j_txt("ENGINE "); j_nb(e + 1); j_txt(" has its own test, RAVEOGL, at the end."); j_end();
         }
     }
     mac9_journal_ajouter(journal, nJournal);

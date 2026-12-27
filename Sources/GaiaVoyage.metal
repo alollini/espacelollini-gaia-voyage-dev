@@ -63,7 +63,8 @@ struct Ecran   { float4 position [[position]]; };      // passes plein écran et
 
 // Compteurs (5 × 4 entiers ; les dessins indirects lisent le format MTLDrawPrimitivesIndirectArguments) :
 //  [0] étoiles du complément ; [4..7] étoiles brillantes ; [8..11] aigrettes (2 par étoile) ;
-//  [12..15] reflets (6 fantômes par étoile) ; [16] étoiles faibles déposées (pour les mesures)
+//  [12..15] reflets (6 fantômes par étoile) ; [16] étoiles faibles déposées (pour les mesures) ;
+//  [17] r36 : recul du seuil des reflets (1e-5 magnitude), gardé d'une image à l'autre
 constant uint MAX_AIGRETTES = 4096u;
 // 0.14 (demande d'Alex) : croix A pour toute étoile à moins de 30 AL ; passage à Roman C de 0,5 AL à 500 UA (fini à
 // 500 UA), en distance logarithmique ; Roman C tourne un peu avec la distance (vite de loin, lentement de près).
@@ -71,7 +72,7 @@ constant uint MAX_AIGRETTES = 4096u;
 // 0.15 (demande d'Alex) : croix dès 50 AL ; pour une géante (rayon R), tout se passe R / 18 fois plus loin
 // (distance divisée par max(1, R / 18)) : Roman a le temps de s'installer avant sa transition vers le disque.
 constant float PC_50AL = 15.3300f, PC_05AL = 0.15330f, PC_500UA = 0.0024241f;
-constant uint MAX_REFLETS = 16u;
+constant uint MAX_REFLETS = 64u;
 
 // Lumière des étoiles faibles : entiers, 1 = 2^-22 (4 194 304 unités pour la lumière 1). Un dépôt est plafonné à
 // 60 (l'écran sature bien avant, vers 5) : la somme d'un pixel ne peut pas déborder des 32 bits.
@@ -319,11 +320,16 @@ kernel void raz(device uint* a [[buffer(0)]], constant Uniformes& u [[buffer(1)]
     a[4] = 4u; a[5] = 0u; a[6] = 0u; a[7] = 0u;          // brillantes : 4 sommets, n instances
     a[8] = 4u; a[9] = 24u; a[10] = 0u; a[11] = 0u;       // aigrettes (0.20 : 3 places gardées, 8 droites chacune)
     a[12] = 4u; a[13] = 0u; a[14] = 0u; a[15] = 0u;      // reflets
-    a[16] = 0u; a[17] = 0u; a[18] = 0u; a[19] = 0u;      // étoiles faibles déposées
+    a[16] = 0u; a[18] = 0u; a[19] = 0u;                  // étoiles faibles déposées (a[17] : le recul des reflets reste)
 }
 
 kernel void borner(device uint* a [[buffer(0)]], constant Uniformes& u [[buffer(1)]]) {
     a[5] = min(a[5], u.n0.y);                            // la liste des taches a une taille fixe
+    // r36 (Alex : les reflets clignotaient dans le Double amas de Persée) : 16 étoiles au plus en avaient, prises au hasard à chaque
+    // image. Maintenant les 6 à 9 plus brillantes : leur seuil recule ou revient en douceur selon leur nombre (n2.w : microsecondes)
+    float n = float(a[13] / 6u), v = n > 9.0f ? 2.5f * log2(n / 9.0f) : (n < 6.0f ? -0.8f : 0.0f);
+    a[17] = uint(clamp(float(a[17]) + v * 0.1f * float(u.n2.w), 0.0f, 3.0e6f));
+    a[13] = min(a[13], 6u * MAX_REFLETS);
 }
 
 // Complément procédural : les étoiles que le catalogue du jeu de données n'a pas (surtout des naines rouges ; r23 :
@@ -510,6 +516,8 @@ kernel void trier(uint i [[thread_position_in_grid]],
     uint p0 = u.n0.x + u.n0.z;
     bool principale = i >= p0 && i < p0 + 3u;
     if (principale) aigrettes[i - p0] = e;
+    float seuilR = u.p6.y + 1.2f - 1e-5f * float(atomic_load_explicit(&args[17], memory_order_relaxed));   // r36 : seuil des reflets,
+    if (i == 0u) { Etoile s; s.p = packed_float3(seuilR, 0.0f, 0.0f); s.k = 0u; reflets[MAX_REFLETS] = s; }  // laissé à vsReflet
     if (i < u.n0.x && u.n1.x > 0u) {
         uint lo = 0u, hi = u.n1.x - 1u;                      // plage qui contient i (recherche dichotomique)
         while (lo < hi) {
@@ -575,7 +583,7 @@ kernel void trier(uint i [[thread_position_in_grid]],
             if (a < MAX_AIGRETTES) aigrettes[a] = e;
         }
     }
-    if (v.mapp < u.p6.y && u.p6.x > 0.0f) {
+    if (v.mapp < min(u.p6.y, seuilR) && u.p6.x > 0.0f) {
         uint c = atomic_fetch_add_explicit(&args[13], 6u, memory_order_relaxed) / 6u;
         if (c < MAX_REFLETS) reflets[c] = e;
     }
@@ -799,7 +807,7 @@ vertex Reflet vsReflet(uint vid [[vertex_id]], uint iid [[instance_id]],
     float2 C = float2(u.p0.x, u.p0.y) * 0.5f;
     float2 rel = (v.q1 - C) / C;                               // -1..1 dans l'image
     float dedans = doux((1.3f - max(fabs(rel.x), fabs(rel.y))) / 0.3f);   // s'éteint quand l'étoile sort du cadre
-    float force = doux((u.p6.y - v.mapp) / 3.0f) * dedans;
+    float force = doux((u.p6.y - v.mapp) / 3.0f) * doux((liste[MAX_REFLETS].p.x - v.mapp) / 1.2f) * dedans;
     if (force <= 0.0f) return o;
     float2 g = C + (v.q1 - C) * REFLET_T[k];
     float R = REFLET_R[k] * u.p0.y;
@@ -1769,7 +1777,7 @@ static float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, constant Unif
         for (int i = 0; i < 3; i++) {
             float2 gc = C + (C - centre) * kk[i];
             float dd = length(p - gc) / (rk[i] * sz * 2.0f);
-            x += tk[i] * (I * R8.f2.z * doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd) * 0.05f);
+            x += tk[i] * (I * R8.f2.z * doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd) * 0.035f);
         }
         return x;
     }
@@ -1852,13 +1860,13 @@ static float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, constant Unif
         float dd = length(p - gc) / (rk[i] * sz * 2.0f);
         float disque = doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd);
         float bi = exp(-(dd - 0.93f) * (dd - 0.93f) / (2.0f * 0.05f * 0.05f));
-        x += (tk[i] * disque + spectre((1.05f - dd) / 0.25f) * (0.9f * bi)) * (I * R8.f2.z * 0.05f * dehors);
+        x += (tk[i] * disque + spectre((1.05f - dd) / 0.25f) * (0.9f * bi)) * (I * R8.f2.z * 0.035f * dehors);
     }
     {                                          // grand anneau fantôme irisé, entre l'étoile et le centre de l'image
         float2 gc = C + (C - centre) * 0.25f;
         float dd = length(p - gc) / (0.16f * u.p0.w);
         float an = exp(-(dd - 1.0f) * (dd - 1.0f) / (2.0f * 0.06f * 0.06f));
-        x += spectre((1.12f - dd) / 0.24f) * (I * R8.f2.z * 0.025f * an * dehors);
+        x += spectre((1.12f - dd) / 0.24f) * (I * R8.f2.z * 0.0175f * an * dehors);
     }
     return x;
 }

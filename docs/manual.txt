@@ -18,7 +18,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
   essai_banc_graphique.c (essai Linux du banc graphique, ASan), niveau.py (compare
   deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc), essai_reprise.py (la fenêtre,
-  l'état et la reprise après un plantage), essai_essayer.py (attraper un plantage), essai_visuel_rave.c (le visuel RAVE),
+  l'état et la reprise après un plantage), essai_enchainement.py (tout le programme, § 12), essai_essayer.py (attraper un plantage), essai_visuel_rave.c (le visuel RAVE),
   monde/ (fabrique et essai du monde calculé, § 12, et du gaz, § 13), essais_swift/ (types de Swift sans Mac, § 13).
 - FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
@@ -167,8 +167,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r30 : après un arrêt brutal, la même fenêtre : seul ce qui reste est coché, « (fait) » et « (a planté) » à côté des autres,
   deux lignes disent où il s'est arrêté ; « Lancer » (Entrée) continue ; « Tout recommencer » prend la place de « Niveau
   seul », en bas à gauche.
-- r33 : la première case dit aussi l'orbite ; un clic pendant l'orbite arrête tout, comme pendant les autres essais.
-- r32 : une case de plus (Monde), dix au plus dans Classic : la fenêtre tient encore en 640 x 480.
+- r36 (Alex, 27 déc.) : la création du monde n'a plus de case : toujours faite, en premier, et la fenêtre le dit. L'orbite a la
+  sienne. À l'écran, chaque essai a son nom, son rang et les deux gestes : « un clic : essai suivant ; Échap ou q : tout arrêter ».
+  Un clic dans la première seconde d'un essai ne compte pas (double-clic) ; la création du monde ne se saute pas. Avant l'orbite,
+  l'animation et le visuel, 2,5 s pour dire qui dessine, RAVE ou processeur, et pourquoi. Dix cases au plus.
 - Théière 3 : l'image reste dans la fenêtre (mode fenêtre : GWorld puis CopyBits ; mode direct : découpe RAVE).
   L'écart de la 2 (arrêt quand l'image est en partie couverte) est levé par décision de Coordination.
 
@@ -348,6 +350,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-26 (nuit, 3) règle : r28 et donnees-2 restent en ligne (liens de la page web vérifiés, tous fixes ; § 5).
 - 2026-12-26 (nuit, 4) r35 : quatre matières de gaz posées zone par zone, calques selon le jeu, flou de loin et net de près (§ 13) ; erreur de
   compilation du Mac corrigée, et de quoi la voir sans Mac (Outils/essais_swift).
+- 2026-12-27 (matin) r36, Mac OS 9, après les journaux d'Alex (SSS r81, PP p8) : monde toujours créé d'abord, ORBITE à part, RAVE
+  pour l'animation aussi, clic = essai suivant ; deux défauts de la r33 trouvés et reproduits (§ 12) ; Outils/essai_enchainement.py.
+  PP p8 : Sonde 68k 0 écart, NIVEAU 17 mesures égales sur 29 (p4 : 10), table dans Bancs/.
 - 2026-12-26 (nuit, 5) avant publication : le Mac est essayé par « build » avant d'être publié ; Windows essayé sous Wine ; seuls les
   cinq paquets sont publiés ; le journal du Mac dit la vraie version (il disait toujours r24) et si le gaz est là.
 
@@ -540,8 +545,19 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   . Seulement par RAVE : par le processeur ce serait trop lent (5 millions de points par image). Empreinte à part (« nebuleuses »).
 - Voyage du visuel (TOUR_VISUEL, sonde.c) : Pléiades, Californie, Orion, Tête de Cheval, Rosette, centre galactique, Hélice, Hyades,
   Soleil ; 10 à 20 s d'orbite à chaque halte ; rotations sur un grand cercle. Celui de l'essai ANIMATION n'a pas changé (mesures).
-- Orbite des Pléiades juste après la création (10 s, 30 000 étoiles, sans plafond) : « NIVEAU monde.orbite ». RAVEOGL n'y est pas
-  essayé (Classic : seulement à la fin).
+- Ordre du programme (r36, Alex : « on ne peut rien afficher si le monde n'est pas créé ») : MONDE, toujours, puis ORBITE (10 s
+  autour des Pléiades, 30 000 étoiles, sans plafond : « NIVEAU monde.orbite »), les essais, VISUEL. Les trois affichages (orbite,
+  animation, visuel) dessinent ce monde par le même chemin (rave_dessiner, visuel_rave.c) : RAVE si un moteur marche, sinon le
+  processeur, et une fois RAVE en échec, plus jamais dans ce lancement. On voit lequel sert : par RAVE, plus d'étoiles, un ciel
+  lisse dans les virages, des nébulosités ; Alex veut que cette différence reste visible : pas de nébulosités par le processeur.
+- RAVEOGL (Classic) dessine par OpenGL : sans OpenGLLibrary (-2804), il appelle l'adresse 0. On la cherche donc d'abord ; elle est
+  là : RAVEOGL sert aux trois affichages. PP l'a vérifié chez lui : 80 à 155 images/s. Chez Alex, les extensions « OpenGL... »
+  manquent au 9.2.2 de PP (son MDD les a).
+- LEÇON (r33 à r35) : chaque essai marchait seul, l'enchaînement non. L'orbite laissait l'écran « plein, sans texte » (SSS : trente
+  secondes de noir, Alex cliquait, et un clic arrêtait tout) et deux images de 640 x 360 où l'animation écrivait en 960 x 540 (PP :
+  arrêt brutal, à chaque fois). Désormais Outils/essai_enchainement.py joue le programme entier (13 lancements, 7 minutes : clics,
+  arrêts, reprise, six tailles d'écran, RAVE bon, absent, perdu ou planté) en code PowerPC, chaque image suivie d'une page interdite
+  : à passer après toute retouche de Portable/mac9 ou de sonde.c. Il reproduit les deux pannes d'Alex avec les sources de la r35.
 - Le ciel « pixellisé » pendant les rotations est celui du dessin par le processeur (ANIMATION, ou visuel sans RAVE), voulu ; par RAVE
   il est toujours filtré.
 - Nébuleuses vues par Alex sous SSS le 26 déc. (r33). La r34 : images de contrôle seulement (faux moteur RAVE sous Linux).

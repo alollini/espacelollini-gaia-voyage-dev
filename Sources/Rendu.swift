@@ -87,7 +87,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     private(set) var reglages: Reglages
     private let texte = Texte()
     private let apercu: Bool
-    private var tPrec: CFTimeInterval = 0, tTexte: CFTimeInterval = 0
+    private var tPrec: CFTimeInterval = 0, tTexte: CFTimeInterval = 0, tReflets = 0.0
     private var image: UInt32 = 0
     private var camPrec: Camera?
     var enPause = false
@@ -225,7 +225,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         guard let a = dev.makeBuffer(length: 80, options: .storageModePrivate),
               let b = dev.makeBuffer(length: ct * 16, options: .storageModePrivate),
               let la = dev.makeBuffer(length: 4096 * 16, options: .storageModePrivate),
-              let lr = dev.makeBuffer(length: 16 * 16, options: .storageModePrivate),
+              let lr = dev.makeBuffer(length: 65 * 16, options: .storageModePrivate),      // r36 : 64 reflets, puis leur seuil
               let lc = dev.makeBuffer(length: Ciel.maxComplement * 16, options: .storageModePrivate) else {
             throw Erreur.donnees("mémoire GPU insuffisante")
         }
@@ -1375,7 +1375,8 @@ final class Rendu: NSObject, MTKViewDelegate {
                               ciel.precisionBrillantes)
         let n0 = SIMD4<UInt32>(UInt32(lues), UInt32(capaciteTaches), UInt32(Ciel.maxComplement), UInt32(demiGrille))
         let n1 = SIMD4<UInt32>(UInt32(nSel), UInt32(W), UInt32(H), objet.motVise)
-        let n2 = objet.n2
+        var n2 = objet.n2
+        n2.w = UInt32(min(max(temps - tReflets, 0), 0.1) * 1e6); tReflets = temps       // r36 : microsecondes depuis l'image d'avant (reflets)
         // r23 : halos selon les règles du jeu (plus bleue que, plus lumineuse que, plus brillante à l'écran que),
         // sauf halos_jeu = 0 (toutes les étoiles, comme avant) ; bulles du jeu les plus proches de la caméra
         let hj = r.halosJeu > 0

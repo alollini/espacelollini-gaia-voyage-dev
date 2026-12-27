@@ -1,7 +1,11 @@
-/* Gaia r32 — le visuel final par RAVE quand Mac OS en propose un moteur (demande d'Alex, 26 déc. 2026) ; le processeur sinon.
-   Choix : le premier moteur qui n'est pas le logiciel d'Apple (notre dessin par le processeur est plus rapide que lui), qui sait les
-   textures et le mélange OpenGL. Dessin direct à l'écran, plein écran, à la vraie définition, tampon double, sans tampon de profondeur.
-   Tout refus (contexte, texture, mémoire, exception rattrapée par essayer.c) ramène au processeur. */
+/* Gaia r32 — le dessin par RAVE quand Mac OS en propose un moteur (demande d'Alex, 26 déc. 2026) ; le processeur sinon.
+   r36 (Alex) : le même choix pour les trois affichages du monde : l'orbite, l'animation avec ses essais, le visuel de la fin. On voit
+   lequel sert : par RAVE, plus d'étoiles, un ciel lisse dans les virages et des nébulosités transparentes ; rien de tout cela par le processeur.
+   Choix : le premier moteur qui n'est pas le logiciel d'Apple (notre dessin par le processeur est plus rapide que lui, et il ne sait pas
+   la transparence), qui sait les textures et le mélange OpenGL. Dessin direct à l'écran, tampon double, sans tampon de profondeur.
+   Tout refus (contexte, texture, mémoire, exception rattrapée par essayer.c) ramène au processeur, jusqu'à la fin du programme.
+   Classic : RAVEOGL dessine par OpenGL ; sans OpenGL pour Mac OS 9 dans le Dossier Système, il appelle une fonction absente (adresse 0) et
+   plante (PP l'a vu aussi : avec elle, il dessine 80 à 155 images/s). On regarde donc d'abord si OpenGLLibrary est là. */
 #include <Quickdraw.h>
 #include <Windows.h>
 #include <Memory.h>
@@ -22,7 +26,6 @@ static void *moteur = 0;
 static char nom_moteur[64];
 static RgnHandle decoupe = 0;
 static const char *refus = "";
-static int sans_raveogl = 0;
 static struct {
     void *(*premier)(const QADevice *);
     void *(*suivant)(const QADevice *, const void *);
@@ -56,17 +59,13 @@ static void *texture(u32 *pixels, int cote, int genre) {
     if (qa.texDetacher && qa.texDetacher(moteur, t) != 0) { qa.texFin(moteur, t); return 0; }       /* le moteur garde sa copie */
     return t;
 }
-static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
+static void appareil(QADevice *a) { int i; for (i = 0; i < 5; i++) a->m[i] = 0; a->type = 1; a->m[0] = (long)GetMainDevice(); }      /* kQADeviceGDevice */
+static int eclat = 0;
+static int chercher(void) {                          /* un moteur qui convient ? sinon « refus » dit pourquoi */
     QADevice app;
-    QARect z;
-    QAClip k;
-    Rect rz;
-    GDHandle gd = GetMainDevice();
     void *m;
-    u32 *pixels;
-    u16 *u;
-    int i, eclat = 0;
-    moteur = 0; refus = ""; v.ctx = 0;
+    int i;
+    moteur = 0; eclat = 0;
     gaia_etape("RAVE, recherche d'un moteur");
     qa.premier = (void *(*)(const QADevice *))mac9_rave("QADeviceGetFirstEngine");
     qa.suivant = (void *(*)(const QADevice *, const void *))mac9_rave("QADeviceGetNextEngine");
@@ -76,10 +75,9 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
     qa.texNeuve = (long (*)(const void *, unsigned long, long, const QAImage *, void **))mac9_rave("QATextureNew");
     qa.texDetacher = (long (*)(const void *, void *))mac9_rave("QATextureDetach");
     qa.texFin = (void (*)(const void *, void *))mac9_rave("QATextureDelete");
-    if (!qa.premier || !qa.suivant || !qa.gestalt || !qa.ctxNeuf || !qa.ctxFin || !qa.texNeuve || !qa.texFin) return non("RAVE absent");
-    for (i = 0; i < 5; i++) app.m[i] = 0;
-    app.type = 1; app.m[0] = (long)gd;               /* kQADeviceGDevice */
-    refus = "aucun moteur RAVE autre que celui d'Apple";
+    if (!qa.premier || !qa.suivant || !qa.gestalt || !qa.ctxNeuf || !qa.ctxFin || !qa.texNeuve || !qa.texFin) { refus = "RAVE absent de ce Mac OS"; return 0; }
+    appareil(&app);
+    refus = "aucun moteur RAVE autre que le logiciel d'Apple";
     for (m = qa.premier(&app); m; m = qa.suivant(&app, m)) {
         static unsigned char nom[260];
         long options = 0, vendeur = -1, ident = -1, l = 0;
@@ -90,12 +88,26 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
         if (qa.gestalt(m, 5, &l) == 0 && l > 0 && l < 250) qa.gestalt(m, 6, nom);
         for (i = 0; i < 63 && nom[i]; i++) nom_moteur[i] = nom[i] >= 32 && nom[i] < 127 ? (char)nom[i] : '?';
         nom_moteur[i] = 0;
-        if (sans_raveogl && mac9_est_raveogl(nom_moteur)) { refus = "RAVEOGL mis de cote"; continue; }
+        if (mac9_est_raveogl(nom_moteur) && !mac9_opengl(0)) { refus = "OpenGLLibrary manque pour RAVE"; continue; }
         if (nom_moteur[0] == 'S' && nom_moteur[1] == 'h' && (options & 8)) eclat = mac9_eclat3d();       /* le moteur de SSS ; 8 : kQAOptional_TextureColor */
         moteur = m;
-        break;
+        return 1;
     }
-    if (!moteur) return non(refus);
+    return 0;
+}
+static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
+    QADevice app;
+    QARect z;
+    QAClip k;
+    Rect rz;
+    GDHandle gd = GetMainDevice();
+    u32 *pixels;
+    u16 *u;
+    int i;
+    v.ctx = 0;
+    if (!moteur && !chercher()) return 0;
+    refus = "";
+    appareil(&app);
     v.W = *W & ~1; v.H = *H & ~1;
     if (v.W > 3000 || v.H > 2000) return non("ecran trop grand");
     v.ton = (u16 *)pf_alloc(65536UL * sizeof(u16)); v.vues = (EtoileVue *)pf_alloc(sizeof(EtoileVue) * V3_ETOILES);
@@ -134,20 +146,56 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
 static int image(Rendu *r, const Ciel *c, const Camera *cam, Temps *t) { return v3_image(&v, r, c, cam, t); }
 static const Dessin dessin = {ouvrir, image, fermer, nom_moteur};
 
-/* rend 1 si le visuel a eu lieu (jusqu'au clic) ; 0 : à faire par le processeur ; dans « mots » : pourquoi */
-static int fait;
-static void essai(void *p) { (void)p; fait = sonde_performance() != 2; }
-int visuel_rave(char *mots, int raveogl_plante) {
+/* r36 : pour l'orbite, l'animation et le visuel : par RAVE si possible, sinon par le processeur. « par » (120 caractères) : ce qui a dessiné */
+static const char *interdit = 0;                     /* RAVE a échoué une fois : plus dans ce lancement */
+static char pourquoi[100];
+static int (*travail)(void);
+static int code;
+static void essai(void *p) { (void)p; code = travail(); }
+static void ecrire_par(char *par, int rave, const char *raison) {
     Texte t;
-    int i, exception;
-    const char *q;
-    t_init(&t, 1400);
-    fait = 0; sans_raveogl = raveogl_plante;
-    sonde_dessin = &dessin;
-    exception = mac9_essayer(essai, 0, mots, &t);
-    sonde_dessin = 0;
-    if (exception) { fait = 0; mac9_journal_ajouter(t.b, t.n); }      /* le contexte est perdu : rien n'est rendu au moteur */
+    int i;
+    t_init(&t, 200);
+    t_ajout(&t, rave ? "RAVE, " : "processeur"); if (rave) t_ajout(&t, nom_moteur); else if (raison[0]) { t_ajout(&t, " ("); t_ajout(&t, raison); t_ajout(&t, ")"); }
+    for (i = 0; i < 119 && i < t.n; i++) par[i] = t.b[i];
+    par[i] = 0;
     pf_free(t.b);
-    if (!exception) { for (i = 0, q = refus; i < 99 && q[i]; i++) mots[i] = q[i]; mots[i] = 0; }
-    return fait;
+}
+static void interdire(const char *mots) { int i; for (i = 0; i < 99 && mots[i]; i++) pourquoi[i] = mots[i]; pourquoi[i] = 0; interdit = pourquoi; }
+static int trouve;
+static void recherche(void *p) { (void)p; trouve = chercher(); }
+int rave_prevoir(char *par) {                        /* 1 : un moteur convient ; avant de dessiner, pour le dire à l'écran */
+    char mots[100];
+    if (interdit) { ecrire_par(par, 0, interdit); return 0; }
+    trouve = 0;
+    if (mac9_essayer(recherche, 0, mots, 0)) { trouve = 0; interdire(mots); refus = interdit; }
+    ecrire_par(par, trouve, refus);
+    return trouve;
+}
+int rave_dessiner(int (*f)(void), char *par) {
+    Texte t;
+    int exception;
+    char mots[100];
+    if (rave_prevoir(par)) {
+        t_init(&t, 1400);
+        travail = f; code = 0; sonde_rave = 0; refus = "";
+        sonde_dessin = &dessin;
+        exception = mac9_essayer(essai, 0, mots, &t);
+        sonde_dessin = 0;
+        if (exception) mac9_journal_ajouter(t.b, t.n);            /* le contexte est perdu : rien n'est rendu au moteur */
+        pf_free(t.b);
+        if (!exception && code != 2) {                            /* 2 : contexte perdu en route */
+            if (!sonde_rave) { interdire(refus[0] ? refus : "refus de RAVE"); ecrire_par(par, 0, interdit); }      /* fait quand même, par le processeur */
+            return code;
+        }
+        interdire(exception ? mots : "contexte RAVE perdu");
+        ecrire_par(par, 0, interdit);
+        t_init(&t, 200);
+        t_ajout(&t, "RAVE abandonne : "); t_ajout(&t, interdit); t_ligne(&t, " ; refait par le processeur.");
+        mac9_journal_ajouter(t.b, t.n);
+        pf_free(t.b);
+        if (pf_interrompu()) return 0;
+    }
+    sonde_rave = 0;
+    return f();
 }

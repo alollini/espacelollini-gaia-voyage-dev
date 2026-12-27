@@ -553,7 +553,6 @@ void mac9_infos(Texte *t) {
         t_ajout(t, "Écran : "); t_entier(t, r.right - r.left); t_ajout(t, " × "); t_entier(t, r.bottom - r.top);
         t_ajout(t, ", "); t_entier(t, (**(**gd).gdPMap).pixelSize); t_ligne(t, " bits");
     }
-    t_ligne(t, "3D : pas utilisée par l'animation (le banc graphique, choix 0, mesure DrawSprocket et OpenGL)");
     /* 0.19 : un émulateur qui se présente (proposé au fil ShapeShiftShaver : Gestalt 'SSSi' = adresse d'une
        chaîne ASCII terminée par un nul : version, hôte, moteur). Absent sur un vrai Mac : rien n'est écrit. */
     {

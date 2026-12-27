@@ -19,7 +19,7 @@ s = 'static unsigned char *PAS(const char *t) { static Str255 p[4]; static int k
 open(os.path.join(tmp, 'extrait.inc'), 'w', encoding='utf-8').write(s)
 subprocess.run(['gcc', '-g', '-O1', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined', '-w', '-I' + tmp, '-I' + P,
                 os.path.join(ici, 'essai_reprise.c'), P + '/noyau.c', P + '/maths.c', '-o', tmp + '/r', '-lm'], check=True)
-TOUS = ['MONDE', 'NIVEAU', 'THEIERE', 'RAVECHECK', 'ANIMATION', 'BANC COMPLET', 'BANC GRAPHIQUE', 'SONDE SSS', 'RAVEOGL', 'VISUEL']
+TOUS = ['ORBITE', 'NIVEAU', 'THEIERE', 'RAVECHECK', 'ANIMATION', 'BANC COMPLET', 'BANC GRAPHIQUE', 'SONDE SSS', 'RAVEOGL', 'VISUEL']
 class Suite:
     def __init__(s, nom):
         s.nom = nom; s.d = tempfile.mkdtemp(dir=tmp); s.n = 0
@@ -46,7 +46,7 @@ class Suite:
         return s
     def resume(s, journal, **attendu):
         t = open(os.path.join(s.d, journal), 'rb').read().decode().replace('\r', '\n')
-        bloc = t[t.index('RESUME :'):].split('\n')[1:11]
+        bloc = t[t.index('RESUME :'):].split('\n')[1:12]
         if bavard: print('\n'.join(x.rstrip() for x in bloc))
         for k, v in attendu.items():
             k = k.replace('_', ' ')
@@ -59,7 +59,7 @@ s = Suite('tout va bien sous SSS')
 s.lancer().coches(*SSS).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', SONDE_SSS='fait en', VISUEL='lance a')
 s = Suite('Classic, une exception rattrapée : un seul lancement')
 s.lancer(c='1', e='raveogl').coches(*TOUS).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', MONDE='fait en', RAVEOGL='PLANTE : RAVE, RAVEOGL ; exception 4', VISUEL='lance a')
-s.dire('sans RAVEOGL' in s.sortie and 'PLANTE, rattrape' in s.journal and '(registres)' in s.journal, 'journal')
+s.dire('PLANTE, rattrape' in s.journal and '(registres)' in s.journal, 'journal')
 s = Suite('arrêt brutal dans la théière, puis Entrée')
 s.lancer(c='1', p='theiere').coches(*TOUS).fichiers('J1.txt', 'Gaia etat.txt')
 s.lancer(c='1').coches(*TOUS[3:]).fichiers('J1.txt').resume('J1.txt', NIVEAU='fait en', THEIERE=r'PLANTE \(arret brutal\) ; THEIERE, RAVE, Apple', RAVECHECK='fait en', VISUEL='lance a')
@@ -72,7 +72,7 @@ s.lancer(c='1', p='gfx.gl.ouverture').fichiers('J1.txt', 'Gaia etat.txt', 'GaiaV
 s.lancer(c='1').coches(*TOUS[6:]).fichiers('J1.txt').resume('J1.txt', BANC_COMPLET='fait en', BANC_GRAPHIQUE='fait en', SONDE_SSS='fait en')
 s.dire('SAUTE par le banc' in s.sortie and 'sans gfx.gl.ouverture' in s.sortie, 'étape sautée')
 s = Suite('« Niveau seul », puis arrêt brutal : les autres restent décochés')
-s.lancer(b='Niveau seul (30 s)', p='niveau').lancer().coches().resume('J1.txt', NIVEAU='PLANTE', THEIERE='decoche')
+s.lancer(b='Niveau seul (45 s)', p='niveau').lancer().coches().resume('J1.txt', NIVEAU='PLANTE', THEIERE='decoche')
 s = Suite('« Tout recommencer »')
 s.lancer(p='animation').lancer(b='Tout recommencer').fichiers('J1.txt', 'J2.txt').resume('J2.txt', NIVEAU='fait en', ANIMATION='fait en')
 s = Suite('journal enlevé entre les deux')

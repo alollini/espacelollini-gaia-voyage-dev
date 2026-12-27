@@ -1,5 +1,5 @@
-/* Gaia r32 — essai MONDE : la création du monde calculé, chronométrée (idée d'Alex, 26 déc. 2026). Le premier des essais : les autres
-   se servent de ce monde. Deux mesures du même calcul, en petit (5 passages, le meilleur) puis en grand (une fois, gardé) ; les
+/* Gaia r32 — la création du monde calculé, chronométrée (idée d'Alex, 26 déc. 2026). r36 (Alex) : toujours faite, en premier, sans case
+   à cocher : on ne peut rien afficher sans monde, et l'orbite, l'animation et le visuel dessinent tous celui-ci. Deux mesures du même calcul, en petit (5 passages, le meilleur) puis en grand (une fois, gardé) ; les
    empreintes disent si le processeur calcule juste (entiers et flottants simples, sans fmadd). Lignes « NIVEAU » : pour
    Outils/niveau.py ; leurs noms ne changent jamais. */
 #include <MacTypes.h>
@@ -7,6 +7,7 @@
 #include "../monde.h"
 #include "../plateforme.h"
 
+int gaia_tout_arreter(void);                                /* main_sonde_mac9.c */
 static int dernier = -1, depart, part;
 static int avance(int pc) {
     pc = depart + pc * part / 100;
@@ -18,7 +19,7 @@ static int avance(int pc) {
         pf_message(t.b);
         pf_free(t.b);
     }
-    return pf_interrompu();
+    return gaia_tout_arreter();
 }
 static void hexa(Texte *t, u32 v) {
     char s[9];

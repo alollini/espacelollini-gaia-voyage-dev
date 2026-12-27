@@ -43,12 +43,13 @@ struct UniformesFinal {
 @@SUITE@@
 
 // Compteurs (5 × 4 entiers ; les dessins indirects lisent [4..7], [8..11], [12..15]) :
-//  [0] étoiles du complément ; [4..7] étoiles brillantes ; [8..11] aigrettes ; [12..15] reflets ; [16] faibles
+//  [0] étoiles du complément ; [4..7] étoiles brillantes ; [8..11] aigrettes ; [12..15] reflets ; [16] faibles ;
+//  [17] r36 : recul du seuil des reflets (1e-5 magnitude), gardé d'une image à l'autre
 #define MAX_AIGRETTES 4096u
 #define PC_50AL 15.3300f
 #define PC_05AL 0.15330f
 #define PC_500UA 0.0024241f
-#define MAX_REFLETS 16u
+#define MAX_REFLETS 64u
 #define ECHELLE_ACC 4194304.0f
 #define PLAFOND_ACC 2.5e8f
 
@@ -265,12 +266,19 @@ void cs_raz() {
     ecrire_args(4u, 4u); ecrire_args(5u, 0u); ecrire_args(6u, 0u); ecrire_args(7u, 0u);
     ecrire_args(8u, 4u); ecrire_args(9u, 24u); ecrire_args(10u, 0u); ecrire_args(11u, 0u);
     ecrire_args(12u, 4u); ecrire_args(13u, 0u); ecrire_args(14u, 0u); ecrire_args(15u, 0u);
-    ecrire_args(16u, 0u); ecrire_args(17u, 0u); ecrire_args(18u, 0u); ecrire_args(19u, 0u);
+    ecrire_args(16u, 0u); ecrire_args(18u, 0u); ecrire_args(19u, 0u);
 }
 #endif
 
 #ifdef ETAPE_BORNER
-void cs_borner(Uniformes u) { ecrire_args(5u, min(lire_args(5u), u.n0.y)); }
+void cs_borner(Uniformes u) {
+    ecrire_args(5u, min(lire_args(5u), u.n0.y));
+    // r36 (Alex : les reflets clignotaient dans le Double amas de Persée) : 16 étoiles au plus en avaient, prises au hasard à chaque
+    // image. Maintenant les 6 à 9 plus brillantes : leur seuil recule ou revient en douceur selon leur nombre (n2.w : microsecondes)
+    float n = float(lire_args(13u) / 6u), v = n > 9.0f ? 2.5f * log2(n / 9.0f) : (n < 6.0f ? -0.8f : 0.0f);
+    ecrire_args(17u, uint(clamp(float(lire_args(17u)) + v * 0.1f * float(u.n2.w), 0.0f, 3.0e6f)));
+    ecrire_args(13u, min(lire_args(13u), 6u * MAX_REFLETS));
+}
 #endif
 
 #ifdef ETAPE_EFFACER
@@ -424,6 +432,8 @@ void cs_trier(uint i, Uniformes u) {
     uint p0 = u.n0.x + u.n0.z;
     bool principale = i >= p0 && i < p0 + 3u;
     if (principale) ecrire_aigrette(i - p0, e);
+    float seuilR = u.p6.y + 1.2f - 1e-5f * float(lire_args(17u));      // r36 : seuil des reflets, laissé à vs_reflet au bout de la liste
+    if (i == 0u) { Etoile s; s.p = V3(seuilR); s.k = 0u; ecrire_reflet(MAX_REFLETS, s); }
     if (i < u.n0.x && u.n1.x > 0u) {
         uint lo = 0u, hi = u.n1.x - 1u;
         while (lo < hi) {
@@ -472,7 +482,7 @@ void cs_trier(uint i, Uniformes u) {
             if (a < MAX_AIGRETTES) ecrire_aigrette(a, e);
         }
     }
-    if (v.mapp < u.p6.y && u.p6.x > 0.0f) {
+    if (v.mapp < min(u.p6.y, seuilR) && u.p6.x > 0.0f) {
         uint c = ajouter_args(13u, 6u) / 6u;
         if (c < MAX_REFLETS) ecrire_reflet(c, e);
     }
@@ -654,7 +664,7 @@ Reflet vs_reflet(uint vid, uint iid, Uniformes u) {
     float2 C = float2(u.p0.x, u.p0.y) * 0.5f;
     float2 rel = (v.q1 - C) / C;
     float dedans = doux((1.3f - max(abs(rel.x), abs(rel.y))) / 0.3f);
-    float force = doux((u.p6.y - v.mapp) / 3.0f) * dedans;
+    float force = doux((u.p6.y - v.mapp) / 3.0f) * doux((lire_liste(MAX_REFLETS).p.x - v.mapp) / 1.2f) * dedans;
     if (force <= 0.0f) return o;
     float2 g = C + (v.q1 - C) * reflet_t(k);
     float R = reflet_r(k) * u.p0.y;
@@ -1411,7 +1421,7 @@ float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, UniformesFinal u) {
         for (int i = 0; i < 3; i++) {
             float2 gc = C + (C - centre) * kk_f(i);
             float dd = length(p - gc) / (rk_f(i) * sz * 2.0f);
-            x += tk_f(i) * (I * R8.f2.z * doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd) * 0.05f);
+            x += tk_f(i) * (I * R8.f2.z * doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd) * 0.035f);
         }
         return x;
     }
@@ -1476,13 +1486,13 @@ float3 reflet_objectif(float2 p, float2 centre, Reflet8 R8, UniformesFinal u) {
         float dd = length(p - gc) / (rk_f(i) * sz * 2.0f);
         float disque = doux((1.0f - dd) / 0.15f) * (0.6f + 0.4f * dd);
         float bi = exp(-(dd - 0.93f) * (dd - 0.93f) / (2.0f * 0.05f * 0.05f));
-        x += (tk_f(i) * disque + spectre((1.05f - dd) / 0.25f) * (0.9f * bi)) * (I * R8.f2.z * 0.05f * dehors);
+        x += (tk_f(i) * disque + spectre((1.05f - dd) / 0.25f) * (0.9f * bi)) * (I * R8.f2.z * 0.035f * dehors);
     }
     {
         float2 gc = C + (C - centre) * 0.25f;
         float dd = length(p - gc) / (0.16f * u.p0.w);
         float an = exp(-(dd - 1.0f) * (dd - 1.0f) / (2.0f * 0.06f * 0.06f));
-        x += spectre((1.12f - dd) / 0.24f) * (I * R8.f2.z * 0.025f * an * dehors);
+        x += spectre((1.12f - dd) / 0.24f) * (I * R8.f2.z * 0.0175f * an * dehors);
     }
     return x;
 }

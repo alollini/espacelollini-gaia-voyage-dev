@@ -57,7 +57,7 @@ void reglages_defaut(Reglages *r) {
     r->aigrettes = 0.002; r->aigrettesLongueur = 14; r->aigrettesMagnitude = 0; r->aigrettesAngle = 45;
     r->saturationHalos = 1; r->trainee = 1; r->halosJeu = 1;
     r->poidsEtoiles = 3; r->poidsCielProfond = 2; r->poidsTrousNoirs = 1; r->poidsSystemes = 1;
-    r->reflets = 0.012; r->refletsMagnitude = -1.5;
+    r->reflets = 0.0084; r->refletsMagnitude = -1.5;
     r->complement = 1; r->complementRayonAL = 300; r->complementCelluleAL = 30; r->extinctionKpc = 0.7;
     r->voieLactee = 25.6; r->centreGalactique = 1; r->voieLacteeCouleur = 0.75; r->voieLacteeDecalage = -2;
     r->voieLacteeRayonAL = 35000; r->halpha = 0.10;

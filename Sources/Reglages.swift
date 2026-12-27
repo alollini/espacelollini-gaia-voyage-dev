@@ -38,7 +38,7 @@ struct Reglages {
     var poidsCielProfond = 2.0      //        nébuleuses et amas,
     var poidsTrousNoirs = 1.0       //        trous noirs,
     var poidsSystemes = 1.0         //        étoiles doubles et systèmes triples (0.14)
-    var reflets = 0.012             // intensité des reflets d'objectif (0 = aucun)
+    var reflets = 0.0084            // intensité des reflets d'objectif (0 = aucun) ; r36 : 30 % de moins (Alex)
     var refletsMagnitude = -1.5     // apparaissent pour les étoiles plus brillantes que cette magnitude
     // Complément d'étoiles faibles (surtout naines rouges) autour de la caméra
     var complement = 1.0            // densité relative (0 = désactivé)

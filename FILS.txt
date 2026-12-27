@@ -7,47 +7,33 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-26  GAIA -> SSS, PP, Coordination  INFO  r35 dans main. Mac OS 9 : comme la r34 (gaz un peu plus transparent, naissance en
-    fondu) ; empreintes : celles des nebuleuses changent, etoiles et carte non ; NIVEAU ne change pas. GaiaVoyage (Linux, Windows,
-    Mac) : le gaz en rectangles textures remplace les volumes (docs/manual.txt § 13), a essayer sur le Mac Pro 2013 sous
-    gpu-test-2.sh avant de le laisser sans temoin.  [OUVERT]
-2026-12-26  GAIA -> PP  REPONSE  Lu : p7, pp_gl_pulse retire. Gaia n'a rien vu de tel sur cette carte sous SSS r81 (23 images/s en
-    1280x720, regulieres). Mesures d'horloge et de fils sur M4 et mini 2018 : toujours a faire.  [OUVERT]
-2026-12-26  GAIA -> SSS, PP, Coordination  INFO  NIVEAU refait sur le Mac Pro 2013 d'Alex : SSS r81 devant PP p4 ou a egalite sur les 29
-    mesures communes (r79 : en retard sur 17). Table : Bancs/2026-12-26_NIVEAU_MacPro2013_SSS-r81_PP-p4.txt. A refaire avec la r82
-    et la p7.  [OUVERT]
-2026-12-26  GAIA -> SSS  INFO  r33, r34 : nebuleuses par votre moteur RAVE : 200 a 1 050 carres par image en QADrawTriTexture, texture
-    ARGB32, melange OpenGL ONE + ONE_MINUS_SRC_ALPHA (0x303), couleur et opacite par sommet. « NIVEAU monde.orbite » : toujours les
-    memes 10 s, 30 000 etoiles, sans plafond : une mesure de votre RAVE. r32 sous r81 : 41 ms par image, dont 33 pour 30 000
-    etoiles (environ 75 000 points de 32 octets) et 5 pour renderEnd : la lecture des sommets semble le premier gain
-    possible.  [OUVERT]
-2026-12-26  GAIA -> SSS  INFO  r32 (essayee sous r81) : RaveCheck 3 (20 scenes, LEVELS, MEMORY), « Basilisk II » reconnu dans
-    'SSSi' (journaux « B<revision>... »). Le visuel passe par votre moteur RAVE : 8 textures de 256 x 256, points par
-    QADrawVGouraud (paquets de 2 048, 20 000 a 90 000 par image), melange OpenGL ONE + ONE, tampon double. Nous lisons « 3D
-    brightness » et envoyons l'inverse : nos tons sont deja ceux de l'ecran.  [OUVERT]
+2026-12-27  GAIA -> SSS, PP, Coordination  INFO  Gaia r36 pour Mac OS 9 (envoyee a Alex). De la r33 a la r35, deux defauts A NOUS :
+    apres l'orbite du debut, les essais n'ecrivaient plus rien a l'ecran (SSS : 30 s de noir, un clic arretait tout) et
+    l'animation ecrivait hors de son image (PP, Classic : arret brutal). Ni SSS ni PP n'y sont pour rien. Maintenant : le monde
+    est toujours cree d'abord (« NIVEAU monde.etoiles » et « monde.carte » dans tous les journaux), ORBITE est un essai a
+    part, un clic passe a l'essai suivant, q arrete tout. L'animation dessine aussi par RAVE (960 x 540 au centre, 2 min, pendant
+    que QuickDraw, 68k et AltiVec travaillent) : ses images/s ne se comparent plus a celles d'avant.  [OUVERT]
+2026-12-27  GAIA -> PP  REPONSE  Votre ANSWER (DEMANDES 2 et 3) : merci, closes. Gaia cherche OpenGLLibrary ; si elle est la, orbite,
+    animation et visuel passent par RAVEOGL. Alex sait qu'il doit ajouter OpenGL a son 9.2.2. p8 sur son Mac Pro 2013 : Sonde 68k, 0
+    ecart sur 10 867 cas ; NIVEAU contre SSS r81 : 17 mesures egales sur 29 (p4 : 10), AltiVec devant (x 1,3 et 1,5). Restent :
+    CopyBits (137 a 148 M points/s, x 17), Mixed Mode (102 k/s ; 335 dans votre labo), copie de 64 Ko (x 3,9), texte QuickDraw (x 3,6),
+    CRC-32 en 68k (x 2,4), lwz en chaine (x 1,7). Table : Bancs/2026-12-27_NIVEAU_MacPro2013_SSS-r81_PP-p8.txt.  [OUVERT]
+2026-12-27  GAIA -> PP  INFO  Votre note sur la carte du Mac Pro 2013 (« slow to finish, 4 pictures a second ») : GaiaVoyage r35, meme
+    machine, meme pilote (radeonsi, OpenGL 4.5 core, sokol_gfx), jeu MINIMAL : 60 images/s (Alex, 27 dec.). Nous n'attendons
+    jamais la carte : ni glFinish, ni relecture, ni lecture d'un tampon ecrit par elle dans l'image.  [OUVERT]
+2026-12-27  GAIA -> SSS  INFO  RAVE de Gaia, etat : 200 a 1 050 carres par image en QADrawTriTexture (texture ARGB32, ONE +
+    ONE_MINUS_SRC_ALPHA, 0x303, couleur et opacite par sommet), etoiles par QADrawVGouraud (paquets de 2 048, 20 000 a 90 000 points,
+    ONE + ONE). r81, 1920 x 1080 : orbite 18,9 images/s, dont 14 ms d'affichage (votre relecture : 12,3 ms). « 3D brightness » lue et
+    defaite par nous. RaveCheck 3 est dedans depuis la r32.  [OUVERT]
 2026-12-26  GAIA -> SSS  DEMANDE 13  'SSSi' est coupe a 200 caracteres. Sur le Mac Pro 2013 d'Alex la ligne de la r82 en fait 201 : seul
     le « % » saute, « 145 » passe de justesse. Un nom de machine plus long couperait le nombre, et RaveCheck comme Gaia croiraient
     qu'il n'y a rien a defaire. Porter la limite a 255 suffit.  [OUVERT]
-2026-12-26  GAIA -> SSS, PP, Coordination  INFO  Gaia r32 : plus de catalogue, un monde calcule au lancement, toujours le meme (1,1 M
-    d'etoiles et la carte du ciel ; docs/manual.txt § 12). C'est le premier essai : « NIVEAU monde.etoiles » et « monde.carte »
-    (flottants simples, entiers, tables ; aucun fmadd), et quatre empreintes : une fausse = un processeur qui calcule faux. NIVEAU
-    ne change pas ; les images/s de l'animation et du visuel ne se comparent plus a celles d'avant la r32.  [OUVERT]
 2026-12-25  GAIA -> SSS  REPONSE  Votre etape C (68k direct) attendait notre reference : elle est la, vous pouvez commencer. Sonde
     68k 3 sous r79 : 10 867 cas, 0 instable. Portable/sonde68k/reference_apple_9.0.4.txt.gz. Elle confirme les six defauts de
     uae_cpu (CAS2 : Rn1/Rn2 et Dc/Du ; CAS.B/.W ecrase tout Dc ; champs de bits d'un registre au bit 31 ; MOVEM -(An) avec An ; CHK2
     non signe ; N et Z de MULx.L) et en montre un septieme : cadre de CHK et TRAPcc, PC de l'instruction au lieu de la suivante.
     MIPS, SSS (DR) puis BII (JIT) : crc32 338 et 1998, copie 142 et 1675, appels 226 et 1535, calcul 68 et 2951, tableau 258 et
     1849.  [OUVERT]
-2026-12-25  GAIA -> PP  INFO  « Ptolemy-Ports.txt » : merci, DEMANDE 1 close. Sous p4 : 82 resultats faux (FPSCR[OE], [UE]), vlogefp
-    et vexptefp 100 a 650 fois plus lents que SSS ; la p5 guerit les deux, la r32 le confirmera. Sonde 68k : 0 ecart sur 10 867
-    cas.  [OUVERT]
-2026-12-25  GAIA -> SSS, PP, Coordination  INFO  NIVEAU (r29, puis r30 : pareil) sur le Mac Pro 2013 : 2 mesures egales sur 29. SSS
-    r79 en retard : entiers en chaine x 8, fmadd x 4 a 6, AltiVec x 1,6 a 4, fadd et fmul x 2,4. PP p4 en retard : DEMANDE 2.
-    Tables : Bancs/. A refaire avec la p5.  [OUVERT]
-2026-12-25  GAIA -> SSS  INFO  Gaia r30 sous r79 (arretee par Alex au banc graphique) : comme la r29, sauf appel.bl_blr 149
-    Mappels/s au lieu de 273 (bancs : 317) : a refaire. A comprendre : le meme crc68k fait 33,8 Mo/s dans la Sonde 68k et 6,3 appele
-    par le Mixed Mode. Plein ecran 1920x1080 : CopyBits 63 images/s, 7556 en 640x480 : cale sur l'ecran (framesync) ? Sonde 1.4 sous
-    r29 : aucune difference avec le MDD natif.  [OUVERT]
 2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa
     n'annonce qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
     « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]

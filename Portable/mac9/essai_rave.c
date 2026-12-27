@@ -53,6 +53,17 @@ Ptr mac9_rave(const char *nom) {
     return adresse;
 }
 
+/* r36 : OpenGL pour Mac OS 9 est-il là ? Dans Classic, le moteur RAVEOGL dessine par lui ; absent (-2804 : bibliothèque introuvable),
+   RAVEOGL appelle quand même, à l'adresse 0 : « exception 1, PC ffc10000 » (journaux d'Alex, PP p4 et p8). */
+int mac9_opengl(long *erreur) {
+    Str255 err;
+    Ptr principal = 0;
+    ConnectionID c = 0;
+    OSErr e = GetSharedLibrary("\pOpenGLLibrary", 'pwpc', 1 /* kReferenceCFrag */, &c, &principal, err);
+    if (erreur) *erreur = e;
+    return e == noErr;
+}
+
 static void t_hex(Texte *t, unsigned long v) {     /* 8 chiffres hexadécimaux, comme RaveCheck */
     char c[9];
     int i;
@@ -157,8 +168,8 @@ static int rave_tout(WindowPtr fen, Texte *t, char *verdict) {
             for (i = 0; i < 63 && nom[i]; i++) noms[n][i] = (nom[i] >= 32 && nom[i] < 127) ? (char)nom[i] : '?';
             noms[n][i] = 0;
             if (!i) { noms[n][0] = '?'; noms[n][1] = 0; }
-            if (mac9_est_raveogl(noms[n]) != mac9_raveogl) {                      /* r30 : pas cette fois ; le sélecteur 7 le fait déjà planter */
-                if (!mac9_raveogl) { t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " : "); t_ajout(t, noms[n]); t_ligne(t, " : mis de cote, il plante dans Classic (essai RAVEOGL, a la fin)"); }
+            if (mac9_est_raveogl(noms[n]) != mac9_raveogl) {                      /* r30 : pas cette fois ; sans OpenGLLibrary, le sélecteur 7 le fait déjà planter */
+                if (!mac9_raveogl) { t_ajout(t, "MOTEUR mode "); t_ajout(t, nomMode); t_ajout(t, " : "); t_ajout(t, noms[n]); t_ligne(t, " : a son essai a part, RAVEOGL, a la fin"); }
                 m = suivant(&app, m);
                 continue;
             }

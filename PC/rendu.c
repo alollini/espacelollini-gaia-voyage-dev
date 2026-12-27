@@ -28,7 +28,7 @@ typedef struct {
     F4 p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12;
     U4 n0, n1;
     F4 p13, p14, p15, p16;
-    U4 n2;                  /* n2.z (Windows, Linux) : fils par rangée de la grille du tri */
+    U4 n2;                  /* n2.z (Windows, Linux) : fils par rangée de la grille du tri ; n2.w (r36) : microsecondes depuis l'image d'avant */
     F4 p17, p18;
     F4 p19, bulles[4];            /* r23 : règles du jeu pour le complément ; 4 bulles les plus proches de la caméra */
 } Uniformes;
@@ -692,7 +692,7 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     S.tampon[R_TABLES] = tampon_gpu(ci->tablesGPU, (size_t)ci->nf * 64, 0, 0, "tables");
     S.tampon[R_BRILL] = tampon_gpu(0, (size_t)S.capaciteTaches * 16, 0, 0, "brillantes");
     S.tampon[R_AIGR] = tampon_gpu(0, 4096 * 16, 0, 0, "aigrettes");
-    S.tampon[R_REFL] = tampon_gpu(0, 16 * 16, 0, 0, "reflets");
+    S.tampon[R_REFL] = tampon_gpu(0, 65 * 16, 0, 0, "reflets");            /* r36 : 64, puis leur seuil */
     S.tampon[R_GAL] = tampon_gpu(ci->galaxies, (size_t)(ci->ng > 0 ? ci->ng : 1) * 48, 0, 0, "galaxies");
     S.tampon[R_LUEURS] = tampon_gpu(0, (size_t)ci->nf * 32, 0, 1, "lueurs");
     S.tampon[R_PARTS] = tampon_gpu(0, 65 * 16, 0, 0, "point chaud");
@@ -1606,7 +1606,7 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     int hj = r->halosJeu > 0;
     int hb = q->n <= 1;              /* r26 : niveaux 0 et 1 : halo pour les seules étoiles brillantes à l'œil (magnitude < 3) */
     u.p13 = f4(hb ? -9 : (hj ? S.jeu.haloBV : 9), fmax(r->saturationHalos, 0), objet.p13.z, hb ? -99 : (hj ? S.jeu.haloAbsolue : -99));
-    u.p14 = objet.p14; u.p15 = objet.p15; u.p16 = objet.p16; u.n2 = objet.n2; u.p17 = objet.p17; u.p18 = objet.p18;
+    u.p14 = objet.p14; u.p15 = objet.p15; u.p16 = objet.p16; u.n2 = objet.n2; u.n2.w = (uint32_t)(dt * 1e6); u.p17 = objet.p17; u.p18 = objet.p18;
     u.p18.w = (float)(hb ? 3 : (hj ? S.jeu.haloMag : -99));
     /* r23 : ce que le catalogue du jeu a gardé de Gaia DR4 (le complément comble le reste) ; les 4 bulles les
        plus proches de la caméra (w = 1 : bulle présente) */

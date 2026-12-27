@@ -26,7 +26,8 @@ int sonde_visuel = 0;                               /* r27 : « performance max 
 double sonde_orbite = 0.0;                          /* r33 : > 0 : sonde_performance tourne autour des Pléiades tant de secondes, sans rien écrire */
 char sonde_bilan[200];                              /* r33 : ce que cette orbite a donné */
 double sonde_ips = 0.0;                             /* r27 : images/s de la dernière passe d'animation (verdict du résumé) */
-const Dessin *sonde_dessin = 0;                      /* r32 : le visuel par RAVE (Mac OS 9) ; 0 : par le processeur */
+const Dessin *sonde_dessin = 0;                      /* r32 : dessiner par RAVE (Mac OS 9 ; r36 : l'animation aussi) ; 0 : par le processeur */
+int sonde_rave = 0;                                  /* r36 : 1 : c'est bien RAVE qui a dessiné */
 int sonde_passes_max = 0;                           /* r23 : voir noyau.h */
 #define MSG_CATALOGUE "Monde impossible a creer : mesures illisibles (Monde.bin) ou memoire insuffisante."
 /* r23 : le catalogue réduit : celui de la plateforme (Mac OS 9 : TEST.dataset), sinon GaiaPetit.bin à côté */
@@ -518,7 +519,10 @@ int sonde_lancer(void) {
     long n_hors33 = 0, n_hors100 = 0;
     double pire_h[5][7];                             /* les pires : hors parts, annonce, attente, appels, le plus long,
                                                         autre rendu, temps avant l'image */
+    const Dessin *d3 = sonde_dessin;                 /* r36 (Alex) : les trois affichages du monde par le même dessin */
+    int perdu = 0;
 
+    if (J.b) pf_free(J.b);
     t_init(&J, 32768);
     t_ligne(&J, "Gaia " GV_VERSION " - sonde (animation plein ecran, essais pendant l'animation)");
     t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
@@ -544,7 +548,6 @@ int sonde_lancer(void) {
     etat_disque(0, "lancement", 0, 0.0);
 
     /* ---- données */
-    pf_message("Lecture du catalogue reduit...");
     if (sonde_ciel(&ciel, &source, 0, 0, 0)) { t_ligne(&J, MSG_CATALOGUE); ecrire(); return 1; }
     t_ajout(&J, "Donnees : "); t_ajout(&J, source); t_ajout(&J, ", "); t_entier(&J, (long)ciel.ne);
     t_ligne(&J, " etoiles");
@@ -571,12 +574,21 @@ int sonde_lancer(void) {
     pf_ecran(&W, &H);
     p.W = W; p.H = H; p.champ = champ; p.magLimite = 10.0f; p.budget = 20000; p.K = (int)ciel.K; p.ciel = 1; p.lueurs = 0;
     p.anim = 1;
-    if (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1))) { t_ligne(&J, "Memoire insuffisante pour l'image."); ecrire(); return 1; }
+    sonde_rave = 0;
+    if (d3) {
+        int w = W, h = H;
+        if (rendu_creer(&r, &p)) d3 = 0;
+        else if (!d3->ouvrir(&r, &ciel, &w, &h)) { rendu_detruire(&r); d3 = 0; }
+        else { W = w; H = h; sonde_rave = 1; }
+        if (!d3) { sonde_dessin = 0; pf_ecran(&W, &H); p.W = W; p.H = H; }      /* refusé : tout de suite par le processeur */
+    }
+    if (!d3 && (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1)))) { t_ligne(&J, "Memoire insuffisante pour l'image."); ecrire(); return 1; }
     t_ligne(&J, "");
     t_ajout(&J, "2. Animation : "); t_entier(&J, W); t_ajout(&J, " x "); t_entier(&J, H);
-    t_ligne(&J, ", 15 images/s visees ; nombre d'etoiles adapte en temps reel ; fond calcule par morceaux");
-    t_ligne(&J, "   (pleine qualite et zoom lent en trajet, degrade en rotation) ; pas de halos ; tramage 8 x 8");
-    t_ligne(&J, r.images_externes ? "   images dessinees directement dans la memoire de l'affichage (pas de recopie)"
+    t_ajout(&J, ", 15 images/s visees ; nombre d'etoiles adapte en temps reel");
+    if (d3) { t_ajout(&J, " ; dessin par RAVE, moteur "); t_ajout(&J, d3->nom); t_ligne(&J, " : ciel lisse, nebuleuses"); }
+    else t_ligne(&J, " ; dessin par le processeur : fond calcule par morceaux\n   (pleine qualite et zoom lent en trajet, degrade en rotation) ; pas de halos, pas de nebuleuses ; tramage 8 x 8");
+    if (!d3) t_ligne(&J, r.images_externes ? "   images dessinees directement dans la memoire de l'affichage (pas de recopie)"
                                   : "   images recopiees vers l'affichage a chaque image");
 
     /* ---- les essais */
@@ -598,9 +610,7 @@ int sonde_lancer(void) {
     tour_commencer(&tour, 0, 0.0);
     t0 = pf_secondes();
     tour_avancer(&tour, 0.0, &cam);
-    pf_message("Preparation du ciel...");
-    anim_ciel(&r, &ciel, &cam, champ, 1, 0, H);
-    anim_echanger(&r);
+    if (!d3) { pf_message("Preparation du ciel..."); anim_ciel(&r, &ciel, &cam, champ, 1, 0, H); anim_echanger(&r); }
     camCiel = cam;
     debutPasse = pf_secondes(); debutPasse2 = pf_secondes2();
     etat_disque(passe, "animation", 0, 0.0);
@@ -619,7 +629,8 @@ int sonde_lancer(void) {
            champ resserré de 6 % au fil du trajet (zoom lent) */
         {
             double tc = pf_secondes(), dt;
-            if (part < 0.0f) {
+            if (d3) n_fonds++;                        /* RAVE : le ciel est dans l'image même */
+            else if (part < 0.0f) {
                 anim_ciel(&r, &ciel, &cam, champ, 0, 0, H); anim_echanger(&r);
                 rangee = 0; n_fonds++;
             } else {
@@ -644,9 +655,16 @@ int sonde_lancer(void) {
         }
         r.p.budget = (int)budgetf;
         h_anim = pf_secondes();
-        anim_image(&r, &ciel, &cam, &tm);
+        if (d3) {                                     /* les mêmes six parts : fond (ciel et gaz), étoiles, affichage (renderEnd) */
+            if (!d3->image(&r, &ciel, &cam, &tm)) { perdu = 1; break; }
+            f_ciel = tm.ciel; f_aff = tm.ecran; tm.ecran = 0.0;
+            h_anim = pf_secondes() - h_anim - f_ciel - f_aff;
+            s_ciel += f_ciel; s_aff += f_aff;
+        } else {
+            anim_image(&r, &ciel, &cam, &tm);
         h_anim = pf_secondes() - h_anim;
-        {
+        }
+        if (!d3) {
             double ta = pf_secondes();
             pf_afficher(r.image, W, H);
             f_aff = pf_secondes() - ta;
@@ -894,15 +912,18 @@ int sonde_lancer(void) {
             pf_message("Passe suivante (endurance)...");
         }
     }
+    if (d3) d3->fermer();
     t_ligne(&J, "");
-    t_ligne(&J, fin_seule ? "Passes demandees faites. Fin normale." : "Arrete par l'utilisateur. Fin normale.");
+    t_ligne(&J, perdu ? "Contexte RAVE perdu en route." : fin_seule ? "Passes demandees faites. Fin normale." : "Arrete par l'utilisateur. Fin normale.");
     ecrire();
     {
         pf_effacer(ETAT);                                  /* r27 : fin normale = plus de fichier d'état */
     }
+    pf_free(es); pf_free(memA); pf_free(memB); pf_free(imgA); pf_free(imgB); pf_free(imgF); pf_free(imgG);
+    memA = memB = 0; imgA = imgB = 0; imgF = imgG = 0;
     rendu_detruire(&r);
     ciel_fermer(&ciel);
-    return 0;
+    return perdu ? 2 : 0;
 }
 
 /* ------------------------------------------------------------------ r23 : « performance max » (demande d'Alex)
@@ -928,6 +949,7 @@ int sonde_performance(void) {
     double s_etoiles = 0.0;
     int muet = sonde_orbite > 0.0;                                    /* r27, visuel final : le journal est fermé, on n'écrit plus */
 
+    if (J.b) pf_free(J.b);
     t_init(&J, 16384);
     t_ligne(&J, "Gaia " GV_VERSION " - performance max (le ciel et les etoiles seuls, tout l'ecran, aussi vite que possible)");
     t_ajout(&J, "Plateforme : "); t_ligne(&J, pf_nom());
@@ -937,12 +959,13 @@ int sonde_performance(void) {
     pf_ecran_plein(&W, &H, &facteur);
     p.W = W; p.H = H; p.champ = champ; p.magLimite = 10.0f; p.budget = 20000; p.K = (int)ciel.K; p.ciel = 1; p.lueurs = 0;
     p.anim = 1;
+    sonde_rave = 0;
     if (d3) {
         int w = W * facteur, h = H * facteur;
         p.W = w; p.H = h;
         if (rendu_creer(&r, &p)) d3 = 0;
         else if (!d3->ouvrir(&r, &ciel, &w, &h)) { rendu_detruire(&r); d3 = 0; }
-        else { W = w; H = h; facteur = 1; }
+        else { W = w; H = h; facteur = 1; sonde_rave = 1; }
         if (!d3) { p.W = W; p.H = H; }
     }
     if (!d3 && (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1)))) {
@@ -1001,7 +1024,7 @@ int sonde_performance(void) {
         if (sonde_orbite > 0.0) budgetf = 30000.0;           /* toujours le même travail : une mesure */
         r.p.budget = (int)budgetf;
         if (d3) {
-            if (!d3->image(&r, &ciel, &cam, &tm)) { d3->fermer(); rendu_detruire(&r); return 2; }      /* r32 : à refaire par le processeur */
+            if (!d3->image(&r, &ciel, &cam, &tm)) { d3->fermer(); rendu_detruire(&r); sonde_rave = 0; return 2; }      /* r32 : à refaire par le processeur */
             s_et += tm.selection + tm.etoiles;
             s_ciel += tm.ciel;
             s_aff += tm.ecran;

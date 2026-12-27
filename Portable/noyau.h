@@ -11,7 +11,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef short          s16;
 
-#define GV_VERSION "r35"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
+#define GV_VERSION "r36"            /* r23 : même numéro partout (« Gaia rNN » sous Mac OS 9, « GaiaVoyage rNN » ailleurs) */
 
 /* ---- données */
 typedef struct {
@@ -151,6 +151,7 @@ typedef struct {
     const char *nom;
 } Dessin;
 extern const Dessin *sonde_dessin;
+extern int sonde_rave;              /* r36 : 1 : c'est bien lui qui a dessiné (0 : refusé, le processeur) */
 int sonde_performance(void);        /* r23 : « performance max » : le ciel seul, plein écran, jusqu'à l'arrêt */
 
 #endif
