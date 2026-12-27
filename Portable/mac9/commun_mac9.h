@@ -65,6 +65,7 @@ int mac9_existe(const char *nom);                    /* r30 : ce fichier est-il 
 int mac9_essayer(void (*f)(void *), void *arg, char *mots, Texte *t);
 char *mac9_rave(const char *nom);                    /* une fonction de RAVE, cherchée à l'exécution (essai_rave.c) */
 int mac9_opengl(long *erreur);                       /* r36 : OpenGL pour Mac OS 9 est-il installé (OpenGLLibrary) ? */
+int mac9_composants(Texte *manque, Texte *inutile, Texte *noms);      /* r36 : composants.c : le bilan du Dossier Système */
 int rave_prevoir(char *par);                         /* r36 : visuel_rave.c : qui va dessiner, en clair (120 caractères) ; 1 : RAVE */
 int rave_dessiner(int (*f)(void), char *par);        /* r36 : f par RAVE si un moteur marche, sinon par le processeur */
 void gaia_etape(const char *quoi);                   /* r30 : ce qui commence, dans « Gaia etat.txt » : après un arrêt brutal, on sait où */

@@ -25,6 +25,7 @@ static V3 v;
 static void *moteur = 0;
 static char nom_moteur[64];
 static RgnHandle decoupe = 0;
+static char note[200];                               /* r36 : au journal : comment ce moteur dessine le plus vite */
 static const char *refus = "";
 static struct {
     void *(*premier)(const QADevice *);
@@ -139,12 +140,24 @@ static int ouvrir(Rendu *r, const Ciel *c, int *W, int *H) {
     if (i >= 0 && c->nneb) { v3_preparer_gaz(&v, c, v.envoi != v.ton ? eclat : 100); v3_pixels_gaz(pixels); v.gaz = texture(pixels, V3_GAZ, 4); }      /* refusée : sans nébuleuses */
     pf_free(pixels);
     if (i < 0) return non("textures RAVE refusees");
+    {
+        double ms[4];
+        Texte t;
+        gaia_etape("RAVE, la facon la plus rapide");
+        if (!v3_mesurer(&v, ms)) return non("contexte RAVE perdu a l'essai");
+        t_init(&t, 260);
+        t_ajout(&t, "etoiles par "); t_ajout(&t, v.carres ? "carres" : "points"); t_ajout(&t, " (ms les 9000 : points "); t_reel(&t, ms[0], 1); t_ajout(&t, ", carres "); t_reel(&t, ms[1], 1);
+        t_ajout(&t, ") ; textures "); t_ajout(&t, v.lots ? "par lots" : "une a une"); t_ajout(&t, " (ms les 1800 : une a une "); t_reel(&t, ms[2], 1); t_ajout(&t, ", par lots "); t_reel(&t, ms[3], 1); t_ajout(&t, ")");
+        for (i = 0; i < 199 && i < t.n; i++) note[i] = t.b[i];
+        note[i] = 0;
+        pf_free(t.b);
+    }
     *W = v.W; *H = v.H;
     gaia_etape("RAVE, le visuel");
     return 1;
 }
-static int image(Rendu *r, const Ciel *c, const Camera *cam, Temps *t) { return v3_image(&v, r, c, cam, t); }
-static const Dessin dessin = {ouvrir, image, fermer, nom_moteur};
+static int image(Rendu *r, const Ciel *c, const Camera *cam, Temps *t) { v.part_gaz = sonde_gaz; return v3_image(&v, r, c, cam, t); }
+static const Dessin dessin = {ouvrir, image, fermer, nom_moteur, note};
 
 /* r36 : pour l'orbite, l'animation et le visuel : par RAVE si possible, sinon par le processeur. « par » (120 caractères) : ce qui a dessiné */
 static const char *interdit = 0;                     /* RAVE a échoué une fois : plus dans ce lancement */

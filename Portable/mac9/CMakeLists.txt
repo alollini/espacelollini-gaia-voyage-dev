@@ -67,6 +67,7 @@ add_application(GaiaSonde
     essai_rave.c
     visuel_rave.c
     essai_ravecheck.c
+    composants.c
     essayer.c
     essai_sonde_sss.c
     sss/probe_core.c

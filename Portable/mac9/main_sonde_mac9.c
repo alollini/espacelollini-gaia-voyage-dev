@@ -757,6 +757,8 @@ static const char *e_case[NESSAIS] = {
     "À la fin : le visuel Gaia en plein écran, jusqu'au clic"};
 static const char *e_duree[NESSAIS] = {"15 s", "10 s", "30 s", "10 s", "30 s", "3 min", "4 min", "5 min", "10 s", "10 s", ""};
 static int e_coche[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+static const char *e_manque[NESSAIS];                         /* r36 : sans quoi l'essai ne passera pas : décoché d'office ; 0 : rien ne manque */
+static Texte manquants, inutiles, inutiles_noms;              /* r36 : le bilan du Dossier Système (composants.c) */
 enum { A_FAIRE, FAIT, PLANTE };
 static int e_statut[NESSAIS];
 static int e_present[NESSAIS] = {1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1};  /* RAVEOGL : seulement dans Classic */
@@ -903,24 +905,69 @@ static void recopier(Texte *t, const char *nom) {
 /* La fenêtre du lancement. Rend 1 (Lancer), 0 (Quitter) ou 2 (Tout recommencer). Bouton par défaut à droite, l'autre à
    sa gauche ; à part, à gauche : « Niveau seul » (r29 : l'essai de 30 s sans avoir à décocher les autres), ou, après
    un arrêt brutal, « Tout recommencer ». */
-#define CASES 58                      /* haut de la première case */
+#define CASES 58                      /* haut de la première case, sous le bilan */
+#define PAS_CASES (SH < 600 ? 18 : 20)
+/* r36 : du texte sur plusieurs lignes (max au plus, la dernière finit alors par « … ») ; rend leur nombre ; dessine s'il le faut */
+static int paragraphe(const char *s, int y, int max, int dessiner) {
+    char l[260];
+    Str255 p;
+    int k = 0, n = 0;
+    while (*s && n < max) {
+        int j = 0, i, trop;
+        while (s[j] == ' ') j++;
+        while (s[j] && s[j] != ' ') j++;                      /* un mot, et l'espace devant lui */
+        if (j > 120) j = 120;
+        for (i = 0; i < j; i++) l[k + i] = s[i];
+        l[k + j] = 0;
+        pascal_mac(l, p);
+        trop = k > 0 && (StringWidth(p) > 438 - (n == max - 1 ? 10 : 0) || k + j > 240);
+        if (!trop) { k += j; s += j; }
+        if (trop || !*s) {
+            if (trop && n == max - 1) { l[k] = (char)0xE2; l[k + 1] = (char)0x80; l[k + 2] = (char)0xA6; k += 3; }
+            l[k] = 0; pascal_mac(l, p);
+            if (dessiner) { MoveTo(16, (short)(y + 12 * n)); DrawString(p); }
+            n++; k = 0;
+            while (*s == ' ') s++;
+        }
+    }
+    return n;
+}
+/* r36 (Alex) : au-dessus des cases, ce qui manque au Dossier Système et ce qui n'y sert à rien ; rend sa hauteur */
+static int bilan(int dessiner) {
+    int k, y = 18;
+    Str255 p;
+    TextFont(3); TextSize(9);
+    for (k = 0; k < 2; k++) {
+        TextFace(1);
+        pascal_mac(k ? "Inutiles sur cette machine (pilotes d'un matériel absent) :" : "Manquants dans le Dossier Système :", p);
+        if (dessiner) { MoveTo(16, (short)y); DrawString(p); }
+        TextFace(0);
+        y += 12 * (1 + paragraphe(k ? inutiles.b : manquants.b, y + 12, SH < 600 ? 2 : 3, dessiner)) + 5;
+    }
+    if (dessiner) { MoveTo(16, (short)(y - 7)); LineTo(454, (short)(y - 7)); }
+    return y - 7;
+}
 static int cases(int reprise) {
     WindowPtr w;
     ControlHandle c[NESSAIS], lancer, sortir, gauche;
     Rect r;
     Str255 p;
-    int i, n = 0, haut, reponse = -1;
+    int i, n = 0, haut, reponse = -1, y0;
     for (i = 1; i < NESSAIS; i++) n += e_present[i];          /* 0 : le monde, sans case */
-    haut = CASES + n * 24 + (reprise ? 44 : 0) + 60;
-    SetRect(&r, 0, 0, 470, (short)haut);
-    OffsetRect(&r, (short)((SW - 470) / 2), (short)((SH - haut) / 3 + 20));
-    w = NewCWindow(0, &r, "\pGaia " GV_VERSION, true, noGrowDocProc, (WindowPtr)-1L, true, 0);
+    SetRect(&r, 0, 0, 470, 100);
+    w = NewCWindow(0, &r, "\pGaia " GV_VERSION, false, noGrowDocProc, (WindowPtr)-1L, true, 0);      /* montrée une fois mesurée */
     if (!w) return 1;                                         /* pas de fenêtre : tout, comme coché */
     SetPort((GrafPtr)w);
+    y0 = bilan(0) + CASES;
+    haut = y0 + n * PAS_CASES + (reprise ? 44 : 0) + 56;
+    SizeWindow(w, 470, (short)haut, false);
+    i = (SH - haut) / 3 + 20;
+    if (i + haut > SH - 6) i = SH - 6 - haut;                 /* un petit écran : au plus haut, sous la barre des menus */
+    MoveWindow(w, (short)((SW - 470) / 2), (short)(i < 40 ? 40 : i), false);
     c[E_MONDE] = 0;
     for (i = 1, n = 0; i < NESSAIS; i++) {
         Texte t;
-        const char *fin = e_statut[i] == FAIT ? "fait" : e_statut[i] == PLANTE ? "a planté" : e_duree[i];
+        const char *fin = e_manque[i] ? e_manque[i] : e_statut[i] == FAIT ? "fait" : e_statut[i] == PLANTE ? "a planté" : e_duree[i];
         c[i] = 0;
         if (!e_present[i]) continue;
         t_init(&t, 200);
@@ -928,7 +975,7 @@ static int cases(int reprise) {
         if (fin[0]) { t_ajout(&t, " ("); t_ajout(&t, fin); t_ajout(&t, ")"); }
         pascal_mac(t.b, p);
         pf_free(t.b);
-        SetRect(&r, 16, (short)(CASES + n * 24), 454, (short)(CASES + n * 24 + 18));
+        SetRect(&r, 16, (short)(y0 + n * PAS_CASES), 454, (short)(y0 + n * PAS_CASES + 18));
         c[i] = NewControl(w, &r, p, true, (short)e_coche[i], 0, 1, checkBoxProc, i);
         n++;
     }
@@ -938,6 +985,7 @@ static int cases(int reprise) {
     sortir = NewControl(w, &r, "\pQuitter", true, 0, 0, 1, pushButProc, 101);
     SetRect(&r, 16, (short)(haut - 36), 16 + 150, (short)(haut - 16));
     gauche = NewControl(w, &r, reprise == 1 ? "\pTout recommencer" : "\pNiveau seul (45 s)", true, 0, 0, 1, pushButProc, 102);
+    ShowWindow(w);
     InitCursor();
     while (reponse < 0) {
         EventRecord ev;
@@ -947,20 +995,21 @@ static int cases(int reprise) {
             SetPort((GrafPtr)w);
             BeginUpdate(w);
             EraseRect(&((GrafPtr)w)->portRect);
+            bilan(1);
             TextFont(0); TextSize(12); TextFace(0);
-            MoveTo(16, 24);
+            MoveTo(16, (short)(y0 - 34));
             pascal_mac("Toujours d'abord : créer le monde (15 s). Puis, au choix :", p); DrawString(p);
-            MoveTo(16, 44); TextFont(3); TextSize(9); pascal_mac("Un clic : essai suivant ; Échap ou q : tout arrêter. Journal : Unix, dossier debug.", p); DrawString(p); TextFont(0); TextSize(12);
+            MoveTo(16, (short)(y0 - 16)); TextFont(3); TextSize(9); pascal_mac("Un clic : essai suivant ; Échap ou q : tout arrêter. Journal : Unix, dossier debug.", p); DrawString(p); TextFont(0); TextSize(12);
             if (reprise) {
                 Texte m;
                 t_init(&m, 200);
                 t_ajout(&m, "Arrêt brutal pendant : "); t_ajout(&m, arret_ou);
-                MoveTo(16, (short)(CASES + n * 24 + 20)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
+                MoveTo(16, (short)(y0 + n * PAS_CASES + 20)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
                 m.n = 0;
                 if (reprise == 2) t_ajout(&m, "C'était une autre version : tout est à refaire.");
                 else if (banc_plante[0]) { t_ajout(&m, "Coché : ce qui reste, sans "); t_ajout(&m, banc_plante); t_ajout(&m, "."); }
                 else t_ajout(&m, "Coché : ce qui reste. Lancer continue, dans le même journal.");
-                MoveTo(16, (short)(CASES + n * 24 + 36)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
+                MoveTo(16, (short)(y0 + n * PAS_CASES + 36)); pascal_mac(m.b, p); while (StringWidth(p) > 438) p[0]--; DrawString(p);
                 pf_free(m.b);
             }
             DrawControls(w);
@@ -1036,6 +1085,14 @@ static void ligne_resume(long position, int e, const char *suite) {
     pf_free(t.b);
 }
 
+static const char *resume_manque(int e) {                     /* r36 */
+    static char s[60];
+    int i, k = 0;
+    for (i = 0; "decoche d'office : "[i]; i++) s[k++] = "decoche d'office : "[i];
+    for (i = 0; e_manque[e][i] && k < 59; i++) s[k++] = e_manque[e][i];
+    s[k] = 0;
+    return s;
+}
 /* le début du journal : en-tête, circonstances d'un arrêt brutal, résumé réservé */
 static void journal_commencer(long *pos, int reprise) {
     Texte t;
@@ -1055,6 +1112,9 @@ static void journal_commencer(long *pos, int reprise) {
     t_ajout(&t, " ; decoches :");
     for (e = 0, premier = 1; e < NESSAIS; e++) if (e_present[e] && !e_coche[e]) { t_ajout(&t, premier ? " " : ", "); t_ajout(&t, e_titre[e]); premier = 0; }
     t_ligne(&t, premier ? " aucun" : "");
+    t_ajout(&t, "Dossier Systeme, manquants : "); t_ligne(&t, manquants.b);      /* r36 */
+    t_ajout(&t, "Dossier Systeme, inutiles sur cette machine : "); t_ligne(&t, inutiles.b);
+    if (inutiles_noms.n) { t_ajout(&t, "  un par un : "); t_ligne(&t, inutiles_noms.b); }
     t_ligne(&t, "Pas encore dans ce programme : les essais du reseau.");
     t_ligne(&t, "Pour compare.py : la Sonde est la partie qui va de la ligne « # ShapeShift Probe » a la ligne « # done ».");
     if (catalogue != 0) t_ligne(&t, catalogue == -1 ? "Catalogue reduit : absent de l'application" : "Catalogue reduit : illisible");
@@ -1079,7 +1139,7 @@ static void journal_commencer(long *pos, int reprise) {
     pf_free(t.b);
     for (e = 0; e < NESSAIS; e++) if (e_present[e])
         ligne_resume(pos[e], e, e_statut[e] == FAIT ? "fait au lancement precedent (autre journal)" : e_statut[e] == PLANTE ? "PLANTE au lancement precedent"
-            : e_coche[e] ? "en attente" : "decoche");
+            : e_coche[e] ? "en attente" : e_manque[e] ? resume_manque(e) : "decoche");
 }
 /* r30 : après un arrêt brutal, le même journal continue */
 static void journal_reprendre(long *pos) {
@@ -1127,6 +1187,14 @@ int main(void) {
         if (!e_present[E_RAVEOGL]) e_coche[E_RAVEOGL] = 0;
     }
     reprise = etat_relire();
+    {                                     /* r36 (Alex) : ce qui manque au Dossier Système : les essais qui ne passeraient pas sont décochés d'office */
+        int m;
+        t_init(&manquants, 400); t_init(&inutiles, 400); t_init(&inutiles_noms, 1200);
+        m = mac9_composants(&manquants, &inutiles, &inutiles_noms);
+        if (m & 1) e_manque[E_THEIERE] = e_manque[E_RAVECHECK] = e_manque[E_RAVEOGL] = "il manque RAVE";
+        else if (m & 2) e_manque[E_RAVEOGL] = "il manque OpenGL";
+        for (e = 0; e < NESSAIS; e++) if (e_manque[e]) e_coche[e] = 0;
+    }
     neuf = reprise != 1;                  /* une série neuve, ou la suite de celle qui s'est arrêtée */
     automatique = lire_auto() != 0;       /* « GaiaVoyage auto.txt » : tout, sans fenêtre ni visuel (personne pour l'arrêter) */
     if (automatique) e_coche[E_VISUEL] = 0;
@@ -1134,7 +1202,7 @@ int main(void) {
         int reponse = cases(reprise);
         if (!reponse) return 0;
         if (reponse == 2) {               /* tout recommencer : un nouveau journal, et rien à sauter */
-            for (e = 0; e < NESSAIS; e++) { e_statut[e] = A_FAIRE; e_coche[e] = e_present[e]; }      /* le monde aussi */
+            for (e = 0; e < NESSAIS; e++) { e_statut[e] = A_FAIRE; e_coche[e] = e_present[e] && !e_manque[e]; }      /* le monde aussi */
             mac9_journal[0] = 0;
             neuf = 1;
         }
@@ -1208,6 +1276,7 @@ int main(void) {
             t_ajout(&t, "Dessin : "); t_ligne(&t, par);
             t_ajout(&t, "Orbite des Pleiades : "); t_ligne(&t, sonde_bilan);
             if (!quitter) { t_ajout(&t, "NIVEAU monde.orbite "); t_reel(&t, sonde_ips, 1); t_ligne(&t, " images/s"); }      /* sautée : pas une mesure */
+            if (sonde_reduites) { t_ajout(&t, "# monde.orbite : "); t_entier(&t, sonde_reduites); t_ajout(&t, " etoiles lues au lieu de 30000, "); t_entier(&t, (long)(100.0f * sonde_gaz + 0.5f)); t_ligne(&t, " % du gaz, pour tenir 15 images/s : ce n'est plus le meme travail"); }
             mac9_journal_ajouter(t.b, t.n);
             pf_free(t.b);
             t_reel(&v, sonde_ips, 1); t_ajout(&v, " images/s ; "); t_ajout(&v, par);
@@ -1254,7 +1323,10 @@ int main(void) {
             r = rave_dessiner(sonde_lancer, par);
             sonde_passes_max = 0; dessine = 0;
             if (r) { t_ajout(&v, "ARRET, code "); t_entier(&v, r); }
-            else { t_reel(&v, sonde_ips, 1); t_ajout(&v, " images/s ; "); t_ajout(&v, par); }
+            else {
+                t_reel(&v, sonde_ips, 1); t_ajout(&v, " images/s (15 tenu a "); t_reel(&v, sonde_tenue, 0); t_ajout(&v, " %), "); t_entier(&v, (long)sonde_etoiles);
+                t_ajout(&v, " etoiles ; "); t_ajout(&v, par);
+            }
         } else {                          /* le visuel : le résumé est écrit AVANT ; ensuite le journal ne bouge plus */
             t_ajout(&v, "lance a "); heure(&v); t_ajout(&v, " ; "); t_ajout(&v, par); t_ajout(&v, " ; une ligne au journal, puis plus rien");
             ligne_resume(pos[e], e, v.b);

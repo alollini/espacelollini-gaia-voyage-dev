@@ -1,5 +1,5 @@
 /* GaiaVoyage — sonde (0.14), d'abord pour Mac OS 9 (demande d'Alex, 13 déc. 2026).
-   Plein écran : un voyage animé (étoiles à 15 images/s au moins, leur nombre s'adapte en temps réel ; fond de ciel
+   Plein écran : un voyage animé (15 images/s au moins : le nombre d'étoiles, puis la cadence, s'adaptent ; fond de ciel
    en pleine qualité, calculé par morceaux, avec un zoom lent pendant les trajets, dégradé pendant les rotations).
    Pendant l'animation, entre deux images, les essais tournent par tranches : entiers, flottants, fonctions, mémoire,
    filtres « type Photoshop » (flou entier, Lab, bicubique), tri, puis ceux de la plateforme (68k par le Mixed Mode,
@@ -16,8 +16,14 @@
 typedef int s32;
 #define JOURNAL "GaiaVoyage journal.txt"
 #define ETAT "GaiaVoyage etat.txt"
-#define PERIODE (1.0 / 15.0)                       /* 15 images/s */
-#define DUREE_ESSAI 1.5                             /* secondes de calcul par essai et par passe */
+/* r36 (Alex, 27 déc.) : 15 images/s au moins, dans toutes les phases. Le temps libre va d'abord aux étoiles, jusqu'à 20 images/s ; quand il y en
+   a assez (300 000 lues, ou tout ce que RAVE accepte), la cadence monte, jusqu'à 30. Avant, l'animation attendait la fin de 66,7 ms, et ce
+   qui se passe entre deux images s'ajoutait : 14,6 images/s partout, du Mac Pro 2013 au M4 : un frein, pas une mesure. */
+#define P_MIN (1.0 / 15.0)
+#define P_CIBLE (1.0 / 20.0)
+#define P_COURTE (1.0 / 30.0)
+#define TRANCHE 0.010                               /* un essai pendant l'animation : par image, en secondes */
+#define DUREE_ESSAI 1.2                             /* secondes de calcul par essai et par passe */
 
 static Texte J;                                     /* tout le journal (réécrit à chaque étape) */
 static volatile unsigned long puits;                /* les résultats des tranches chronométrées (non jetés) */
@@ -26,6 +32,9 @@ int sonde_visuel = 0;                               /* r27 : « performance max 
 double sonde_orbite = 0.0;                          /* r33 : > 0 : sonde_performance tourne autour des Pléiades tant de secondes, sans rien écrire */
 char sonde_bilan[200];                              /* r33 : ce que cette orbite a donné */
 double sonde_ips = 0.0;                             /* r27 : images/s de la dernière passe d'animation (verdict du résumé) */
+double sonde_tenue = 0.0, sonde_etoiles = 0.0;      /* r36 : voir noyau.h */
+long sonde_reduites = 0;
+float sonde_gaz = 1.0f;
 const Dessin *sonde_dessin = 0;                      /* r32 : dessiner par RAVE (Mac OS 9 ; r36 : l'animation aussi) ; 0 : par le processeur */
 int sonde_rave = 0;                                  /* r36 : 1 : c'est bien RAVE qui a dessiné */
 int sonde_passes_max = 0;                           /* r23 : voir noyau.h */
@@ -478,6 +487,21 @@ int sonde_etape(const char *nom) {
     return 1;
 }
 
+/* le nombre d'étoiles à lire à l'image suivante, d'après celle-ci (secondes : toute l'image, les étoiles seules). r25 : on n'en retire que si
+   elles pèsent (plus du quart) ; si elles ne pèsent presque rien (moins de 15 %), on en remet ; jamais moins de 3 000.
+   r36 : par RAVE, le temps de la carte ne dit pas à qui il est dû : trop lent, on retire des étoiles et du gaz ; le gaz revient en premier */
+static double regler(double budget, double image, double etoiles, double cible, long dessinees) {
+    if (image > 1.1 * cible) {
+        if (sonde_rave) { budget *= 0.85; sonde_gaz *= 0.95f; if (sonde_gaz < 0.25f) sonde_gaz = 0.25f; }
+        else if (etoiles > 0.25 * image) budget *= 0.85;
+        else if (etoiles < 0.15 * image) budget *= 1.03;
+    } else if (image < 0.85 * cible) {
+        if (sonde_gaz < 1.0f) { sonde_gaz *= 1.05f; if (sonde_gaz > 1.0f) sonde_gaz = 1.0f; }
+        else if (!sonde_rave || dessinees < ETOILES_RAVE / 10 * 9) budget *= 1.06;
+    }
+    return budget < 3000.0 ? 3000.0 : budget > 300000.0 ? 300000.0 : budget;
+}
+
 int sonde_lancer(void) {
     Ciel ciel;
     Rendu r;
@@ -495,7 +519,8 @@ int sonde_lancer(void) {
     int tranches = 3, tr_min = 99, tr_max = 0;      /* fond : calculé en « tranches » images (2 à 8 : 7,5 à 1,9 par s) */
     long n_fonds = 0, im_seconde = 0;
     double t_tranche = 0.0, derniere_seconde = 0.0;
-    double t0, maintenant, debutImage, finRendu, dernierEtat = 0.0, debutPasse;
+    double t0, maintenant, debutImage, finRendu, dernierEtat = 0.0, debutPasse, duree_tranche;
+    long faites;
     double s_sel = 0, s_et = 0, s_ec = 0, s_ciel = 0, s_ciel_n = 0, s_aff = 0, s_img = 0, s_tranches = 0;
     double ecart_max = 0;
     double pire_t[5] = {0, 0, 0, 0, 0};             /* les 5 pires saccades de la passe : durée, essai, image */
@@ -506,6 +531,7 @@ int sonde_lancer(void) {
     const char *pire_e[5] = {0, 0, 0, 0, 0}, *essai_image = "rendu et affichage";
     long pire_i[5] = {0, 0, 0, 0, 0}, n_saccades = 0;
     long budget_min = 1000000, budget_max = 0, n_lentes = 0;
+    float gaz_min = 1.0f;
     float champ = 60.0f, part;
     double budgetf = 20000.0;
     long hist[8] = {0, 0, 0, 0, 0, 0, 0, 0};          /* intervalles : <67, <80, <100, <133, <200, <333, <500, plus (ms) */
@@ -521,6 +547,8 @@ int sonde_lancer(void) {
                                                         autre rendu, temps avant l'image */
     const Dessin *d3 = sonde_dessin;                 /* r36 (Alex) : les trois affichages du monde par le même dessin */
     int perdu = 0;
+    double debutPrec = 0.0, s_dess = 0.0;            /* r36 : début de l'image précédente ; étoiles dessinées */
+    long n_interv = 0, n_sous15 = 0;
 
     if (J.b) pf_free(J.b);
     t_init(&J, 32768);
@@ -585,8 +613,8 @@ int sonde_lancer(void) {
     if (!d3 && (rendu_creer(&r, &p) || anim_creer(&r, (u32 *)pf_image(W, H, 0), (u32 *)pf_image(W, H, 1)))) { t_ligne(&J, "Memoire insuffisante pour l'image."); ecrire(); return 1; }
     t_ligne(&J, "");
     t_ajout(&J, "2. Animation : "); t_entier(&J, W); t_ajout(&J, " x "); t_entier(&J, H);
-    t_ajout(&J, ", 15 images/s visees ; nombre d'etoiles adapte en temps reel");
-    if (d3) { t_ajout(&J, " ; dessin par RAVE, moteur "); t_ajout(&J, d3->nom); t_ligne(&J, " : ciel lisse, nebuleuses"); }
+    t_ajout(&J, " ; 15 images/s au moins, 20 visees, 30 au plus : le temps libre va aux etoiles (3 000 a 300 000 lues), puis a la cadence");
+    if (d3) { t_ajout(&J, " ; dessin par RAVE, moteur "); t_ajout(&J, d3->nom); t_ligne(&J, " : ciel lisse, nebuleuses"); t_ajout(&J, "   RAVE : "); t_ligne(&J, d3->note); }
     else t_ligne(&J, " ; dessin par le processeur : fond calcule par morceaux\n   (pleine qualite et zoom lent en trajet, degrade en rotation) ; pas de halos, pas de nebuleuses ; tramage 8 x 8");
     if (!d3) t_ligne(&J, r.images_externes ? "   images dessinees directement dans la memoire de l'affichage (pas de recopie)"
                                   : "   images recopiees vers l'affichage a chaque image");
@@ -620,6 +648,8 @@ int sonde_lancer(void) {
         int arret = 0;
         debutImage = pf_secondes();
         entre = finInterv > 0.0 ? debutImage - finInterv : 0.0;     /* depuis la fin de l'intervalle précédent */
+        if (debutPrec > 0.0) { n_interv++; if (debutImage - debutPrec > P_MIN) n_sous15++; }      /* r36 : d'un début à l'autre : tout compris */
+        debutPrec = debutImage;
         h_annonce = 0.0; h_attente = 0.0; h_appel = 0.0; h_appels = 0;
         debut2 = pf_secondes2();
         maintenant = debutImage - t0;
@@ -637,8 +667,8 @@ int sonde_lancer(void) {
                 int y0, y1;
                 if (rangee == 0) {
                     camCiel = cam;
-                    if (t_tranche > 0.25 * PERIODE && tranches < 8) tranches++;          /* trop lent : plus fin */
-                    else if (t_tranche < 0.10 * PERIODE && tranches > 2) tranches--;     /* rapide : plus vite */
+                    if (t_tranche > 0.25 * P_CIBLE && tranches < 8) tranches++;          /* trop lent : plus fin */
+                    else if (t_tranche < 0.10 * P_CIBLE && tranches > 2) tranches--;     /* rapide : plus vite */
                     if (tranches < tr_min) tr_min = tranches;
                     if (tranches > tr_max) tr_max = tranches;
                     t_tranche = 0.0;
@@ -671,22 +701,20 @@ int sonde_lancer(void) {
             s_aff += f_aff;
         }
         finRendu = pf_secondes();
-        s_sel += tm.selection; s_et += tm.etoiles; s_ec += tm.ecran; image++; s_img += 1;
+        s_sel += tm.selection; s_et += tm.etoiles; s_ec += tm.ecran; image++; s_img += 1; s_dess += (double)tm.dessinees;
         if (r.p.budget < budget_min) budget_min = r.p.budget;
         if (r.p.budget > budget_max) budget_max = r.p.budget;
-        /* nombre d'étoiles : le rendu doit tenir dans 70 % de l'image (le reste pour les essais ; 0.14 : 60 %
-           laissait les étoiles au minimum sur le G4, où l'affichage prend à lui seul 40 % de l'image) */
-        {
-            double tr = finRendu - debutImage, cible = cour < n_essais ? 0.7 * PERIODE : 0.9 * PERIODE;
-            if (tr > 1.05 * cible) budgetf *= 0.85;
-            else if (tr < 0.85 * cible) budgetf *= 1.06;
-            if (budgetf < 300.0) budgetf = 300.0;
-            if (budgetf > 300000.0) budgetf = 300000.0;
-        }
-        /* essais : tranches jusqu'à la fin de la période de l'image */
-        while (cour < n_essais) {
+        if (sonde_gaz < gaz_min) gaz_min = sonde_gaz;
+        /* nombre d'étoiles : le dessin et une tranche d'essai font 20 images/s ; les essais : une tranche par image, plus courte
+           si le dessin a déjà pris presque tout le temps (r36) */
+        budgetf = regler(budgetf, finRendu - debutImage, tm.selection + tm.etoiles, P_CIBLE - 0.002 - (cour < n_essais ? TRANCHE : 0.0), tm.dessinees);
+        duree_tranche = P_MIN - 0.004 - (finRendu - debutImage);
+        if (duree_tranche > TRANCHE) duree_tranche = TRANCHE;
+        if (duree_tranche < 0.003) duree_tranche = 0.003;
+        for (faites = 0; cour < n_essais; faites++) {
             Etat *x = &es[cour];
             double ts, dt;
+            long nt;
             if (x->saute) { x->fini = 1; cour++; continue; }
             if (x->n == 0) {                          /* nouvel essai : état sur le disque (gel, plantage) */
                 char msg[128];
@@ -706,17 +734,20 @@ int sonde_lancer(void) {
                 dt = pf_secondes() - ts;
                 t_tr += dt; x->t += dt; x->travail += 1.0;
                 x->n = 1;
+                break;                               /* r36 : l'annonce tient lieu de tranche dans cette image */
             }
-            if (pf_secondes() - debutImage > PERIODE - 0.010) break;
+            if (faites && pf_secondes() - finRendu > duree_tranche - 0.002) break;
+            nt = (long)((double)x->n * (duree_tranche / TRANCHE));      /* n : les tours d'une tranche entière */
+            if (nt < 1) nt = 1;
             ts = pf_secondes();
             essai_image = x->e.nom;
-            puits ^= x->e.tranche(x->n);
+            puits ^= x->e.tranche(nt);
             dt = pf_secondes() - ts;
             t_tr += dt;
-            x->t += dt; x->travail += (double)x->n;
-            if (dt > x->tmax) { x->tmax = dt; x->nmax = x->n; x->imax = image; }
-            if (dt < 0.002 && x->n < 100000000L) x->n *= 2;      /* étalonnage : tranches d'environ 8 ms */
-            else if (dt > 0.0) { double q = 0.008 / dt; long nn = (long)((double)x->n * (q > 4.0 ? 4.0 : q)); x->n = nn < 1 ? 1 : nn; }
+            x->t += dt; x->travail += (double)nt;
+            if (dt > x->tmax) { x->tmax = dt; x->nmax = nt; x->imax = image; }
+            if (dt < 0.002 && x->n < 100000000L) x->n *= 2;      /* étalonnage */
+            else if (dt > 0.0) { double q = duree_tranche / dt; long nn = (long)((double)x->n * (q > 4.0 ? 4.0 : q)); x->n = nn < 1 ? 1 : nn; }
             if (x->t >= DUREE_ESSAI) {
                 x->fini = 1;
                 if (passe == 1) x->emp1 = x->emp;
@@ -725,10 +756,10 @@ int sonde_lancer(void) {
             }
         }
         s_tranches += t_tr;
-        /* cadence : 15 images/s (on attend la fin de la période si tout est fait en avance) */
+        /* cadence : 30 images/s au plus */
         {
             double ta = pf_secondes(), tb = ta, tc;
-            while (tb - debutImage < PERIODE) {
+            while (tb - debutImage < P_COURTE) {
                 arret = pf_interrompu();
                 tc = pf_secondes();
                 h_appels++;
@@ -756,9 +787,9 @@ int sonde_lancer(void) {
             int b = iv < 0.067 ? 0 : iv < 0.080 ? 1 : iv < 0.100 ? 2 : iv < 0.1334 ? 3 : iv < 0.200 ? 4 : iv < 0.334 ? 5 : iv < 0.500 ? 6 : 7;
             hist[b]++;
             if (iv > ecart_max) ecart_max = iv;
-            if (iv > 1.5 * PERIODE) n_lentes++;
+            if (iv > 0.1) n_lentes++;
             if (iv > 0.2) n_saccades++;
-            if (iv > 1.5 * PERIODE) {                    /* image lente : on garde les 5 pires, et l'essai en cours */
+            if (iv > 0.1) {                              /* image lente : on garde les 5 pires, et l'essai en cours */
                 int q = 4;
                 if (iv > pire_t[4]) {
                     while (q > 0 && iv > pire_t[q - 1]) {
@@ -816,9 +847,20 @@ int sonde_lancer(void) {
             t_ajout(&J, "  horloges : Microseconds "); t_reel(&J, duree, 2); t_ajout(&J, " s, seconde horloge (");
             t_ajout(&J, pf_nom_horloge2()); t_ajout(&J, ") "); t_reel(&J, duree2, 2);
             t_ajout(&J, " s ; plus grand ecart sur une image : "); t_reel(&J, h_ecart * 1000.0, 0); t_ligne(&J, " ms");
-            sonde_ips = s_img / duree;
+            sonde_ips = s_img / duree; sonde_etoiles = s_dess / s_img; sonde_tenue = n_interv > 0 ? 100.0 * (double)(n_interv - n_sous15) / (double)n_interv : 0.0;
+            /* r36 (Alex) : le banc d'essai de l'animation : la cadence, sa tenue, ce qui est dessiné, et ce qui limite */
+            t_ajout(&J, "  tenue : "); t_reel(&J, sonde_tenue, 1); t_ajout(&J, " % des images a 15 images/s ou plus ("); t_entier(&J, n_sous15); t_ajout(&J, " en dessous sur "); t_entier(&J, n_interv);
+            t_ajout(&J, ") ; limite : ");
+            t_ligne(&J, 1000.0 * s_attente / s_img > 2.0 ? "aucune ici : etoiles au maximum et 30 images/s, cette machine peut plus" : sonde_ips < 15.0 ? "SOUS 15 images/s, meme avec moins d'etoiles et de gaz : voir les temps par image" : "la machine : tout son temps est employe");
+            if (!interrompu) {
+                t_ajout(&J, "NIVEAU animation.images "); t_reel(&J, sonde_ips, 1); t_ligne(&J, " images/s");
+                t_ajout(&J, "NIVEAU animation.tenue "); t_reel(&J, sonde_tenue, 1); t_ligne(&J, " % a 15 images/s ou plus");
+                t_ajout(&J, "NIVEAU animation.etoiles "); t_entier(&J, (long)sonde_etoiles); t_ligne(&J, " etoiles/image");
+                t_ajout(&J, "NIVEAU animation.debit "); t_reel(&J, sonde_ips * sonde_etoiles / 1000.0, 1); t_ligne(&J, " milliers d'etoiles/s");
+            }
             t_ajout(&J, "  images/s : "); t_reel(&J, s_img / duree, 1);
-            t_ajout(&J, " ; etoiles par image : "); t_entier(&J, budget_min); t_ajout(&J, " a "); t_entier(&J, budget_max);
+            t_ajout(&J, " ; etoiles lues par image : "); t_entier(&J, budget_min); t_ajout(&J, " a "); t_entier(&J, budget_max);
+            if (d3) { t_ajout(&J, " ; taches de gaz : "); t_entier(&J, (long)(100.0f * gaz_min)); t_ajout(&J, " % au moins"); }
             t_ajout(&J, " ; images lentes (> 100 ms) : "); t_entier(&J, n_lentes);
             t_ajout(&J, " ; la plus lente : "); t_reel(&J, ecart_max * 1000.0, 0); t_ligne(&J, " ms");
             if (pire_e[0]) {
@@ -902,11 +944,12 @@ int sonde_lancer(void) {
             /* passe suivante (endurance) */
             passe++; cour = 0; debutPasse = pf_secondes(); debutPasse2 = pf_secondes2(); h_ecart = 0;
             s_sel = s_et = s_ec = s_ciel = s_ciel_n = s_aff = s_img = s_tranches = 0; ecart_max = 0; n_lentes = 0;
+            s_dess = 0.0; n_interv = n_sous15 = 0; debutPrec = 0.0;
             n_fonds = 0; tr_min = 99; tr_max = 0; d_somme = 0.0; d_max = 0.0; d_n = 0; n_saccades = 0;
             for (k = 0; k < 5; k++) { pire_t[k] = 0.0; pire_e[k] = 0; pire_i[k] = 0; }
             s_hors = s_annonce = s_attente = s_autre = s_reste = s_appels = s_entre = s_ligne = s_disque = s_evt = 0;
             m_hors = m_appel = m_reste = m_entre = m_evt = 0; n_hors33 = n_hors100 = 0;
-            budget_min = 1000000; budget_max = 0;
+            budget_min = 1000000; budget_max = 0; gaz_min = 1.0f;
             for (k = 0; k < 8; k++) hist[k] = 0;
             for (i = 0; i < n_essais; i++) { es[i].n = 0; es[i].t = 0; es[i].travail = 0; es[i].fini = 0; es[i].tmax = 0; es[i].nmax = 0; es[i].imax = 0; }
             pf_message("Passe suivante (endurance)...");
@@ -940,7 +983,7 @@ int sonde_performance(void) {
     Temps tm;
     const char *source;
     long image = 0, n = 0, n_lentes = 0;
-    int W, H, facteur = 1, rangee = 0, tranches = 3;
+    int W, H, facteur = 1, rangee = 0, tranches = 3, lentes = 0;
     float champ = 60.0f, part;
     double t0, maintenant, debutImage, iv, budgetf = 20000.0, t_tranche = 0.0;
     double debutLigne, pasLigne = 10.0, pire = 0.0, s_ciel = 0.0, s_et = 0.0, s_aff = 0.0, s_bud = 0.0;
@@ -974,12 +1017,14 @@ int sonde_performance(void) {
     t_ajout(&J, "Image calculee : "); t_entier(&J, W); t_ajout(&J, " x "); t_entier(&J, H);
     t_ajout(&J, " ; a l'ecran : "); t_entier(&J, W * facteur); t_ajout(&J, " x "); t_entier(&J, H * facteur);
     t_ajout(&J, facteur > 1 ? " (2 x 2 points d'ecran par point calcule)" : " (un point d'ecran par point calcule)");
-    if (d3) { t_ajout(&J, " ; dessin par RAVE, moteur "); t_ligne(&J, d3->nom); }
+    if (d3) { t_ajout(&J, " ; dessin par RAVE, moteur "); t_ligne(&J, d3->nom); t_ajout(&J, "RAVE : "); t_ligne(&J, d3->note); }
     else t_ligne(&J, r.images_externes ? " ; dessin par le processeur, dans la memoire de l'affichage" : " ; dessin par le processeur, images recopiees vers l'affichage");
     t_ligne(&J, "Cadence : 15 images/s au moins (le nombre d'etoiles s'adapte, cible 20), 30 au plus ; pas de halos, pas de texte.");
     t_ligne(&J, "PERF temps_s images_s plus_longue_ms etoiles fond_ms etoiles_ms affichage_ms");
     if (!muet) ecrire();
     if (sonde_visuel) pasLigne = 1.0;
+    if (sonde_orbite > 0.0) budgetf = 30000.0;       /* toujours le même travail : une mesure, si la machine tient 15 images/s */
+    sonde_reduites = 0; sonde_gaz = 1.0f;
 
     tour.pos[0] = tour.pos[1] = tour.pos[2] = 0.0f;
     tour.dir[0] = -0.88f; tour.dir[1] = 0.21f; tour.dir[2] = -0.40f; normer(tour.dir);
@@ -1009,8 +1054,8 @@ int sonde_performance(void) {
             int y0, y1;
             if (rangee == 0) {
                 camCiel = cam;
-                if (t_tranche > 0.25 / 20.0 && tranches < 8) tranches++;
-                else if (t_tranche < 0.10 / 20.0 && tranches > 2) tranches--;
+                if (t_tranche > 0.25 * P_CIBLE && tranches < 8) tranches++;
+                else if (t_tranche < 0.10 * P_CIBLE && tranches > 2) tranches--;
                 t_tranche = 0.0;
             }
             y0 = (int)((long)H * rangee / tranches) & ~7;
@@ -1021,7 +1066,6 @@ int sonde_performance(void) {
         dt = pf_secondes() - tc;
         if (part >= 0.0f && dt > t_tranche) t_tranche = dt;
         s_ciel += dt;
-        if (sonde_orbite > 0.0) budgetf = 30000.0;           /* toujours le même travail : une mesure */
         r.p.budget = (int)budgetf;
         if (d3) {
             if (!d3->image(&r, &ciel, &cam, &tm)) { d3->fermer(); rendu_detruire(&r); sonde_rave = 0; return 2; }      /* r32 : à refaire par le processeur */
@@ -1038,22 +1082,21 @@ int sonde_performance(void) {
         }
         s_bud += (double)r.p.budget; s_etoiles += (double)tm.dessinees;
         iv = pf_secondes() - debutImage;             /* le travail d'une image, sans l'attente */
-        /* sous 18 images/s : moins d'étoiles ; au-dessus de 24 : plus. r25 (journaux du 19 déc. : sur le Mac Pro 2013
-           il ne restait que 300 étoiles alors que le fond et l'affichage prenaient 50 ms sur 60) : on ne retire des
-           étoiles que si elles pèsent (plus du quart de l'image) ; si elles ne pèsent presque rien (moins de 15 %),
-           on en remet ; jamais moins de 3 000. */
-        {
-            double et = tm.selection + tm.etoiles + tm.ecran;
-            if (iv > 1.0 / 18.0) { if (et > 0.25 * iv) budgetf *= 0.85; else if (et < 0.15 * iv) budgetf *= 1.03; }
-            else if (iv < 1.0 / 24.0) budgetf *= 1.06;
+        /* r36 : l'orbite garde ses 30 000 étoiles et tout son gaz ; dix images de suite sous 15 images/s : elle en retire, et le dit */
+        if (sonde_orbite <= 0.0) budgetf = regler(budgetf, iv, tm.selection + tm.etoiles + tm.ecran, P_CIBLE, tm.dessinees);
+        else if (iv <= P_MIN) lentes = 0;
+        else if (++lentes >= 10 && budgetf > 3000.0) {
+            double f = P_MIN / iv;
+            if (f > 0.8) f = 0.8; if (f < 0.4) f = 0.4;
+            budgetf *= f; if (budgetf < 3000.0) budgetf = 3000.0;
+            if (d3) { sonde_gaz *= (float)f; if (sonde_gaz < 0.25f) sonde_gaz = 0.25f; }
+            sonde_reduites = (long)budgetf; lentes = 0;
         }
-        if (budgetf < 3000.0) budgetf = 3000.0;
-        if (budgetf > 300000.0) budgetf = 300000.0;
         arret = pf_interrompu() || (sonde_orbite > 0.0 && maintenant >= sonde_orbite);
-        while (!arret && sonde_orbite <= 0.0 && pf_secondes() - debutImage < 1.0 / 30.0) arret = pf_interrompu();      /* 30 images/s au plus */
+        while (!arret && sonde_orbite <= 0.0 && pf_secondes() - debutImage < P_COURTE) arret = pf_interrompu();      /* 30 images/s au plus */
         iv = pf_secondes() - debutImage;
         if (iv > pire) pire = iv;
-        if (iv > 1.0 / 15.0) n_lentes++;
+        if (iv > P_MIN) n_lentes++;
         image++; n++;
         if (sonde_orbite > 0.0) {
             if (!arret) continue;
@@ -1065,6 +1108,7 @@ int sonde_performance(void) {
                 t_ajout(&b, " ; "); t_entier(&b, image); t_ajout(&b, " images en "); t_reel(&b, iv, 1); t_ajout(&b, " s ; par image : "); t_entier(&b, (long)(s_etoiles / (double)image));
                 t_ajout(&b, " etoiles, fond et gaz "); t_reel(&b, s_ciel * 1000.0 / (double)image, 1); t_ajout(&b, " ms, etoiles "); t_reel(&b, s_et * 1000.0 / (double)image, 1);
                 t_ajout(&b, ", affichage "); t_reel(&b, s_aff * 1000.0 / (double)image, 1); t_ajout(&b, ", au plus "); t_reel(&b, pire * 1000.0, 0);
+                t_ajout(&b, " ; "); t_entier(&b, n_lentes); t_ajout(&b, " sous 15/s");
                 for (k = 0; k < 199 && k < b.n; k++) sonde_bilan[k] = b.b[k];
                 sonde_bilan[k] = 0;
                 pf_free(b.b);

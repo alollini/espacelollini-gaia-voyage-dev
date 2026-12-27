@@ -141,6 +141,10 @@ int banc_lancer(void);
 int sonde_lancer(void);
 extern int sonde_visuel;            /* r27 : voir sonde.c */
 extern double sonde_ips, sonde_orbite;
+extern double sonde_tenue, sonde_etoiles;      /* r36 : part des images à 15 images/s ou plus (%), étoiles dessinées par image, en moyenne */
+extern long sonde_reduites;                    /* r36 : l'orbite a dû retirer des étoiles pour tenir 15 images/s : combien il en reste (0 : non) */
+extern float sonde_gaz;                        /* r36 : part des taches de gaz dessinées par RAVE, 1 à 0,25 : moins quand la cadence tombe sous 15 images/s */
+#define ETOILES_RAVE 150000L                   /* étoiles d'une image dessinée par RAVE, au plus */
 extern char sonde_bilan[200];
 extern int sonde_passes_max;        /* r23 : 0 = passes d'endurance jusqu'à l'arrêt ; n : l'animation s'arrête seule après n passes */
 /* r32 : un autre dessin pour le visuel : ouvrir (1 : prêt, à cette définition), image (0 : perdu, retour au processeur), fermer */
@@ -148,7 +152,7 @@ typedef struct {
     int (*ouvrir)(Rendu *r, const Ciel *c, int *W, int *H);
     int (*image)(Rendu *r, const Ciel *c, const Camera *cam, Temps *t);
     void (*fermer)(void);
-    const char *nom;
+    const char *nom, *note;                    /* r36 : note : comment il dessine le plus vite, mesuré à l'ouverture */
 } Dessin;
 extern const Dessin *sonde_dessin;
 extern int sonde_rave;              /* r36 : 1 : c'est bien lui qui a dessiné (0 : refusé, le processeur) */

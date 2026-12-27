@@ -81,8 +81,10 @@ void CopyBits(const BitMap *s, const BitMap *d, const Rect *a, const Rect *b, sh
 static char dernier_texte[256]; static long n_textes; static int px, py;
 void MoveTo(short x, short y) { px = x; py = y; }
 static int bavard;
+static void noter_fenetre(const char *);
 void DrawString(const unsigned char *p) {
     int i, k; memcpy(dernier_texte, p + 1, p[0]); dernier_texte[p[0]] = 0;
+    noter_fenetre(dernier_texte);
     if (port->portBits.baseAddr == ecranPort.portBits.baseAddr) {
         n_textes++;
         for (i = 0; i < p[0]; i++) for (k = 0; k < 4; k++) { int x = px + 6 * i + k, y = py - 4; if (x >= 0 && x < SW0 && y >= 0 && y < SH0) ((unsigned int *)(ecranPort.portBits.baseAddr))[y * SW0 + x] = 0xFFFFFF; }
@@ -95,12 +97,17 @@ static ControlHandle tous[24]; static int ncontroles; static WindowPtr fenetre;
 WindowPtr NewCWindow(void *s, const Rect *r, const unsigned char *t, int v, int p, WindowPtr d, int g, long c) {
     WindowPtr w = calloc(1, sizeof *w); w->portBits = ecranPort.portBits; w->pmp = ecranPort.pmp; w->portRect = *r; OffsetRect(&w->portRect, -r->left, -r->top); if (p == noGrowDocProc) fenetre = w; return w;
 }
+void SizeWindow(WindowPtr w, short l, short h, int m) { SetRect(&w->portRect, 0, 0, l, h); }
+void MoveWindow(WindowPtr w, short x, short y, int d) { int h = w->portRect.bottom; printf("  fenetre %d x %d en %d, %d\n", w->portRect.right, h, x, y); if (x < 0 || y < 40 || y + h > SH0) printf("FAUX : la fenetre depasse l'ecran\n"); }
+void ShowWindow(WindowPtr w) { }
 void DisposeWindow(WindowPtr w) { if (w == fenetre) fenetre = 0; free(w); }
 ControlHandle NewControl(WindowPtr w, const Rect *r, const unsigned char *t, int v, short val, short a, short b, short proc, long ref) {
     ControlHandle h = malloc(sizeof *h); *h = calloc(1, sizeof **h); (**h).contrlRect = *r; (**h).valeur = val; (**h).id = (int)ref; memcpy((**h).titre, t + 1, t[0]); tous[ncontroles++] = h; return h;
 }
 short GetControlValue(ControlHandle c) { return (**c).valeur; } void SetControlValue(ControlHandle c, short v) { (**c).valeur = v; }
 static ControlHandle vise; static int etapev;
+static char textes_fenetre[40][256]; static int ntf;
+static void photo_fenetre(void) { int i; for (i = 0; i < ntf; i++) printf("  | %s\n", textes_fenetre[i]); ntf = 0; }
 int WaitNextEvent(int m, EventRecord *e, long s, void *r) {
     int i;
     memset(e, 0, sizeof *e);
@@ -113,7 +120,7 @@ int WaitNextEvent(int m, EventRecord *e, long s, void *r) {
             e->what = mouseDown; return 1;
         }
         for (i = 0; i < ncontroles; i++) if ((**tous[i]).id < 100) printf("  [%c] %s\n", (**tous[i]).valeur ? 'x' : ' ', (**tous[i]).titre);
-        e->what = keyDown; e->message = 13; return 1;
+        photo_fenetre(); e->what = keyDown; e->message = 13; return 1;
     }
     if (iscript < nscript) {                                    /* un geste prévu ? */
         char nom[40]; double t; char g; int k = 0; const char *p = script[iscript];
@@ -163,7 +170,7 @@ int pf_ecrire(const char *n, const char *t, long k) {
 }
 void mac9_effacer(const char *n) { remove(n); } void pf_effacer(const char *n) { remove(n); }
 void mac9_demarrer(void) { } const char *pf_nom(void) { return "Mac OS 9 simule (qemu-ppc)"; } void mac9_infos(Texte *t) { t_ligne(t, "Machine : simulee"); }
-static const char *moteur_rave = "sss";                          /* « sss » : un moteur qui marche ; « perdu » : son contexte se perd à la 40e image ; « ogl » : RAVEOGL sans OpenGL ; « non » : le logiciel d'Apple seul */
+static const char *moteur_rave = "sss";                          /* « sss » : un moteur qui marche ; « sss+ » : le même, aux points lents ; « sss- » : le même, lent en tout ; « perdu » : son contexte se perd à la 40e image ; « ogl » : RAVEOGL sans OpenGL ; « non » : le logiciel d'Apple seul */
 static int classic(void) { return !strncmp(moteur_rave, "ogl", 3); }      /* « ogl » : sans OpenGL ; « ogl+ » : OpenGL là, mais le moteur plante quand même */
 int mac9_sssi(char *e, int m) { if (classic()) { e[0] = 0; return 0; } strcpy(e, "ShapeShiftShaver r82 ; machine essai"); return 1; }
 int mac9_classic(char *e, int m) { e[0] = 0; if (classic()) strcpy(e, "10.4.12"); return classic(); }
@@ -181,15 +188,20 @@ void mac9_journal_ligne_a(long p, const char *t) { FILE *f = fopen(mac9_journal,
 /* ---- RAVE : un faux moteur */
 typedef struct { long left, right, top, bottom; } QARect; typedef struct QAC QAC;
 struct QAC { void *prive; long version; void (*setFloat)(QAC *, long, float); void (*setInt)(QAC *, long, unsigned long); void (*setPtr)(QAC *, long, const void *); void *getFloat, *getInt, *getPtr, *drawPoint, *drawLine, *drawTriGouraud;
-    void (*drawTriTexture)(const QAC *, const float *, const float *, const float *, unsigned long); void (*drawVGouraud)(const QAC *, unsigned long, long, const float *, const unsigned long *); void *drawVTexture, *drawBitmap; void (*renderStart)(const QAC *, const QARect *, const QAC *); long (*renderEnd)(const QAC *, const QARect *); void *autres[40]; };
-static QAC ctx; static QARect zr; static long rave_images, rave_tri, rave_pts, rave_hors; static int ctx_ouvert, tex_vivantes; static int m_apple, m_autre;
+    void (*drawTriTexture)(const QAC *, const float *, const float *, const float *, unsigned long); void (*drawVGouraud)(const QAC *, unsigned long, long, const float *, const unsigned long *); void (*drawVTexture)(const QAC *, unsigned long, long, const float *, const unsigned long *); void *drawBitmap; void (*renderStart)(const QAC *, const QARect *, const QAC *); long (*renderEnd)(const QAC *, const QARect *); void *autres[40]; };
+static QAC ctx; static QARect zr; static long rave_images, rave_tri, rave_pts, rave_carres, rave_hors; static int ctx_ouvert, tex_vivantes; static int m_apple, m_autre;
 static void r_f(QAC *c, long t, float v) { } static void r_i(QAC *c, long t, unsigned long v) { } static void r_p(QAC *c, long t, const void *v) { }
 static unsigned int *ecran_px(int x, int y) { return (unsigned int *)ecranPort.portBits.baseAddr + (zr.top + y) * SW0 + zr.left + x; }
 static void r_debut(const QAC *c, const QARect *a, const QAC *b) { int y; for (y = 0; y < zr.bottom - zr.top; y++) memset(ecran_px(0, y), 0, 4 * (zr.right - zr.left)); }
-static long r_fin(const QAC *c, const QARect *a) { rave_images++; return !strcmp(moteur_rave, "perdu") && rave_images >= 40; }
+static double dette;      /* « sss- » : une carte lente : 50 microsecondes par triangle avec texture, 2 par pixel d'étoile, payées à la fin de l'image */
+static long r_fin(const QAC *c, const QARect *a) { rave_images++; if (moteur_rave[3] == '-') { double t = pf_secondes() + dette; while (pf_secondes() < t) ; } dette = 0; return !strcmp(moteur_rave, "perdu") && rave_images >= 40; }
 static int dedans(const float *v) { int k = v[0] >= 0 && v[1] >= 0 && v[0] <= zr.right - zr.left && v[1] <= zr.bottom - zr.top; if (!k) rave_hors++; return k; }
-static void r_tri(const QAC *c, const float *a, const float *b, const float *d, unsigned long f) { rave_tri++; if (dedans(a) & dedans(b) & dedans(d)) { int x = (a[0] + b[0] + d[0]) / 3, y = (a[1] + b[1] + d[1]) / 3; if (x < zr.right - zr.left && y < zr.bottom - zr.top) *ecran_px(x, y) = 0x4060A0; } }
-static void r_pts(const QAC *c, unsigned long n, long mode, const float *v, const unsigned long *f) { rave_pts += n; for (; n; n--, v += 8) if (dedans(v) && v[0] < zr.right - zr.left && v[1] < zr.bottom - zr.top) *ecran_px(v[0], v[1]) = 0xC0C0C0; }
+static void r_tri(const QAC *c, const float *a, const float *b, const float *d, unsigned long f) { rave_tri++; dette += 50e-6; if (dedans(a) & dedans(b) & dedans(d)) { int x = (a[0] + b[0] + d[0]) / 3, y = (a[1] + b[1] + d[1]) / 3; if (x < zr.right - zr.left && y < zr.bottom - zr.top) *ecran_px(x, y) = 0x4060A0; } }
+static void r_vtex(const QAC *c, unsigned long n, long mode, const float *v, const unsigned long *f) { if (mode != 3 || n % 3) { printf("FAUX : lot de textures\n"); _exit(8); } for (; n; n -= 3, v += 48) r_tri(c, v, v + 16, v + 32, 0); }
+static void r_pts(const QAC *c, unsigned long n, long mode, const float *v, const unsigned long *f) {
+    if (mode == 3) { if (n % 6) { printf("FAUX : carres d'etoiles\n"); _exit(8); } rave_carres += n / 6; dette += 2e-6 * (n / 6); for (; n; n -= 6, v += 48) { int k; for (k = 0; k < 6; k++) dedans(v + 8 * k); if (v[0] < zr.right - zr.left && v[1] < zr.bottom - zr.top) *ecran_px(v[0], v[1]) = 0xC0C0C0; } return; }
+    if (moteur_rave[3] == '+') { double t = pf_secondes() + 2.8e-6 * n; while (pf_secondes() < t) ; }                     /* comme RAVEOGL sur le Mac Pro d'Alex, 27 déc. */
+    rave_pts += n; dette += 2e-6 * n; for (; n; n--, v += 8) if (dedans(v) && v[0] < zr.right - zr.left && v[1] < zr.bottom - zr.top) *ecran_px(v[0], v[1]) = 0xC0C0C0; }
 static void *r_premier(const void *d) { return &m_apple; } static void *r_suivant(const void *d, const void *m) { return m == &m_apple && strcmp(moteur_rave, "non") ? (void *)&m_autre : 0; }
 static long r_gestalt(const void *m, long s, void *r) {
     const char *nom = m == &m_apple ? "Apple Software" : classic() ? "RAVEOGL" : "ShapeShiftShaver OpenGL";
@@ -201,15 +213,32 @@ static long r_gestalt(const void *m, long s, void *r) {
 static long r_ctx(const void *d, const QARect *z, const void *k, const void *m, unsigned long f, QAC **c) {
     if (classic()) ((void (*)(void))*(void *volatile *)&(void *){0})();      /* une fonction d'OpenGL absente */
     zr = *z; if (zr.left < 0 || zr.top < 0 || zr.right > SW0 || zr.bottom > SH0) { printf("FAUX : contexte RAVE hors de l'écran\n"); _exit(7); }
-    ctx.setFloat = r_f; ctx.setInt = r_i; ctx.setPtr = r_p; ctx.drawTriTexture = r_tri; ctx.drawVGouraud = r_pts; ctx.renderStart = r_debut; ctx.renderEnd = r_fin; ctx_ouvert++; *c = &ctx; printf("    contexte RAVE %ld x %ld en %ld,%ld\n", zr.right - zr.left, zr.bottom - zr.top, zr.left, zr.top); return 0;
+    ctx.setFloat = r_f; ctx.setInt = r_i; ctx.setPtr = r_p; ctx.drawTriTexture = r_tri; ctx.drawVGouraud = r_pts; ctx.drawVTexture = r_vtex; ctx.renderStart = r_debut; ctx.renderEnd = r_fin; ctx_ouvert++; *c = &ctx; printf("    contexte RAVE %ld x %ld en %ld,%ld\n", zr.right - zr.left, zr.bottom - zr.top, zr.left, zr.top); return 0;
 }
 static void r_ctxfin(QAC *c) { ctx_ouvert--; } static long r_tex(const void *m, unsigned long f, long g, const void *im, void **t) { *t = malloc(4); tex_vivantes++; return 0; } static void r_texfin(const void *m, void *t) { free(t); tex_vivantes--; }
 char *mac9_rave(const char *n) {
-    return (char *)(!strcmp(n, "QADeviceGetFirstEngine") ? (void *)r_premier : !strcmp(n, "QADeviceGetNextEngine") ? (void *)r_suivant : !strcmp(n, "QAEngineGestalt") ? (void *)r_gestalt : !strcmp(n, "QADrawContextNew") ? (void *)r_ctx
+    return !strcmp(moteur_rave, "aucun") ? 0 : (char *)(!strcmp(n, "QADeviceGetFirstEngine") ? (void *)r_premier : !strcmp(n, "QADeviceGetNextEngine") ? (void *)r_suivant : !strcmp(n, "QAEngineGestalt") ? (void *)r_gestalt : !strcmp(n, "QADrawContextNew") ? (void *)r_ctx
         : !strcmp(n, "QADrawContextDelete") ? (void *)r_ctxfin : !strcmp(n, "QATextureNew") ? (void *)r_tex : !strcmp(n, "QATextureDelete") ? (void *)r_texfin : (void *)0);
 }
 int mac9_opengl(long *e) { int absent = !strcmp(moteur_rave, "ogl"); if (e) *e = absent ? -2804 : 0; return !absent; }
 int mac9_raveogl = 0; int mac9_est_raveogl(const char *n) { return !strncmp(n, "RAVEOGL", 7); }
+
+/* ---- le Dossier Système (composants.c, le vrai) : ce que chaque machine a dans Extensions (dossier 1) et Tableaux de bord (2) ; « d » : sans DrawSprocketLib ; « g » : OpenGL là, mais il manque un fichier */
+static const char *sans = "";
+static const struct { int ou; const char *nom; OSType type, createur; } fichiers[] = {{1, "ATI Driver Update", 'INIT', 'ATIx'}, {1, "ATI Radeon 3D Accelerator", 'shlb', 'ATIx'}, {1, "Ati Resource Manager", 'shlb', 'ATIx'}, {1, "Atiyah", 'INIT', 'xxxx'},
+    {1, "USB Device Extension", 'INIT', 'usbd'}, {1, "USB Support", 'INIT', 'usbd'}, {1, "FireWire Support", 'INIT', 'fire'}, {1, "QuickTime FireWire DV Enabler", 'ndrv', 'dvfw'}, {1, "AirPort Support", 'INIT', 'airp'}, {1, "NVIDIA Driver Update", 'INIT', 'nvda'},
+    {1, "Extension Audio Apple", 'INIT', 'aaud'}, {1, "Apple Enet", 'ndrv', 'cfrg'}, {1, "Horloge r\216seau", 'appe', 'tims'}, {1, "QuickTime\252", 'INIT', 'mpgs'}, {2, "\203conomiseur d'\216nergie", 'APPC', 'wnkl'}, {2, "Son", 'APPC', 'sond'},
+    {1, "OpenGLEngine", 'shlb', 'ogl '}, {1, "OpenGLMemory", 'shlb', 'ogl '}, {1, "OpenGLRenderer", 'shlb', 'ogl '}, {1, "OpenGLUtility", 'shlb', 'ogl '}, {1, "OpenGLLibrary", 'shlb', 'ogl '}};
+OSErr FindFolder(short v, OSType t, Boolean c, short *vol, LONGINT *dir) { if (v != -32768) return -43; *vol = -1; *dir = t == 'extn' ? 1 : 2; return 0; }
+OSErr PBGetCatInfoSync(CInfoPBRec *c) {
+    int i, n = 0, gl = mac9_opengl(0) && !strchr(sans, 'g');
+    for (i = 0; i < (int)(sizeof fichiers / sizeof *fichiers); i++) {
+        if (fichiers[i].ou != c->hFileInfo.ioDirID || (!strncmp(fichiers[i].nom, "OpenGL", 6) && !gl)) continue;
+        if (++n == c->hFileInfo.ioFDirIndex) { c->hFileInfo.ioNamePtr[0] = (unsigned char)strlen(fichiers[i].nom); memcpy(c->hFileInfo.ioNamePtr + 1, fichiers[i].nom, strlen(fichiers[i].nom)); c->hFileInfo.ioFlAttrib = 0; c->hFileInfo.ioFlFndrInfo.fdType = fichiers[i].type; c->hFileInfo.ioFlFndrInfo.fdCreator = fichiers[i].createur; return 0; }
+    }
+    return -43;
+}
+OSErr GetSharedLibrary(const unsigned char *n, OSType a, int f, ConnectionID *c, Ptr *p, unsigned char *e) { return strchr(sans, 'd') ? -2804 : 0; }
 
 /* ---- essayer.c : les vraies fautes, par signaux ; hors garde : arrêt brutal */
 static sigjmp_buf retour[4]; static int garde;
@@ -233,17 +262,18 @@ int banc_sss_lancer(int c, int a) { faux_essai("banc", 0); return 0; } int banc_
 void banc_sss_nettoyer(void) { } int banc_sss_rates(void) { return 0; } double banc_sss_mhz(void) { return 368.0; }
 void (*__DTOR_LIST__[2])(void); void (*__CTOR_LIST__[2])(void); void (*__stdio_exit_handler)(void);
 void photo(const char *nom) { FILE *f = fopen(nom, "wb"); int i; fprintf(f, "P6 %d %d 255\n", SW0, SH0); for (i = 0; i < SW0 * SH0; i++) { unsigned int v = ((unsigned int *)ecranPort.portBits.baseAddr)[i]; fputc(v >> 16, f); fputc(v >> 8, f); fputc(v, f); } fclose(f); }
+static void noter_fenetre(const char *t) { if (fenetre && port == (struct Port *)fenetre && ntf < 40) strcpy(textes_fenetre[ntf++], t); }
 int gaia(void);
 int main(int c, char **v) {
     int i, r; struct sigaction s; struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t); t_base = t.tv_sec - 1;
     memset(&s, 0, sizeof s); s.sa_handler = faute; s.sa_flags = SA_NODEFER; sigaction(SIGSEGV, &s, 0); sigaction(SIGILL, &s, 0); sigaction(SIGBUS, &s, 0); setvbuf(stdout, 0, _IOLBF, 0);
     monde_bin = v[1];
-    for (i = 2; i + 1 < c; i += 2) { char o = v[i][0]; if (o == 'r') moteur_rave = v[i + 1]; if (o == 's') script[nscript++] = v[i + 1]; if (o == 'c') cocher[ncocher++] = v[i + 1]; if (o == 'e') sscanf(v[i + 1], "%hdx%hd", &SW0, &SH0); if (o == 'v') bavard = 1; if (o == 'm') plafond = strtoul(v[i + 1], 0, 10); }
+    for (i = 2; i + 1 < c; i += 2) { char o = v[i][0]; if (o == 'r') moteur_rave = v[i + 1]; if (o == 's') script[nscript++] = v[i + 1]; if (o == 'c') cocher[ncocher++] = v[i + 1]; if (o == 'e') sscanf(v[i + 1], "%hdx%hd", &SW0, &SH0); if (o == 'v') bavard = 1; if (o == 'x') sans = v[i + 1]; if (o == 'm') plafond = strtoul(v[i + 1], 0, 10); }
     SetRect(&gd0.gdRect, 0, 0, SW0, SH0); pmEcran.pixelSize = 32; gd0.gdPMap = &ppmEcran; qd.screenBits.bounds = gd0.gdRect;
     { GWorldPtr g = port_neuf(SW0, SH0, 32); ecranPort = *g; }
     r = gaia();
-    printf("fin : code %d ; GWorld restants %d ; contextes RAVE ouverts %d, textures %d ; RAVE : %ld images, %ld triangles, %ld points, %ld hors de l'image\n", r, ngw, ctx_ouvert, tex_vivantes, rave_images, rave_tri, rave_pts, rave_hors);
+    printf("fin : code %d ; GWorld restants %d ; contextes RAVE ouverts %d, textures %d ; RAVE : %ld images, %ld triangles, %ld points, %ld carres d'un pixel, %ld hors de l'image\n", r, ngw, ctx_ouvert, tex_vivantes, rave_images, rave_tri, rave_pts, rave_carres, rave_hors);
     if (rave_hors) printf("FAUX : des sommets hors de l'image\n");
     return r;
 }

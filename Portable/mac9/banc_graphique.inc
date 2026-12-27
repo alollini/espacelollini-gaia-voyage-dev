@@ -490,7 +490,7 @@ static int dsp_ouvrir(const char *nom, int synchro) {
     a.options = synchro ? 0 : 4;                               /* 4 : kDSpContextOption_DontSyncVBL */
     dsp_c = 0;
     e = dsp.f.FindBestContext(&a, &dsp_c);
-    if (e || !dsp_c) { dsp_c = 0; gfx_echec(nom, "DSpFindBestContext", e); return 0; }
+    if (e || !dsp_c) { dsp_c = 0; gfx_echec(nom, e == -30446 ? "DSpFindBestContext, aucun mode d'ecran ne convient" : "DSpFindBestContext", e); return 0; }
     e = dsp.f.Reserve(dsp_c, &a);
     if (e) { dsp_c = 0; gfx_echec(nom, "DSpContext_Reserve", e); return 0; }
     e = dsp.f.SetState(dsp_c, 0);

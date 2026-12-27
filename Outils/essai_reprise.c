@@ -38,7 +38,7 @@ static short GetControlValue(ControlHandle c) { return (**c).valeur; }
 static void SetControlValue(ControlHandle c, short v) { (**c).valeur = v; }
 #define RIEN(n) static void n() { }
 RIEN(SetPort) RIEN(InitCursor) RIEN(BeginUpdate) RIEN(EndUpdate) RIEN(EraseRect) RIEN(TextFont) RIEN(TextSize) RIEN(TextFace) RIEN(MoveTo)
-RIEN(DrawControls) RIEN(PenSize) RIEN(FrameRoundRect) RIEN(PenNormal) RIEN(SystemClick) RIEN(DragWindow) RIEN(GlobalToLocal)
+RIEN(DrawControls) RIEN(PenSize) RIEN(FrameRoundRect) RIEN(PenNormal) RIEN(SystemClick) RIEN(DragWindow) RIEN(GlobalToLocal) RIEN(SizeWindow) RIEN(MoveWindow) RIEN(ShowWindow) RIEN(LineTo)
 static int TrackGoAway(WindowPtr w, Point p) { return 0; }
 static void Delay(long n, long *x) { }
 static void DrawString(const unsigned char *p) { printf("  texte : %.*s\n", p[0], p + 1); }
@@ -118,7 +118,8 @@ static void banc(const char *nom) {                           /* comme banc_sss.
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }
 int banc_graph_lancer(WindowPtr f) { banc("gfx.gl.ouverture"); return 0; }
 void banc_sss_nettoyer(void) { } int banc_sss_rates(void) { return 0; } double banc_sss_mhz(void) { return 368.0; }
-int sonde_passes_max, sonde_visuel; double sonde_ips, sonde_orbite; char sonde_bilan[200];
+int sonde_passes_max, sonde_visuel; double sonde_ips, sonde_orbite, sonde_tenue, sonde_etoiles; long sonde_reduites; float sonde_gaz = 1; char sonde_bilan[200];
+int mac9_composants(Texte *m, Texte *i, Texte *n) { t_ajout(m, "aucun"); t_ajout(i, "aucun"); return 0; }      /* composants.c : joué par essai_enchainement.py */
 int sonde_lancer(void) { etape_faite("animation"); sonde_ips = 14.4; return 0; }
 int sonde_performance(void) { etape_faite(sonde_orbite > 0 ? "orbite" : "visuel"); return 0; }
 void (*__DTOR_LIST__[2])(void); void (*__CTOR_LIST__[2])(void); void (*__stdio_exit_handler)(void);

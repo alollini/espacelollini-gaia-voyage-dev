@@ -18,7 +18,8 @@ struct QAContexte {                    /* TQADrawContext : le début, jusqu'aux 
     void (*drawTriGouraud)(const QAContexte *, const QAVGouraud *, const QAVGouraud *, const QAVGouraud *, unsigned long);
     void (*drawTriTexture)(const QAContexte *, const QAVTexture *, const QAVTexture *, const QAVTexture *, unsigned long);
     void (*drawVGouraud)(const QAContexte *, unsigned long, long, const QAVGouraud *, const unsigned long *);
-    void *drawVTexture, *drawBitmap;
+    void (*drawVTexture)(const QAContexte *, unsigned long, long, const QAVTexture *, const unsigned long *);
+    void *drawBitmap;
     void (*renderStart)(const QAContexte *, const void *, const QAContexte *);
     long (*renderEnd)(const QAContexte *, const void *);
 };
@@ -27,13 +28,14 @@ struct QAContexte {                    /* TQADrawContext : le début, jusqu'aux 
 #define V3_PAS 8                       /* une tuile : 8 x 8 carrés de 11,25 degrés */
 #define V3_HALOS 8
 #define V3_COTE 32                     /* texture d'une tache */
-#define V3_PAQUET 2048
+#define V3_PAQUET 2046                 /* sommets d'un envoi : points, ou carrés (6 par point) */
+#define V3_LOT 510                     /* sommets avec texture d'un envoi : 170 triangles */
 #define V3_GAZ 256                     /* texture du gaz : 4 taches de 128 x 128 */
 #define V3_MODELES 24
 #define V3_TACHES 1050                 /* carrés de gaz par image, environ */
 #define V3_OPACITE 0.9f                /* r34 (Alex) : un peu plus de transparence */
 #define V3_NAISSANCE 0.07f             /* r34 (Alex) : une tache apparaît à 7 % de son opacité, puis monte à mesure qu'on approche */
-#define V3_ETOILES 60000L
+#define V3_ETOILES ETOILES_RAVE        /* r36 : 60 000 avant */
 #define V3_RAYON 10731.0f              /* pc : la même que le noyau */
 
 typedef struct {
@@ -49,6 +51,11 @@ typedef struct {
     EtoileVue *vues;
     QAVGouraud *points;
     long npoints, envoyes;             /* sommets de l'image */
+    int carres;                        /* r36 : un pixel d'étoile est un carré d'un pixel (deux triangles), et non un point (v3_mesurer) */
+    float part_gaz;                    /* r36 : part des taches de gaz dessinées, 1 à 0,25 : ce que la cadence demande (sonde_gaz) */
+    int lots;                          /* r36 : les triangles avec texture partent par lots (drawVTexture), et non un par un */
+    long nlot;
+    QAVTexture lot[V3_LOT];
     u16 fond[96 * 64][3];              /* lumière du ciel, une mesure par carré de 32 pixels : une étoile faible s'y noie, comme en vrai */
     float lin[256];
     int fw;
@@ -153,13 +160,24 @@ static void v3_pixels_gaz(u32 *o) {
         }
     }
 }
+/* r36 : le lot part avant tout changement de texture ou de mélange */
+static void v3_lot(V3 *v) {
+    if (v->nlot) v->ctx->drawVTexture(v->ctx, (unsigned long)v->nlot, 3 /* kQAVertexMode_Tri */, v->lot, 0);
+    v->nlot = 0;
+}
+static void v3_tri(V3 *v, const QAVTexture *a, const QAVTexture *b, const QAVTexture *c) {
+    if (!v->lots) { v->ctx->drawTriTexture(v->ctx, a, b, c, 0); return; }
+    if (v->nlot == V3_LOT) v3_lot(v);
+    v->lot[v->nlot++] = *a; v->lot[v->nlot++] = *b; v->lot[v->nlot++] = *c;
+}
+static void v3_texture(V3 *v, const void *t) { v3_lot(v); v->ctx->setPtr(v->ctx, 13, t); }
 /* ---- triangles avec texture, coupés au bord de l'image (interpolation juste : x, y, 1/w, u/w, v/w sont affines à l'écran) */
-static void v3_couper(const V3 *v, const QAVTexture *t[], int n) {
+static void v3_couper(V3 *v, const QAVTexture *t[], int n) {
     QAVTexture tampon[2][12];
     int cote, i, m = n, dedans = 1;
     const float W = (float)v->W, H = (float)v->H;
     for (i = 0; i < n; i++) if (t[i]->x < 0 || t[i]->y < 0 || t[i]->x > W || t[i]->y > H) dedans = 0;
-    if (dedans) { for (i = 1; i + 1 < n; i++) v->ctx->drawTriTexture(v->ctx, t[0], t[i], t[i + 1], 0); return; }
+    if (dedans) { for (i = 1; i + 1 < n; i++) v3_tri(v, t[0], t[i], t[i + 1]); return; }
     for (i = 0; i < n; i++) tampon[0][i] = *t[i];
     for (cote = 0; cote < 4 && m; cote++) {
         const QAVTexture *a = tampon[cote & 1];
@@ -181,11 +199,12 @@ static void v3_couper(const V3 *v, const QAVTexture *t[], int n) {
         }
         m = k;
     }
-    for (i = 1; i + 1 < m; i++) v->ctx->drawTriTexture(v->ctx, &tampon[0][0], &tampon[0][i], &tampon[0][i + 1], 0);
+    for (i = 1; i + 1 < m; i++) v3_tri(v, &tampon[0][0], &tampon[0][i], &tampon[0][i + 1]);
 }
 static void v3_preparer(V3 *v, const Rendu *r) {   /* après ctx, W, H, ton */
     float K = anim_gain_carte(r, r->focale);
     int i, j;
+    v->part_gaz = 1.0f;
     for (i = 0; i < 256; i++) v->lin[i] = r->decode[i] * K;
     for (j = 0; j <= 2 * V3_PAS; j++) for (i = 0; i <= 4 * V3_PAS; i++) {
         float l = M_PI_F * (1.0f - (float)i * (2.0f / (4 * V3_PAS))), b = M_PI_F * (0.5f - (float)j * (1.0f / (2 * V3_PAS)));
@@ -220,7 +239,7 @@ static void v3_ciel(V3 *v, const Rendu *r, const Camera *cam) {
             q[0] = a; q[1] = a + 1; q[2] = a + n + 1; q[3] = a + n;
             if ((ou[q[0]] | ou[q[1]] | ou[q[2]] | ou[q[3]]) & 16) continue;                /* très loin du champ */
             if (ou[q[0]] & ou[q[1]] & ou[q[2]] & ou[q[3]]) continue;                       /* tout d'un même côté */
-            if (!pose) { c->setPtr(c, 13, v->ciel[t]); pose = 1; }
+            if (!pose) { v3_texture(v, v->ciel[t]); pose = 1; }
             for (k = 0; k < 4; k++) {
                 float tu = 0.5f / V3_TUILE + (float)(i + (k == 1 || k == 2)) * ((V3_TUILE - 1.0f) / V3_TUILE / V3_PAS);
                 float tv = 0.5f / V3_TUILE + (float)(j + (k >= 2)) * ((V3_TUILE - 1.0f) / V3_TUILE / V3_PAS);
@@ -232,6 +251,7 @@ static void v3_ciel(V3 *v, const Rendu *r, const Camera *cam) {
             { const QAVTexture *x[3]; x[0] = p[0]; x[1] = p[1]; x[2] = p[2]; v3_couper(v, x, 3); x[1] = p[2]; x[2] = p[3]; v3_couper(v, x, 3); }
         }
     }
+    v3_lot(v);
 }
 static void v3_fond(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) {
     int i, j, k, fh = v->H / 32 + 1;
@@ -251,9 +271,20 @@ static void v3_fond(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) {
     }
 }
 static void v3_vider(V3 *v) {
-    if (v->npoints) v->ctx->drawVGouraud(v->ctx, (unsigned long)v->npoints, 0 /* kQAVertexMode_Point */, v->points, 0);
-    v->envoyes += v->npoints;
+    if (v->npoints) v->ctx->drawVGouraud(v->ctx, (unsigned long)v->npoints, v->carres ? 3 : 0 /* kQAVertexMode_Tri, _Point */, v->points, 0);
+    v->envoyes += v->carres ? v->npoints / 6 : v->npoints;
     v->npoints = 0;
+}
+/* le dernier point du paquet devient le carré de son pixel : un carré d'un pixel de côté ne couvre qu'un seul pixel, où que le moteur en place
+   le centre (un seul triangle, lui, pourrait n'en couvrir aucun) */
+static void v3_en_carre(V3 *v) {
+    QAVGouraud *p = &v->points[v->npoints - 1];
+    int k;
+    for (k = 5; k >= 0; k--) {
+        p[k] = p[0];
+        p[k].x += (k == 1 || k == 2 || k == 4) ? 0.5f : -0.5f; p[k].y += (k == 2 || k == 4 || k == 5) ? 0.5f : -0.5f;
+    }
+    v->npoints += 5;
 }
 static void v3_point(V3 *v, int x, int y, const long I[3], int poids) {      /* lumière x poids / 65 536 */
     QAVGouraud *p;
@@ -264,11 +295,12 @@ static void v3_point(V3 *v, int x, int y, const long I[3], int poids) {      /* 
     f = v->fond[(y >> 5 > 63 ? 63 : y >> 5) * v->fw + (x >> 5 >= v->fw ? v->fw - 1 : x >> 5)];
     for (k = 0; k < 3; k++) { l[k] = f[k] + ((I[k] * poids) >> 16); if (v->ton[l[k]] - v->ton[f[k]] >= 768) vu = 1; }
     if (!vu) return;                                                         /* moins de 3 niveaux sur 255 : ne se verrait pas */
-    if (v->npoints == V3_PAQUET) v3_vider(v);
+    if (v->npoints > V3_PAQUET - 6) v3_vider(v);
     p = &v->points[v->npoints++];
     p->x = (float)x + 0.5f; p->y = (float)y + 0.5f; p->z = 0.5f; p->invW = 1.0f;
     p->r = (float)(v->envoi[l[0]] - v->envoi[f[0]]) * (1.0f / 65280.0f); p->g = (float)(v->envoi[l[1]] - v->envoi[f[1]]) * (1.0f / 65280.0f);
     p->b = (float)(v->envoi[l[2]] - v->envoi[f[2]]) * (1.0f / 65280.0f); p->a = 1.0f;
+    if (v->carres) v3_en_carre(v);
 }
 static float v3_loin(float px) { float t = (px - 150.0f) * (1.0f / 150.0f); t = t < 0 ? 0 : t > 1.0f ? 1.0f : t; return 1.0f - t * t * (3.0f - 2.0f * t); }      /* 1 : loin ; 0 : près, jamais allégée */
 /* Les nébuleuses de l'image, de la plus lointaine à la plus proche. Loin : seulement les taches les plus lumineuses (elles sont rangées ainsi). */
@@ -294,9 +326,9 @@ static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) 
         total += v3_loin(px) * (5.0f + 0.8f * px);
     }
     if (!nv) return;
-    if (total > (float)V3_TACHES) serre = (float)V3_TACHES / total;
+    if (total > (float)V3_TACHES * v->part_gaz) serre = (float)V3_TACHES * v->part_gaz / total;
     if (x->setInt) { x->setInt(x, 9, 2); x->setInt(x, 109, 1); x->setInt(x, 110, 0x303); x->setInt(x, 11, 1); x->setInt(x, 12, 1); }      /* ONE, ONE_MINUS_SRC_ALPHA */
-    x->setPtr(x, 13, v->gaz);
+    v3_texture(v, v->gaz);
     for (i = 0; i < nv; i++) {
         const Nebule *b = &c->neb[vu[i].i];
         const u8 *t = c->taches + 8L * NEB_TACHES * b->modele;
@@ -304,7 +336,9 @@ static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) 
         int nt = 0;
         /* nf taches, un nombre à virgule qui grandit quand on approche : les dernières venues sont presque transparentes, les suivantes montent
            en fondu ; la lumière qui manque encore est rendue par les autres (gain) : rien n'apparaît d'un coup */
-        nf = (5.0f + 0.8f * vu[i].px) * (1.0f - (1.0f - serre) * v3_loin(vu[i].px)); if (nf < 3.0f) nf = 3.0f;
+        nf = (5.0f + 0.8f * vu[i].px) * (1.0f - (1.0f - serre) * v3_loin(vu[i].px));
+        if (v->part_gaz < 1.0f && nf > (float)NEB_TACHES * v->part_gaz) nf = (float)NEB_TACHES * v->part_gaz;      /* r36 : trop lent : la proche aussi */
+        if (nf < 3.0f) nf = 3.0f;
         large = 0.6f * nf + 3.0f; if (large > 90.0f) large = 90.0f;
         n = nf > (float)NEB_TACHES ? NEB_TACHES : (int)nf;
         for (j = 0; j < n; j++) {
@@ -357,6 +391,7 @@ static void v3_nebules(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam) 
             v->taches++;
         }
     }
+    v3_lot(v);
 }
 /* une fois, après v3_eclat : la lumière cumulée des taches, et ce que chacune perd si l'écran éclaircit la 3D (ton puissance p - 1, au point où elle est) */
 static void v3_preparer_gaz(V3 *v, const Ciel *c, int eclat) {
@@ -428,9 +463,57 @@ static void v3_etoiles(V3 *v, const Rendu *r, const Ciel *c, const Camera *cam, 
             w[k].kd_r = kd[0] / m; w[k].kd_g = kd[1] / m; w[k].kd_b = kd[2] / m; w[k].ks_r = w[k].ks_g = w[k].ks_b = 0;
             p[k] = &w[k];
         }
-        if (dernier != niveau) { x->setPtr(x, 13, v->halo[niveau]); dernier = niveau; }
+        if (dernier != niveau) { v3_texture(v, v->halo[niveau]); dernier = niveau; }
         v3_couper(v, p, 4);
     }
+    v3_lot(v);
+}
+/* r36 : les deux façons d'envoyer les pixels des étoiles, et les deux façons d'envoyer les triangles avec texture : la plus rapide, mesurée ici
+   sur le moteur de cette machine (trois images noires chacune). Né du journal d'Alex du 27 déc., Ptolemy-Ports p8, RAVEOGL :
+   par OpenGL, un point y coûte 2,8 microsecondes et un triangle 0,2. ms par image : points, carrés ; un par un, par lots. 0 : contexte perdu */
+#define V3_ESSAI 9000                  /* pixels d'étoiles ; et cinq fois moins de triangles avec texture */
+static int v3_mesurer(V3 *v, double ms[4]) {
+    QAContexte *x = v->ctx;
+    int f, i, k, bon = 1;
+    for (f = 0; f < 4 && bon; f++) {
+        double t0 = pf_secondes();
+        ms[f] = -1.0;
+        if (f == 3 && !x->drawVTexture) continue;
+        v->carres = f == 1; v->lots = f == 3;
+        for (k = 0; k < 3 && bon; k++) {
+            x->renderStart(x, 0, 0);
+            if (x->setInt) { x->setInt(x, 9, 2); x->setInt(x, 109, 1); x->setInt(x, 110, 1); x->setInt(x, 11, 1); x->setInt(x, 12, 1); }
+            if (f < 2) {
+                v->npoints = v->envoyes = 0;
+                for (i = 0; i < V3_ESSAI; i++) {
+                    QAVGouraud *p;
+                    if (v->npoints > V3_PAQUET - 6) v3_vider(v);
+                    p = &v->points[v->npoints++];
+                    p->x = (float)(i * 97 % v->W) + 0.5f; p->y = (float)(i * 31 % v->H) + 0.5f; p->z = 0.5f; p->invW = 1.0f; p->r = p->g = p->b = 0; p->a = 1.0f;
+                    if (f) v3_en_carre(v);
+                }
+                v3_vider(v);
+            } else {
+                QAVTexture w[3];
+                int j;
+                v->nlot = 0; v3_texture(v, v->ciel[0]);
+                for (i = 0; i < V3_ESSAI / 5; i++) {
+                    for (j = 0; j < 3; j++) {
+                        w[j].x = (float)(i * 97 % (v->W - 40)) + (j == 1 ? 32.0f : 0); w[j].y = (float)(i * 31 % (v->H - 40)) + (j == 2 ? 32.0f : 0); w[j].z = 0.5f; w[j].invW = 1.0f;
+                        w[j].r = w[j].g = w[j].b = w[j].a = 1.0f; w[j].uOverW = j == 1 ? 0.9f : 0.1f; w[j].vOverW = j == 2 ? 0.9f : 0.1f;
+                        w[j].kd_r = w[j].kd_g = w[j].kd_b = w[j].ks_r = w[j].ks_g = w[j].ks_b = 0;
+                    }
+                    v3_tri(v, &w[0], &w[1], &w[2]);
+                }
+                v3_lot(v);
+            }
+            if (x->renderEnd(x, 0) != 0) bon = 0;
+        }
+        ms[f] = (pf_secondes() - t0) * 1000.0 / 3.0;
+    }
+    v->carres = ms[1] < 0.9 * ms[0]; v->lots = ms[3] >= 0 && ms[3] < 0.9 * ms[2];
+    v->npoints = v->envoyes = v->nlot = 0;
+    return bon;
 }
 static int v3_image(V3 *v, Rendu *r, const Ciel *c, const Camera *cam, Temps *t) {
     double t0, t1;
