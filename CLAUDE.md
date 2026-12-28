@@ -6,6 +6,10 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 
 ## Pour reprendre le travail si le fil est perdu
 
+- DEPUIS LE 28 DEC. 2026 (Coordination, par Alex) : ce dépôt ne garde que GaiaVoyage, pour Mac, Windows et Linux (économiseur là où il existe). Le
+  programme Mac OS 9 devient « GaiaBench » dans alollini/classic-mac-tools, avec la Sonde 68k. NE PLUS TOUCHER à Portable/, à ses essais d'Outils/,
+  à Bancs/, ni aux § 11 et 12 du manuel (gelés à f924d43) ; les retirer quand GaiaBench sera publié et essayé par Alex : liste au § 14 du manuel.
+  Ce qui suit sur Mac OS 9 ne sert plus que d'ici là. Nous répondons au nouveau fil sur le monde calculé.
 - But : voyage parmi 15,2 millions d'étoiles Gaia DR4. Metal (Mac), Direct3D 11 (Windows),
   OpenGL 4.3 (Linux), noyau portable en C ; plus la « sonde » Mac OS 9 (PowerPC), outil de
   mesure du processeur et du dessin pour l'émulateur ShapeShiftShaver (SSS) et pour le vrai
@@ -25,7 +29,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les ROM de Mac, les disques
   Mac OS 9, les licences (Apple Developer prévu en janv. 2027), les journaux bruts de ses
   machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : en ligne : r28, r27 et donnees-2 (r35 publiée le 26 déc., retirée par Alex) ; r38 dans main, prête à publier (Alex, 28 déc. ; `docs/manual.txt` § 2, § 11 à § 13) : gaz et poussière des nébuleuses dans GaiaVoyage
+- État : en ligne : r38 (publiée par Alex le 28 déc.), r28 et donnees-2 (r27 et r35 retirées) ; `docs/manual.txt` § 2, § 11 à § 14 : gaz et poussière des nébuleuses dans GaiaVoyage
   (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble ; réglé dans `Outils/monde/gaz.py`) ; Mac OS 9 : monde calculé, nébuleuses en volume, visuel par RAVE
   (sinon le processeur, sans nébuleuses), essai MONDE et son orbite des Pléiades ; depuis la r29 : essai
   NIVEAU (SSS et PP comparés, `Outils/niveau.py`), Sonde 68k 5 (`Portable/sonde68k/`, application 68k à part, livrée en .sit),
@@ -44,7 +48,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
 
 - Au début du tour : lire `docs/threads.txt` des dépôts publics alollini/ShapeShiftShaver (SSS)
-  et alollini/Ptolemy-Ports (PP), et répondre ici à tout ce qui y est OUVERT pour Gaia.
+  et alollini/Ptolemy-Ports (PP), et `FILS.txt` à la racine d'alollini/classic-mac-tools ; répondre ici à tout ce qui y est OUVERT pour Gaia.
 - À la fin du tour : noter dans `FILS.txt` (racine de ce dépôt) les demandes à SSS et à PP, et ce qui
   change pour lui (version de la sonde, format du journal, Gestalt, réglage), puis pousser
   avec le reste.

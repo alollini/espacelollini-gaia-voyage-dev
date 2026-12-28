@@ -41,10 +41,11 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r35 dans main (26 déc., 22 h), PAS publiée : la matière suit chaque nébuleuse et chaque zone, plus de calques en MEDIUM, flou de loin.
   Vu ici : Linux et Windows (Wine), dessin par le processeur. PAS essayé : une vraie puce graphique, un Mac.
 - r35 publiée par Alex le 26 déc. au soir, retirée par lui le 27 (« à cause des problèmes »).
-  En ligne : r28, r27, donnees-2 (§ 5). Films du Mac de GitHub pour la r35 (Orion, Rosette) : le gaz est bon en Metal.
+  En ligne : r38, r28, donnees-2 (§ 5). Films du Mac de GitHub pour la r35 (Orion, Rosette) : le gaz est bon en Metal.
 - r35 essayée par Alex le 27 déc. (Mac Pro 2013, Linux) : 60 images/s en MINIMAL. À reprendre : Tête de Cheval méconnaissable et trop près,
   Dentelles « décousues », Crabe sans définition ni couleur, et des nuages sombres qui absorbent la lumière. Fait en r36 (§ 13).
-- r38 dans main (28 déc.), prête à publier, avec r28 toujours en ligne (demande d'Alex du 28 déc. ; r37 : §9). r36 : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
+- r38 publiée par Alex le 28 déc. (7 h 30), cinq fichiers ; r28 et donnees-2 intactes, r27 retirée. Les nébuleuses n'ont pas encore été vues par Alex
+  sur ses machines. Le programme Mac OS 9 s'en va : § 14. r36 : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
   dessin par RAVEOGL accéléré (§ 12). Vu ici : Linux, Windows (Wine) ; Mac : types contrôlés, ombres exécutées en C++.
 - Journaux d'Alex du 27 déc., 11 h 30 à 13 h 30 (SSS r69 et r83, mini 2018 ; SSS r83, PC Windows 11) : c'était la PREMIERE r36, celle de
   9 h. Tout est juste : 23 empreintes, 21 684 cas de la Sonde pareils avec le moteur commun et avec le JIT de SSS. Table :
@@ -55,13 +56,10 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - Le moteur commun de SSS n'a jamais démarré sur un vrai Windows de la r80 à la r84 (SSS, 27 déc.) ; corrigé dans la r85, publiée le 27 déc.
 - Nettoyeur de Dossier Système (Alex, 28 déc.) : fait la nuit même par PP puis SSS, un seul programme 68k pour SSS, Basilisk II et Classic
   (« System Folder Cleaner 2 », chez SSS, tools/cleaner, livré avec la r86). Gaia ne fait que juger : le bilan de sa fenêtre et ses essais.
-- Attendu d'Alex : publier la r38 (Actions > build, « Publish Release »). Puis un seul essai : Gaia_r38.bin sur le Pi 5, sous SSS r86 (face au
-  journal du 27 déc., r84 : ARM accéléré, « calcul » pendant DrawSprocket, orbite à 15 images/s) ; ensuite le PC Windows, moteur commun allumé ;
-  plus tard la Sonde 68k 5 dans Basilisk II.
-- Pour la r39 (Mac OS 9) : une fin de l'animation au bout de quelques minutes (à moins de 10 images/s elle reste sur son premier essai : SSS) ;
-  dans Classic, ne demander qu'OpenGLLibrary, OpenGLUtility et OpenGLMemory (PP).
-- Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
-  notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
+- Attendu d'Alex : voir la r38 sur un Mac et sur un PC, avant de changer la page de son site. Les essais de Mac OS 9 (Pi 5, SSS r86) sont
+  passés au fil classic-mac-tools (FILS.txt).
+- Reste ici : notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min ; MINIMAL et MEDIUM complétés par le monde
+  calculé (reprendre alors monde.c chez classic-mac-tools, sans le changer).
 
 3. DECISIONS (qui, quand, pourquoi : PLAN.txt)
 - Priorités d'Alex : 1 stabilité, 2 fiabilité, 3 performance (§ 1).
@@ -395,6 +393,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - 2026-12-28 (7 h) Alex veut une version complète r38, r28 gardée. Répétée ici depuis le dépôt : jeux de données (contrôles bons), Linux (45 s, code 0),
   Windows (construit), Mac (types et ombres : bon), Gaia Mac OS 9 (le fichier envoyé, à sa date près). Le workflow n'ajoute que la r38 : il
   ne touche ni à r28, ni à r27, ni à donnees-2 (vérifié sur la r35 du 26 déc.). Notes de version : « vise » 15 images/s (92 % tenus sur le Pi 5).
+- 2026-12-28 (8 h 30) Consigne de Coordination, par Alex : le programme Mac OS 9 devient GaiaBench dans classic-mac-tools ; ici, gelé (§ 14). r38 en ligne.
+  Essayé pour le nouveau fil, sans rien changer : monde.c en 68k (qemu) : 68040 juste ; 68881 faux, juste avec -ffloat-store. Passé dans FILS.txt.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -658,3 +658,18 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   Désormais, avant chaque envoi qui touche à Sources/ : Outils/essais_swift/verifier.sh (le vrai compilateur Swift, de faux modules
   Metal). HLSL : DXC de Microsoft, puis le vrai compilateur de Windows sous Wine (§ 4). Metal : exécuté en C++ (Outils/essais_shaders).
   Reste à voir par Xcode : AppKit et le lien ; Metal lui-même : l'essai du workflow « build ».
+
+14. DEPART DU PROGRAMME MAC OS 9 (Coordination, 28 déc. 2026)
+- Pourquoi : Alex range ses outils Mac OS 9 dans un seul dépôt et un seul fil, classic-mac-tools. Gaia Mac OS 9 y devient GaiaBench.
+- D'ici au retrait : rien ne change dans Portable/, ses essais, Bancs/, les § 11 et 12. La r38 est la dernière version qui contient le
+  programme : si GaiaVoyage doit sortir avant le retrait, ôter seulement de build.yml ce que dit la liste ci-dessous.
+- Quand : GaiaBench publié ET essayé par Alex. Pas avant. Alors, en un seul commit (git garde l'histoire) :
+  . ôter Portable/ sauf GaiaPetit.bin (fabriquer_datasets.py ; lui-même fait par preparer_petit.py, qui reste) ; ôter Bancs/ ;
+  . ôter d'Outils/ : essai_* (sauf essai_prores.swift, essais_shaders, essais_swift), faux_mac.h, niveau.py, paquet_sonde.py, macbin.py,
+    fairesit.py, labo_pp.c ; dans monde/ : fabriquer_monde.py, essai_monde.c, pont.c ;
+  . GARDER apercu.py, monde/gaz.py, ajuster_gaz.c, nebules.py et ajuster.c : gaz.py, qui fait Donnees/nebules.bin, s'en sert ;
+  . .github/workflows/build.yml : le travail « sonde », son nom dans « needs » de « publier », « *.bin », et 5 paquets attendus -> 4 ;
+    datasets.yml : TEST.dataset dans « jeu-minimal » (vérifier d'abord que rien d'autre ne le prend) ;
+  . .github/notes_version.md, README.txt, LISEZMOI.txt, CLAUDE.md, § 4, 11 et 12 de ce manuel : ce qui parle de Mac OS 9 ;
+  . le numéro de version n'est plus dans Portable/noyau.h ; puis répéter la publication ici, comme le 28 déc. (§ 9).
+- r28 et donnees-2 ne bougent pas.
