@@ -535,6 +535,31 @@ int niveau_depart(double puissance) {
     return n < 0 ? 0 : (n > 9 ? 9 : n);
 }
 
+/* ================================================================ cadence (r39 ; voir gv.h) */
+int cadence_pas(Cadence *c, double iv) {
+    double x = c->hz > 0 && iv > 0 ? c->hz * iv : 0;        /* rafraîchissements de l'écran par image voulue */
+    int n = x < 1.5 ? 1 : (int)floor(x + 0.5);
+    c->exact = c->hz > 0 && !c->libre && (x < 1.05 || (n >= 2 && n <= 4 && fabs(x - n) <= 0.05 * n));
+    c->pas = c->exact ? n : 1;
+    return c->pas;
+}
+
+double cadence_attente(Cadence *c, double iv, double t, double dansEchange) {
+    c->images++;
+    c->echange += dansEchange;
+    if (c->depuis == 0) c->depuis = t;
+    if (t - c->depuis >= 1) {                               /* l'échange attend-il l'écran, et pas plus que prévu ? */
+        double d = t - c->depuis, ips = c->images / d, voulu = c->hz / (c->pas > 0 ? c->pas : 1);
+        if (c->exact && ips > 1.15 * voulu) c->libre = 1;
+        if (c->exact && c->pas > 1 && d < 3 && ips < 0.85 * voulu && c->echange > 0.5 * d) c->libre = 2;
+        c->images = 0; c->depuis = t; c->echange = 0;
+    }
+    if (c->exact || iv <= 0) { c->prochaine = t; return 0; }
+    c->prochaine += iv;
+    if (c->prochaine < t - iv) c->prochaine = t;
+    return c->prochaine - t > 0.002 ? c->prochaine - t - 0.002 : 0;
+}
+
 /* ================================================================ niveau de qualité retenu, par processeur graphique
    niveaux-r24.txt (r24 : l'échelle a changé, l'ancien niveaux.txt n'est plus lu), à côté du programme : une ligne « nom du GPU = n » (comme UserDefaults sur le Mac) */
 int pf_lire_niveau(const char *gpu) {

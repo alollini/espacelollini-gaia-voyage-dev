@@ -5,13 +5,13 @@
 #   GaiaVoyage-<v>-Mac-Catalina.zip       Metal, Intel seul, macOS 10.15 et plus récent (Mac mini 2012)
 #   GaiaVoyage-<v>-Windows.zip            Direct3D 11, Windows 10 et 11 (x86-64)
 #   GaiaVoyage-<v>-Linux-x86_64.tar.gz    OpenGL 4.3, X11 (Q4OS/TDE, Debian, Ubuntu, Xfce, MATE)
-#   Gaia_<v>.bin                          « Gaia rNN », le programme d'essai unique pour ShapeShiftShaver et Mac OS 9.0.4
-#                                         (PowerPC) : un seul fichier MacBinary, catalogue compris (r27)
+# r39 : le programme d'essai pour Mac OS 9 (Gaia_<v>.bin) n'est plus construit ici : il est devenu GaiaBench, dans le dépôt
+# alollini/classic-mac-tools (Coordination, 28 déc. 2026).
 # r23 : les données ne sont plus dans les paquets, sauf MINIMAL.dataset (16 Mo). Le premier travail (« jeux ») appelle
 # le workflow « datasets » : il fabrique les jeux, et avec « Publish Release » publie « donnees-2 » si elle n'existe pas
 # encore (TEST, MINIMAL, MEDIUM à télécharger à part). Version « r23 », étiquette « r23 ».
 # ORCHESTRE 003 (sobriété) : plus de construction à chaque envoi. Le workflow part sur une étiquette « v* » ou à la
-# main. À la main, Linux et la sonde sont toujours construits ; Mac et Windows seulement avec la case « Mac et
+# main. À la main, Linux est toujours construit ; Mac et Windows seulement avec la case « Mac et
 # Windows » ou « Publish Release » (une version qu'Alex va essayer). Fichiers produits : 3 jours au plus.
 name: build
 
@@ -41,7 +41,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VERSION: "r38"
+  VERSION: "r39"
 
 jobs:
   jeux:
@@ -221,42 +221,6 @@ jobs:
           path: GaiaVoyage-*-Windows.zip
           retention-days: 3
 
-  sonde:
-    name: Gaia pour Mac OS 9
-    needs: jeux
-    if: inputs.essai_signature == ''
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: { name: jeu-minimal, path: jeux }
-      - name: "Retro68, couches de l'image du 12 décembre 2026 (même compilateur que la sonde envoyée)"
-        run: |
-          T=$(curl -sf "https://ghcr.io/token?scope=repository:autc04/retro68:pull" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
-          mkdir -p r68/libs
-          curl -sfL -H "Authorization: Bearer $T" \
-            https://ghcr.io/v2/autc04/retro68/blobs/sha256:82902ee45540342b020bd230e70dd82869659b315c83648ad214fc7f004d9e0d \
-            | tar -xz -C r68 Retro68-build/toolchain
-          curl -sfL -H "Authorization: Bearer $T" \
-            https://ghcr.io/v2/autc04/retro68/blobs/sha256:982facc3d996d867c4a70be60ef4c25a07c3351b317f7a8d700a3ce9ff3a007b \
-            | tar -xz -C r68/libs --wildcards 'usr/lib/x86_64-linux-gnu/libboost*' 'usr/lib/x86_64-linux-gnu/libicu*'
-      - name: Construction
-        run: |
-          export LD_LIBRARY_PATH=$PWD/r68/libs/usr/lib/x86_64-linux-gnu
-          R=$PWD/r68/Retro68-build/toolchain
-          mkdir construction && cd construction
-          cmake ../Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
-                -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release > cmake.log
-          make -j2
-          S=$(sed -n 's/.*GV_VERSION *"\([r0-9.]*\)".*/\1/p' ../Portable/noyau.h | head -n 1)
-          test "$S" = "$VERSION"                    # le même numéro partout (noyau.h, gv.h, ce fichier)
-          python3 ../Outils/paquet_sonde.py GaiaSonde.bin - "$S" "../Gaia_$S.bin"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sonde
-          path: Gaia_*.bin
-          retention-days: 3
-
   # Essai de la signature de l'étiquette (secret SIGNING_KEY), sans rien construire ni publier.
   signature:
     name: Essai de signature
@@ -271,7 +235,7 @@ jobs:
 
   publier:
     name: Publication
-    needs: [mac, linux, windows, windows-essai, sonde]
+    needs: [mac, linux, windows, windows-essai]
     if: github.event_name == 'workflow_dispatch' && inputs.publish && inputs.essai_signature == ''
     runs-on: ubuntu-24.04
     steps:
@@ -289,8 +253,8 @@ jobs:
           rm -f fichiers/*-sans-cache.zip
           ls -l fichiers
           shopt -s nullglob
-          paquets=(fichiers/*.zip fichiers/*.tar.gz fichiers/*.bin)            # r35 : rien d'autre (images et films d'essai, jeux)
-          test ${#paquets[@]} = 5 || { echo "5 paquets attendus, ${#paquets[@]} trouvés"; exit 1; }
+          paquets=(fichiers/*.zip fichiers/*.tar.gz)                           # r35 : rien d'autre (images et films d'essai, jeux)
+          test ${#paquets[@]} = 4 || { echo "4 paquets attendus, ${#paquets[@]} trouvés"; exit 1; }
           if gh release view "${VERSION}" > /dev/null 2>&1; then
             gh release upload "${VERSION}" "${paquets[@]}" --clobber
           else

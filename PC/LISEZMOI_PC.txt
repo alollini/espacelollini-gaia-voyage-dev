@@ -1,4 +1,4 @@
-GaiaVoyage r36 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+GaiaVoyage r39 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
 =============================================================================
 
 Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes
@@ -38,6 +38,9 @@ L'APP D'ESSAI (plein écran)
   R : nouveau parcours ; V : traversée du catalogue ; Échap ou Q : quitter.
   L'économiseur, lui, ne montre que le nom de l'objet contemplé, ou celui de la destination et la distance qui
   reste ; il s'arrête à la première touche ou au premier mouvement de la souris.
+  r39 : l'app garde l'écran allumé, comme un film (l'économiseur laisse Windows éteindre l'écran à l'heure prévue).
+  Écran éteint, ou fenêtre cachée ou rangée : GaiaVoyage ne calcule plus rien, la carte graphique se repose ; il
+  reprend au réveil (le journal note « pause » et « reprise »).
 
 RÉGLAGES ET JOURNAL
   reglages.txt (dans le dossier installé) : les mêmes réglages que sur le Mac ; le bouton « Paramètres » (Windows)
@@ -46,6 +49,10 @@ RÉGLAGES ET JOURNAL
   Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (il baisse sous
   30 images par seconde), comme sur le Mac ; niveaux-r24.txt garde le dernier niveau qui a tenu.
   Lignes calculées : 540 à 1080 selon le niveau ; r28 : écran de 1200 lignes au plus (1920 x 1200) : les siennes.
+  r39 : la qualité automatique compte avec le rythme de l'écran (un écran à 30 ou 50 images par seconde n'est plus
+  pris pour une carte trop lente) ; le journal note ce rythme (« ecran : 60 images/s »). Quand le plafond du jeu
+  tombe juste sur ce rythme (30 images par seconde sur un écran à 60, à 120), les images sont montrées à intervalles
+  exactement égaux : plus d'à-coup périodique avec MEDIUM. Sinon (écran à 50, à 144), comme avant.
   images_par_seconde = 0 : le plafond est celui du jeu de données ; halos_jeu = 0 : halos pour toutes les étoiles
   (1 : selon le jeu : aucun en TEST, étoiles bleues en MINIMAL, bleues, blanches et jaunes en MEDIUM).
   Sans carte graphique capable (OpenGL 4.2 ou 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # GaiaVoyage — fabrique les trois jeux publiés : TEST.dataset, MINIMAL.dataset, MEDIUM.dataset (format GVDS, voir
 # faire_dataset.py). MEDIUM reprend les fichiers de Donnees/ ; MINIMAL = catalogue réduit par reduire_ciel.py + cartes
-# du ciel à demi-définition ; TEST = GaiaPetit.bin (Mac OS 9) + un très petit catalogue et un ciel au quart (pour que
+# du ciel à demi-définition ; TEST = GaiaPetit.bin (lu par GaiaBench, Mac OS 9) + un très petit catalogue et un ciel au quart (pour que
 # GaiaVoyage l'accepte aussi sur une machine très lente).
 # Usage : python3 -I fabriquer_datasets.py Donnees destinations.txt Portable/GaiaPetit.bin SORTIE [--revision N]
 #
@@ -93,7 +93,7 @@ def main():
         reduire(D, a.destinations, f'{t}/ciel.bin', 'MINIMAL'); ecrire_regles(f'{t}/regles.txt', 'MINIMAL', bulles)
         lancer(fd, 'faire', mini, '--nom', 'MINIMAL', '--revision', r,
                *ciel_et_cartes(f'{t}/ciel.bin', f'{D}/voie_lactee.webp', f'{D}/voie_lactee.png', f'{t}/regles.txt'), *reste)
-        # TEST : « petit » d'abord (Mac OS 9 ne lit que lui)
+        # TEST : « petit » d'abord (GaiaBench, sous Mac OS 9, ne lit que lui)
         reduire(D, a.destinations, f'{t}/ciel.bin', 'TEST'); carte(D, t, 4); ecrire_regles(f'{t}/regles.txt', 'TEST', bulles)
         lancer(fd, 'faire', test, '--nom', 'TEST', '--revision', r, f'petit=petit-1={a.petit}',
                *ciel_et_cartes(f'{t}/ciel.bin', f'{t}/vl.webp', f'{t}/vl.png', f'{t}/regles.txt'))

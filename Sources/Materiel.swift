@@ -92,6 +92,7 @@ struct Materiel {
             ("iris pro", 0.16), ("iris plus", 0.13), ("iris", 0.12), ("uhd graphics 6", 0.10),
             ("geforce 9400", 0.03), ("geforce 320m", 0.04), ("geforce gt 6", 0.18), ("geforce gt 7", 0.22),
             ("radeon hd 6", 0.10), ("radeon r9 m", 0.40), ("radeon pro 4", 0.35), ("radeon pro 5", 0.45),
+            ("firepro d300", 0.40), ("firepro d500", 0.45), ("firepro d700", 0.70),            // r39 : Mac Pro 2013, comme PC/commun.c
             ("radeon pro 555", 0.30), ("radeon pro 560", 0.45), ("radeon pro 570", 0.85), ("radeon pro 575", 1.00),
             ("radeon pro 580", 1.25), ("radeon pro 5300", 0.75), ("radeon pro 5500", 0.90), ("radeon pro 5600", 1.20),
             ("radeon pro 5700", 1.60), ("vega 16", 0.75), ("vega 20", 0.90), ("vega 48", 1.80), ("vega 56", 2.10),

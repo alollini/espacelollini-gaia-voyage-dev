@@ -5,7 +5,7 @@
 # données ne changent pas (nouvelle révision seulement si le catalogue change).
 # ciel.bin (129 Mo) vient de la branche « donnees » (deux morceaux de 64 Mo, contrôlés par SHA256SUMS).
 # r23 : le workflow « build » appelle celui-ci (workflow_call) : il y prend MINIMAL.dataset (mis dans chaque paquet)
-# et TEST.dataset (sonde Mac OS 9), et, avec « Publish Release », il publie « donnees-N » si elle n'existe pas encore
+# et TEST.dataset (machines très lentes), et, avec « Publish Release », il publie « donnees-N » si elle n'existe pas encore
 # (si_absente) : un seul geste pour une version complète ; les jeux ne sont pas renvoyés à chaque version.
 name: datasets
 
@@ -59,7 +59,7 @@ jobs:
           name: jeux
           path: jeux/*
           retention-days: 3
-      # pour les paquets des applications (MINIMAL) et de la sonde Mac OS 9 (TEST) : sans les 143 Mo de MEDIUM
+      # pour les paquets des applications (MINIMAL ; TEST : plus pris depuis la r39) : sans les 143 Mo de MEDIUM
       - uses: actions/upload-artifact@v4
         with:
           name: jeu-minimal

@@ -8,76 +8,43 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 1. BUT ET FICHIERS
 - Économiseur d'écran et application aux données Gaia DR4 (15,2 M d'étoiles).
   Mac : Swift + Metal (Sources/). Windows et Linux : C, Direct3D 11 / OpenGL
-  4.3 (PC/). Noyau portable en C89 (Portable/). Sonde Mac OS 9 PowerPC
-  (Portable/mac9/, Portable/sonde.c, Portable/instructions.c).
+  4.3 (PC/). Rien d'autre depuis la r39 : le programme d'essai pour Mac OS 9 est devenu GaiaBench, chez classic-mac-tools (§ 14).
 - Données : Donnees/ (ciel.bin n'est PAS dans main : branche « donnees »,
   deux morceaux de 64 Mo, contrôlés par SHA256SUMS). Marque/ESA.otf : glyphes
   « r » et « e » pour le logo ESA ; le logo n'est jamais redessiné.
-- Bancs/ : journaux de la sonde (G4, M4, Mac Pro), noms datés.
-- Portable/sonde68k/ : la Sonde 68k, application 68k (§ 11).
-- Outils/ : préparation des données, paquet_sonde.py (livraison de la sonde),
-  essai_banc_graphique.c (essai Linux du banc graphique, ASan), niveau.py (compare
-  deux journaux), essai_niveau_linux.c (NIVEAU sous qemu-ppc), essai_reprise.py (la fenêtre,
-  l'état et la reprise après un plantage), essai_enchainement.py (tout le programme, § 12), essai_essayer.py (attraper un plantage), essai_visuel_rave.c (le visuel RAVE),
-  monde/ (fabrique et essai du monde calculé, § 12, et du gaz, § 13), essais_swift/ (types de Swift sans Mac, § 13).
-- FILS.txt : boîte aux lettres avec SSS et Coordination (format dans CLAUDE.md).
-- r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
-  Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
+- Portable/GaiaPetit.bin : catalogue réduit, source du jeu TEST (fait par Outils/preparer_petit.py).
+- Outils/ : préparation des données, monde/gaz.py (le gaz des nébuleuses, § 13), essais_shaders/ (les shaders exécutés par le
+  processeur), essais_swift/ (types de Swift sans Mac, § 13).
+- FILS.txt : boîte aux lettres avec SSS, PP, classic-mac-tools et Coordination (format dans CLAUDE.md).
+- r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c ; dossier jeux/ (hors dépôt).
 
-2. ETAT (28 déc. 2026)
-- r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
-  (révision 2, ne pas la republier). r31 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
-  processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 5.
-- Essayé par Alex le 25 déc. : Gaia r29 sous SSS r79 (tout finit), sous PP p4 et Ptolemy v1 (quatre essais fermés par le
-  moteur RAVEOGL d'Apple, § 11) ; Sonde 68k 1 : se figeait partout (§ 11). Première table NIVEAU dans Bancs/.
-- Gaia r30 et Sonde 68k 4 dans Classic, PP p4, Mac Pro 2013 (18 h) : tout finit, en une fois ; le plantage de RAVEOGL est
-  rattrapé pour de vrai. Pas essayé sur une machine : ce que la r31 et la Sonde 68k 5 ajoutent (§ 11).
-- Sonde 68k 3 essayée par Alex (17 h) : bonne sous SSS ; sous Basilisk II, JIT, BII se ferme au 11 079e cas (§ 11).
-- r32 essayée par Alex le 26 déc. (18 h 34, SSS r81, Mac Pro 2013) : monde créé en 9,6 s (étoiles 3,2, carte 6,4), empreintes
-  justes ; visuel par RAVE 23,5 images/s en 1280 x 720, 29 922 étoiles, « bien fluide ». NIVEAU : SSS r81 devant PP p4 ou à
-  égalité partout (Bancs/2026-12-26_NIVEAU...). RaveCheck 3 : 19 DIFFERENT, normaux sous r81 (luminosité 3D 140 %, non dite).
-- r33 essayée par Alex le 26 déc. (19 h 37) : « Wow! c'est sublime ! » ; il demande : opacité - 10 %, calques - 4 %, naissance à 7 %.
-- r34 : ces trois réglages, et le même gaz dans GaiaVoyage (§ 13). Alex : Amérique du Nord bien, Orion non.
-- r35 dans main (26 déc., 22 h), PAS publiée : la matière suit chaque nébuleuse et chaque zone, plus de calques en MEDIUM, flou de loin.
-  Vu ici : Linux et Windows (Wine), dessin par le processeur. PAS essayé : une vraie puce graphique, un Mac.
-- r35 publiée par Alex le 26 déc. au soir, retirée par lui le 27 (« à cause des problèmes »).
-  En ligne : r38, r28, donnees-2 (§ 5). Films du Mac de GitHub pour la r35 (Orion, Rosette) : le gaz est bon en Metal.
-- r35 essayée par Alex le 27 déc. (Mac Pro 2013, Linux) : 60 images/s en MINIMAL. À reprendre : Tête de Cheval méconnaissable et trop près,
-  Dentelles « décousues », Crabe sans définition ni couleur, et des nuages sombres qui absorbent la lumière. Fait en r36 (§ 13).
-- r38 publiée par Alex le 28 déc. (7 h 30), cinq fichiers ; r28 et donnees-2 intactes, r27 retirée. Les nébuleuses n'ont pas encore été vues par Alex
-  sur ses machines. Le programme Mac OS 9 s'en va : § 14. r36 : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
-  dessin par RAVEOGL accéléré (§ 12). Vu ici : Linux, Windows (Wine) ; Mac : types contrôlés, ombres exécutées en C++.
-- Journaux d'Alex du 27 déc., 11 h 30 à 13 h 30 (SSS r69 et r83, mini 2018 ; SSS r83, PC Windows 11) : c'était la PREMIERE r36, celle de
-  9 h. Tout est juste : 23 empreintes, 21 684 cas de la Sonde pareils avec le moteur commun et avec le JIT de SSS. Table :
-  Bancs/2026-12-27_NIVEAU_mini2018_PC-Windows_SSS-r83.txt.
-- Journaux d'Alex du 27 déc., 22 h 45 à 23 h 42 : premier vrai Raspberry Pi 5 (SSS r84, Basilisk II r84). Gaia r37 : tout finit, tout est juste,
-  DrawSprocket mesuré pour la première fois ; Sonde 68k 4 : SSS 0 écart, Basilisk II 113 (son interprète, uae_cpu_2021). Orbite 14,7 images/s :
-  r38. Table : Bancs/2026-12-27_NIVEAU_Pi5_SSS-r84_PC-Windows_SSS-r83.txt.
-- Le moteur commun de SSS n'a jamais démarré sur un vrai Windows de la r80 à la r84 (SSS, 27 déc.) ; corrigé dans la r85, publiée le 27 déc.
-- Nettoyeur de Dossier Système (Alex, 28 déc.) : fait la nuit même par PP puis SSS, un seul programme 68k pour SSS, Basilisk II et Classic
-  (« System Folder Cleaner 2 », chez SSS, tools/cleaner, livré avec la r86). Gaia ne fait que juger : le bilan de sa fenêtre et ses essais.
-- Attendu d'Alex : voir la r38 sur un Mac et sur un PC, avant de changer la page de son site. Les essais de Mac OS 9 (Pi 5, SSS r86) sont
-  passés au fil classic-mac-tools (FILS.txt).
-- Reste ici : notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min ; MINIMAL et MEDIUM complétés par le monde
-  calculé (reprendre alors monde.c chez classic-mac-tools, sans le changer).
+2. ETAT (28 déc. 2026, soir)
+- En ligne : r38 (publiée par Alex le 28 déc., 7 h 30, cinq fichiers dont Gaia_r38.bin), r28 et donnees-2 (ne bougent pas, § 5).
+- r39 dans main, PAS publiée (demande d'Alex, 28 déc., 18 h 39 : « remplacer r38 par un r39 sans GaiaBench », « pourrait bien être
+  final ») : quatre paquets (Mac universel, Mac Catalina, Windows, Linux) ; le programme Mac OS 9 est retiré du dépôt et du workflow
+  (§ 14) ; GaiaVoyage révisé avec ce que les autres fils ont appris sur les cartes graphiques (§ 15).
+  À faire par Alex : Actions > build > Run workflow > « Publish Release » ; puis, la r39 vue, supprimer lui-même la r38 (garder
+  d'abord une copie de Gaia_r38.bin : c'est le dernier programme Mac OS 9 en ligne tant que GaiaBench n'est pas publié).
+- Vu ici pour la r39 : Linux (Xvfb, 40 s, code 0 ; fenêtre rangée : pause puis reprise), Windows (Wine, 30 s, code 0), Mac : types
+  contrôlés pour Rendu et Materiel. PAS vu : VueGaia.swift et Economiseur.swift (AppKit : le Mac de GitHub les compilera à la
+  publication ; une faute, et rien n'est publié) ; la cadence exacte, l'écran éteint, une vraie carte : § 15, « à essayer ».
+- Les nébuleuses refaites (r36) n'ont pas encore été vues par Alex sur ses machines, sauf la r35 (Mac Pro 2013, Linux : 60 images/s
+  en MINIMAL ; ses remarques ont donné la r36, § 13).
+- Reste ici : notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; MINIMAL et MEDIUM complétés par le monde calculé
+  (reprendre alors monde.c chez classic-mac-tools, sans le changer) ; retirer « nebuleuses » des jeux (donnees-3) quand le gaz sera
+  approuvé ; virage près d'un pôle galactique (l'image tourne, 2 % des virages).
+- Avant la r39 (essais d'Alex du 25 au 28 déc. sous Mac OS 9, SSS, PP, Pi 5) : journal § 9, et le manuel du commit f924d43.
 
 3. DECISIONS (qui, quand, pourquoi : PLAN.txt)
 - Priorités d'Alex : 1 stabilité, 2 fiabilité, 3 performance (§ 1).
 - Linux/Windows : un seul code C, OpenGL par sokol_gfx, rendu processeur en
   secours ; rien de Vulkan, ni Proton ni Steam (§ 23).
-- Sonde livrée toujours par Outils/paquet_sonde.py : il corrige la taille des
-  données du conteneur PEF que MakePEF de Retro68 annonce trop courte (cause
-  du saut à la sortie, § 29.4, 90 %).
-- Mac OS 9 : livrer un .sit (app + lisez-moi), jamais de .dsk ; lisez-moi
-  MacRoman CR, ASCII pur ; noms de 31 caractères au plus, sans « : / * ».
-- Code nouveau du banc graphique : d'abord Outils/essai_banc_graphique.c.
+- Mac OS 9 (livraison, PEF de Retro68, banc graphique) : ces décisions suivent le programme chez classic-mac-tools (§ 14).
 - Programme GPU nouveau (Linux) : 30 min sous gpu-test-2.sh avant d'être
   laissé sans témoin (Mac Pro 2013, Q4OS, radeonsi).
 - Sobriété (ORCHESTRE 003, 17 déc.) : workflow sur étiquette « v* » ou à la
   main ; Mac et Windows seulement pour une version qu'Alex va essayer ;
   fichiers produits 3 jours au plus ; purge faite le 17 déc.
-- Le Power Mac G4 MDD (bi 867 MHz, GeForce4 MX, Mac OS 9.2.2, ROM 9.6.1) est
-  l'étalon natif. SSS reste en Mac OS 9.0.4 (le sujet 9.1-9.2.2 est clos).
 - Diffusion macOS : Developer ID + notarisation, à faire avec le compte Apple
   (§ 28). Étiquettes « Verified » : clé SSH créée sur le Mac mini M4 d'Alex
   par lui, jamais confiée à un fil dans le nuage (ORCHESTRE 003 § 6). Fait le 18 déc. :
@@ -104,29 +71,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   le mettre dans le dépôt). Vu le 26 déc. : tous les shaders acceptés (55 s), gaz identique à OpenGL. Les étoiles manquent sous Wine,
   avec la r28 aussi, bonne sur un vrai Windows : limite de Wine. Le d3dcompiler de Windows 8.1 (6.3) refuse vs_galaxie, comme avant.
 - Machines Mac de GitHub parfois introuvables (23 déc., « capacity constraints ») : relancer par « Re-run failed jobs ».
-- Sonde Mac OS 9 (Retro68, jamais d'essai sur machine dans la session) :
-  R=/home/claude/r68/Retro68-build/toolchain
-  export LD_LIBRARY_PATH=/home/claude/r68/libs/usr/lib/x86_64-linux-gnu
-  mkdir /tmp/constr_sonde && cd /tmp/constr_sonde
-  cmake <dépôt>/Portable/mac9 -DCMAKE_TOOLCHAIN_FILE=$R/powerpc-apple-macos/cmake/retroppc.toolchain.cmake -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release
-  make -j2        (toutes les cibles : GaiaSonde.bin en sort)
-  python3 <dépôt>/Outils/paquet_sonde.py GaiaSonde.bin <dépôt>/Portable/mac9/LISEZMOI_sonde.txt r23 Gaia-r23.sit <dépôt>/jeux/TEST.dataset
-  Parties portables sous Linux : cd Portable && bash construire.sh sonde ; ./sonde_linux dossier secondes [perf | une]
-  Sans la chaîne locale : workflow « build » (Linux + sonde), fichier « sonde ».
-- Essai du banc graphique sous Linux :
-  cd Portable && gcc -g -O1 -fsanitize=address,undefined -w -I. -Imac9 ../Outils/essai_banc_graphique.c noyau.c maths.c -o /tmp/essai_gfx -lm
-  /tmp/essai_gfx 1920 1200 [d|g] [x <nom à sauter>] [fonction qui plante, ex. aglCreateContext]
-- r30, à lancer après tout changement de main_sonde_mac9.c ou d'essayer.c : python3 Outils/essai_reprise.py (dix suites de
-  lancements, 10 s) et python3 Outils/essai_essayer.py $R (de vraies fautes) ; tous deux finissent par « BON ».
-- r29 : NIVEAU sous Linux : commande en tête d'Outils/essai_niveau_linux.c (gcc-powerpc-linux-gnu, qemu-user). Livrer
-  Gaia : python3 Outils/paquet_sonde.py GaiaSonde.bin - r29 Gaia_r29.bin (GaiaSonde.xcoff à côté). Sonde 68k : § 11.
+- Mac OS 9 (Retro68, essais sous Linux) : plus ici ; commandes dans le manuel du commit f924d43 et chez classic-mac-tools.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) :
   seul le workflow « build » le fait (case « Publish Release »).
 - Commits : auteur « Alexandre Lollini » <12020669+alollini@users.noreply.github.com>.
 
 - r23 (Alex, 18-19 déc.) : numéros rNN communs (GV_VERSION_PC dans PC/gv.h,
-  GV_VERSION dans Portable/noyau.h, VERSION dans build.yml, plist de build.sh :
-  les changer ensemble ; build.yml vérifie) ; étiquette « r23 » (plus de « v »).
+  VERSION dans build.yml, plist de build.sh : les changer ensemble ; build.yml
+  vérifie) ; étiquette « r23 » (plus de « v »).
 - r23 : le plafond d'images/s vient du jeu (TEST aucun, MINIMAL 60, MEDIUM et
   ENORME 30) ; images_par_seconde = 0 dans reglages.txt = ce plafond. Le plafond
   n'est pas un rythme à tenir : la qualité ne baisse que sous 30 images/s.
@@ -205,7 +157,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - ROM de Mac (dont 9.6.1 du MDD) : chez Alex, confiées au fil SSS pour
   comparaison (outil tbxi) ; jamais ici.
 - Disques et systèmes Mac OS 9, licences d'outils : chez Alex.
-- Journaux bruts des machines : chez Alex ; ici seulement Bancs/ (texte).
+- Journaux bruts des machines : chez Alex (Bancs/, les tables qu'on en tirait, est parti avec le programme Mac OS 9, § 14).
 - Compte Apple Developer : à ouvrir (janv. 2027).
 
 8. QUESTIONS POUR ALEX
@@ -395,6 +347,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   ne touche ni à r28, ni à r27, ni à donnees-2 (vérifié sur la r35 du 26 déc.). Notes de version : « vise » 15 images/s (92 % tenus sur le Pi 5).
 - 2026-12-28 (8 h 30) Consigne de Coordination, par Alex : le programme Mac OS 9 devient GaiaBench dans classic-mac-tools ; ici, gelé (§ 14). r38 en ligne.
   Essayé pour le nouveau fil, sans rien changer : monde.c en 68k (qemu) : 68040 juste ; 68881 faux, juste avec -ffloat-store. Passé dans FILS.txt.
+- 2026-12-28 (19 h) r39, demande d'Alex (« remplacer r38 par un r39 sans GaiaBench », révision avec les leçons des autres fils). Programme
+  Mac OS 9 retiré du dépôt et du workflow (§ 14 ; 115 fichiers ; 4 paquets). GaiaVoyage : rythme de l'écran dans le filet de sécurité,
+  cadence exacte sur PC, pause quand l'écran est éteint ou la fenêtre cachée, l'app garde l'écran allumé, FirePro sous macOS (§ 15).
+  Vu ici : table des cadences (plafond 30 : écran 59 à 60 -> un échange sur deux, 120 -> un sur quatre, 50, 75, 144 -> sommeil ; plafond 60 :
+  24 à 60 -> chaque échange, 120 -> un sur deux ; échange qui n'attend pas l'écran, écran moitié moins rapide qu'annoncé : repérés en une
+  seconde ; carte lente, reprise après une pause : pas de fausse alerte) ; Linux 40 s sous Xvfb, code 0 ;
+  fenêtre rangée 5 s : « pause », « reprise », code 0 ; Windows 30 s sous Wine, code 0 ; types de Swift : bon. Pas vu : DPMS (Xvfb n'en a
+  pas), un échange synchronisé (pas de carte ici), VueGaia.swift et Economiseur.swift compilés (AppKit).
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -451,7 +411,7 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   complément, b0-b3 bulles (U[30] à U[34] côté PC ; 560 octets).
 - Workflows : « datasets » est aussi appelé par « build » et « essai-mac » (workflow_call) : fichiers « jeux » (tout)
   et « jeu-minimal » (MINIMAL + TEST). Avec Publish Release, « build » publie donnees-2 si elle n'existe pas.
-- Gaia r23 (Mac OS 9) : voir Portable/mac9/LISEZMOI_sonde.txt et l'en-tête de main_sonde_mac9.c. Restent sous
+- Gaia r23 (Mac OS 9, plus ici depuis la r39 : § 14) : voir, au commit f924d43, Portable/mac9/LISEZMOI_sonde.txt et l'en-tête de main_sonde_mac9.c. Restent sous
   leur ancien nom : « GaiaVoyage etat.txt », « GaiaVoyage banc etat.txt », « GaiaVoyage banc resultats.txt »,
   « GaiaVoyage graph resultats.txt », « GaiaVoyage auto.txt » (non renommés : aucun risque pris sur la reprise).
 - Vu dans ciel.bin : 1 452 étoiles à moins de 10 pc, presque toutes à la magnitude absolue plafond (17,9) :
@@ -475,146 +435,10 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   les vieux Mac Intel (Metal) ; la question de Windows à 4 jeux. Suite possible : format 64 bits + feuilles à la demande.
 - Journal : 2026-12-19 r23 : voir § 9.
 
-11. NIVEAU ET SONDE 68K (ORCHESTRE 005, 25 déc. 2026)
-- But (Alex, impératif) : SSS et PP au même niveau, en vitesse et en fiabilité ; Gaia est l'arbitre.
-- Première table (25 déc., Mac Pro 2013, SSS r79 et PP p4 : Bancs/2026-12-25_NIVEAU_...) : 2 égales sur 28. PP devant sur les
-  calculs (entiers en chaîne x 8, fmadd x 4 à 6, AltiVec x 3 à 5), SSS devant sur le système (Mixed Mode x 79, CopyBits x 24
-  à 38, appels x 3). Sonde 1.4 : SSS sans défaut ; PP 82 (FPSCR[OE], [UE]), les mêmes que Ptolemy v1.
-- RAVEOGL (moteur RAVE d'Apple dans Classic : vendeur 1, moteur 16) ferme l'application au sélecteur 7 de QAEngineGestalt et au
-  premier QADrawContextNew : seule cause des quatre échecs de la r29 dans Classic, sur deux machines. r30 : mis de côté par
-  NIVEAU, THEIERE, RAVECHECK et le banc graphique ; essai RAVEOGL à part (case dans Classic seulement), avant le visuel.
-- Attraper un plantage (r30, Portable/mac9/essayer.c) : Exception Manager puis longjmp ; jamais sous SSS (il traite lui-même
-  les accès fautifs). Ce qui ne s'attrape pas (blocage, arrêt de Classic) : « Gaia etat.txt », écrit à chaque étape.
-- NIVEAU (Portable/mac9/essai_niveau.c) : 30 mesures, une ligne « NIVEAU nom nombre unité », plus grand = plus rapide. Les
-  noms ne changent JAMAIS (clé de la comparaison) ; ajouter une mesure est permis. Rien de réécrit : boucles
-  d'instructions.c (plus 5 variantes « .indep » : 8 chaînes, donc le débit au lieu de la latence), essais 68k, Mixed Mode et
-  texte de l'animation, théière RAVE en direct avec texture. Meilleur de 3 passages de 0,2 s (le premier paie la traduction).
-- Fiabilité : empreinte de 4 096 tours comparée au vrai G4 (Bancs/ ; les « .indep » : calculées, IEEE exact, vérifiées sous
-  qemu-ppc). Si seul le FPSCR diffère (qemu : bit FR absent), ligne « # FPSCR » et la mesure reste juste.
-- Qui parle ? 'SSSi' (SSS) ; première ligne de Unix:Ptolemy-Ports.txt (PP : DEMANDE 1 dans FILS.txt, pas encore faite chez
-  eux) ; sinon Gestalt 'bbox' = Classic, version de Mac OS X lue dans SystemVersion.plist ; sinon vrai Mac.
-- niveau.py : « égal » si le plus lent fait 90 % du plus rapide ; FAUX d'un côté = jamais égal ; mesures absentes à part.
-- Sonde 68k (Portable/sonde68k/) : application 68k à part, un seul essai. gen_cases.py fabrique 11 685 cas (tirage fixe) :
-  cas68k.dat (ressource GV68 128) et cases.json (pour compare.py, copie intacte de celui de SSS). coeur68k.c : le même source
-  dans l'application et dans les trois essais d'ici. Choix :
-  . deux blocs de 64 Ko à deux adresses (multiples de 64 Ko) : ce qui bouge avec le bloc est une adresse, écrite « +décalage » :
-    le même texte sur toutes les machines ; un résultat qui dépend autrement de l'adresse est marqué « ? » ou « base= » ;
-  . autour de l'essai, seulement movem, jmp, rts, scc, addx : ni MOVE CCR, ni CHK, CAS, TAS, CMP2 (les suspectes de SSS) ;
-  . 26 passages, dont 24 au même endroit : l'interpréteur puis le traducteur ; « instable=n » s'ils ne sont pas d'accord ;
-  . A7 est dans notre bloc : rien n'est comparé sous la pile (interruptions), StkLowPt = 0 pendant les cas (sinon le système
-    croit la pile débordée : erreur 28) ; vérifié avec 50 millions de fausses interruptions : mêmes résultats ;
-  . drapeaux indéfinis (Motorola) dans « vs= » : compare.py les range à part ; notes « estimate » : tout le cas à part ;
-  . nos vecteurs 4 à 7 pendant chaque cas (sonde 2) : une instruction absente se note et ne plante rien ; « exceptions » : une
-    fois, vers la fin ; « fpu » : tout à la fin, seulement si Gestalt 'fpu ' (reference_fpu_qemu.txt : la seule référence possible) ;
-  . « Sonde68k etat.txt » (sonde 2) : l'étape en cours, dès le démarrage, et les groupes qui ont planté : ils s'ajoutent d'un
-    lancement à l'autre et sont tous sautés.
-- Coprocesseur (sonde 3, demande d'Alex : sur toutes les plateformes, dire s'il est là et utilisable ; essayer s'il l'est, sinon
-  non) : ligne « # FPU 68k : ABSENT | INUTILISABLE | UTILISABLE » toujours au journal. Gestalt 'fpu ' dit non : rien n'est
-  exécuté ; oui : une addition sous notre vecteur 11 ; elle passe : 6 vitesses (« bm fpu.* », Mop/s), bits de mantisse, erreur
-  de 8 fonctions, puis les 818 cas. fpu68k.c : le seul source en -m68881 ; empreintes attendues : essai/fpu_pc.c (x87 et
-  qemu : les mêmes). Essayé ici : absent, annoncé à tort, présent (ancien mini_mac.py sur Unicorn ; son QEMU 5 s'arrête au
-  milieu des 818 cas, qemu-m68k 8.2 les fait tous). Une extension qui émule la puce est dite INUTILISABLE.
-- JIT de Basilisk II (Alex, r79) : reproduit sans ROM par essai/jit_labo.sh, au même cas que chez lui ; causes et corrections
-  dans essai/jit_bii.diff et FILS.txt (DEMANDE 11). La correction se fait dans le dépôt de SSS, pas ici.
-- Référence d'Apple (68k de Mac OS 9.0.4, SSS r79, DR) : zcat reference_apple_9.0.4.txt.gz, puis compare.py.
-- r31 et Sonde 68k 5 (25 déc., 19 h), après les essais d'Alex dans Classic sous p4 :
-  . 42e essai du banc complet (lswi+stswi) : 176 s. Le banc calibre quand tout va vite ; à la première interruption, le
-    traducteur de PP oublie la page et n'y revient pas (Outils/labo_pp.c, pp_lswi.diff). chrono_borne : 512 tranches, arrêt après
-    0,5 s, ligne « RALENTI en route ». traps 68k et Mixed Mode à 10 niveaux : 10 s et 5 s au plus. Le banc : 3 min au lieu de 9 ;
-  . les fichiers d'état disent « machine : Sr79pro13tde » : le dossier partagé sert à SSS, BII et PP, et la Sonde 68k 4 a cru dans
-    Classic au plantage de Basilisk II (sans conséquence : pas de coprocesseur là). L'état d'un autre est ignoré ;
-  . RAVEOGL : appel par un pointeur nul, OpenGLLibrary absente de ce Classic ; le numéro de l'erreur est au journal du banc
-    graphique (-2804 : pas de bibliothèque ; -2802 : elle est là, il manque un symbole) ; première ligne de la fenêtre raccourcie.
-- PP p4 : 61 us par passage PowerPC <-> 68k, cause pas trouvée (ni twi 31, ni le code 68k) : FILS.txt, PP DEMANDE 2.
-- LEÇON de la sonde 1 (figée au lancement partout) : -m68020 seul autorise gcc à calculer sur le 68881 ; la deuxième
-  instruction de main() était un fmovem, et le 68k émulé par un Power Mac n'a pas de coprocesseur. Notre banc ne l'a pas vu :
-  le 68020 d'Unicorn en a un. D'où : -msoft-float ; essai/sans_fpu.py refuse la compilation si une instruction 0xF... reste
-  hors des deux fonctions du groupe « fpu » ; mini_mac.py passé à Musashi (68020 sans coprocesseur), où la sonde 1 échoue
-  comme chez Alex (exception 11) et où la 2 va au bout, 10 867 cas, 0 instable, 1 304 octets de pile.
-- Construire : cmake Portable/sonde68k -DCMAKE_TOOLCHAIN_FILE=$R/m68k-apple-macos/cmake/retro68.toolchain.cmake
-  -DRETRO68_ROOT=$R -DCMAKE_BUILD_TYPE=Release ; make ; python3 Outils/paquet_sonde.py Sonde68k.bin
-  Portable/sonde68k/LISEZMOI_sonde68k.txt 4 Sonde68k-4.sit - "Sonde 68k"
-- Essayer ici : essai/linux68k.c (qemu-m68k), essai/nu68k.c (sans système : Musashi par « pip install machine68k » ; uae_cpu de
-  SSS compilé à part avec un petit main, DIRECT_ADDRESSING, FPU_IEEE, -fwrapv), essai/mini_mac.py (la vraie application,
-  traps refaits en Python). Défauts connus de ces juges : qemu 8.2 se plante sur PACK et n'a pas CAS2 (utilisateur), se
-  trompe sur LSR.W, ASR.W, ASL.W en mémoire et sur (A7)+ d'un octet (TAS) ; Musashi : champs de bits à cheval sur 5 octets, C
-  gardé après DIVx débordé, PACK et UNPK en mémoire, CMP2 sur An ; uae_cpu : FILS.txt, 25 déc.
-- Lire un journal : python3 Portable/sonde68k/compare.py REFERENCE.txt AUTRE.txt. Références voulues : SSS sans DR (émulateur 68k
-  d'Apple, 9.0.4) et le MDD (9.2.2) ; elles peuvent différer entre elles sur CHK, CMP2, CAS, TAS, MOVE CCR.
-- Vitesses (« bm nom MIPS ») : crc32 = notre code, 10 instructions par octet ; repères en Mo/s : G4 1,5 GHz 9 ; SSS M4 23, Mac Pro
-  2013 5 ; Basilisk II 41 (interpréteur), 220 (compilateur).
+11. NIVEAU ET SONDE 68K : parti chez classic-mac-tools avec GaiaBench (§ 14). Texte : ce manuel au commit f924d43.
 
-12. MONDE CALCULE (idée d'Alex, 26 déc. 2026 ; « Oui, monde guidé » ; dans Gaia Mac OS 9 depuis la r32)
-- But : Gaia sans catalogue (1,2 Mo au lieu de 7,1) ; le même monde à chaque lancement et sur toute machine ; sa création,
-  chronométrée, est le premier essai (MONDE). Guidé : tout est calculé, sauf nos grands nuages et les 11 000 étoiles les plus
-  brillantes, vraies et à leur place (Orion, les Pléiades). Il s'annonce « monde calculé d'après Gaia DR4 ».
-- Portable/Monde.bin (166 Ko), fait par Outils/monde/fabriquer_monde.py : les mesures. Densités et couleurs de trois
-  populations mesurées dans DR4 (jeune, vieille, épaisse) ; quantiles des amas de Hunt et Reffert 2024 (masse, âge, rayon) ;
-  guide de la carte du ciel, 256 x 128 ; étoiles vraies, 8 octets chacune ; nébuleuses (r33, 27 Ko) ; les six empreintes attendues.
-- Portable/monde.c : remplit les Feuille, Branche, Etoile et la carte du noyau. Le dessin ne sait pas d'où elles viennent.
-  . Étoiles : octree plus fin près du Soleil ; dans chaque feuille, les 16 plus brillantes sont tirées directement (temps
-    d'arrivée d'un processus de Poisson dans la table cumulée) ; la lumière des autres est connue par la table.
-  . Pouponnières : les amas jeunes se tiennent ensemble (voisin à 26 pc, contre 59 au hasard : mesuré), les vieux non.
-  . Carte 1024 x 512 : 22 coquilles, disque, bulbe barré, bras, poussière fractale log-normale, puis le guide.
-  . 1 103 093 étoiles (12 632 vraies, 384 288 dans 7 493 amas, 366 pouponnières), 71 151 feuilles, 18,9 Mo de mémoire, 7 de
-    plus pendant le calcul. Mémoire insuffisante : petit monde (69 381 étoiles, carte 256 x 128).
-  . Comptes vus du Soleil, calculé contre DR4 (MEDIUM) : mag 5 : 3 669 / 3 662 ; 6 : 11 046 / 11 017 ; 7 : 35 907 / 33 122 ;
-    8 : 112 396 / 98 977 ; 9 : 280 874 / 282 609 ; 10 : 493 036 / 784 471 (les plus faibles manquent : finesse des feuilles).
-- Déterminisme : entiers et flottants simples, copie propre de maths.c, sa racine carrée, -ffp-contract=off ; une expression ne
-  tire jamais deux nombres au hasard à la fois. Empreintes égales : x86 O0 et O2, PowerPC (qemu), et le code de Retro68
-  (le compilateur de Mac OS 9) sur un G4 simulé (Unicorn, chargé comme dans essai_essayer.py) : les quatre, 26 déc.
-- Changer monde.c ou Monde.bin change les empreintes : relancer fabriquer_monde.py (il les récrit), puis essai_monde.c.
-- Tri par branches (noyau.c, choisir) : 60 vues, aucune image différente ; 0,57 ms au lieu de 0,93. r38 : coupe selon la limite de l'image d'avant (§ 9).
-- Visuel par RAVE (Portable/mac9/visuel_rave.c ; la part sans Mac : visuel3d.inc, essayée par Outils/essai_visuel_rave.c) :
-  premier moteur qui n'est pas celui d'Apple, avec textures et mélange OpenGL ; ciel en 8 textures sur une sphère, étoiles en
-  paquets de points qui s'ajoutent, halos en carrés. Tout refus ou plantage : dessin par le processeur, dit au journal ; dans
-  Classic, RAVEOGL est sauté s'il a planté à l'essai d'avant. « 3D brightness » de SSS (145 %) : on envoie l'inverse, l'image a
-  les tons du dessin par le processeur (écart de 1 niveau sur 255 dans le faux moteur de Linux).
-- Nébuleuses (r33, idée d'Alex) : 17 vraies, le voile des Pléiades, et une par pouponnière (366 ; la forme d'une vraie, tournée au
-  hasard, 7 à 25 pc). Chacune : 184 taches de gaz (192 en r33) de 8 octets (place dans l'espace, taille, couleur, opacité), 1,5 Ko.
-  . Outils/monde/nebules.py et ajuster.c les tirent des photos en volume de l'application (Donnees/nebuleuses.bin) : place sur
-    le ciel, taille, lumière ajustées à la photo ; teinte prise dans la photo (libre, elle donne des taches vertes et mauves
-    vues de côté) ; profondeur tirée du modèle de forme (cuvette ou coquille : PLAN.txt § 5, mêmes confiances). Les Pléiades : voiles
-    inventés autour des 7 plus vives (vraies places). Le Sac à Charbon est laissé de côté (photo d'attente).
-  . Dessin (v3_nebules) : un carré face à la caméra par tache, 4 textures de volutes calculées au lancement, 32 allures ; du fond
-    vers l'avant, lumière + voile (ONE, ONE_MINUS_SRC_ALPHA). L'illusion du volume vient du glissement des taches entre elles
-    et de ce que les proches voilent les lointaines. 1 050 carrés par image au plus, moins de taches quand c'est loin.
-  . Fondu (r34, Alex) : le nombre de taches suit la distance, avec sa virgule ; une tache naît à 7 % de son opacité et monte jusqu'à 100 %
-    à mesure qu'on approche ; la lumière qui manque est rendue par les autres (1,6 fois au plus). Opacité générale 0,9. Mesure :
-    4 approches de 268 images, images avec un saut de plus de 2 niveaux : 280 en r33, 79 en r34, 67 si aucune tache ne naissait.
-  . Seulement par RAVE : par le processeur ce serait trop lent (5 millions de points par image). Empreinte à part (« nebuleuses »).
-- Voyage du visuel (TOUR_VISUEL, sonde.c) : Pléiades, Californie, Orion, Tête de Cheval, Rosette, centre galactique, Hélice, Hyades,
-  Soleil ; 10 à 20 s d'orbite à chaque halte ; rotations sur un grand cercle. Celui de l'essai ANIMATION n'a pas changé (mesures).
-- Ordre du programme (r36, Alex : « on ne peut rien afficher si le monde n'est pas créé ») : MONDE, toujours, puis ORBITE (10 s
-  autour des Pléiades, 30 000 étoiles, sans plafond : « NIVEAU monde.orbite »), les essais, VISUEL. Les trois affichages (orbite,
-  animation, visuel) dessinent ce monde par le même chemin (rave_dessiner, visuel_rave.c) : RAVE si un moteur marche, sinon le
-  processeur, et une fois RAVE en échec, plus jamais dans ce lancement. On voit lequel sert : par RAVE, plus d'étoiles, un ciel
-  lisse dans les virages, des nébulosités ; Alex veut que cette différence reste visible : pas de nébulosités par le processeur.
-- RAVEOGL (Classic) dessine par OpenGL : sans OpenGLLibrary (-2804), il appelle l'adresse 0. On la cherche donc d'abord ; elle est
-  là : RAVEOGL sert aux trois affichages. PP l'a vérifié chez lui : 80 à 155 images/s. Chez Alex, les extensions « OpenGL... »
-  manquent au 9.2.2 de PP (son MDD les a).
-- Cadence (r36, Alex : « toujours au moins 15 fps quelle que soit la phase ») : l'animation attendait 66,7 ms par image et perdait 2 ms entre
-  deux : 14,6 images/s sur toutes les machines. Elle n'attend plus : 20 visées, 30 au plus ; le temps libre va aux étoiles (3 000 à 300 000
-  lues ; 150 000 dessinées par RAVE), puis à la cadence ; trop lent : moins d'étoiles, et par RAVE moins de taches de gaz (un quart au moins ;
-  le gaz revient en premier). L'orbite garde ses 30 000 étoiles : trois images de suite trop lentes (dix avant la r38), elle allège aussi, et le journal dit que ce
-  n'est plus le même travail. Au journal, pour comparer deux machines : NIVEAU animation.images, .tenue (% à 15 ou plus), .etoiles, .debit.
-- La façon de dessiner la plus rapide (r36, v3_mesurer) : à l'ouverture, trois images noires de chaque façon. Étoiles : points, ou carrés d'un
-  pixel en triangles ; textures : une à une (QADrawTriTexture) ou par lots (QADrawVTexture). Le journal donne les quatre temps (ligne
-  « RAVE : »). Raison : PP p8, RAVEOGL, Mac Pro 2013 : 2,8 microsecondes par point d'OpenGL, 0,2 par triangle ; orbite à 6,4 images/s, dont 78 ms
-  d'étoiles. Un carré et non un triangle : il couvre toujours un pixel, et un seul, où que le moteur en place le centre. Images égales au
-  point près des deux façons (Outils/essai_visuel_rave.c).
-- RAVEOGL dans Classic n'écrit pas dans la mémoire d'écran du Mac : RaveCheck y relit la scène d'avant (sommes décalées d'un cran). Ses
-  « DIFFERENT » pour ce moteur ne prouvent donc rien ; seule la scène MEMORY compte. DrawSprocket : -30446 partout jusqu'à la r36, notre faute (r37, § 9).
-- LEÇON (r33 à r35) : chaque essai marchait seul, l'enchaînement non. L'orbite laissait l'écran « plein, sans texte » (SSS : trente
-  secondes de noir, Alex cliquait, et un clic arrêtait tout) et deux images de 640 x 360 où l'animation écrivait en 960 x 540 (PP :
-  arrêt brutal, à chaque fois). Désormais Outils/essai_enchainement.py joue le programme entier (20 lancements, 10 minutes : clics,
-  arrêts, reprise, six tailles d'écran, RAVE bon, absent, perdu, planté ou lent, Dossier Système incomplet) en code PowerPC, chaque image suivie d'une page interdite
-  : à passer après toute retouche de Portable/mac9 ou de sonde.c. Il reproduit les deux pannes d'Alex avec les sources de la r35.
-- Le ciel « pixellisé » pendant les rotations est celui du dessin par le processeur (ANIMATION, ou visuel sans RAVE), voulu ; par RAVE
-  il est toujours filtré.
-- Nébuleuses vues par Alex sous SSS le 26 déc. (r33). La r34 : images de contrôle seulement (faux moteur RAVE sous Linux).
-- Les images/s de la r32 (animation, visuel) ne se comparent pas à celles d'avant : autre ciel. NIVEAU se compare toujours.
-- Reste : le même code pour combler MINIMAL et MEDIUM à la place du complément actuel ; poussière devant les étoiles.
+12. MONDE CALCULE : parti chez classic-mac-tools avec GaiaBench (§ 14). Texte : ce manuel au commit f924d43.
+- Ce qui reste ici de cette idée : le gaz des nébuleuses (§ 13), et le projet de compléter MINIMAL et MEDIUM par le même monde (§ 2).
 
 13. LE GAZ DES NEBULEUSES DANS GAIAVOYAGE (r34 à r36, idées d'Alex, 26 et 27 déc. 2026)
 - r36, la poussière (Alex : « certains nuages sont en produit ») : chaque photo est séparée en gaz lumineux et en épaisseur de poussière ; la
@@ -659,17 +483,56 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   Metal). HLSL : DXC de Microsoft, puis le vrai compilateur de Windows sous Wine (§ 4). Metal : exécuté en C++ (Outils/essais_shaders).
   Reste à voir par Xcode : AppKit et le lien ; Metal lui-même : l'essai du workflow « build ».
 
-14. DEPART DU PROGRAMME MAC OS 9 (Coordination, 28 déc. 2026)
-- Pourquoi : Alex range ses outils Mac OS 9 dans un seul dépôt et un seul fil, classic-mac-tools. Gaia Mac OS 9 y devient GaiaBench.
-- D'ici au retrait : rien ne change dans Portable/, ses essais, Bancs/, les § 11 et 12. La r38 est la dernière version qui contient le
-  programme : si GaiaVoyage doit sortir avant le retrait, ôter seulement de build.yml ce que dit la liste ci-dessous.
-- Quand : GaiaBench publié ET essayé par Alex. Pas avant. Alors, en un seul commit (git garde l'histoire) :
-  . ôter Portable/ sauf GaiaPetit.bin (fabriquer_datasets.py ; lui-même fait par preparer_petit.py, qui reste) ; ôter Bancs/ ;
-  . ôter d'Outils/ : essai_* (sauf essai_prores.swift, essais_shaders, essais_swift), faux_mac.h, niveau.py, paquet_sonde.py, macbin.py,
-    fairesit.py, labo_pp.c ; dans monde/ : fabriquer_monde.py, essai_monde.c, pont.c ;
-  . GARDER apercu.py, monde/gaz.py, ajuster_gaz.c, nebules.py et ajuster.c : gaz.py, qui fait Donnees/nebules.bin, s'en sert ;
-  . .github/workflows/build.yml : le travail « sonde », son nom dans « needs » de « publier », « *.bin », et 5 paquets attendus -> 4 ;
-    datasets.yml : TEST.dataset dans « jeu-minimal » (vérifier d'abord que rien d'autre ne le prend) ;
-  . .github/notes_version.md, README.txt, LISEZMOI.txt, CLAUDE.md, § 4, 11 et 12 de ce manuel : ce qui parle de Mac OS 9 ;
-  . le numéro de version n'est plus dans Portable/noyau.h ; puis répéter la publication ici, comme le 28 déc. (§ 9).
-- r28 et donnees-2 ne bougent pas.
+14. DEPART DU PROGRAMME MAC OS 9 (Coordination, 28 déc. 2026) : FAIT à la r39
+- Pourquoi : Alex range ses outils Mac OS 9 dans un seul dépôt et un seul fil, classic-mac-tools. Gaia Mac OS 9 y devient GaiaBench
+  (leur tour 3, depuis notre commit f924d43, qui est aussi l'étiquette r38).
+- La consigne disait d'attendre que GaiaBench soit publié et essayé ; Alex a demandé le retrait le 28 déc. à 18 h 39 (« clean dans
+  le repo et les releases »). Rien n'est perdu : tout est dans l'histoire de main (git show f924d43:Portable/...).
+- Retiré : Portable/ sauf GaiaPetit.bin ; Bancs/ ; d'Outils/ : essai_* (sauf essai_prores.swift, essais_shaders, essais_swift),
+  faux_mac.h, niveau.py, paquet_sonde.py, macbin.py, fairesit.py, labo_pp.c, monde/fabriquer_monde.py, essai_monde.c, pont.c ;
+  le travail « sonde » de build.yml (4 paquets attendus) ; les § 11 et 12 de ce manuel ; les commandes Mac OS 9 du § 4.
+- Gardé : apercu.py, monde/gaz.py, ajuster_gaz.c, nebules.py, ajuster.c (gaz.py, qui fait Donnees/nebules.bin, s'en sert) ;
+  TEST.dataset (GaiaVoyage l'accepte sur une machine très lente ; il reste dans donnees-2).
+- r28 et donnees-2 ne bougent pas. Gaia_r38.bin est le dernier programme Mac OS 9 publié ici : il disparaît avec la r38 si Alex la
+  supprime (lui dire d'en garder une copie tant que GaiaBench n'est pas en ligne).
+
+15. ECRAN, CADENCE ET PAUSE (r39, révision demandée par Alex le 28 déc. 2026)
+- Lu d'abord : les manuels et boîtes de SSS, PP et classic-mac-tools. Ce qui s'applique à GaiaVoyage :
+  . PP, « 3D lente tant que la souris ne bouge pas » (Mac Pro 2013, radeon) : une attente à durée limitée ne regarde pas la carte.
+    Vérifié : ni sokol_gfx ni PC/ n'attendent ainsi (aucun glClientWaitSync, aucune requête lue) : rien à changer.
+  . PP, planchers d'OpenGL (4.2 sur HD 4000 sous Linux) : déjà fait depuis la r28.
+  . SSS : sous macOS, le Mac Pro 2013 s'appelle « AMD FirePro D300, D500, D700 » : ajoutés à Materiel.swift (PC/commun.c les avait).
+- Trouvé en relisant, et corrigé :
+  a. Le filet de sécurité ne connaissait pas le rythme de l'écran. Écran à 30 images/s (4K par HDMI) avec MINIMAL (plafond 60) :
+     jamais « aisé », la qualité ne montait jamais ; écran à 24 : pris pour une carte trop lente, la qualité tombait au niveau 3.
+     Désormais aise = min(plafond, rythme de l'écran), lente = min(lente, aise). PC : rendu_ecran(hz) ; Mac : Rendu.ecranHz.
+     Rythme : Windows EnumDisplaySettings ; Mac NSScreen.maximumFramesPerSecond (macOS 12) ou CGDisplayMode.refreshRate ;
+     Linux : MESURÉ au départ (16 échanges d'une image noire, médiane ; 0,3 s) : pas de bibliothèque de plus, et juste quel que
+     soit l'écran. Intervalles inégaux ou de moins de 4 ms : inconnu (0), tout reste comme avant.
+  b. Windows et Linux : à 30 images/s sur un écran à 60, le rythme tenait par un sommeil (horloge) alors que l'écran a la sienne :
+     de temps en temps une image restait un ou trois rafraîchissements. Désormais l'échange attend N rafraîchissements
+     (glXSwapInterval N, Present N) quand écran / plafond tombe juste, N de 1 à 4 (gv.h : Cadence ; commun.c). Sinon (50, 144 Hz),
+     le sommeil, comme avant. Deux garde-fous, relus chaque seconde, y ramènent pour le reste de la séance (« libre », noté au
+     journal) : 1. l'échange n'attend pas l'écran (trop d'images : synchronisation coupée dans le pilote) ; 2. il attend plus que
+     prévu (trop peu d'images et plus de la moitié du temps dans l'échange : écran à rythme variable d'un portable Windows, annoncé
+     à 120, qui va à 60). Une carte débordée peut déclencher le second : voulu, au premier doute on revient à la façon de la r38.
+     Le Mac passait déjà par MTKView.preferredFramesPerSecond.
+  c. Personne ne voit l'image : plus de calcul. Linux : fenêtre rangée (UnmapNotify) ou écran éteint (DPMS, libXext ouverte si elle
+     est là) ; Windows : écran éteint (GUID_CONSOLE_DISPLAY_STATE) ou fenêtre cachée (DXGI_STATUS_OCCLUDED) ; Mac : écrans en veille
+     (NSWorkspace) ou fenêtre de l'app cachée (occlusionState). Tout est relu une fois par seconde ou quatre : un avis manqué ne
+     fige pas l'image. À la reprise (plus de 3 s sans image), le filet de sécurité recompte (3 s de grâce).
+  d. L'app (pas l'économiseur) garde l'écran allumé : SetThreadExecutionState, XResetScreenSaver toutes les 30 s,
+     ProcessInfo.beginActivity. CHANGEMENT DE COMPORTEMENT, dit à Alex ; à retirer s'il préfère (trois lignes).
+  e. Linux : _NET_WM_BYPASS_COMPOSITOR = 1 sur la fenêtre plein écran (le compositeur du bureau peut se retirer).
+- Laissé tel quel, exprès : choix de la carte sur un portable à deux cartes (Windows) ; préchauffage des shaders ; 50 Hz avec
+  plafond 30 (sommeil) ; le Mac ne mesure pas l'écran (il le demande au système).
+- Essai de la table des cadences : dans le journal du 28 déc. (§ 9) ; pour la refaire : appeler cadence_pas pour chaque couple.
+- À ESSAYER par Alex (une chose à la fois ; la première est le lancement sur ses machines) :
+  1. chaque paquet se lance et s'installe (M4, mini 2012 Catalina, PC Windows .exe et .scr, Mac Pro 2013 et mini 2012 sous Linux) ;
+  2. les nébuleuses de la r36 sur de vraies cartes (jamais vues par lui) ;
+  3. MEDIUM, 30 images/s, sur le Mac Pro (Linux) et le PC : fluide ? journal : « ecran : 60 images/s », pas de ligne « cadence par
+     sommeil » ;
+  4. Mac Pro 2013 : 30 min sous gpu-test-2.sh (nouvelle façon d'échanger les images) ;
+  5. écran éteint : l'économiseur du Mac et de Windows se taisent (ventilateur, journal « pause » / « reprise ») et reviennent ;
+  6. l'app garde l'écran allumé ; l'économiseur laisse l'écran s'éteindre ;
+  7. s'il a un écran à 30 Hz (4K par HDMI) : la qualité monte.

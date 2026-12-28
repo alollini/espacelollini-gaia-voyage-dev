@@ -1,17 +1,18 @@
-GAIAVOYAGE r36 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+GAIAVOYAGE r39 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
 Linux : OpenGL 4.3, ou 4.2 sur Intel HD 4000)
 ==============================================================================
 
-OÙ LE PRENDRE (r36)
+OÙ LE PRENDRE (r39)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r36-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r36-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r36-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r36-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia_r38.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
+    GaiaVoyage-r39-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r39-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r39-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r39-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
+  Mac OS 8, 9 et Classic : le programme d'essai (Gaia_r38.bin, le dernier fait
+  ici) est devenu « GaiaBench », dans le dépôt alollini/classic-mac-tools.
 
 JEUX DE DONNÉES (nouveau en r23)
   Les étoiles ne sont plus dans l'application : elles sont dans un fichier
@@ -21,7 +22,7 @@ JEUX DE DONNÉES (nouveau en r23)
                       r28 : avec le ciel fin de MEDIUM ; celui de « donnees-2 »,
                       16 Mo, a un ciel moitié moins fin)
     MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   30 images/s au plus
-    TEST.dataset      11 Mo   Mac OS 9 ; machines très lentes, sans limite
+    TEST.dataset      11 Mo   machines très lentes, sans limite d'images
   Pour le catalogue complet : poser MEDIUM.dataset dans ~/Downloads/GaiaVoyage
   (à côté de GaiaVoyage.app). L'app demande alors quel jeu utiliser (le
   dernier choisi est proposé : Entrée). Pour l'économiseur : refaire la
@@ -114,6 +115,20 @@ LE BANDEAU DU BAS
   Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
   L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
   de quoi comparer les machines.
+
+NOUVEAU EN r39
+  - Écran éteint (veille de l'écran), ou fenêtre de l'app cachée : GaiaVoyage
+    ne calcule plus rien, la puce graphique se repose ; il reprend au réveil.
+  - L'app garde l'écran allumé tant qu'elle se voit, comme un film.
+    L'économiseur, lui, laisse macOS éteindre l'écran à l'heure prévue.
+  - Écran à 24, 30 ou 50 images par seconde (4K par HDMI sur un Mac ancien,
+    téléviseur) : la qualité automatique compte avec le rythme de l'écran ;
+    avant, elle prenait un tel écran pour une puce trop lente.
+  - Mac Pro 2013 sous macOS : ses cartes FirePro D300, D500 et D700 sont
+    reconnues (niveau de départ juste).
+  - Ce dépôt ne fait plus que GaiaVoyage : les lignes plus bas qui parlent du
+    dossier Portable/ et de Mac OS 9 racontent les versions d'avant (ce
+    programme est devenu GaiaBench, dépôt alollini/classic-mac-tools).
 
 NOUVEAU EN 0.20
   - Versions Windows (Direct3D 11) et Linux (OpenGL 4.3) : le même voyage,
@@ -364,7 +379,7 @@ CONTENU
                            (télescope Roman) et sa position sur le ciel
   Donnees/apercu.jpg       vignette des Réglages Système
   Outils/                  préparation des données et rendu de référence (Python)
-  Portable/                noyau en C et banc d'essai (Windows, Mac OS 9, Linux)
+  Portable/GaiaPetit.bin   catalogue réduit : la source du jeu TEST
   (r23 : build.sh ne met plus que MINIMAL.dataset, 16 Mo, dans l'app et dans
   l'économiseur ; Donnees/ ne sert plus qu'à fabriquer les jeux.)
 

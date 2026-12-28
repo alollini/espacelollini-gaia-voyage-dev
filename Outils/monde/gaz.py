@@ -34,7 +34,7 @@ RAYONS = ("Nébuleuse de l'Hélice",)                 # fils en rayons autour du
 
 # ---------------------------------------------------------------- les textures
 def h32(x): x = x.astype(np.uint32); x ^= x >> 16; x *= np.uint32(0x7feb352d); x ^= x >> 15; x *= np.uint32(0x846ca68b); return x ^ x >> 16
-def bruit(x, y, g):                                 # comme v3_bruit (visuel3d.inc)
+def bruit(x, y, g):                                 # comme v3_bruit (visuel3d.inc de GaiaBench)
     i, j = np.floor(x), np.floor(y); fx, fy = x - i, y - j; fx, fy = fx*fx*(3 - 2*fx), fy*fy*(3 - 2*fy); i, j = i.astype(np.int64), j.astype(np.int64)
     c = [(h32((((i + a)*7919) & 0xffffffff) ^ h32((j + b + g) & 0xffffffff).astype(np.int64)) >> 16)/65536. for b in (0, 1) for a in (0, 1)]
     return (c[0] + (c[1] - c[0])*fx)*(1 - fy) + (c[2] + (c[3] - c[2])*fx)*fy

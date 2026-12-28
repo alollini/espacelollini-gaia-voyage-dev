@@ -1,4 +1,7 @@
 GAIAVOYAGE — PLAN DE TRAVAIL
+(28 déc. 2026, r39 : ce plan raconte les versions une à une, programme Mac OS 9 compris. Ce programme, le dossier Portable/, Bancs/
+et leurs outils ne sont plus dans le dépôt : ils sont devenus GaiaBench, chez alollini/classic-mac-tools ; ici, commit f924d43.
+L'état d'aujourd'hui : docs/manual.txt.)
 13 décembre 2026 — version 0.13 (en cours)
 ==============================================================================
 

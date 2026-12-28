@@ -1,5 +1,5 @@
-/* GaiaVoyage (Windows, Linux) — le gaz des nébuleuses (r34 ; même calcul : Sources/Gaz.swift ; né dans Gaia pour Mac OS 9 :
-   Portable/mac9/visuel3d.inc). Donnees/nebules.bin (Outils/monde/gaz.py) : par nébuleuse, quelques centaines de taches placées dans l'espace,
+/* GaiaVoyage (Windows, Linux) — le gaz des nébuleuses (r34 ; même calcul : Sources/Gaz.swift ; né dans Gaia pour Mac OS 9,
+   devenu GaiaBench : visuel3d.inc, dépôt classic-mac-tools). Donnees/nebules.bin (Outils/monde/gaz.py) : par nébuleuse, quelques centaines de taches placées dans l'espace,
    rangées de la plus importante à la moins importante. Chaque tache est un rectangle face à la caméra, couché le long des filaments (r35), avec
    la texture qui convient à sa zone : floue, bouclée, droite ou en fils fins ; du fond vers l'avant, elle ajoute sa lumière et voile ce
    qui est derrière. r36 (Alex) : des taches de poussière, sans lumière, qui assombrissent ce qui est derrière elles (gaz, Voie lactée, étoiles).

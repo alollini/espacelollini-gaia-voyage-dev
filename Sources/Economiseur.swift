@@ -82,7 +82,7 @@ final class GaiaVoyageView: ScreenSaverView {
 
     private func arreter() {
         arretee = true
-        vue?.isPaused = true
+        vue?.arretDemande = true
         vue?.removeFromSuperview()
         vue = nil
     }
@@ -91,8 +91,8 @@ final class GaiaVoyageView: ScreenSaverView {
         if vue != nil { exit(0) }        // libère le GPU immédiatement ; macOS relancera le processus
     }
 
-    override func startAnimation() { super.startAnimation(); choisir(); vue?.isPaused = (vue?.rendu == nil) }
-    override func stopAnimation() { super.stopAnimation(); vue?.isPaused = true }
+    override func startAnimation() { super.startAnimation(); choisir(); vue?.arretDemande = false }
+    override func stopAnimation() { super.stopAnimation(); vue?.arretDemande = true }
     override func animateOneFrame() {}
     override var hasConfigureSheet: Bool { false }
     override var configureSheet: NSWindow? { nil }

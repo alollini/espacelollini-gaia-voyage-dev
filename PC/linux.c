@@ -10,7 +10,9 @@
    Rendu par le processeur en secours : si OpenGL 4.3 manque (r28 : ou 4.2 avec les extensions de calcul : Intel HD 4000)
    ou si les shaders ne passent pas, le programme se relance avec LIBGL_ALWAYS_SOFTWARE=1 (noté au journal, dit à l'écran).
    Journal : journal.txt à côté du programme (et sortie d'erreur) : pilote du noyau, GL_RENDERER, GL_VERSION,
-   mesures, code de sortie. Codes de sortie : voir rendu.h. */
+   mesures, code de sortie. Codes de sortie : voir rendu.h.
+   r39 : le rythme de l'écran est mesuré au départ (cadence exacte, filet de sécurité : gv.h, Cadence) ; rien n'est
+   calculé quand l'écran est éteint (DPMS) ou la fenêtre rangée ; l'application garde l'écran allumé, comme un film. */
 #define _GNU_SOURCE
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -324,6 +326,38 @@ static void APIENTRY entier_43(GLenum quoi, GLint *v) {
     if (quoi == GL_MINOR_VERSION && *v == 2) *v = 3;
 }
 
+/* r39 : le rythme de l'écran, mesuré : seize échanges d'une image noire, synchronisés ; l'intervalle médian est celui de
+   l'écran, quel que soit l'écran où le bureau a mis la fenêtre. Intervalles inégaux, ou de moins de 4 ms : l'échange
+   n'attend pas l'écran (rendu par le processeur, synchronisation coupée) : 0, et la cadence se règle par le sommeil. */
+static int ordre_double(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
+static double mesurer_ecran(Display *dpy, Window win) {
+    static const GLfloat noir[4] = { 0, 0, 0, 1 };
+    double t[16], d[12];
+    XEvent e;
+    for (int i = 0; i < 50 && !XCheckTypedWindowEvent(dpy, win, MapNotify, &e); i++) usleep(10000);   /* fenêtre à l'écran */
+    for (int i = 0; i < 16; i++) { glClearBufferfv(GL_COLOR, 0, noir); glx.swapBuffers(dpy, win); t[i] = pf_secondes(); }
+    for (int i = 0; i < 12; i++) d[i] = t[i + 4] - t[i + 3];             /* les premières : mise en place */
+    qsort(d, 12, sizeof d[0], ordre_double);
+    double m = 0.5 * (d[5] + d[6]);
+    return m < 0.004 || m > 0.05 || d[9] - d[2] > 0.2 * m ? 0 : 1 / m;
+}
+
+/* r39 : écran éteint par l'économie d'énergie (DPMS) ? libXext, ouverte si elle est là ; sinon : jamais */
+static struct { void *lib; int (*presente)(Display *, int *, int *); int (*etat)(Display *, unsigned short *, unsigned char *); } dpms;
+static void charger_dpms(Display *dpy) {
+    int a, b;
+    dpms.lib = dlopen("libXext.so.6", RTLD_NOW);
+    if (!dpms.lib) return;
+    *(void **)&dpms.presente = dlsym(dpms.lib, "DPMSQueryExtension");
+    *(void **)&dpms.etat = dlsym(dpms.lib, "DPMSInfo");
+    if (!dpms.presente || !dpms.etat || !dpms.presente(dpy, &a, &b)) dpms.etat = 0;
+}
+static int ecran_eteint(Display *dpy) {
+    unsigned short niveau = 0;
+    unsigned char actif = 0;
+    return dpms.etat && dpms.etat(dpy, &niveau, &actif) && actif && niveau != 0;
+}
+
 /* relance en rendu par le processeur (une seule fois) */
 static void relancer_logiciel(char **argv, const char *raison) {
     if (getenv("GAIAVOYAGE_LOGICIEL")) return;
@@ -558,6 +592,9 @@ int main(int argc, char **argv) {
         XSetWMProtocols(dpy, win, &fermer, 1);
         Atom etat = XInternAtom(dpy, "_NET_WM_STATE", False), plein = XInternAtom(dpy, "_NET_WM_STATE_FULLSCREEN", False);
         XChangeProperty(dpy, win, etat, XA_ATOM, 32, PropModeReplace, (unsigned char *)&plein, 1);
+        long un = 1;                                 /* r39 : plein écran : le compositeur du bureau peut se retirer */
+        XChangeProperty(dpy, win, XInternAtom(dpy, "_NET_WM_BYPASS_COMPOSITOR", False), XA_CARDINAL, 32, PropModeReplace,
+                        (unsigned char *)&un, 1);
         static char vide[1] = { 0 };                 /* curseur invisible */
         XColor noir;
         memset(&noir, 0, sizeof noir);
@@ -610,6 +647,10 @@ int main(int argc, char **argv) {
     }
     if (glx.swapIntervalEXT) glx.swapIntervalEXT(dpy, win, 1);
     else if (glx.swapIntervalMESA) glx.swapIntervalMESA(1);
+    double hz = getenv("GAIAVOYAGE_LOGICIEL") ? 0 : mesurer_ecran(dpy, win);
+    if (hz > 0) journal("ecran : %.1f images/s (mesure)", hz);
+    else journal("rythme de l'ecran inconnu (l'echange des images n'attend pas l'ecran) : cadence par sommeil");
+    charger_dpms(dpy);
 
     sg_environment env;
     memset(&env, 0, sizeof env);
@@ -627,13 +668,15 @@ int main(int argc, char **argv) {
         return r;
     }
     journal("rendu pret en %.1f s ; fenetre %dx%d", pf_secondes() - tCreer, W, H);
+    rendu_ecran(hz);
 
     /* ---------- boucle */
     pthread_t fil;
     if (cpuF.maxi > 0 && pthread_create(&fil, 0, cpu_fil, 0) == 0) pthread_detach(fil);       /* r29 : fréquence du processeur */
-    double debut = pf_secondes(), prochaine = debut, tErreurs = debut;
+    double debut = pf_secondes(), tErreurs = debut, tEveil = debut;
     long images = 0;
-    int code = SORTIE_OK, erreursGL = 0;
+    int code = SORTIE_OK, erreursGL = 0, pasActuel = 1, rangee = 0, eteint = 0, pause = 0, libreDit = 0;
+    Cadence cad = { .hz = hz, .prochaine = debut };
     while (!arreter) {
         while (XPending(dpy)) {
             XEvent e;
@@ -645,6 +688,8 @@ int main(int argc, char **argv) {
                 W = e.xconfigure.width; H = e.xconfigure.height;
             } else if (e.type == DestroyNotify && e.xdestroywindow.window == parent && cible) {
                 arreter = 1;
+            } else if ((e.type == UnmapNotify && e.xunmap.window == win) || (e.type == MapNotify && e.xmap.window == win)) {
+                rangee = e.type == UnmapNotify;      /* r39 : fenêtre rangée (réduite, autre bureau) : rien à calculer */
             } else if (e.type == ClientMessage && (Atom)e.xclient.data.l[0] == fermer) {
                 arreter = 1;
             } else if (e.type == KeyPress && app) {
@@ -653,6 +698,22 @@ int main(int argc, char **argv) {
             }
         }
         if (arreter) break;
+        if (rangee || eteint) {                        /* r39 : personne ne voit l'image : on attend, sans rien calculer */
+            if (!pause) { pause = 1; journal("%s : pause", rangee ? "fenetre rangee" : "ecran eteint"); }
+            usleep(250000);
+            eteint = ecran_eteint(dpy);
+            XWindowAttributes a;                     /* (l'état vrai : un avis de retour manqué ne fige pas l'image) */
+            if (rangee && XGetWindowAttributes(dpy, win, &a) && a.map_state == IsViewable) rangee = 0;
+            if (duree > 0 && pf_secondes() - debut >= duree) break;
+            continue;
+        }
+        if (pause) { pause = 0; journal("reprise"); }
+        int pas = cadence_pas(&cad, rendu_intervalle());
+        if (pas != pasActuel) {                         /* r39 : 30 images/s sur un écran à 60 : un échange sur deux, exactement */
+            pasActuel = pas;
+            if (glx.swapIntervalEXT) glx.swapIntervalEXT(dpy, win, pas);
+            else if (glx.swapIntervalMESA) glx.swapIntervalMESA((unsigned)pas);
+        }
         sg_swapchain sw;
         memset(&sw, 0, sizeof sw);
         sw.width = W; sw.height = H; sw.sample_count = 1;
@@ -660,11 +721,14 @@ int main(int argc, char **argv) {
         sw.gl.framebuffer = 0;
         r = rendu_image(W, H, &sw);
         if (r != SORTIE_OK) { code = r; break; }
+        double tEchange = pf_secondes();
         glx.swapBuffers(dpy, win);
         images++;
         double t = pf_secondes();
+        if (app && t - tEveil >= 30) { tEveil = t; XResetScreenSaver(dpy); }   /* r39 : l'application garde l'écran allumé */
         if (t - tErreurs >= 1) {                     /* erreurs d'OpenGL : notées ; mémoire ou contexte perdus : arrêt */
             tErreurs = t;
+            eteint = ecran_eteint(dpy);              /* r39 : une fois par seconde */
             GLenum e;
             while ((e = glGetError()) != GL_NO_ERROR) {
                 if (erreursGL++ < 20) journal("erreur OpenGL 0x%04x", e);
@@ -673,12 +737,11 @@ int main(int argc, char **argv) {
         }
         cpu_suivre(app);
         if (duree > 0 && t - debut >= duree) break;
-        double iv = rendu_intervalle();               /* plafond d'images par seconde (réglage, 30 par défaut) */
-        if (iv > 0) {
-            prochaine += iv;
-            if (prochaine < t - iv) prochaine = t;
-            double attente = prochaine - t - 0.002;
-            if (attente > 0) { struct timespec s = { (time_t)attente, (long)((attente - (time_t)attente) * 1e9) }; nanosleep(&s, 0); }
+        double attente = cadence_attente(&cad, rendu_intervalle(), t, t - tEchange);   /* plafond d'images par seconde (du jeu, ou le réglage) */
+        if (attente > 0) { struct timespec s = { (time_t)attente, (long)((attente - (time_t)attente) * 1e9) }; nanosleep(&s, 0); }
+        if (cad.libre && !libreDit) {
+            libreDit = 1;
+            journal("l'echange des images %s : cadence par sommeil", cad.libre == 1 ? "n'attend pas l'ecran" : "attend plus que prevu");
         }
     }
     double tt = pf_secondes() - debut;

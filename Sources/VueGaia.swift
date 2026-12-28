@@ -9,6 +9,12 @@ final class VueGaia: MTKView {
     private var bandeau: Bandeau?              // ligne du bas : logo de l'ESA, GAIA DR4, by EspaceLollini.com, i/s
     private var minuterie: Timer?
     private var aideVisible = false            // 0.9 : touches H ou ? (app de test) : aide et mesures, à droite
+    // r39 : rien n'est calculé quand personne ne peut voir l'image : arrêt demandé par l'économiseur, écrans en veille,
+    // fenêtre de l'app entièrement cachée. Tant qu'elle se voit, l'app d'essai garde l'écran allumé, comme un film
+    // (l'économiseur, lui, laisse macOS éteindre l'écran).
+    var arretDemande = false { didSet { if !arretDemande { ecransEnVeille = false }; majPause() } }
+    private var ecransEnVeille = false, fenetreCachee = false
+    private var activite: NSObjectProtocol?
 
     // Aide (0.10 : toutes les touches, dans la langue choisie), de haut en bas ; affichée à droite, au-dessus des
     // mesures (images/s, GPU, lignes, niveau). Les libellés sont les clés françaises de langues.txt.
@@ -63,14 +69,20 @@ final class VueGaia: MTKView {
                     if let rd = self.rendu, rd.estApp, NSApp.isActive, self.window?.isKeyWindow == true {
                         NSCursor.setHiddenUntilMouseMoves(true)
                     }
+                    self.rendu?.ecranHz = self.rythmeEcran()
+                    self.majVisibilite()
                     self.majBandeau()
                 }
             }
             appliquerReglages()
+            let centre = NSWorkspace.shared.notificationCenter
+            centre.addObserver(self, selector: #selector(ecransEndormis(_:)), name: NSWorkspace.screensDidSleepNotification, object: nil)
+            centre.addObserver(self, selector: #selector(ecransReveilles(_:)), name: NSWorkspace.screensDidWakeNotification, object: nil)
+            majPause()
         } catch {
             erreur = "\(error)"
             NSLog("GaiaVoyage : %@", erreur ?? "")
-            isPaused = true
+            majPause()
         }
     }
 
@@ -78,9 +90,49 @@ final class VueGaia: MTKView {
 
     deinit { minuterie?.invalidate() }
 
+    private func majPause() {
+        let p = rendu == nil || arretDemande || ecransEnVeille || fenetreCachee
+        if isPaused != p { isPaused = p }
+        let eveil = !p && (rendu?.estApp ?? false)
+        if eveil && activite == nil {
+            activite = ProcessInfo.processInfo.beginActivity(options: [.idleDisplaySleepDisabled, .userInitiated], reason: "GaiaVoyage")
+        } else if !eveil, let a = activite {
+            ProcessInfo.processInfo.endActivity(a)
+            activite = nil
+        }
+    }
+    @objc private func ecransEndormis(_ n: Notification) { ecransEnVeille = true; majPause() }
+    @objc private func ecransReveilles(_ n: Notification) { ecransEnVeille = false; majPause() }
+    @objc private func visibiliteChangee(_ n: Notification) { majVisibilite() }
+    // relu chaque seconde aussi : un avis manqué (réveil des écrans, fenêtre revenue) ne fige pas l'image
+    private func majVisibilite() {
+        fenetreCachee = (rendu?.estApp ?? false) && !(window?.occlusionState.contains(.visible) ?? true)
+        if ecransEnVeille && CGDisplayIsAsleep(CGMainDisplayID()) == 0 { ecransEnVeille = false }
+        majPause()
+    }
+
+    // r39 : images par seconde que l'écran peut montrer (0 : inconnu)
+    private func rythmeEcran() -> Double {
+        guard let e = window?.screen ?? NSScreen.main else { return 0 }
+        if #available(macOS 12.0, *) { return Double(e.maximumFramesPerSecond) }
+        guard let n = e.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
+              let m = CGDisplayCopyDisplayMode(CGDirectDisplayID(n.uint32Value)) else { return 0 }
+        return m.refreshRate
+    }
+
     // Les valeurs écrites sont des valeurs sRGB : macOS les convertit vers le profil de l'écran.
     private func marquerSRGB() { (layer as? CAMetalLayer)?.colorspace = CGColorSpace(name: CGColorSpace.sRGB) }
-    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); marquerSRGB(); adapterDefinition() }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow(); marquerSRGB(); adapterDefinition()
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+        if let w = window {
+            NotificationCenter.default.addObserver(self, selector: #selector(visibiliteChangee(_:)),
+                                                   name: NSWindow.didChangeOcclusionStateNotification, object: w)
+        }
+        fenetreCachee = false
+        rendu?.ecranHz = rythmeEcran()
+        majPause()
+    }
 
     // Rythme d'images plafonné (images_par_seconde) et définition limitée (0.8 : selon le niveau de qualité,
     // 1 080 lignes au plus par défaut, comme en 0.6) : macOS agrandit l'image en douceur jusqu'à l'écran. En 0.7,

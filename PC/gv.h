@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "r38"                 /* r23 : même numéro partout (« GaiaVoyage rNN », « Gaia rNN » sous Mac OS 9) */
+#define GV_VERSION_PC "r39"                 /* r23 : même numéro partout (« GaiaVoyage rNN ») */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -268,6 +268,20 @@ typedef struct {
 extern const Niveau NIVEAUX[10];
 double puissance_estimee(const char *nomGPU);     /* 1 = Apple M4 à 10 cœurs graphiques */
 int niveau_depart(double puissance);
+
+/* ---------------------------------------------------------------- cadence (r39 ; commun.c) */
+/* L'écran montre hz images par seconde (0 : inconnu) ; le plafond en veut une toutes les iv secondes (0 : pas de
+   plafond). Quand l'un tombe juste sur l'autre (30 sur 60, 60 sur 120), l'échange des images attend « pas »
+   rafraîchissements de l'écran : le rythme est exact, sans à-coup. Sinon l'enveloppe dort entre deux images, comme avant
+   la r39. Deux garde-fous, relus chaque seconde, ramènent au sommeil pour le reste de la séance (libre) : 1. l'échange
+   n'attend pas l'écran (rendu par le processeur, synchronisation coupée dans le pilote) : trop d'images ; 2. il attend
+   plus que prévu (l'écran va moins vite qu'annoncé : rythme variable d'un portable) : trop peu d'images alors que plus de
+   la moitié du temps passe dans l'échange. Une carte débordée peut donner le même signe : tant pis, au premier doute on
+   revient à la façon d'avant la r39, qui a fait ses preuves ; le filet de sécurité (rendu.c) fait le reste. */
+typedef struct { double hz, prochaine, depuis, echange; long images; int pas, exact, libre; } Cadence;
+int cadence_pas(Cadence *c, double iv);                    /* avant l'échange : rafraîchissements à attendre (1 à 4) */
+/* après l'échange, fini à l'instant t et qui a duré dansEchange secondes : secondes à dormir */
+double cadence_attente(Cadence *c, double iv, double t, double dansEchange);
 
 /* ---------------------------------------------------------------- plateforme (linux.c, windows.c) */
 const char *pf_dossier(void);                     /* dossier du programme (réglages, données) */

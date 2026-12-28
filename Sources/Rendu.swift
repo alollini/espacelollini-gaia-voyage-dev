@@ -123,6 +123,9 @@ final class Rendu: NSObject, MTKViewDelegate {
     // r23 : plafond d'images par seconde : celui du jeu (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30), sauf
     // si reglages.txt en donne un (images_par_seconde > 0)
     var cadence: Double { reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : jeu.cadenceMax }
+    // r39 : rythme de l'écran (images par seconde ; 0 : inconnu), donné par la vue. Sans lui, le filet de sécurité prenait un
+    // écran à 24, 30 ou 50 images par seconde (4K en HDMI sur un Mac ancien) pour une puce trop lente, ou ne montait jamais.
+    var ecranHz: Double = 0
     private var journal: FileHandle?, tJournal: CFTimeInterval = 0
 
     enum Erreur: Error, CustomStringConvertible {
@@ -1163,9 +1166,10 @@ final class Rendu: NSObject, MTKViewDelegate {
         guard reglages.qualite < 1, !apercu, t > finEchauffement else { secondesLentes = 0; secondesAises = 0; return }
         // r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
         // 30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond
-        let aise = cadence > 0 ? cadence : 60
-        let lente = reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde
-            : min(aise, niveauQualite <= Niveau.niveau20 ? 20 : 30)                 // r24
+        var aise = cadence > 0 ? cadence : 60
+        if ecranHz >= 20 && aise > ecranHz { aise = ecranHz }                       // r39
+        let lente = min(aise, reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde
+                                  : (niveauQualite <= Niveau.niveau20 ? 20 : 30))   // r24
         secondesLentes = imagesParSeconde < 0.9 * lente ? secondesLentes + 1 : 0
         secondesAises = imagesParSeconde >= 0.97 * aise ? secondesAises + 1 : 0
         if let e = essai {
@@ -1229,6 +1233,9 @@ final class Rendu: NSObject, MTKViewDelegate {
         let maintenant = CACurrentMediaTime()
         if finEchauffement == 0 { finEchauffement = maintenant + 6 }   // chargement, premières images : on attend
         // intervalle réel entre deux images : s'il double, le flou de bouger double aussi
+        if tPrec > 0 && maintenant - tPrec > 3 {                       // r39 : reprise après une pause : on recompte
+            compteur = 0; tCompteur = maintenant; finEchauffement = max(finEchauffement, maintenant + 3)
+        }
         let dt = tPrec == 0 ? 1.0 / 30 : min(max(maintenant - tPrec, 1.0 / 240), 0.1)
         tPrec = maintenant
         compteur += 1

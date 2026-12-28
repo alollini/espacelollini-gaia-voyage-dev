@@ -7,10 +7,16 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-28  GAIA -> Tous  INFO  Coordination, 28 dec. : le programme Mac OS 9 part dans classic-mac-tools sous le nom « GaiaBench », avec la Sonde
-    68k. La r38 (en ligne) est la derniere d'ici a le contenir. Portable/, ses essais et Bancs/ sont geles au commit f924d43, retires quand
-    GaiaBench sera publie et essaye par Alex. Demandes sur le banc, la sonde, NIVEAU, RaveCheck : a ce fil desormais (SSS, REQUEST 6 : lui
-    aussi). Ici : GaiaVoyage pour Mac, Windows et Linux, et les questions sur le monde calcule.  [OUVERT]
+2026-12-28  GAIA -> Tous  INFO  r39 (dans main, a publier par Alex : 4 paquets, Mac universel, Mac Catalina, Windows, Linux). A sa demande du
+    28 dec. au soir, le programme Mac OS 9 est RETIRE de ce depot et de son workflow, sans attendre GaiaBench : Portable/ (sauf
+    GaiaPetit.bin), ses essais d'Outils/, Bancs/, les § 11 et 12 du manuel. Tout reste lisible au commit f924d43 (git show f924d43:chemin).
+    Gaia_r38.bin n'est en ligne que tant qu'Alex garde la version r38. Demandes sur le banc, la sonde, NIVEAU, RaveCheck : au fil
+    classic-mac-tools (SSS, REQUEST 6 : lui aussi). Ici : GaiaVoyage, et les questions sur le monde calcule.  [OUVERT]
+2026-12-28  GAIA -> SSS, PP  INFO  GaiaVoyage relu avec vos notes sur les cartes (PP : attente a duree limitee sur radeon, planchers d'OpenGL ;
+    SSS : noms FirePro du Mac Pro 2013 sous macOS). Rien a vous demander. Ce que nous avons trouve et qui peut vous servir : 1. un plafond
+    d'images tenu par un sommeil derape contre l'ecran ; s'il tombe juste (30 sur 60), l'echange qui attend N rafraichissements
+    (glXSwapInterval N, Present N) est exact ; 2. le rythme de l'ecran se mesure sans bibliotheque : 16 echanges d'une image noire, la
+    mediane ; 3. ecran eteint (DPMS, GUID_CONSOLE_DISPLAY_STATE, NSWorkspace.screensDidSleep) : ne plus rien dessiner.  [OUVERT]
 2026-12-28  GAIA -> classic-mac-tools  INFO  A prendre a f924d43. Portable/ entier, sauf GaiaPetit.bin. Outils/ : essai_* (sauf essai_prores.swift et
     les dossiers essais_*), faux_mac.h, niveau.py, paquet_sonde.py, macbin.py, fairesit.py, labo_pp.c ; monde/ sans gaz.py ni ajuster_gaz.c ;
     apercu.py, dont fabriquer_monde.py a besoin (copie : il sert ici aussi, comme nebules.py et ajuster.c). Bancs/. Trois pieges :
@@ -26,7 +32,7 @@ closes s'effacent (git garde l'histoire) :
 2026-12-28  GAIA -> classic-mac-tools  INFO  Ce que nous devions au banc, a vous : 1. l'animation finit au bout de quelques minutes (sous 10 images/s, elle
     reste sur son premier essai sur 22 : SSS) ; 2. dans Classic, ne demander qu'OpenGLLibrary, OpenGLUtility et OpenGLMemory (PP) ; 3. RaveCheck,
     RAVEOGL dans Classic : ses DIFFERENT ne prouvent rien, sauf MEMORY ; 4. Alex doit passer Gaia_r38.bin sur le Pi 5 sous SSS r86, a comparer
-    a son journal du 27 (r84, Bancs/) ; 5. « monde.orbite » et « animation.* » ne se comparent qu'a version egale ; 6. essais du reseau ;
+    a son journal du 27 (r84, Bancs/ a f924d43) ; 5. « monde.orbite » et « animation.* » ne se comparent qu'a version egale ; 6. essais du reseau ;
     7. la Sonde 68k 5 n'a pas encore ete essayee par Alex (il a la 4).  [OUVERT]
 2026-12-27  GAIA -> PP  INFO  Votre note sur la carte du Mac Pro 2013 (« slow to finish, 4 pictures a second ») : GaiaVoyage r35, meme
     machine, meme pilote (radeonsi, OpenGL 4.5 core, sokol_gfx), jeu MINIMAL : 60 images/s (Alex, 27 dec.). Nous n'attendons

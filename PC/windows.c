@@ -7,7 +7,10 @@
      --processeur                     rendu par le processeur (WARP de Direct3D), sans carte graphique
    Rendu par le processeur en secours : si la carte graphique refuse (Direct3D 11 absent, shaders refusés), le
    programme recommence avec WARP (noté au journal). Journal : journal.txt à côté du programme.
-   Codes de sortie : voir rendu.h. */
+   Codes de sortie : voir rendu.h.
+   r39 : cadence exacte quand le plafond tombe juste sur le rythme de l'écran (Present attend 1 à 4 rafraîchissements :
+   gv.h, Cadence) ; rien n'est calculé quand Windows a éteint l'écran ou que la fenêtre est cachée (session verrouillée) ;
+   l'app d'essai garde l'écran allumé, comme un film (l'économiseur, lui, laisse Windows éteindre l'écran). */
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -118,6 +121,10 @@ static int touche_vk(WPARAM vk) {
 
 static void quitter_economiseur(void) { if (mode == M_ECONOMISEUR) arreter = 1; }
 
+/* r39 : Windows prévient quand il éteint ou rallume l'écran (GUID_CONSOLE_DISPLAY_STATE : 0 éteint, 1 allumé, 2 atténué) */
+static const GUID ETAT_ECRAN = { 0x6fe69556, 0x704a, 0x47a0, { 0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47 } };
+static int ecranEteint;
+
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
     case WM_CLOSE: arreter = 1; return 0;
@@ -153,6 +160,16 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         ValidateRect(h, 0);
         return 0;
+    case WM_POWERBROADCAST:
+        if (w == PBT_POWERSETTINGCHANGE && l) {
+            const POWERBROADCAST_SETTING *s = (const POWERBROADCAST_SETTING *)l;
+            if (!memcmp(&s->PowerSetting, &ETAT_ECRAN, sizeof(GUID)) && s->DataLength >= sizeof(DWORD)) {
+                DWORD etat;
+                memcpy(&etat, s->Data, sizeof etat);
+                ecranEteint = etat == 0;
+            }
+        }
+        return TRUE;
     case WM_SYSCOMMAND:
         if (mode == M_ECONOMISEUR && ((w & 0xFFF0) == SC_SCREENSAVE || (w & 0xFFF0) == SC_CLOSE)) return 0;
         break;
@@ -467,6 +484,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
     SetFocus(fenetre);
     ShowCursor(FALSE);
     timeBeginPeriod(1);
+    RegisterPowerSettingNotification(fenetre, &ETAT_ECRAN, DEVICE_NOTIFY_WINDOW_HANDLE);
+    if (mode == M_APP) SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
 
     rendu_hlsl = compiler_hlsl;
     int warp = processeur, code = SORTIE_GRAPHIQUE;
@@ -497,8 +516,17 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
     }
 
     /* ---------- boucle */
-    double debut = pf_secondes(), prochaine = debut;
+    DEVMODEW dm;                                       /* r39 : le rythme de l'écran principal (0 ou 1 : celui du matériel, inconnu) */
+    memset(&dm, 0, sizeof dm);
+    dm.dmSize = sizeof dm;
+    double hz = EnumDisplaySettingsW(0, ENUM_CURRENT_SETTINGS, &dm) && dm.dmDisplayFrequency > 1 ? (double)dm.dmDisplayFrequency : 0;
+    if (hz > 0) journal("ecran : %.0f images/s", hz);
+    else journal("rythme de l'ecran inconnu : cadence par sommeil");
+    rendu_ecran(hz);
+    double debut = pf_secondes();
     long images = 0;
+    int cachee = 0, pause = 0, libreDit = 0;
+    Cadence cad = { .hz = hz, .prochaine = debut };
     while (!arreter) {
         MSG msg;
         while (PeekMessageW(&msg, 0, 0, 0, PM_REMOVE)) {
@@ -507,6 +535,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
             DispatchMessageW(&msg);
         }
         if (arreter) break;
+        if (ecranEteint || cachee) {                   /* r39 : personne ne voit l'image : on attend, sans rien calculer */
+            if (!pause) { pause = 1; journal("%s : pause", ecranEteint ? "ecran eteint" : "fenetre cachee"); }
+            MsgWaitForMultipleObjects(0, 0, FALSE, 250, QS_ALLINPUT);
+            if (cachee && chaine->lpVtbl->Present(chaine, 0, DXGI_PRESENT_TEST) != DXGI_STATUS_OCCLUDED) cachee = 0;
+            if (duree > 0 && pf_secondes() - debut >= duree) break;
+            continue;
+        }
+        if (pause) { pause = 0; journal("reprise"); }
         if (redimensionner) {
             redimensionner = 0;
             if (rtv) { rtv->lpVtbl->Release(rtv); rtv = 0; }
@@ -520,7 +556,10 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
         sw.d3d11.render_view = rtv;
         int rr = rendu_image(largeur, hauteur, &sw);
         if (rr != SORTIE_OK) { codeSortie = rr; break; }
-        HRESULT p = chaine->lpVtbl->Present(chaine, 1, 0);
+        /* r39 : 30 images/s sur un écran à 60 : Present attend deux rafraîchissements, le rythme est exact */
+        double tEchange = pf_secondes();
+        HRESULT p = chaine->lpVtbl->Present(chaine, (UINT)cadence_pas(&cad, rendu_intervalle()), 0);
+        if (p == DXGI_STATUS_OCCLUDED) cachee = 1;
         if (p == DXGI_ERROR_DEVICE_REMOVED || p == DXGI_ERROR_DEVICE_RESET) {
             journal("carte graphique perdue (0x%08lx, raison 0x%08lx)", (unsigned long)p,
                     (unsigned long)appareil->lpVtbl->GetDeviceRemovedReason(appareil));
@@ -530,14 +569,14 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
         images++;
         double t = pf_secondes();
         if (duree > 0 && t - debut >= duree) break;
-        double iv = rendu_intervalle();
-        if (iv > 0) {
-            prochaine += iv;
-            if (prochaine < t - iv) prochaine = t;
-            double attente = prochaine - t - 0.002;
-            if (attente > 0.001) Sleep((DWORD)(attente * 1000));
+        double attente = cadence_attente(&cad, rendu_intervalle(), t, t - tEchange);
+        if (attente > 0.001) Sleep((DWORD)(attente * 1000));
+        if (cad.libre && !libreDit) {
+            libreDit = 1;
+            journal("Present %s : cadence par sommeil", cad.libre == 1 ? "n'attend pas l'ecran" : "attend plus que prevu");
         }
     }
+    if (mode == M_APP) SetThreadExecutionState(ES_CONTINUOUS);
     double tt = pf_secondes() - debut;
     journal("fin : %ld images en %.0f s (%.1f i/s), code %d", images, tt, tt > 0 ? images / tt : 0.0, codeSortie);
     rendu_detruire();

@@ -30,6 +30,9 @@ extern const char *rendu_glsl;    /* Linux : tête des shaders (version GLSL et 
 extern void *(*rendu_hlsl)(const char *source, const char *cible, size_t *n);
 /* Intervalle voulu entre deux images (secondes ; 0 = sans plafond) */
 double rendu_intervalle(void);
+/* r39 : le rythme de l'écran (images par seconde ; 0 : inconnu), à donner après rendu_creer. Sans lui, le filet de
+   sécurité prenait un écran à 24, 30 ou 50 images par seconde pour une carte trop lente (ou ne montait jamais). */
+void rendu_ecran(double hz);
 void rendu_detruire(void);
 
 #endif

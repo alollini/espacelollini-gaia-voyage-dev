@@ -125,6 +125,7 @@ static struct {
     float coupure;
     int capaciteTaches, dernierTrou;
     int secondesLentes, secondesAises, essai, essaiPrecedent; double essaiDepuis, attenteEssai;
+    double hz;                    /* r39 : rythme de l'écran (0 : inconnu) */
     int lignesCalculees, nLues;
     long datesFichiers[3];
     /* choix des feuilles */
@@ -771,6 +772,7 @@ void rendu_detruire(void) {
 }
 
 double rendu_intervalle(void) { return cadence() > 0 ? 1.0 / cadence() : 0; }
+void rendu_ecran(double hz) { S.hz = hz >= 20 && hz <= 500 ? hz : 0; }
 
 /* ================================================================ touches (app d'essai ; voir VueGaia.keyDown) */
 static void luminosite(int delta) {
@@ -1394,8 +1396,9 @@ static void surveiller(double t) {
     if (S.r.qualite >= 1 || t <= S.finEchauffement) { S.secondesLentes = 0; S.secondesAises = 0; return; }
     /* r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
        30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond */
-    double aise = cadence() > 0 ? cadence() : 60, lente = S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde
-                                                                  : fmin(aise, S.niveauQualite <= NIVEAU_20 ? 20 : 30);   /* r24 */
+    double aise = cadence() > 0 ? cadence() : 60;
+    if (S.hz > 0 && aise > S.hz) aise = S.hz;        /* r39 : l'écran ne montre pas plus d'images que son rythme (4K en HDMI : 30) */
+    double lente = fmin(aise, S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : (S.niveauQualite <= NIVEAU_20 ? 20 : 30));   /* r24 */
     S.secondesLentes = S.ips < 0.9 * lente ? S.secondesLentes + 1 : 0;
     S.secondesAises = S.ips >= 0.97 * aise ? S.secondesAises + 1 : 0;
     if (S.essai) {
@@ -1524,6 +1527,9 @@ static void appliquer(int slot, const void *p, size_t n) { sg_range r = { p, n }
 int rendu_image(int We, int He, const sg_swapchain *sw) {
     double maintenant = pf_secondes();
     if (S.finEchauffement == 0) S.finEchauffement = maintenant + 6;
+    if (S.tPrec > 0 && maintenant - S.tPrec > 3) {     /* r39 : reprise après une pause (écran éteint) : on recompte */
+        S.compteur = 0; S.tCompteur = maintenant; S.finEchauffement = fmax(S.finEchauffement, maintenant + 3);
+    }
     double dt = S.tPrec == 0 ? 1.0 / 30 : borne(maintenant - S.tPrec, 1.0 / 240, 0.1);
     S.tPrec = maintenant;
     S.compteur++;

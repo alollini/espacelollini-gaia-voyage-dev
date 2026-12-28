@@ -1,8 +1,10 @@
 GaiaVoyage — économiseur d'écran aux données Gaia (ESA), par Espace Lollini
 ==============================================================================
-Dépôt de travail (public) : application r23 (Mac, Windows, Linux) et « Gaia r23 »
-pour Mac OS 9 (l'ancienne sonde). Pour reprendre le travail : CLAUDE.md, puis
-docs/manual.txt. Pour construire et essayer : LISEZMOI.txt. Plan, choix et
+Dépôt de travail (public) : l'application et l'économiseur d'écran, pour Mac,
+Windows et Linux. Le programme d'essai pour Mac OS 9 fait ici jusqu'à la r38
+est devenu « GaiaBench », dans le dépôt alollini/classic-mac-tools (ses sources
+d'ici : commit f924d43, étiquette r38). Pour reprendre le travail : CLAUDE.md,
+puis docs/manual.txt. Pour construire et essayer : LISEZMOI.txt. Plan, choix et
 raisons : PLAN.txt. Versions prêtes à télécharger : page Releases, faites par le
 workflow « build » (Actions > build > Run workflow > Publish Release). Boîte
 aux lettres entre fils : FILS.txt.
@@ -22,7 +24,6 @@ Tournage de rushes vidéo (Mac, 0.20) : Sources/Tournage.swift, déclenché par
 videos.txt (modèle : videos_modele.txt). Essai sur les Mac de GitHub :
 workflow « essai-mac » (shaders, construction, formats ProRes, petit tournage).
 
-Portable/ : noyau de rendu en C (sans Metal), banc d'essai pour Windows et
-Linux, sonde et banc pour Mac OS 9 (Retro68). Voir Portable/LISEZMOI.txt.
+Portable/GaiaPetit.bin : le catalogue réduit dont est fait le jeu TEST.
 Outils/essais_shaders/ : le vrai code des shaders exécuté sur processeur,
 pour vérifier les images sans Mac.
