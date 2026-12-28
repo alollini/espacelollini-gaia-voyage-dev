@@ -448,6 +448,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prec, PWSTR ligne, int montrer) {
     wc.lpfnWndProc = proc;
     wc.hInstance = inst;
     wc.hCursor = LoadCursor(0, IDC_ARROW);
+    wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));       /* r40 : l'icône (PC/windows/GaiaVoyage.rc) */
     wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     wc.lpszClassName = L"GaiaVoyage";
     RegisterClassW(&wc);

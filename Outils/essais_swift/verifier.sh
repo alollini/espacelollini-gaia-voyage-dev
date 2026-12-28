@@ -13,3 +13,5 @@ s = open('v/Materiel.swift').read(); i = s.index('    private static func coeurs
 open('v/Materiel.swift', 'w').write(s[:i] + '    private static func coeursRegistre() -> Int { 0' + s[j:])
 P
 "$S" -typecheck -I. "$ICI/ombres.swift" v/*.swift 2>&1 | grep "error:" | sort -u || true
+# r40 : en plus, les contrôles que -typecheck ne fait pas (un objet lu dans son init avant d'être prêt : le Mac de GitHub le refuse)
+"$S" -emit-sil -wmo -module-name GaiaVoyage -I. "$ICI/ombres.swift" v/*.swift -o /dev/null 2>&1 | grep "error:" | sort -u || true

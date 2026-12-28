@@ -17,7 +17,7 @@ final class Jeu {
     private let carte: Data            // le fichier entier, lu à la demande par le système (mémoire paginée)
     private let entrees: [String: (format: String, pos: Int, taille: Int, crc: UInt32)]
     // règles (voir Outils/fabriquer_datasets.py) ; par défaut : celles de MEDIUM
-    private(set) var cadenceMax = 30.0                              // images par seconde au plus (0 = pas de plafond)
+    private(set) var cadenceMax = 30.0                              // images par seconde au plus ; r40 : lu, plus suivi (Niveau.cadenceClasse)
     private(set) var haloBV = 0.85, haloAbsolue = -99.0, haloMag = 3.0
     private(set) var complement = 1.0
     private(set) var compMag = 99.0, compSoleil = 0.0, compAbsolue = -99.0, compBulle = 0.0

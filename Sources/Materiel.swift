@@ -29,8 +29,8 @@ struct Niveau {
 
     // r24 (ordre fixé par Alex le 19 déc.) : d'abord la définition de l'écran ; si 30 images/s ne tiennent pas, moins
     // d'étoiles (niveaux 9 à 4) ; à 0,1 million d'étoiles, 20 images/s sont admises (niveau 3) ; ensuite seulement
-    // moins de lignes (niveaux 2 à 0). Même table que PC/commun.c.
-    static let niveau20 = 3
+    // moins de lignes (niveaux 2 à 0). Même table que PC/commun.c. r40 : les images par seconde voulues ne dépendent plus du jeu
+    // de données mais du niveau (cadenceClasse) ; le nombre d'étoiles se règle seul dans le niveau (Regulateur, plus bas).
     // r26 (Mac mini 2012, HD 4000, journal du 20 déc. : 13 à 19 images/s en 540 lignes, 68 000 taches pour 0,1 M
     // d'étoiles lues ; demandes d'Alex) : sur les machines faibles, les nuages des nébuleuses d'abord (niveau 0 :
     // 180 lignes, 24 pas : 200 fois moins de calcul qu'au niveau 9) ; ce sont les taches qui coûtent : leur nombre
@@ -119,5 +119,92 @@ struct Materiel {
         guard let v = IORegistryEntryCreateCFProperty(s, "gpu-core-count" as CFString, kCFAllocatorDefault, 0)?
                 .takeRetainedValue() else { return 0 }
         return (v as? NSNumber)?.intValue ?? 0
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// r40 (Alex, 28 déc. 2026) : images par seconde selon la classe de performance et l'écran, et régulateur du nombre d'étoiles.
+// MÊME CALCUL que PC/commun.c (cadence_classe, cadence_ecran, regul_seconde) : à changer ensemble ; les raisons sont là-bas.
+// Niveaux de -1 à 9 ; à l'écran, de 0 à 10 : 7 à 10 : 50 ou 60 images par seconde ; 3 à 6 : 24 à 30 ; 1 et 2 : 20 ; 0 : 15.
+extension Niveau {
+    static func de(_ n: Int) -> Niveau { table[min(max(n, 0), table.count - 1)] }
+    static func cadenceClasse(_ niveau: Int) -> Double { niveau >= 6 ? 60 : (niveau >= 2 ? 30 : (niveau >= 0 ? 20 : 15)) }
+    // le diviseur du rythme de l'écran qui convient à la classe (hz = 0 : inconnu)
+    static func cadenceEcran(_ nominale: Double, _ hz: Double) -> Double {
+        guard hz > 0, nominale > 0 else { return nominale }
+        let mini = nominale >= 25 ? 0.8 * nominale : 0.97 * nominale
+        var r1 = 0.0, r2 = 0.0, r3 = 0.0
+        for n in 1...40 {
+            let c = hz / Double(n)
+            if c > 1.25 * nominale { continue }
+            if c > 1.03 * nominale { if r2 == 0 || c < r2 { r2 = c } }
+            else if c >= mini { if c > r1 { r1 = c } }
+            else if c >= 0.72 * nominale && c > r3 { r3 = c }
+        }
+        return r1 > 0 ? r1 : (r2 > 0 ? r2 : (r3 > 0 ? r3 : (hz < nominale ? hz : nominale)))
+    }
+    static func plancher(_ n: Int) -> Double { n > 0 ? max(0.5 * de(n - 1).etoiles, table[0].etoiles) : table[0].etoiles }
+}
+
+struct Regulateur {
+    private(set) var niveau = 0                    // -1 à 9 : images par seconde voulues, et finesse (Niveau.de)
+    private(set) var plafond = 0.0                 // étoiles lues par image, au plus
+    var finEchauffement = 0.0                      // pas de jugement avant cet instant
+    private(set) var essai = false                 // essai de 25 % d'étoiles en plus, en cours
+    private var attentePlafond = 40.0, attenteNiveau = 60.0
+    private var essaiDepuis = 0.0, essaiAvant = 0.0, monteeDepuis = -1e9, avantMontee = 0.0
+    private var basses = 0, lentes = 0, aisees = 0
+
+    // plafond 0 (rien d'appris) : le plancher du niveau
+    init(niveau n: Int, plafond p: Double) { aller(n, p > 0 ? p : 0, 0); finEchauffement = 0 }
+
+    private mutating func aller(_ n: Int, _ p: Double, _ t: Double) {
+        niveau = min(max(n, -1), 9)
+        plafond = min(max(p, Niveau.plancher(niveau)), Niveau.de(niveau).etoiles)
+        basses = 0; lentes = 0; aisees = 0; essai = false; finEchauffement = t + 3
+    }
+
+    // Une fois par seconde. Rend vrai si le niveau et le plafond sont à mémoriser.
+    mutating func seconde(_ t: Double, ips: Double, cible: Double, lues: Double) -> Bool {
+        guard t > finEchauffement, cible > 0 else { basses = 0; lentes = 0; aisees = 0; return false }
+        let classe = Niveau.cadenceClasse(niveau), minimum = classe == 30 ? min(0.9 * cible, 24.3) : 0.9 * cible
+        basses = ips < 0.93 * cible ? basses + 1 : 0
+        lentes = ips < minimum ? lentes + 1 : 0
+        aisees = ips >= 0.97 * cible ? aisees + 1 : 0
+        let presse = ips < 0.75 * cible
+        let maxi = Niveau.de(niveau).etoiles, plancher = Niveau.plancher(niveau)
+        if essai {
+            if basses >= 2 || presse {
+                essai = false; plafond = essaiAvant; attentePlafond = min(2 * attentePlafond, 600)
+                basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 2
+            } else if t - essaiDepuis > 8 { essai = false; attentePlafond = 40; return true }
+            return false
+        }
+        if basses >= 2 || presse {
+            if plafond > 1.001 * plancher {
+                let vues = min(plafond, lues > 0 ? lues : plafond)
+                plafond = max(plancher, vues * min(max(ips / cible, 0.62), 0.85) * 0.97)
+                basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 2
+                return true
+            }
+            if lentes < 2 || niveau < 0 { return false }
+            let autre = Niveau.cadenceClasse(niveau - 1), recente = t - monteeDepuis < 900
+            attenteNiveau = recente ? min(2 * attenteNiveau, 1200) : 60
+            aller(niveau - 1, recente && autre != classe ? avantMontee : plafond * classe / autre * 0.9, t)
+            return true
+        }
+        let limite = lues >= 0.85 * plafond
+        if plafond < maxi && limite {
+            if Double(aisees) >= attentePlafond {
+                essai = true; essaiDepuis = t; essaiAvant = plafond
+                plafond = min(maxi, 1.25 * plafond)
+                basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 1
+            }
+        } else if niveau < 9 && Double(aisees) >= attenteNiveau {
+            let autre = Niveau.cadenceClasse(niveau + 1)
+            monteeDepuis = t; avantMontee = plafond
+            aller(niveau + 1, min(plafond, lues > 0 ? lues : plafond) * (autre != classe ? 0.6 : 1), t)
+        }
+        return false
     }
 }

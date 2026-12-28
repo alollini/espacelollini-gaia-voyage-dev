@@ -1,15 +1,15 @@
-GAIAVOYAGE r39 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
+GAIAVOYAGE r40 — économiseur d'écran (Mac Apple Silicon et Intel : Metal ; Windows : Direct3D 11 ;
 Linux : OpenGL 4.3, ou 4.2 sur Intel HD 4000)
 ==============================================================================
 
-OÙ LE PRENDRE (r39)
+OÙ LE PRENDRE (r40)
   GitHub, dépôt espacelollini-gaia-voyage-dev, page Releases : un fichier par
   plateforme, déjà construit. Pour en faire une nouvelle : Actions > build >
   Run workflow > cocher « Publish Release » > Run workflow (quelques minutes).
-    GaiaVoyage-r39-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
-    GaiaVoyage-r39-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
-    GaiaVoyage-r39-Windows.zip           Windows 10 et 11 (Installer.cmd)
-    GaiaVoyage-r39-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
+    GaiaVoyage-r40-Mac-universel.zip     Mac Apple Silicon et Intel, macOS 12+
+    GaiaVoyage-r40-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
+    GaiaVoyage-r40-Windows.zip           Windows 10 et 11 (Installer.cmd)
+    GaiaVoyage-r40-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
   Mac OS 8, 9 et Classic : le programme d'essai (Gaia_r38.bin, le dernier fait
   ici) est devenu « GaiaBench », dans le dépôt alollini/classic-mac-tools.
@@ -17,19 +17,19 @@ OÙ LE PRENDRE (r39)
 JEUX DE DONNÉES (nouveau en r23)
   Les étoiles ne sont plus dans l'application : elles sont dans un fichier
   « jeu de données ». La même page Releases, version « donnees-2 » :
-    MINIMAL.dataset   22 Mo   0,86 million d'étoiles   60 images/s au plus
+    MINIMAL.dataset   22 Mo   0,86 million d'étoiles
                       (déjà dans l'app et dans l'économiseur : rien à faire ;
                       r28 : avec le ciel fin de MEDIUM ; celui de « donnees-2 »,
                       16 Mo, a un ciel moitié moins fin)
-    MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   30 images/s au plus
-    TEST.dataset      11 Mo   machines très lentes, sans limite d'images
+    MEDIUM.dataset   143 Mo   15,2 millions d'étoiles
+    TEST.dataset      11 Mo   machines très lentes
   Pour le catalogue complet : poser MEDIUM.dataset dans ~/Downloads/GaiaVoyage
   (à côté de GaiaVoyage.app). L'app demande alors quel jeu utiliser (le
   dernier choisi est proposé : Entrée). Pour l'économiseur : refaire la
   commande 3 ci-dessous (elle copie les jeux de ce dossier dans l'économiseur,
   qui choisit seul selon la puce graphique).
   Un fichier abîmé ou incomplet est signalé, avec ce qu'il faut faire.
-  reglages.txt : images_par_seconde = 0 (le plafond du jeu) ; halos_jeu = 1
+  reglages.txt : images_par_seconde = 0 (selon le niveau et l'écran) ; halos_jeu = 1
   (halos selon le jeu : aucun en TEST, étoiles bleues en MINIMAL, bleues,
   blanches et jaunes en MEDIUM ; les étoiles très brillantes à l'écran et
   l'étoile visitée les gardent toujours) ; 0 = toutes les étoiles, comme avant.
@@ -115,6 +115,27 @@ LE BANDEAU DU BAS
   Logo plein par défaut (bandeau = 1) ; logo en lignes : bandeau = 2.
   L'app écrit aussi toutes les 10 s une ligne dans journal.txt (ce dossier) :
   de quoi comparer les machines.
+
+NOUVEAU EN r40 (remarques d'Alex du 28 déc. 2026, r38 et ENORME sur le M4)
+  - Images par seconde : elles ne dépendent plus du jeu de données mais de la
+    machine (le niveau montré, 0 à 10) et de l'écran : niveaux 7 à 10 : 50 ou
+    60 ; 3 à 6 : 24 à 30 ; 1 et 2 : 20 ; 0 : 15 ; toujours un diviseur du
+    rythme de l'écran (50, 60, 75, 100, 120, 144, 200, 240 Hz…). Dans un
+    niveau, le nombre d'étoiles se règle seul : un peu plus quand tout tient,
+    moins dès que le rythme baisse. Ce qui a tenu est retenu.
+  - Virages : les étoiles trop faibles pour se voir quand elles s'étalent en
+    traînées ne sont plus calculées : plus de chute d'images en tournant.
+  - Halos : une rampe « en creux » (faible au bord, de plus en plus vive vers
+    l'étoile) au lieu du disque flou, et 10 % plus petits.
+  - Amas ouverts (Hyades, Ruche, Alpha Persei, IC 2602, Chevelure de
+    Bérénice, M7, Double amas) : un voile coloré très léger, brossé par un
+    vent, inventé (teintes inspirées de l'image de Rho Ophiuchi par Spitzer).
+    Les amas globulaires ne changent pas.
+  - Globe d'une étoile vue de près : très légèrement brûlé, comme par une
+    caméra vidéo, avec un fin liseré violet (étoiles bleues) ou rouge
+    (jaunes) qui pétille. reglages.txt : globe_brule (0 = comme avant).
+  - Une icône : la sonde Gaia sur un fond d'étoiles (dessin fait ici :
+    Outils/faire_icone.py).
 
 NOUVEAU EN r39
   - Écran éteint (veille de l'écran), ou fenêtre de l'app cachée : GaiaVoyage

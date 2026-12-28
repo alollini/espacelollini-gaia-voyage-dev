@@ -61,7 +61,7 @@ void reglages_defaut(Reglages *r) {
     r->complement = 1; r->complementRayonAL = 300; r->complementCelluleAL = 30; r->extinctionKpc = 0.7;
     r->voieLactee = 25.6; r->centreGalactique = 1; r->voieLacteeCouleur = 0.75; r->voieLacteeDecalage = -2;
     r->voieLacteeRayonAL = 35000; r->halpha = 0.10;
-    r->etoilesResolues = 1; r->tailleEtoiles = 1; r->opaciteGlobe = 0.9;
+    r->etoilesResolues = 1; r->tailleEtoiles = 1; r->opaciteGlobe = 0.9; r->globeBrule = 1;
     r->trousNoirs = 1; r->trousNoirsStyle = 0; r->trousNoirsEclat = 1;
     r->bandeau = 1; r->bandeauMesures = 0; r->nebuleuses = 12; r->nebuleusesPas = 128; r->nebuleusesGaz = 1;
     r->obturateur = 1; r->vitesseDepartAL = 0.7; r->vitesseMaxAL = 275; r->acceleration = 0.46;
@@ -74,7 +74,7 @@ void reglages_defaut(Reglages *r) {
 static const struct { const char *nom; size_t o; } NOMS_REGLAGES[] = {
     CHAMP("rougeur", rougeur), CHAMP("qualite", qualite), CHAMP("halpha", halpha),
     CHAMP("etoiles_resolues", etoilesResolues), CHAMP("taille_etoiles", tailleEtoiles),
-    CHAMP("opacite_globe", opaciteGlobe), CHAMP("trous_noirs", trousNoirs), CHAMP("trous_noirs_style", trousNoirsStyle),
+    CHAMP("opacite_globe", opaciteGlobe), CHAMP("globe_brule", globeBrule), CHAMP("trous_noirs", trousNoirs), CHAMP("trous_noirs_style", trousNoirsStyle),
     CHAMP("trous_noirs_eclat", trousNoirsEclat), CHAMP("magnitude_limite", magnitudeLimite),
     CHAMP("gain_diffus", gainDiffus), CHAMP("sigma_coeur", sigmaCoeur), CHAMP("halo1_poids", halo1Poids),
     CHAMP("halo1_sigma", halo1Sigma), CHAMP("halo2_poids", halo2Poids), CHAMP("halo2_sigma", halo2Sigma),
@@ -535,6 +535,95 @@ int niveau_depart(double puissance) {
     return n < 0 ? 0 : (n > 9 ? 9 : n);
 }
 
+/* ================================================================ images par seconde et régulateur (r40 ; voir gv.h) */
+/* Les niveaux qu'Alex lit à l'écran vont de 1 à 10 (ici 0 à 9). Sa demande : « 50 ou 60 au niveau 7 ou plus, 24 à 30 de 3 à 6, au moins 20
+   aux niveaux 1 et 2, 15 au niveau zéro ». Le niveau zéro n'existait pas : c'est ici le niveau -1, le niveau 1 de l'écran (540 lignes) qui
+   n'a plus à tenir que 15 images par seconde. */
+double cadence_classe(int niveau) { return niveau >= 6 ? 60 : (niveau >= 2 ? 30 : (niveau >= 0 ? 20 : 15)); }
+static const Niveau *regul_niveau(int n) { return &NIVEAUX[n < 0 ? 0 : (n > 9 ? 9 : n)]; }
+
+/* Le diviseur du rythme de l'écran qui convient à la classe : d'abord le plus haut entre le minimum de la classe (48 pour 60,
+   24 pour 30) et la nominale (60 Hz : 60, 30, 20, 15 ; 50 Hz : 50, 25) ; sinon le plus bas jusqu'à 25 % au-dessus (75 Hz : 75 et
+   non 37,5 ; 50 Hz : 25 pour 20) ; sinon le plus haut jusqu'à 28 % en dessous (30 Hz : 15 pour 20) ; écran plus lent que la
+   classe : son rythme (4K en HDMI à 30 Hz) ; rien ne convient : la nominale, tenue par un sommeil, comme avant la r39. */
+double cadence_ecran(double nominale, double hz) {
+    if (!(hz > 0) || !(nominale > 0)) return nominale;
+    double mini = nominale >= 25 ? 0.8 * nominale : 0.97 * nominale, r1 = 0, r2 = 0, r3 = 0;
+    for (int n = 1; n <= 40; n++) {
+        double c = hz / n;
+        if (c > 1.25 * nominale) continue;
+        if (c > 1.03 * nominale) { if (r2 == 0 || c < r2) r2 = c; }
+        else if (c >= mini) { if (c > r1) r1 = c; }
+        else if (c >= 0.72 * nominale && c > r3) r3 = c;
+    }
+    return r1 > 0 ? r1 : (r2 > 0 ? r2 : (r3 > 0 ? r3 : (hz < nominale ? hz : nominale)));
+}
+
+/* Les plages d'étoiles de deux niveaux voisins se recouvrent (plancher : la moitié du plafond du niveau d'en dessous) : une machine
+   qui tient 60 images par seconde avec 0,7 million d'étoiles reste au niveau 7, au lieu de retomber à 30 avec 1 million. */
+double regul_plancher(int n) { return n > 0 ? fmax(0.5 * regul_niveau(n - 1)->etoiles, NIVEAUX[0].etoiles) : NIVEAUX[0].etoiles; }
+static void regul_aller(Regulateur *g, int n, double plafond, double t) {
+    g->niveau = n < -1 ? -1 : (n > 9 ? 9 : n);
+    g->plafond = borne(plafond, regul_plancher(g->niveau), regul_niveau(g->niveau)->etoiles);
+    g->basses = g->lentes = g->aisees = 0; g->essai = 0; g->finEchauffement = t + 3;
+}
+void regul_depart(Regulateur *g, int niveau, double plafond) {      /* rien d'appris : on part du plancher, sans à-coup, et on monte par essais */
+    memset(g, 0, sizeof *g);
+    regul_aller(g, niveau, plafond > 0 ? plafond : 0, 0);
+    g->finEchauffement = 0; g->attentePlafond = 40; g->attenteNiveau = 60; g->monteeDepuis = -1e9;
+}
+
+int regul_seconde(Regulateur *g, double t, double ips, double cible, double lues) {
+    if (t <= g->finEchauffement || !(cible > 0)) { g->basses = g->lentes = g->aisees = 0; return 0; }
+    /* trois jugements : « basse » (sous 93 % du voulu) : moins d'étoiles ; « lente » : sous le minimum de la classe (24 pour 30,
+       sinon 90 %) : au plancher, elle fait descendre d'un niveau ; « aisée » (97 %) : on peut essayer mieux */
+    double classe = cadence_classe(g->niveau), minimum = classe == 30 ? fmin(0.9 * cible, 24.3) : 0.9 * cible;
+    g->basses = ips < 0.93 * cible ? g->basses + 1 : 0;
+    g->lentes = ips < minimum ? g->lentes + 1 : 0;
+    g->aisees = ips >= 0.97 * cible ? g->aisees + 1 : 0;
+    int presse = ips < 0.75 * cible;                      /* très en dessous : on n'attend pas la deuxième seconde */
+    double maxi = regul_niveau(g->niveau)->etoiles, plancher = regul_plancher(g->niveau);
+    if (g->essai) {                                       /* essai de 25 % d'étoiles en plus */
+        if (g->basses >= 2 || presse) {                   /* il ne tient pas : retour, et on attendra deux fois plus */
+            g->essai = 0; g->plafond = g->essaiAvant; g->attentePlafond = fmin(2 * g->attentePlafond, 600);
+            g->basses = g->lentes = g->aisees = 0; g->finEchauffement = t + 2;
+        } else if (t - g->essaiDepuis > 8) { g->essai = 0; g->attentePlafond = 40; return 1; }
+        return 0;
+    }
+    if (g->basses >= 2 || presse) {
+        if (g->plafond > 1.001 * plancher) {
+            /* moins d'étoiles, d'après ce qui a vraiment été lu et le retard pris (15 à 40 % de moins : avec la cadence exacte, le
+               retard se lit par crans, 60 puis 30, et dit mal de combien on déborde) */
+            double vues = fmin(g->plafond, lues > 0 ? lues : g->plafond);
+            g->plafond = fmax(plancher, vues * borne(ips / cible, 0.62, 0.85) * 0.97);
+            g->basses = g->lentes = g->aisees = 0; g->finEchauffement = t + 2;
+            return 1;
+        }
+        if (g->lentes < 2 || g->niveau < 0) return 0;
+        /* au plancher et sous le minimum : le niveau d'en dessous. Même classe : autant d'étoiles ; classe plus lente : le temps
+           d'une image s'allonge, les étoiles suivent. Redescendu peu après être monté : on attendra deux fois plus pour remonter */
+        double autre = cadence_classe(g->niveau - 1);
+        g->attenteNiveau = t - g->monteeDepuis < 900 ? fmin(2 * g->attenteNiveau, 1200) : 60;
+        regul_aller(g, g->niveau - 1, t - g->monteeDepuis < 900 && autre != classe ? g->avantMontee : g->plafond * classe / autre * 0.9, t);
+        return 1;
+    }
+    int limite = lues >= 0.85 * g->plafond;               /* le plafond limite vraiment (champ dense) */
+    if (g->plafond < maxi && limite) {
+        if (g->aisees >= g->attentePlafond) {
+            g->essai = 1; g->essaiDepuis = t; g->essaiAvant = g->plafond;
+            g->plafond = fmin(maxi, 1.25 * g->plafond);
+            g->basses = g->lentes = g->aisees = 0; g->finEchauffement = t + 1;
+        }
+    } else if (g->niveau < 9 && g->aisees >= g->attenteNiveau) {
+        /* tout tient, plafond atteint ou sans effet : le niveau au-dessus. Classe plus rapide : on y entre avec moins d'étoiles
+           (le temps d'une image raccourcit), elles remonteront par essais */
+        double autre = cadence_classe(g->niveau + 1);
+        g->monteeDepuis = t; g->avantMontee = g->plafond;
+        regul_aller(g, g->niveau + 1, fmin(g->plafond, lues > 0 ? lues : g->plafond) * (autre != classe ? 0.6 : 1), t);
+    }
+    return 0;
+}
+
 /* ================================================================ cadence (r39 ; voir gv.h) */
 int cadence_pas(Cadence *c, double iv) {
     double x = c->hz > 0 && iv > 0 ? c->hz * iv : 0;        /* rafraîchissements de l'écran par image voulue */
@@ -561,23 +650,32 @@ double cadence_attente(Cadence *c, double iv, double t, double dansEchange) {
 }
 
 /* ================================================================ niveau de qualité retenu, par processeur graphique
-   niveaux-r24.txt (r24 : l'échelle a changé, l'ancien niveaux.txt n'est plus lu), à côté du programme : une ligne « nom du GPU = n » (comme UserDefaults sur le Mac) */
-int pf_lire_niveau(const char *gpu) {
+   niveaux-r40.txt (r40 : les niveaux fixent maintenant les images par seconde, les anciens niveaux-r24.txt ne sont plus lus), à côté du
+   programme : une ligne « nom du GPU = niveau (comme à l'écran, 0 à 10) plafond d'étoiles » (comme UserDefaults sur le Mac).
+   pf_lire_niveau rend le niveau de -1 à 9, ou -2 si rien n'est noté. */
+#define FICHIER_NIVEAUX "niveaux-r40.txt"
+int pf_lire_niveau(const char *gpu, double *plafond) {
     char c[1200], l[512];
-    snprintf(c, sizeof c, "%s/niveaux-r24.txt", pf_dossier());
+    snprintf(c, sizeof c, "%s/" FICHIER_NIVEAUX, pf_dossier());
     FILE *f = fopen(c, "r");
-    if (!f) return -1;
-    int n = -1;
+    *plafond = 0;
+    if (!f) return -2;
+    int n = -1;                                           /* le niveau est noté comme à l'écran : de 0 à 10 */
     size_t lg = strlen(gpu);
     while (fgets(l, sizeof l, f))
-        if (strncmp(l, gpu, lg) == 0 && strncmp(l + lg, " = ", 3) == 0) n = atoi(l + lg + 3);
+        if (strncmp(l, gpu, lg) == 0 && strncmp(l + lg, " = ", 3) == 0) {
+            char *fin;
+            n = (int)strtol(l + lg + 3, &fin, 10);
+            *plafond = strtod(fin, 0);
+        }
     fclose(f);
-    return n >= 0 && n <= 9 ? n : -1;
+    if (n < 0 || n > 10) { *plafond = 0; return -2; }
+    return n - 1;
 }
 
-void pf_ecrire_niveau(const char *gpu, int n) {
+void pf_ecrire_niveau(const char *gpu, int n, double plafond) {
     char c[1200], l[512];
-    snprintf(c, sizeof c, "%s/niveaux-r24.txt", pf_dossier());
+    snprintf(c, sizeof c, "%s/" FICHIER_NIVEAUX, pf_dossier());
     char *garde = 0;
     size_t lg = strlen(gpu), o = 0, place = 0;
     FILE *f = fopen(c, "r");
@@ -593,7 +691,7 @@ void pf_ecrire_niveau(const char *gpu, int n) {
     f = fopen(c, "w");
     if (f) {
         if (garde) fputs(garde, f);
-        fprintf(f, "%s = %d\n", gpu, n);
+        fprintf(f, "%s = %d %.0f\n", gpu, n + 1, plafond);
         fclose(f);
     }
     free(garde);

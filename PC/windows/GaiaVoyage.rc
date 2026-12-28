@@ -1,0 +1,2 @@
+/* GaiaVoyage r40 : icone du programme (Outils/faire_icone.py) ; 1 : celle que Windows montre pour le .exe et le .scr */
+1 ICON "GaiaVoyage.ico"

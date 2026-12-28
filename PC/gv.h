@@ -16,7 +16,7 @@ FILE *pf_fopen(const char *chemin, const char *mode);
 #define fopen pf_fopen
 #endif
 
-#define GV_VERSION_PC "r39"                 /* r23 : même numéro partout (« GaiaVoyage rNN ») */
+#define GV_VERSION_PC "r40"                 /* r23 : même numéro partout (« GaiaVoyage rNN ») */
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -64,7 +64,7 @@ typedef struct {
     double poidsEtoiles, poidsCielProfond, poidsTrousNoirs, poidsSystemes, reflets, refletsMagnitude;
     double complement, complementRayonAL, complementCelluleAL, extinctionKpc;
     double voieLactee, centreGalactique, voieLacteeCouleur, voieLacteeDecalage, voieLacteeRayonAL, halpha;
-    double etoilesResolues, tailleEtoiles, opaciteGlobe, trousNoirs, trousNoirsStyle, trousNoirsEclat;
+    double etoilesResolues, tailleEtoiles, opaciteGlobe, globeBrule, trousNoirs, trousNoirsStyle, trousNoirsEclat;
     double bandeau, bandeauMesures, nebuleuses, nebuleusesPas, nebuleusesGaz;
     double obturateur, vitesseDepartAL, vitesseMaxAL, acceleration, dureeContemplation, dureeVirage;
     double ralentiEtoiles, lointains, texte, tailleTexte;
@@ -176,7 +176,6 @@ int gaz_image(const Gaz *g, const Camera *cam, double W, double H, double focale
 int nebuleuses_lire(Nebuleuses *n, uint8_t *d, size_t t);   /* d : l'entrée « nebuleuses » (libérée ici) ; 0 si tout va bien */
 
 /* ---------------------------------------------------------------- jeux de données (jeu.c ; NOM.dataset, conteneur GVDS) */
-#define NIVEAU_20 3                   /* r24 : jusqu'à ce niveau, 20 images/s suffisent (commun.c, NIVEAUX) */
 #define JEUX_N 4                      /* TEST, MINIMAL, MEDIUM, ENORME : toujours dans cet ordre, touches 1 à 4 */
 #define JEU_ENTREES_MAX 24
 #define JEU_BULLES_MAX 256
@@ -189,7 +188,7 @@ typedef struct {
     double mo;                        /* taille du fichier (Mo) */
     JeuEntree e[JEU_ENTREES_MAX];
     /* règles (entrée « regles » ; voir Outils/fabriquer_datasets.py) */
-    double cadenceMax;                /* images par seconde au plus (0 = pas de plafond) */
+    double cadenceMax;                /* images par seconde au plus ; r40 : lu, plus suivi (cadence_classe) */
     double haloBV, haloAbsolue, haloMag;      /* halos : plus bleue que, plus lumineuse que, plus brillante à l'écran que */
     double complement;                /* densité du complément (1 = réelle) */
     double compMag, compSoleil, compAbsolue, compBulle;   /* ce que le catalogue du jeu a gardé de Gaia DR4 */
@@ -283,6 +282,30 @@ int cadence_pas(Cadence *c, double iv);                    /* avant l'échange :
 /* après l'échange, fini à l'instant t et qui a duré dansEchange secondes : secondes à dormir */
 double cadence_attente(Cadence *c, double iv, double t, double dansEchange);
 
+/* ---------------------------------------------------------------- images par seconde et régulateur (r40 ; commun.c ; Materiel.swift) */
+/* Alex, 28 déc. 2026 : les images par seconde ne dépendent plus du jeu de données mais de la classe de performance (le
+   niveau lu à l'écran) et de l'écran : niveaux 7 à 10 : 50 ou 60 ; 3 à 6 : 24 à 30 ; 1 et 2 : 20 ; 0 : 15 ; toujours un diviseur du rythme
+   de l'écran quand il y en a un qui convient. « Au-dessus de la performance souhaitée, un peu plus d'étoiles ; en
+   dessous, moins » : dans un niveau, le nombre d'étoiles lues par image (plafond) se règle seul, entre un plancher (la
+   moitié du plafond du niveau d'en dessous) et le plafond du niveau ; au plancher et encore trop lent : le niveau d'en
+   dessous. */
+double cadence_classe(int niveau);                 /* 15, 20, 30 ou 60 ; niveau de -1 à 9 (à l'écran : 0 à 10) */
+double cadence_ecran(double nominale, double hz);  /* la même, ajustée à un écran qui montre hz images par seconde (0 : inconnu) */
+typedef struct {
+    int niveau;                                    /* -1 à 9 : images par seconde voulues, et finesse (NIVEAUX, -1 comme 0) */
+    double plafond;                                /* étoiles lues par image, au plus */
+    double finEchauffement;                        /* pas de jugement avant cet instant (départ, changement, reprise) */
+    double attentePlafond, attenteNiveau;          /* secondes d'aisance avant d'essayer plus d'étoiles, ou le niveau au-dessus */
+    double essaiDepuis, essaiAvant;                /* essai de 25 % d'étoiles en plus : depuis quand, plafond d'avant */
+    double monteeDepuis, avantMontee;              /* dernière montée de niveau : quand, plafond d'avant */
+    int basses, lentes, aisees, essai;             /* secondes de suite ; essai en cours */
+} Regulateur;
+double regul_plancher(int niveau);
+void regul_depart(Regulateur *g, int niveau, double plafond);     /* plafond 0 (rien d'appris) : le plancher du niveau */
+/* Une fois par seconde : t, images par seconde mesurées et voulues, étoiles lues à la dernière image. Peut changer
+   g->niveau et g->plafond ; rend 1 s'ils sont à mémoriser (ils ont tenu un essai, ou ils viennent de baisser). */
+int regul_seconde(Regulateur *g, double t, double ips, double cible, double lues);
+
 /* ---------------------------------------------------------------- plateforme (linux.c, windows.c) */
 const char *pf_dossier(void);                     /* dossier du programme (réglages, données) */
 double pf_secondes(void);                         /* horloge monotone */
@@ -290,7 +313,7 @@ long pf_date_fichier(const char *chemin);         /* date de modification (secon
 void pf_journal(const char *ligne);               /* une ligne au journal (et sur la sortie d'erreur) */
 const char *pf_langue_systeme(void);              /* « fr », « en »… */
 /* dernier niveau de qualité retenu pour ce GPU (niveaux.txt, à côté du programme ; commun.c), -1 sinon */
-int pf_lire_niveau(const char *gpu);
-void pf_ecrire_niveau(const char *gpu, int n);
+int pf_lire_niveau(const char *gpu, double *plafond);           /* r40 : -1 à 9, ou -2 : rien de noté ; avec le plafond d'étoiles appris */
+void pf_ecrire_niveau(const char *gpu, int n, double plafond);
 
 #endif

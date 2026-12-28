@@ -116,7 +116,7 @@ static struct {
     double puissance;
     int niveau, niveauQualite;
     /* temps */
-    double debut, tPrec, tTexte, finMessage, tCompteur, finEchauffement, tJournal, tFichiers, tBandeau;
+    double debut, tPrec, tTexte, finMessage, tCompteur, tJournal, tFichiers, tBandeau;
     int compteur; double ips;
     uint32_t image;
     Camera camPrec; int aCamPrec;
@@ -124,7 +124,7 @@ static struct {
     char message[160];
     float coupure;
     int capaciteTaches, dernierTrou;
-    int secondesLentes, secondesAises, essai, essaiPrecedent; double essaiDepuis, attenteEssai;
+    Regulateur g;                 /* r40 : niveau (-1 à 9 ; niveauQualite : le même, 0 au moins) et plafond d'étoiles, réglés d'après les images par seconde */
     double hz;                    /* r39 : rythme de l'écran (0 : inconnu) */
     int lignesCalculees, nLues;
     long datesFichiers[3];
@@ -539,13 +539,15 @@ static void relire(void) {
         memcpy(S.dest, d, (size_t)n * sizeof *d);          /* mêmes destinations : distances de vue peut-être changées */
         free(d);
     } else free(d);
-    if (S.r.qualite >= 1) S.niveauQualite = (int)borne(floor(S.r.qualite + 0.5) - 1, 0, 9);
+    if (S.r.qualite >= 1) { regul_depart(&S.g, (int)floor(S.r.qualite + 0.5) - 1, 1e30); S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau; }
     S.cleBandeau[0] = 0;
 }
 
 /* r23 : plafond d'images par seconde : celui du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30),
    sauf si reglages.txt en donne un (images_par_seconde > 0) */
-static double cadence(void) { return S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : S.jeu.cadenceMax; }
+static double cadence(void) {
+    return S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : cadence_ecran(cadence_classe(S.g.niveau), S.hz);
+}
 
 /* ================================================================ création */
 static void charger_textures(void) {
@@ -602,7 +604,7 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     snprintf(S.dossier, sizeof S.dossier, "%s", pf_dossier());
     snprintf(S.gpu, sizeof S.gpu, "%s", gpu ? gpu : "?");
     S.app = app; S.journalSuivi = journal_suivi;
-    S.texteVisible = 1; S.dernierTrou = -1; S.attenteEssai = 40;
+    S.texteVisible = 1; S.dernierTrou = -1;
     alea_graine((uint64_t)time(0) * 2654435761u ^ (uint64_t)(pf_secondes() * 1e6));
     char c[1200];
     chemin(c, sizeof c, "reglages.txt"); reglages_defaut(&S.r); reglages_lire(&S.r, c);
@@ -623,9 +625,12 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
 
     /* jeu de données (r23) : celui choisi dans la fenêtre de choix, sinon selon le niveau de qualité de départ */
     S.puissance = puissance_estimee(S.gpu);
-    int appris = pf_lire_niveau(S.gpu);
-    int nDepart = S.r.qualite >= 1 ? (int)floor(S.r.qualite + 0.5) - 1 : (appris >= 0 ? appris : niveau_depart(S.puissance));
-    S.niveauQualite = (int)borne(nDepart, 0, 9);
+    double plafondAppris;
+    int appris = pf_lire_niveau(S.gpu, &plafondAppris);
+    if (S.r.qualite >= 1) regul_depart(&S.g, (int)floor(S.r.qualite + 0.5) - 1, 1e30);       /* niveau fixe : tout son plafond d'étoiles */
+    else if (appris >= -1) regul_depart(&S.g, appris, plafondAppris);
+    else regul_depart(&S.g, niveau_depart(S.puissance), 0);
+    S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau;
     JeuVu vus[JEUX_N];
     jeux_chercher(S.dossier, vus);
     for (int i = 0; i < JEUX_N; i++)
@@ -657,7 +662,7 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
     char pl[64] = "pas de plafond d'images";
     if (cadence() > 0) snprintf(pl, sizeof pl, "%s%.0f images/s au plus", S.r.imagesParSeconde > 0 ? "reglage : " : "", cadence());
     journal("# GaiaVoyage %s - %s, puissance estimee %.2f, niveau de depart %d, jeu %s (revision %d, %.0f Mo) : %d etoiles, "
-            "%d nebuleuses ; %s ; halos %s", GV_VERSION_PC, S.gpu, S.puissance, S.niveauQualite + 1, S.jeu.nom,
+            "%d nebuleuses ; %s ; halos %s", GV_VERSION_PC, S.gpu, S.puissance, S.g.niveau + 1, S.jeu.nom,
             S.jeu.revision, S.jeu.mo, S.ciel.ne, S.avecNebs ? S.nebs.n : 0, pl,
             S.r.halosJeu > 0 ? "selon le jeu" : "pour toutes les etoiles (halos_jeu = 0)");
 
@@ -1369,7 +1374,7 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
         double opa = borne(r->opaciteGlobe, 0, 1) * (1 - rougeSG);
         DisqueU *dq = &c->disques[c->nd++];
         memset(dq, 0, sizeof *dq);
-        dq->c = f4(cc.x, cc.y, cc.z, 0);
+        dq->c = f4(cc.x, cc.y, cc.z, borne(r->globeBrule, 0, 2));          /* r40 : globe un peu brûlé (bruler, commun.inc) */
         dq->col = f4(sf.col.x, sf.col.y, sf.col.z, sf.eclat * (2 - T));
         dq->p = sf.p; dq->e = carre; dq->r = sf.r; dq->m = sf.m;
         dq->s = f4(kS, s->bv, forceS, opa);
@@ -1386,34 +1391,19 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
 }
 
 /* ================================================================ qualité automatique (voir Rendu.surveiller) */
-static void changer_niveau(int n, double t) {
-    S.niveauQualite = (int)borne(n, 0, 9);
-    S.secondesLentes = 0; S.secondesAises = 0; S.finEchauffement = t + 3;
-    journal("niveau de qualite %d", S.niveauQualite + 1);
-}
-
+/* r40 : le filet de sécurité est le régulateur de commun.c (niveau et plafond d'étoiles d'après les images par seconde) ; ici, ce qui
+   l'entoure : le journal, et le niveau et le plafond gardés d'un lancement à l'autre */
 static void surveiller(double t) {
-    if (S.r.qualite >= 1 || t <= S.finEchauffement) { S.secondesLentes = 0; S.secondesAises = 0; return; }
-    /* r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
-       30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond */
-    double aise = cadence() > 0 ? cadence() : 60;
-    if (S.hz > 0 && aise > S.hz) aise = S.hz;        /* r39 : l'écran ne montre pas plus d'images que son rythme (4K en HDMI : 30) */
-    double lente = fmin(aise, S.r.imagesParSeconde > 0 ? S.r.imagesParSeconde : (S.niveauQualite <= NIVEAU_20 ? 20 : 30));   /* r24 */
-    S.secondesLentes = S.ips < 0.9 * lente ? S.secondesLentes + 1 : 0;
-    S.secondesAises = S.ips >= 0.97 * aise ? S.secondesAises + 1 : 0;
-    if (S.essai) {
-        if (S.secondesLentes >= 2) {
-            changer_niveau(S.essaiPrecedent, t); S.essai = 0; S.attenteEssai = fmin(S.attenteEssai * 2, 600);
-        } else if (t - S.essaiDepuis > 8) {
-            S.essai = 0; S.attenteEssai = 40; pf_ecrire_niveau(S.gpu, S.niveauQualite);
-        }
-        return;
-    }
-    if (S.secondesLentes >= 2 && S.niveauQualite > 0) {
-        changer_niveau(S.niveauQualite - 1, t); pf_ecrire_niveau(S.gpu, S.niveauQualite);
-    } else if (S.secondesAises >= S.attenteEssai && S.niveauQualite < 9) {
-        S.essai = 1; S.essaiDepuis = t; S.essaiPrecedent = S.niveauQualite; changer_niveau(S.niveauQualite + 1, t);
-    }
+    if (S.r.qualite >= 1) return;
+    int avant = S.g.niveau;
+    double plafond = S.g.plafond;
+    int garder = regul_seconde(&S.g, t, S.ips, cadence(), S.nLues);
+    S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau;
+    if (S.g.niveau != avant)
+        journal("niveau %d : %.4g images/s voulues, %.2f M d'etoiles au plus", S.g.niveau + 1, cadence(), S.g.plafond / 1e6);
+    else if (S.g.plafond != plafond)
+        journal("etoiles au plus : %.2f M%s", S.g.plafond / 1e6, S.g.essai ? " (essai)" : "");
+    if (garder) pf_ecrire_niveau(S.gpu, S.g.niveau, S.g.plafond);
 }
 
 static void ecrire_journal(double t) {
@@ -1424,7 +1414,7 @@ static void ecrire_journal(double t) {
     voyage_etape(&S.v, e, sizeof e);
     time_t now = time(0);
     strftime(h, sizeof h, "%Y-%m-%d %H:%M:%S", localtime(&now));
-    journal("%s ; %d ; %.1f ; %d ; %d ; %s", h, S.niveauQualite + 1, S.ips, S.nLues, S.lignesCalculees, e);
+    journal("%s ; %d ; %.1f ; %d ; %d ; %s", h, S.g.niveau + 1, S.ips, S.nLues, S.lignesCalculees, e);
 }
 
 /* ================================================================ textes */
@@ -1448,7 +1438,7 @@ static void maj_bandeau(int We, int He) {
     if (S.app && (S.aideVisible || S.r.bandeauMesures > 0)) {
         char i[16], l[16], n[16];
         snprintf(i, sizeof i, "%d", (int)floor(S.ips + 0.5)); snprintf(l, sizeof l, "%d", S.lignesCalculees);
-        snprintf(n, sizeof n, "%d", S.niveauQualite + 1);
+        snprintf(n, sizeof n, "%d", S.g.niveau + 1);
         Lf(mesures, sizeof mesures, "%1 i/s \xc2\xb7 %2 lignes \xc2\xb7 niveau %3", i, l, n);
     }
     Bandeau bd;
@@ -1526,9 +1516,9 @@ static void appliquer(int slot, const void *p, size_t n) { sg_range r = { p, n }
 
 int rendu_image(int We, int He, const sg_swapchain *sw) {
     double maintenant = pf_secondes();
-    if (S.finEchauffement == 0) S.finEchauffement = maintenant + 6;
+    if (S.g.finEchauffement == 0) S.g.finEchauffement = maintenant + 6;
     if (S.tPrec > 0 && maintenant - S.tPrec > 3) {     /* r39 : reprise après une pause (écran éteint) : on recompte */
-        S.compteur = 0; S.tCompteur = maintenant; S.finEchauffement = fmax(S.finEchauffement, maintenant + 3);
+        S.compteur = 0; S.tCompteur = maintenant; S.g.finEchauffement = fmax(S.g.finEchauffement, maintenant + 3);
     }
     double dt = S.tPrec == 0 ? 1.0 / 30 : borne(maintenant - S.tPrec, 1.0 / 240, 0.1);
     S.tPrec = maintenant;
@@ -1579,7 +1569,13 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
     double margeHalo = 400.0 * ech;
     double tanX = (W * 0.5 + margeHalo) / focale, tanY = (H * 0.5 + margeHalo) / focale;
     double mBase = -2.5 * log10(K0 * seuilLin / expoRef);
-    double voulu = r->etoilesMax > 0 ? fmin(r->etoilesMax, q->etoiles) : q->etoiles;
+    /* r40 (Alex : des chutes d'images par seconde « au moment de tourner la caméra ») : pendant un virage chaque étoile s'étale en une
+       traînée, et sa lumière avec : les plus faibles passent sous le seuil visible mais coûtaient autant, et plus (une traînée, c'est
+       plus de pixels). On ne les lit plus : la magnitude limite recule de ce que la traînée leur fait perdre (aux 4/5, par prudence).
+       En vol droit, la traînée est nulle : rien ne change. Même calcul : Rendu.swift. */
+    double trainee = focale * acos(borne(v3_dot(cam.avant, av.avant), -1, 1));
+    mBase -= 2.0 * log10(fmax(trainee / sqrt(2 * M_PI * var0), 1));
+    double voulu = r->etoilesMax > 0 ? fmin(r->etoilesMax, S.g.plafond) : S.g.plafond;       /* r40 : le plafond se règle seul (regul_seconde) */
     long budget = (long)borne(isfinite(voulu) ? voulu : 4e6, 1e5, 2e9);
     if (budget > S.ciel.ne) budget = S.ciel.ne;
     VueC vue = { focale, expo, seuilLin, var0, (double)H };

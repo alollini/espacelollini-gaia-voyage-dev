@@ -72,6 +72,15 @@ float noyau(float2 y, float2 d, float3 A) {
     return nrm * exp(-0.5f * max(c - b * b / a, 0.0f)) * sqrt(PI / (2.0f * a)) * (erfA((a - b) / r) + erfA(b / r));
 }
 
+// r40 (Alex : « un gamma en bosse, il faudrait qu'ils soient en creux ») : le halo n'est plus une gaussienne (un disque au bord doux) mais
+// une rampe en creux : nulle au bord (rayon R), elle monte lentement, puis de plus en plus vite vers l'étoile : (1 - r/R)^3, r étant la
+// distance au trait que l'étoile parcourt pendant la pose. Sa lumière vaut 1 en tout. Ni exponentielle ni erf : moins de calcul.
+float halo_etoile(float2 y, float2 d, float R) {
+    float L2 = dot(d, d), k = L2 > 1e-6f ? clamp(dot(y, d) / L2, 0.0f, 1.0f) : 0.0f;
+    float x = max(1.0f - length(y - k * d) / R, 0.0f);
+    return x * x * x / (0.1f * PI * R * R + 0.5f * R * sqrt(L2));
+}
+
 float3 sature(float3 c, float s) {
     float l = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
     return max(V3(l) + s * (c - V3(l)), V3(0.0f));
@@ -552,14 +561,17 @@ Tache vs_etoile(uint vid, uint iid, Uniformes u) {
             fb *= 1.0f - max(doux((u.p5.z - v.mapp) / 2.0f), doux((PC_50AL - v.dist) / (0.12f * PC_50AL)));
         w.y *= fa; w.z *= fb; pa *= fa; pb *= fb;
     }
-    if (pa > s) r = max(r, sqrt(2.0f * va * log(pa / s))); else w.y = 0.0f;
-    if (pb > s) r = max(r, sqrt(2.0f * vb * log(pb / s))); else w.z = 0.0f;
+    // r40 : halos en rampe (halo_etoile) ; leur rayon : 0,9 fois celui où la gaussienne d'avant cessait de se voir (10 % plus petits, demandé ;
+    // 19 % de pixels en moins). Même lumière en tout ; les halos qui se voient restent les mêmes (fondus ci-dessus, jugés comme avant).
+    float ra = 0.0f, rb = 0.0f;
+    if (pa > s) { ra = max(0.9f * sqrt(2.0f * va * log(pa / s)), 1.2f * sqrt(va)); r = max(r, ra); } else w.y = 0.0f;
+    if (pb > s) { rb = max(0.9f * sqrt(2.0f * vb * log(pb / s)), 1.2f * sqrt(vb)); r = max(r, rb); } else w.z = 0.0f;
     r = min(r, v.visee ? 2.0f * max(u.p0.x, u.p0.y) : u.p3.z);
     Tache t;
     t.position = coin(vid, v.q0, v.q1 - v.q0, r, u.p0.x, u.p0.y);
     t.p0 = v.q0; t.d = v.q1 - v.q0;
     t.a = float3(1.0f / v.var0, 0.0f, 1.0f / v.var0);
-    t.v = float3(va - v.var0, vb - v.var0, v.var0);
+    t.v = float3(ra, rb, v.var0);
     t.w = w;
     t.creux = float2(v.Rd, v.visee ? v.creux : 0.0f);
     t.couleur = couleur_etoile(v.couleur, u);
@@ -644,9 +656,9 @@ Tache vs_aigrette(uint vid, uint iid, Uniformes u) {
 float4 fs_tache(Tache t, float2 pos) {
     float2 y = pos - t.p0;
     float e = t.w.x * noyau(y, t.d, t.a);
-    float h = 0.0f;
-    if (t.w.y > 0.0f) { float i = 1.0f / (t.v.z + t.v.x); h += t.w.y * noyau(y, t.d, float3(i, 0.0f, i)); }
-    if (t.w.z > 0.0f) { float i = 1.0f / (t.v.z + t.v.y); h += t.w.z * noyau(y, t.d, float3(i, 0.0f, i)); }
+    float h = 0.0f;                                         // 0.13 : les halos ont leur couleur
+    if (t.w.y > 0.0f) h += t.w.y * halo_etoile(y, t.d, t.v.x);
+    if (t.w.z > 0.0f) h += t.w.z * halo_etoile(y, t.d, t.v.y);
     float3 x = t.couleur * e + t.couleurHalo * h;
     if (t.creux.y > 0.0f) {
         float rr = length(y - t.d);
@@ -839,6 +851,44 @@ float non_cache(float3 v, float prof, float4 o, float po) {
     return clamp((ho - o.w) / max(po, 1e-6f) + 0.5f, 0.0f, 1.0f);
 }
 
+// r40 (Alex) : le globe d'une étoile vue de près est très légèrement brûlé, comme par une caméra vidéo : un peu surexposé ; la lumière la
+// plus forte est écrêtée, à plat et presque blanche ; à la lisière de la zone écrêtée, un fin liseré de fausse couleur, violet sur les
+// étoiles bleues, rouge sur les jaunes, qui pétille un peu. Deux façons, entre lesquelles chaque étoile a son mélange, tiré au sort, qui
+// dérive lentement (son choix du 28 déc. : « un juste équilibre, voire une randomisation » entre ses échantillons 2 et 3) :
+// a = 0 : ce sont les grains les plus clairs qui brûlent ; a = 1 : une zone au centre du globe, et un liseré autour de lui.
+// force : d.c.w (réglage globe_brule ; 0 : comme avant la r40). MÊME CALCUL dans PC/shaders/commun.inc et Sources/GaiaVoyage.metal.
+float3 frange_etoile(Disque d) {
+    return mix(float3(1.0f, 0.08f, 0.03f), float3(0.55f, 0.14f, 1.0f), clamp((d.m.z - 1.0f) / 0.6f, 0.0f, 1.0f));
+}
+float melange_brule(Disque d) {
+    return clamp(0.15f + 0.7f * fract(sin(d.m.x * 91.7f + 3.1f) * 43758.5453f) + 0.12f * sin(d.p.y * 0.13f + d.m.x * 40.0f), 0.0f, 1.0f);
+}
+float petille(float2 pos, float ech, Disque d) {              // des points de deux pixels (à 1080 lignes), 24 fois par seconde de l'horloge de l'étoile
+    float p = alea(uint2(pos / (2.0f * max(ech, 0.25f))), uint(d.p.y * 24.0f));
+    return 1.0f + 0.25f * (p > 0.84f ? (p - 0.84f) * 12.0f : -0.3f * p);
+}
+// L : la lumière de la surface ; limb : son assombrissement au bord, sans les grains (la zone écrêtée suit l'un et l'autre, selon a)
+float3 bruler(float3 L, float limb, float2 pos, float ech, Disque d) {
+    float force = d.c.w, ref = max(d.col.x, max(d.col.y, d.col.z)) * d.col.w;
+    if (force <= 0.0f || ref <= 0.0f) return L;
+    float a = melange_brule(d), k = 1.0f + mix(0.16f, 0.14f, a) * force;
+    float seuil = mix(1.14f, 1.02f, a), large = mix(0.16f, 0.22f, a);
+    float3 s = L * k;
+    float m = max(s.x, max(s.y, s.z)), i = mix(m / ref, 1.08f * k * limb, 0.65f * a);
+    float e = doux((i - seuil + 0.5f * large) / large) * min(force, 1.0f);           // part écrêtée
+    float haut = max((seuil + large) * ref, 3.2f);                                   // le blanc de l'écrêtage
+    float3 x = mix(s, mix(s, V3(haut), mix(0.60f, 0.40f, a)), e);
+    float lis = 4.0f * e * (1.0f - e);                                               // la lisière
+    return mix(x, frange_etoile(d) * (m * petille(pos, ech, d)), mix(0.40f, 0.45f, a) * lis);
+}
+// le liseré autour du globe, à cheval sur son bord ; dp : pixels (à 1080 lignes) hors du bord
+float3 lisere_etoile(float dp, float2 pos, float ech, Disque d) {
+    float f = 0.35f * melange_brule(d) * min(d.c.w, 1.0f);
+    if (f <= 0.0f) return V3(0.0f);
+    float q = dp - 0.6f;
+    return frange_etoile(d) * (max(d.col.x, max(d.col.y, d.col.z)) * d.col.w * f * exp(-q * q / 4.5f) * petille(pos, ech, d));
+}
+
 #ifdef ETAPE_VS_DISQUE
 float4 vs_disque(uint vid, Uniformes u, Disque d) {
     float2 cn = float2((vid & 1u) != 0u ? 1.0f : -1.0f, (vid & 2u) != 0u ? 1.0f : -1.0f);
@@ -868,11 +918,14 @@ float4 fs_disque(float2 pos, Uniformes u, Disque d) {
         prof = tt;
         float3 n = normalize(v * tt - c);
         couv = clamp((bord - h) / max(pix, 1e-5f), 0.0f, 1.0f);
-        L = surface_etoile(n, v, pix, d) * (d.col.w * couv);
+        float mu = clamp(-dot(n, v), 0.0f, 1.0f);
+        float limb = max(1.0f - d.p.z * (1.0f - mu) - 0.2f * (1.0f - mu) * (1.0f - mu), 0.05f);
+        L = bruler(surface_etoile(n, v, pix, d) * d.col.w, limb, pos, u.p11.z, d) * couv;
     }
     float fen = d.e.z >= max(W, H) ? 1.0f : 1.0f - smoothstep(0.55f * d.e.z, 0.97f * d.e.z, length(pos - d.e.xy));
     float dehors = clamp((h - bord) / max(pix, 1e-5f) + 1.0f, 0.0f, 1.0f) * fen;
     if (dehors > 0.0f) L += abords_etoile(h, bord, dirb, c, pix, u.p11.z, d) * dehors;
+    if (d.c.w > 0.0f) L += lisere_etoile((h - bord) / max(pix, 1e-6f) / u.p11.z, pos, u.p11.z, d) * fen;      // r40
     float k = non_cache(v, prof, d.o1, length(d.o1.xyz) / f) * non_cache(v, prof, d.o2, length(d.o2.xyz) / f);
     return float4(L * (d.e.w * k), d.s.w * couv * d.e.w * k);
 }

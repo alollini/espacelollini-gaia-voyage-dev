@@ -110,19 +110,22 @@ final class Rendu: NSObject, MTKViewDelegate {
     let materiel: Materiel
     private(set) var niveauQualite = 6
     var qualite: Niveau { Niveau.table[niveauQualite] }
-    private var secondesLentes = 0, secondesAises = 0
-    private var essai: (depuis: CFTimeInterval, precedent: Int)? = nil
-    private var attenteEssai = 40.0               // secondes au rythme avant d'essayer un niveau de plus
-    private var finEchauffement: CFTimeInterval = 0
+    // r40 : le filet de sécurité est le régulateur de Materiel.swift (niveau de -1 à 9 et plafond d'étoiles, d'après les images par
+    // seconde) ; niveauQualite en est le reflet, 0 au moins
+    private var regul = Regulateur(niveau: 6, plafond: 0)
+    var niveauAffiche: Int { regul.niveau + 1 }   // le niveau montré : de 0 (15 images par seconde) à 10
     private(set) var lignesCalculees = 0          // pour le bandeau de l'app
-    private let cleNiveau: String
+    private let cleNiveau: String, clePlafond: String
     var changementDefinition: (() -> Void)?       // la vue recalcule la taille de son image
     let estApp = Bundle.main.bundleIdentifier?.hasSuffix(".essai") == true
     var etoilesCatalogue: Int { ciel.nEtoiles }
     let jeu: Jeu                                  // r23 : le jeu de données ouvert et ses règles
     // r23 : plafond d'images par seconde : celui du jeu (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30), sauf
     // si reglages.txt en donne un (images_par_seconde > 0)
-    var cadence: Double { reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : jeu.cadenceMax }
+    // r40 (Alex) : par classe de performance et selon l'écran, plus par jeu de données
+    var cadence: Double {
+        reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde : Niveau.cadenceEcran(Niveau.cadenceClasse(regul.niveau), ecranHz)
+    }
     // r39 : rythme de l'écran (images par seconde ; 0 : inconnu), donné par la vue. Sans lui, le filet de sécurité prenait un
     // écran à 24, 30 ou 50 images par seconde (4K en HDMI sur un Mac ancien) pour une puce trop lente, ou ne montait jamais.
     var ecranHz: Double = 0
@@ -215,11 +218,15 @@ final class Rendu: NSObject, MTKViewDelegate {
         let reg = Reglages.lire(res.url("reglages.txt"))     // variables locales : self n'est pas encore prêt
         Langue.charger(res.url("langues.txt"))                // 0.10 : textes en cinq langues
         Langue.choisir(reg.langue)
-        let cle = "GaiaVoyage.niveau24." + m.nom
+        let cle = "GaiaVoyage.niveau40." + m.nom               // r40 : noté comme à l'écran (0 à 10) ; les niveaux d'avant ne sont plus lus
         cleNiveau = cle
+        clePlafond = "GaiaVoyage.plafond40." + m.nom
         let appris = UserDefaults.standard.object(forKey: cle) as? Int
-        let nDepart = reg.qualite >= 1 ? Int(reg.qualite.rounded()) - 1 : (appris ?? m.niveauDepart)
-        niveauQualite = min(max(nDepart, 0), Niveau.table.count - 1)
+        let nDepart = reg.qualite >= 1 ? Int(reg.qualite.rounded()) - 1 : (appris.map { $0 - 1 } ?? m.niveauDepart)
+        let rg = Regulateur(niveau: nDepart, plafond: reg.qualite >= 1 ? 1e30
+                            : (appris != nil ? UserDefaults.standard.double(forKey: "GaiaVoyage.plafond40." + m.nom) : 0))
+        regul = rg                                            // (par une variable locale : self n'est pas encore prêt, on ne le lit pas)
+        niveauQualite = max(rg.niveau, 0)
         NSLog("GaiaVoyage : %@, %ld cœurs graphiques, puissance estimée %.2f, niveau de départ %ld", m.nom, m.coeurs,
               m.puissance, nDepart)
         // Tampons propres au GPU : compteurs des dessins indirects, listes d'étoiles (déjà décodées, 16 octets),
@@ -366,7 +373,8 @@ final class Rendu: NSObject, MTKViewDelegate {
             voyage.dest = d                           // 0.12 : mêmes destinations, distances de vue peut-être changées
         }
         if reglages.qualite >= 1 {                    // niveau fixe choisi dans reglages.txt
-            niveauQualite = min(max(Int(reglages.qualite.rounded()) - 1, 0), Niveau.table.count - 1)
+            regul = Regulateur(niveau: Int(reglages.qualite.rounded()) - 1, plafond: 1e30)
+            niveauQualite = max(regul.niveau, 0)
             changementDefinition?()
         }
     }
@@ -1018,7 +1026,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             // autres) ; les supergéantes rouges restent comme avant (transparentes : atmosphère immense et diffuse)
             let rougeSG = lisse01((s.bv - 1.0) / 0.4) * lisse01((s.R - 150) / 250)
             let opa = min(max(r.opaciteGlobe, 0), 1) * (1 - rougeSG)
-            var dq = DisqueU(c: SIMD4<Float>(Float(cc.x), Float(cc.y), Float(cc.z), 0),
+            var dq = DisqueU(c: SIMD4<Float>(Float(cc.x), Float(cc.y), Float(cc.z), Float(min(max(r.globeBrule, 0), 2))),     // r40 : .w : globe brûlé
                              col: SIMD4<Float>(sf.col.x, sf.col.y, sf.col.z, sf.eclat * Float(2 - T)),
                              p: sf.p, e: carre, r: sf.r, m: sf.m,
                              s: SIMD4<Float>(Float(kS), Float(s.bv), Float(forceS), Float(opa)))
@@ -1157,43 +1165,21 @@ final class Rendu: NSObject, MTKViewDelegate {
         return d / max(dot(d, lum), 1e-4)
     }
 
-    // ---------- filet de sécurité (qualité automatique) : une fois par seconde.
-    // Deux secondes de suite sous 90 % du rythme voulu : un niveau de moins (retenu pour le prochain lancement).
-    // Après 40 s au rythme : essai d'un niveau de plus pendant 8 s ; s'il ne tient pas, retour, et l'essai suivant
-    // attend deux fois plus longtemps (10 min au plus). On ne se fie pas au temps du GPU : le GPU d'Apple ralentit
-    // sa fréquence quand il a de la marge, son temps de calcul paraît alors plein.
+    // ---------- filet de sécurité (qualité automatique) : une fois par seconde. r40 : c'est le régulateur de Materiel.swift
+    // (même calcul que PC/commun.c) : trop lent, moins d'étoiles tout de suite ; au plancher du niveau, le niveau d'en dessous ;
+    // aisé, un essai de 25 % d'étoiles en plus là où le plafond limite, puis le niveau au-dessus. Le niveau et le plafond qui
+    // tiennent sont retenus pour le prochain lancement. On ne se fie pas au temps du GPU : celui d'Apple ralentit sa
+    // fréquence quand il a de la marge, son temps de calcul paraît alors plein.
     private func surveiller(_ t: CFTimeInterval) {
-        guard reglages.qualite < 1, !apercu, t > finEchauffement else { secondesLentes = 0; secondesAises = 0; return }
-        // r23 : le plafond du jeu (60 pour MINIMAL) n'est pas un rythme à tenir : on ne baisse la qualité que sous
-        // 30 images/s (ou sous le réglage), on ne l'essaie plus haute qu'au plafond
-        var aise = cadence > 0 ? cadence : 60
-        if ecranHz >= 20 && aise > ecranHz { aise = ecranHz }                       // r39
-        let lente = min(aise, reglages.imagesParSeconde > 0 ? reglages.imagesParSeconde
-                                  : (niveauQualite <= Niveau.niveau20 ? 20 : 30))   // r24
-        secondesLentes = imagesParSeconde < 0.9 * lente ? secondesLentes + 1 : 0
-        secondesAises = imagesParSeconde >= 0.97 * aise ? secondesAises + 1 : 0
-        if let e = essai {
-            if secondesLentes >= 2 {
-                changerNiveau(e.precedent, t); essai = nil; attenteEssai = min(attenteEssai * 2, 600)
-            } else if t - e.depuis > 8 {
-                essai = nil; attenteEssai = 40; memoriserNiveau()
-            }
-            return
-        }
-        if secondesLentes >= 2 && niveauQualite > 0 {
-            changerNiveau(niveauQualite - 1, t); memoriserNiveau()
-        } else if Double(secondesAises) >= attenteEssai && niveauQualite < Niveau.table.count - 1 {
-            essai = (t, niveauQualite); changerNiveau(niveauQualite + 1, t)
+        guard reglages.qualite < 1, !apercu else { return }
+        let avant = regul.niveau
+        let garder = regul.seconde(t, ips: imagesParSeconde, cible: cadence, lues: Double(nLues))
+        if regul.niveau != avant { niveauQualite = max(regul.niveau, 0); changementDefinition?() }
+        if garder {
+            UserDefaults.standard.set(regul.niveau + 1, forKey: cleNiveau)
+            UserDefaults.standard.set(regul.plafond, forKey: clePlafond)
         }
     }
-
-    private func changerNiveau(_ n: Int, _ t: CFTimeInterval) {
-        niveauQualite = min(max(n, 0), Niveau.table.count - 1)
-        secondesLentes = 0; secondesAises = 0; finEchauffement = t + 3
-        changementDefinition?()
-    }
-
-    private func memoriserNiveau() { UserDefaults.standard.set(niveauQualite, forKey: cleNiveau) }
 
     // Lignes calculées au plus (la vue fixe la taille de son image ; macOS l'agrandit jusqu'à l'écran). r28 : écran de
     // 1 200 lignes au plus : ses propres lignes (à 1 080, l'agrandissement de 11 % adoucissait l'image pour rien)
@@ -1223,7 +1209,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         }
         let (e, n, f, _, taches, lues) = mesures()
         let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        let l = "\(df.string(from: Date())) ; \(niveauQualite + 1) ; " + String(format: "%.1f", imagesParSeconde)
+        let l = "\(df.string(from: Date())) ; \(regul.niveau + 1) ; " + String(format: "%.1f", imagesParSeconde)
             + " ; " + String(format: "%.1f + %.1f + %.1f", e, n, f) + " ; \(lues) ; \(lignesCalculees) ; \(taches) ; "
             + voyage.etape() + "\n"
         journal?.write(l.data(using: .utf8)!)
@@ -1231,10 +1217,10 @@ final class Rendu: NSObject, MTKViewDelegate {
 
     func draw(in view: MTKView) {
         let maintenant = CACurrentMediaTime()
-        if finEchauffement == 0 { finEchauffement = maintenant + 6 }   // chargement, premières images : on attend
+        if regul.finEchauffement == 0 { regul.finEchauffement = maintenant + 6 }   // chargement, premières images : on attend
         // intervalle réel entre deux images : s'il double, le flou de bouger double aussi
         if tPrec > 0 && maintenant - tPrec > 3 {                       // r39 : reprise après une pause : on recompte
-            compteur = 0; tCompteur = maintenant; finEchauffement = max(finEchauffement, maintenant + 3)
+            compteur = 0; tCompteur = maintenant; regul.finEchauffement = max(regul.finEchauffement, maintenant + 3)
         }
         let dt = tPrec == 0 ? 1.0 / 30 : min(max(maintenant - tPrec, 1.0 / 240), 0.1)
         tPrec = maintenant
@@ -1360,8 +1346,15 @@ final class Rendu: NSObject, MTKViewDelegate {
         // ---------- étoiles du catalogue lues à cette image (au plus etoiles_max)
         let margeHalo = 400.0 * ech                                // rayon maximal d'une tache (px), = p3.z
         let tanX = (Double(W) * 0.5 + margeHalo) / focale, tanY = (Double(H) * 0.5 + margeHalo) / focale
-        let mBase = -2.5 * log10(K0 * seuilLin / expoRef)           // magnitude absolue limite vue à 10 pc (écran)
-        let voulu = r.etoilesMax > 0 ? min(r.etoilesMax, q.etoiles) : q.etoiles
+        var mBase = -2.5 * log10(K0 * seuilLin / expoRef)           // magnitude absolue limite vue à 10 pc (écran)
+        // r40 (Alex : des chutes d'images par seconde « au moment de tourner la caméra ») : pendant un virage chaque étoile s'étale en une
+        // traînée, et sa lumière avec : les plus faibles passent sous le seuil visible mais coûtaient autant, et plus. On ne les lit
+        // plus : la magnitude limite recule de ce que la traînée leur fait perdre (aux 4/5, par prudence). En vol droit : rien ne change.
+        if hors == nil {
+            let trainee = focale * acos(min(max(dot(cam.avant, av.avant), -1), 1))
+            mBase -= 2.0 * log10(max(trainee / (2 * Double.pi * var0).squareRoot(), 1))
+        }
+        let voulu = r.etoilesMax > 0 ? min(r.etoilesMax, regul.plafond) : regul.plafond      // r40 : le plafond se règle seul
         let budget = hors != nil ? ciel.nEtoiles : min(Int(min(max(voulu.isFinite ? voulu : 4e6, 1e5), 2e9)), ciel.nEtoiles)
         enVol.wait()                     // la copie de la sélection écrite 3 images plus tôt n'est plus lue par le GPU
         let sel = selections[Int(image % 3)], lu = lueurs[Int(image % 3)]

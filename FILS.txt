@@ -7,7 +7,13 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-28  GAIA -> Tous  INFO  r39 (dans main, a publier par Alex : 4 paquets, Mac universel, Mac Catalina, Windows, Linux). A sa demande du
+2026-12-28  GAIA -> Tous  INFO  r40 dans main, a publier par Alex (la r39 est en ligne depuis le 28 dec. au soir, la r38 retiree). Rien ne
+    change pour vous : GaiaVoyage seul (images par seconde selon la machine et l'ecran, halos, voiles des amas ouverts, icone). Ce qui
+    peut vous servir : 1. pour montrer un choix a Alex, des images du vrai programme sans carte : Xvfb lance avec -fbdir, l'image XWD
+    lue par quelques lignes de Python ; il choisit sur une planche d'echantillons numerotes, en une phrase ; 2. un plafond d'images par
+    seconde se choisit parmi les diviseurs du rythme de l'ecran (60 : 60, 30, 20, 15 ; 50 : 50, 25 ; 75 : 75, 25) ; 3. un regulateur se
+    juge sur une machine simulee avant de le montrer : le notre changeait de niveau 61 fois en 50 min dans sa premiere version.  [OUVERT]
+2026-12-28  GAIA -> Tous  INFO  r39 (publiee par Alex : 4 paquets, Mac universel, Mac Catalina, Windows, Linux). A sa demande du
     28 dec. au soir, le programme Mac OS 9 est RETIRE de ce depot et de son workflow, sans attendre GaiaBench : Portable/ (sauf
     GaiaPetit.bin), ses essais d'Outils/, Bancs/, les § 11 et 12 du manuel. Tout reste lisible au commit f924d43 (git show f924d43:chemin).
     Gaia_r38.bin n'est en ligne que tant qu'Alex garde la version r38. Demandes sur le banc, la sonde, NIVEAU, RaveCheck : au fil

@@ -1,4 +1,4 @@
-GaiaVoyage r39 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
+GaiaVoyage r40 pour Windows et Linux — Espace Lollini (www.espacelollini.com)
 =============================================================================
 
 Voyage parmi les étoiles du catalogue Gaia (ESA) : le même programme que sur le Mac (mêmes réglages, mêmes
@@ -7,8 +7,8 @@ destinations, mêmes images), dessiné par Direct3D 11 sous Windows et par OpenG
 
 JEUX DE DONNÉES (nouveau en r23)
   Les étoiles ne sont plus dans le programme : elles sont dans un fichier « jeu de données » posé à côté de lui.
-    MINIMAL.dataset   22 Mo   0,86 million d'étoiles   60 images/s au plus   (dans ce paquet, avec le ciel de MEDIUM)
-    MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   30 images/s au plus  (à télécharger à part)
+    MINIMAL.dataset   22 Mo   0,86 million d'étoiles   (dans ce paquet, avec le ciel de MEDIUM)
+    MEDIUM.dataset   143 Mo   15,2 millions d'étoiles   (à télécharger à part)
     TEST.dataset      11 Mo   machines très lentes, pas de limite d'images   (à télécharger à part)
   À télécharger : github.com/alollini/espacelollini-gaia-voyage-dev, Releases, version « donnees-2 ».
   Poser le fichier dans ce dossier GaiaVoyage AVANT l'installation (ci-dessous) ; plus tard : le poser ici et
@@ -46,14 +46,17 @@ RÉGLAGES ET JOURNAL
   reglages.txt (dans le dossier installé) : les mêmes réglages que sur le Mac ; le bouton « Paramètres » (Windows)
   ou « Configurer » (TDE) l'ouvre. journal.txt : carte graphique, pilote, version d'OpenGL ou de Direct3D,
   mesures toutes les 10 secondes (app d'essai), code de sortie.
-  Qualité automatique : le niveau (1 à 10) suit la carte graphique et le rythme des images (il baisse sous
-  30 images par seconde), comme sur le Mac ; niveaux-r24.txt garde le dernier niveau qui a tenu.
+  Qualité automatique, comme sur le Mac. r40 : les images par seconde voulues ne dépendent plus du jeu de données mais
+  du niveau (0 à 10, montré à l'écran et au journal) et de l'écran : niveaux 7 à 10 : 50 ou 60 ; 3 à 6 : 24 à 30 ;
+  1 et 2 : 20 ; 0 : 15 ; toujours un diviseur du rythme de l'écran quand il y en a un qui convient. Dans un niveau, le
+  nombre d'étoiles se règle seul pour tenir ce rythme (journal : « etoiles au plus : 0.80 M ») ; niveaux-r40.txt garde le
+  niveau et le nombre d'étoiles qui ont tenu.
   Lignes calculées : 540 à 1080 selon le niveau ; r28 : écran de 1200 lignes au plus (1920 x 1200) : les siennes.
   r39 : la qualité automatique compte avec le rythme de l'écran (un écran à 30 ou 50 images par seconde n'est plus
-  pris pour une carte trop lente) ; le journal note ce rythme (« ecran : 60 images/s »). Quand le plafond du jeu
-  tombe juste sur ce rythme (30 images par seconde sur un écran à 60, à 120), les images sont montrées à intervalles
-  exactement égaux : plus d'à-coup périodique avec MEDIUM. Sinon (écran à 50, à 144), comme avant.
-  images_par_seconde = 0 : le plafond est celui du jeu de données ; halos_jeu = 0 : halos pour toutes les étoiles
+  pris pour une carte trop lente) ; le journal note ce rythme (« ecran : 60 images/s »). Quand les images voulues
+  tombent juste sur ce rythme (30 images par seconde sur un écran à 60, à 120), elles sont montrées à intervalles
+  exactement égaux. Sinon, le programme dort entre deux images, comme avant.
+  images_par_seconde = 0 : selon le niveau et l'écran ; halos_jeu = 0 : halos pour toutes les étoiles
   (1 : selon le jeu : aucun en TEST, étoiles bleues en MINIMAL, bleues, blanches et jaunes en MEDIUM).
   Sans carte graphique capable (OpenGL 4.2 ou 4.3, Direct3D 11), le programme se relance avec le rendu par le processeur
   (Mesa llvmpipe ou WARP) : lent, mais il marche ; r28 : il le dit à l'écran au départ.

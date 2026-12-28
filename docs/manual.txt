@@ -18,21 +18,19 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - FILS.txt : boîte aux lettres avec SSS, PP, classic-mac-tools et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c ; dossier jeux/ (hors dépôt).
 
-2. ETAT (28 déc. 2026, soir)
-- En ligne : r38 (publiée par Alex le 28 déc., 7 h 30, cinq fichiers dont Gaia_r38.bin), r28 et donnees-2 (ne bougent pas, § 5).
-- r39 dans main, PAS publiée (demande d'Alex, 28 déc., 18 h 39 : « remplacer r38 par un r39 sans GaiaBench », « pourrait bien être
-  final ») : quatre paquets (Mac universel, Mac Catalina, Windows, Linux) ; le programme Mac OS 9 est retiré du dépôt et du workflow
-  (§ 14) ; GaiaVoyage révisé avec ce que les autres fils ont appris sur les cartes graphiques (§ 15).
-  À faire par Alex : Actions > build > Run workflow > « Publish Release » ; puis, la r39 vue, supprimer lui-même la r38 (garder
-  d'abord une copie de Gaia_r38.bin : c'est le dernier programme Mac OS 9 en ligne tant que GaiaBench n'est pas publié).
-- Vu ici pour la r39 : Linux (Xvfb, 40 s, code 0 ; fenêtre rangée : pause puis reprise), Windows (Wine, 30 s, code 0), Mac : types
-  contrôlés pour Rendu et Materiel. PAS vu : VueGaia.swift et Economiseur.swift (AppKit : le Mac de GitHub les compilera à la
-  publication ; une faute, et rien n'est publié) ; la cadence exacte, l'écran éteint, une vraie carte : § 15, « à essayer ».
-- Les nébuleuses refaites (r36) n'ont pas encore été vues par Alex sur ses machines, sauf la r35 (Mac Pro 2013, Linux : 60 images/s
-  en MINIMAL ; ses remarques ont donné la r36, § 13).
+2. ETAT (28 déc. 2026, nuit)
+- En ligne : r39 (publiée par Alex le 28 déc., 21 h 15, quatre paquets ; il a retiré la r38), r28 et donnees-2 (ne bougent pas, § 5).
+  La r39 s'est construite du premier coup sur le Mac de GitHub (VueGaia.swift et Economiseur.swift compris).
+- r40 dans main, PAS publiée : ses remarques du 28 déc. au soir (r38 et ENORME sur le M4) : § 16. À faire par Alex : Actions > build >
+  Run workflow > « Publish Release ». Un numéro publié ne se réemploie pas : dès qu'il l'aura publiée, la suite s'appellera r41.
+- En attente de lui : la forme des petits halos (planche en noir et blanc envoyée, numéros 0 à 5 ; en attendant : la 2, puissance 3) ;
+  l'icône est acceptée ; les globes brûlés : son choix est fait (mélange des échantillons 2 et 3).
+- Vu ici pour la r40 : Linux (Xvfb) et Windows (Wine), code 0 ; régulateur simulé sur six machines ; images prises au vrai programme Linux
+  (rendu par le processeur) pour les globes, les halos et les voiles ; shader Metal exécuté en C++ ; types de Swift. PAS vu : une vraie
+  carte ; VueGaia.swift compilé (quelques lignes, AppKit).
 - Reste ici : notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; MINIMAL et MEDIUM complétés par le monde calculé
   (reprendre alors monde.c chez classic-mac-tools, sans le changer) ; retirer « nebuleuses » des jeux (donnees-3) quand le gaz sera
-  approuvé ; virage près d'un pôle galactique (l'image tourne, 2 % des virages).
+  approuvé ; virage près d'un pôle galactique (l'image tourne, 2 % des virages) ; icône de la fenêtre sous Linux (_NET_WM_ICON).
 - Avant la r39 (essais d'Alex du 25 au 28 déc. sous Mac OS 9, SSS, PP, Pi 5) : journal § 9, et le manuel du commit f924d43.
 
 3. DECISIONS (qui, quand, pourquoi : PLAN.txt)
@@ -355,6 +353,11 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   seconde ; carte lente, reprise après une pause : pas de fausse alerte) ; Linux 40 s sous Xvfb, code 0 ;
   fenêtre rangée 5 s : « pause », « reprise », code 0 ; Windows 30 s sous Wine, code 0 ; types de Swift : bon. Pas vu : DPMS (Xvfb n'en a
   pas), un échange synchronisé (pas de carte ici), VueGaia.swift et Economiseur.swift compilés (AppKit).
+- 2026-12-28 (nuit) r40. Alex a publié la r39 (21 h 15) et retiré la r38. Ses remarques sur la r38 (M4, ENORME) : images par seconde par
+  niveau et par écran, régulateur du nombre d'étoiles, virages allégés, halos en rampe 10 % plus petits, voiles des amas ouverts, globes
+  brûlés, icône : § 16. Trois planches d'échantillons envoyées (globes, icône, petits halos). Vu ici : simulation du régulateur (six
+  machines, une heure chacune : posé en moins de 30 s, 0 à 7 changements de niveau en 50 min) ; table des écrans (24 à 240 Hz : niveau 10 :
+  24, 30, 50, 60, 72, 75, 45, 50, 60, 48, 55, 50, 60 ; niveau 5 : 24 à 30 partout ; niveau 0 : 12 à 18) ; Linux et Windows : code 0.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -536,3 +539,56 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   5. écran éteint : l'économiseur du Mac et de Windows se taisent (ventilateur, journal « pause » / « reprise ») et reviennent ;
   6. l'app garde l'écran allumé ; l'économiseur laisse l'écran s'éteindre ;
   7. s'il a un écran à 30 Hz (4K par HDMI) : la qualité monte.
+
+16. r40 : REMARQUES D'ALEX DU 28 DEC. AU SOIR (r38 et ENORME sur le M4 ; quatre messages, 22 h 06 à 22 h 39)
+- Ce qu'il a dit de bien, à ne pas défaire : le Crabe, les Pléiades, le Sac à Charbon, Orion, la Tête de Cheval (améliorée) ; les amas
+  globulaires « superbes », à ne pas toucher ; le Mac Pro 2013 sans gel depuis une semaine ; l'app et l'économiseur s'installent sur le M4.
+- IMAGES PAR SECONDE (sa règle remplace les plafonds par jeu de données, cadence_max : encore dans les jeux, plus suivi) :
+  « 50 ou 60 au niveau 7 ou plus, 24 à 30 de 3 à 6, au moins 20 aux niveaux 1 et 2, 15 au niveau zéro ». Ce sont les niveaux qu'il lit à
+  l'écran (1 à 10 ; ici 0 à 9). Le niveau zéro n'existait pas : c'est le niveau -1 du régulateur (le niveau 1 de l'écran, à 15 images/s).
+  cadence_classe, puis cadence_ecran : un diviseur du rythme de l'écran (table : essai du § 9). Mac : MTKView le prend seul.
+- REGULATEUR (commun.c regul_seconde ; Materiel.swift Regulateur : MEME CALCUL, à changer ensemble). Sa phrase : « au-dessus de la
+  performance souhaitée, un peu plus d'étoiles ; en dessous, on réduit ». Dans un niveau, le plafond d'étoiles lues par image bouge entre
+  un plancher (la moitié du plafond du niveau d'en dessous : les plages se recouvrent) et le plafond du niveau (NIVEAUX.etoiles).
+  . trop lent 2 s (ou d'un coup sous 75 %) : 15 à 40 % d'étoiles en moins, tout de suite ; au plancher et sous le minimum de la classe :
+    le niveau d'en dessous (classe plus lente : les étoiles remontent, le temps d'une image s'allonge) ;
+  . aisé 40 s et plafond qui limite (champ dense) : essai de 25 % d'étoiles en plus, 8 s ; raté : retour, attente doublée (10 min au plus) ;
+  . aisé 60 s au plafond du niveau (ou plafond sans effet) : le niveau au-dessus, sans essai : s'il ne tient pas, le régulateur réduit les
+    étoiles, puis redescend ; redescendu moins de 15 min après être monté : l'attente double (20 min au plus) ;
+  . rien d'appris : départ au plancher du niveau estimé, sans à-coup. Appris : niveaux-r40.txt (« GPU = niveau de l'écran, étoiles »),
+    UserDefaults GaiaVoyage.niveau40.* et plafond40.* ; les anciens (r24) ne sont plus lus : les niveaux n'ont plus le même sens.
+  . qualite = 1 à 10 dans reglages.txt : niveau fixe, tout son plafond, pas de régulation (comme avant).
+  Pourquoi les plages se recouvrent : sans cela une machine qui tient 60 images/s avec 0,7 M d'étoiles retombait à 30 avec 1 M, puis
+  réessayait 60 toutes les minutes (vu dans la simulation : 61 changements de niveau en 50 min).
+  NON FAIT : « réduire les halos en nombre » : les halos sont aux étoiles brillantes, que le plafond ne retire pas ; ils coûtent moins
+  depuis la rampe (plus bas) ; aux niveaux bas leur nombre est déjà plafonné (taches, partBrillante).
+- VIRAGES (« des chutes à 20 images/s au moment de tourner la caméra ») : cause : la traînée. Chaque étoile lue devient un trait, donc plus de
+  pixels, et le champ d'avant s'ajoute à celui d'après. Remède : pendant un virage la magnitude limite recule de ce que la traînée fait
+  perdre aux étoiles (aux 4/5) : celles qui ne se verraient plus ne sont plus lues (rendu.c et Rendu.swift, avant choisir_feuilles ; pas
+  pendant un tournage). En vol droit rien ne change. Les « lueurs » des feuilles gardent la lumière d'ensemble.
+- HALOS (« un gamma en bosse, il faudrait qu'ils soient en creux », « -10 % en taille ») : halo_etoile dans commun.inc et GaiaVoyage.metal :
+  plus de gaussienne mais (1 - r/R)^3 autour du trait de la pose, R = 0,9 fois le rayon où la gaussienne cessait de se voir (jamais moins
+  de 1,2 écart type) ; même lumière en tout ; les halos qui se voient restent les mêmes (fondus jugés comme avant). 19 % de pixels en
+  moins, ni exponentielle ni erf. Porte fermée : exp(-r/e), essayée d'abord : sa queue est plus longue que celle de la gaussienne pour
+  les étoiles vives (rayon +17 à +33 %). L'étoile visitée a la même rampe. halo1_sigma et halo2_sigma gardent leur sens (largeur).
+  Sa réponse attendue sur la puissance (planche en noir et blanc, 0 à 5) : un chiffre à changer, dans les deux fichiers.
+- AMAS OUVERTS (« 8 à 11 % de ce qu'on voit sur les Pléiades et Rho Ophiuchi », « plus romantique et allégorique » ; puis son image de Rho
+  Ophiuchi par Spitzer : « le type de motif et les fausses couleurs ») : Outils/monde/gaz.py, voile_amas : 160 taches par amas, brossées par
+  un vent derrière les 9 étoiles les plus vives (vraies places), trois teintes le long du vent (sarcelle, ambre, rose, bleu, vert, violet),
+  flou 0,6. FORCE = 0,03 : en lumière ; à l'écran le voile ajoute à peu près un dixième de ce qu'ajoutent ceux des Pléiades. Essayé :
+  0,1 (10 % en lumière) : une brume brune sur la moitié de l'écran ; 0,007 (10 % en éclat perçu) : invisible. Sept amas (table AMAS) ;
+  les globulaires : rien. `python3 Outils/monde/gaz.py amas Donnees/ciel.bin Donnees/nebules.bin` refait seulement ces voiles : les autres
+  nébuleuses du fichier restent identiques, octet pour octet (vérifié). nebules.bin est dans les paquets, pas dans les jeux : donnees-2 intact.
+  Coût : sous le rendu par le processeur, visiter les Hyades passe de 5 à 2 images/s (grandes taches transparentes) ; sur une carte : à voir.
+- GLOBES (« très légèrement brûlés… un peu de contour violet sur les étoiles bleues, rouge sur les jaunes, avec un léger pétillement » ; il a
+  choisi sur une planche de 5 échantillons : « un juste équilibre, voire une randomisation entre 2 et 3 ») : bruler et lisere_etoile dans
+  les deux shaders ; a (0 : les grains brûlent ; 1 : une zone au centre et un liseré autour du globe) tiré au sort par étoile entre 0,15
+  et 0,85, et qui dérive ; pétillement : points de 2 pixels, 24 fois par seconde de l'horloge de l'étoile. Réglage globe_brule (0 : non).
+- ICONE (« s'inspirer de l'image de la sonde sur fond stellaire » ; acceptée) : dessin original, Outils/faire_icone.py -> Marque/icone.png,
+  Marque/GaiaVoyage.icns (build.sh : CFBundleIconFile, app et économiseur), PC/windows/GaiaVoyage.ico (windres, GaiaVoyage.rc, hIcon),
+  PC/linux/GaiaVoyage.png (lanceur du menu). Sans le logo de l'ESA (illisible à cette taille).
+- Pour prendre une image du vrai programme sans carte : Xvfb avec -fbdir (image XWD lue par quelques lignes de Python), un destinations.txt
+  d'une seule ligne, qualite = 8, 15 s. C'est ainsi qu'ont été faites les planches envoyées à Alex.
+- À ESSAYER par Alex (une chose à la fois) : 1. le M4 avec ENORME : 60 images/s ? plus de chute dans les virages ? (journal : « niveau »,
+  « etoiles au plus ») ; 2. les halos de loin ; 3. un amas ouvert (Hyades) : le voile se voit-il, trop ou pas assez ? 4. une étoile de près ;
+  5. mini 2012 : 20 images/s au niveau 1, sinon 15 au niveau 0 ; 6. Mac Pro 2013 : 30 min sous gpu-test-2.sh.

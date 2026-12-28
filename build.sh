@@ -141,11 +141,12 @@ cat <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleExecutable</key><string>GaiaVoyage</string>
+  <key>CFBundleIconFile</key><string>GaiaVoyage</string>
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleName</key><string>GaiaVoyage</string>
   <key>CFBundlePackageType</key><string>$1</string>
-  <key>CFBundleShortVersionString</key><string>39</string>
-  <key>CFBundleVersion</key><string>39</string>
+  <key>CFBundleShortVersionString</key><string>40</string>
+  <key>CFBundleVersion</key><string>40</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_INTEL</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -158,7 +159,7 @@ echo "1/2  App de test…"
 rm -rf GaiaVoyage.app
 mkdir -p GaiaVoyage.app/Contents/MacOS GaiaVoyage.app/Contents/Resources
 universel "$COMMUNS Sources/Tournage.swift Sources/main.swift" GaiaVoyage.app/Contents/MacOS/GaiaVoyage ""
-cp $RESSOURCES GaiaVoyage.app/Contents/Resources/
+cp $RESSOURCES Marque/GaiaVoyage.icns GaiaVoyage.app/Contents/Resources/          # r40 : l'icône (Outils/faire_icone.py)
 mkdir -p GaiaVoyage.app/Contents/Resources/Marque && cp Marque/logo1.png Marque/logo2.png GaiaVoyage.app/Contents/Resources/Marque/   # r26 : le logo en image, plus la police
 plist APPL com.espacelollini.GaiaVoyage.essai NSApplication > GaiaVoyage.app/Contents/Info.plist
 xattr -cr GaiaVoyage.app 2>/dev/null || true          # retire la « quarantaine » héritée d'un zip téléchargé
@@ -168,7 +169,7 @@ echo "2/2  Économiseur d'écran…"
 rm -rf GaiaVoyage.saver
 mkdir -p GaiaVoyage.saver/Contents/MacOS GaiaVoyage.saver/Contents/Resources
 universel "$COMMUNS Sources/Economiseur.swift" GaiaVoyage.saver/Contents/MacOS/GaiaVoyage "-emit-library"
-cp $RESSOURCES GaiaVoyage.saver/Contents/Resources/
+cp $RESSOURCES Marque/GaiaVoyage.icns GaiaVoyage.saver/Contents/Resources/
 cp Donnees/apercu.jpg GaiaVoyage.saver/Contents/Resources/   # vignette des Réglages Système (image fixe)
 mkdir -p GaiaVoyage.saver/Contents/Resources/Marque && cp Marque/logo1.png Marque/logo2.png GaiaVoyage.saver/Contents/Resources/Marque/
 plist BNDL com.espacelollini.GaiaVoyage GaiaVoyageView > GaiaVoyage.saver/Contents/Info.plist

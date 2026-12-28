@@ -34,6 +34,7 @@ if [ "$ICI" != "$DEST" ]; then
   rm -f "$DEST/Donnees/ciel.bin" "$DEST/Donnees/nebuleuses.bin" "$DEST/Donnees/voie_lactee.png" "$DEST/Donnees/halpha.png" \
         "$DEST/Donnees/centre_galactique.jpg" "$DEST/Donnees/centre_galactique.txt"      # données d'avant r23 (140 Mo)
   cp -R GaiaVoyage Donnees Marque polices reglages.txt destinations.txt langues.txt build.sh ./*.dataset "$DEST"/
+  cp GaiaVoyage.png "$DEST"/ 2>/dev/null || true          # r40 : l'icône
   cp LISEZMOI.txt "$DEST"/ 2>/dev/null || true
 fi
 chmod +x "$DEST/GaiaVoyage"
@@ -42,6 +43,7 @@ echo "Installé dans $DEST"
 
 # ---------- 2. menu des applications
 mkdir -p "$HOME/.local/share/applications"
+ICONE="applications-science"; [ -f "$DEST/GaiaVoyage.png" ] && ICONE="$DEST/GaiaVoyage.png"
 cat > "$HOME/.local/share/applications/$ID.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -49,7 +51,7 @@ Name=GaiaVoyage
 Comment=Voyage parmi les étoiles de Gaia (ESA) — Espace Lollini
 Comment[en]=Journey among the stars of Gaia (ESA) — Espace Lollini
 Exec="$PROG"
-Icon=applications-science
+Icon=$ICONE
 Terminal=false
 Categories=Graphics;Education;Science;Astronomy;
 EOF

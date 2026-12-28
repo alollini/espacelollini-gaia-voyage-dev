@@ -1,4 +1,4 @@
-**GaiaVoyage r39** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r40** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
 ## What's new since r28 / Nouveautés depuis la r28
@@ -16,20 +16,21 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
   / **Reflets d'objectif** : ils ne clignotent plus, et sont 30 % plus discrets.
 - **Linux**: the application says so when the power profile slows the processor down.
   / **Linux** : l'application prévient quand le profil d'énergie ralentit le processeur.
-- **Screen off**: while the screen sleeps, or the application's window is hidden, nothing is computed and the graphics card rests.
-  / **Écran éteint** : tant que l'écran est en veille, ou la fenêtre de l'application cachée, rien n'est calculé et la carte graphique se repose.
-- **The application keeps the screen on**, as a film player does. The screen saver lets the system turn the screen off at the usual time.
-  / **L'application garde l'écran allumé**, comme un lecteur de films. L'économiseur laisse le système éteindre l'écran à l'heure prévue.
-- **Smoother with 15.2 million stars** (Windows, Linux): at 30 frames per second on a 60 or 120 Hz screen, frames are shown at
-  exactly equal intervals.
-  / **Plus fluide avec 15,2 millions d'étoiles** (Windows, Linux) : à 30 images par seconde sur un écran à 60 ou 120 Hz, les images
-  sont montrées à intervalles exactement égaux.
-- **Screens at 24, 30 or 50 Hz** (4K over HDMI, television): automatic quality takes the screen's rate into account, instead of
-  taking such a screen for a slow graphics card.
-  / **Écrans à 24, 30 ou 50 Hz** (4K par HDMI, téléviseur) : la qualité automatique compte avec le rythme de l'écran, au lieu de
-  prendre un tel écran pour une carte graphique trop lente.
-- **Mac Pro 2013** under macOS: its FirePro D300, D500 and D700 cards are recognised.
-  / **Mac Pro 2013** sous macOS : ses cartes FirePro D300, D500 et D700 sont reconnues.
+- **Frames per second by machine and screen**: 50 or 60 on strong machines, 24 to 30 on average ones, 20 or 15 on weak ones, always a
+  divisor of the screen's rate (50, 60, 75, 120, 144, 240 Hz…). The number of stars adjusts itself to hold that rate. No more drops when the
+  camera turns.
+  / **Images par seconde selon la machine et l'écran** : 50 ou 60 sur les machines fortes, 24 à 30 sur les moyennes, 20 ou 15 sur les
+  faibles, toujours un diviseur du rythme de l'écran. Le nombre d'étoiles se règle seul pour tenir ce rythme. Plus de chute quand la
+  caméra tourne.
+- **Star halos**: a ramp that brightens towards the star instead of a soft disc, and 10 % smaller.
+  / **Halos des étoiles** : une rampe de plus en plus vive vers l'étoile, au lieu d'un disque flou, et 10 % plus petits.
+- **Open clusters** (Hyades, Beehive, Alpha Persei…): a very faint coloured veil, an artist's interpretation.
+  / **Amas ouverts** (Hyades, Ruche, Alpha Persei…) : un voile coloré très léger, une interprétation d'artiste.
+- **Stars seen from close by**: the globe is very slightly burnt, as by a video camera, with a thin sparkling fringe.
+  / **Étoiles vues de près** : le globe est très légèrement brûlé, comme par une caméra vidéo, avec un fin liseré qui pétille.
+- **An icon**: the Gaia probe on a field of stars. / **Une icône** : la sonde Gaia sur un fond d'étoiles.
+- **Screen off**: while the screen sleeps, nothing is computed. The application keeps the screen on, as a film player does.
+  / **Écran éteint** : tant que l'écran est en veille, rien n'est calculé. L'application garde l'écran allumé, comme un lecteur de films.
 
 The earlier version stays available: [r28](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/r28).
 / La version précédente reste disponible : [r28](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/r28).
@@ -38,10 +39,10 @@ The earlier version stays available: [r28](https://github.com/alollini/espacelol
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r39-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r39-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r39-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r39-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r40-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r40-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r40-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r40-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.

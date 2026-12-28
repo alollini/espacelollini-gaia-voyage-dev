@@ -20,12 +20,14 @@ mkdir -p "$P/Donnees" "$P/Marque" "$P/polices"
 case "$CIBLE" in
   linux)
     gcc $OPTIONS -o "$P/GaiaVoyage" PC/linux.c $COMMUNS -lX11 -ldl -lm
-    cp PC/linux/build.sh "$P/"
+    cp PC/linux/build.sh PC/linux/GaiaVoyage.png "$P/"          # r40 : l'icône du menu (Outils/faire_icone.py)
     cp PC/LISEZMOI_PC.txt "$P/LISEZMOI.txt"
     ;;
   windows)
+    x86_64-w64-mingw32-windres -I PC/windows -O coff -o "$SORTIE/icone.res" PC/windows/GaiaVoyage.rc      # r40 : l'icône
     x86_64-w64-mingw32-gcc $OPTIONS -municode -mwindows -D__USE_MINGW_ANSI_STDIO=1 -o "$P/GaiaVoyage.exe" \
-      PC/windows.c $COMMUNS -ld3d11 -ldxgi -ldxguid -lshell32 -lwinmm -lgdi32 -luser32 -static
+      PC/windows.c $COMMUNS "$SORTIE/icone.res" -ld3d11 -ldxgi -ldxguid -lshell32 -lwinmm -lgdi32 -luser32 -static
+    rm -f "$SORTIE/icone.res"
     cp PC/windows/Installer.cmd "$P/"
     sed 's/$/\r/' PC/LISEZMOI_PC.txt > "$P/LISEZMOI.txt"          # fins de ligne de Windows
     ;;

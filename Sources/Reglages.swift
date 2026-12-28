@@ -57,6 +57,7 @@ struct Reglages {
     var tailleEtoiles = 1.0         // 0.12 : taille des étoiles visitées à l'arrivée (1 = Soleil à 12 % de la largeur)
     var opaciteGlobe = 0.9          // 0.16 : le globe d'une étoile visitée cache ce qui est derrière (0 = transparent,
                                     //        comme avant ; les supergéantes rouges le restent toujours)
+    var globeBrule = 1.0            // r40 : globe très légèrement brûlé, liseré de fausse couleur (0 = comme avant ; 2 au plus)
     var trousNoirs = 1.0            // 1 = les 26 trous noirs de Gaia sont des destinations (0 = jamais)
     var trousNoirsStyle = 0.0       // 0 = selon la masse ; 1 = actif (disque vif) ; 2 = calme ; 3 = dormant (sans disque)
     var trousNoirsEclat = 1.0       // éclat du disque d'accrétion
@@ -84,7 +85,7 @@ struct Reglages {
 
     static let noms: [String: WritableKeyPath<Reglages, Double>] = [
         "rougeur": \.rougeur, "qualite": \.qualite, "halpha": \.halpha, "etoiles_resolues": \.etoilesResolues,
-        "taille_etoiles": \.tailleEtoiles, "opacite_globe": \.opaciteGlobe,
+        "taille_etoiles": \.tailleEtoiles, "opacite_globe": \.opaciteGlobe, "globe_brule": \.globeBrule,
         "trous_noirs": \.trousNoirs, "trous_noirs_style": \.trousNoirsStyle, "trous_noirs_eclat": \.trousNoirsEclat,
         "magnitude_limite": \.magnitudeLimite, "gain_diffus": \.gainDiffus, "sigma_coeur": \.sigmaCoeur,
         "halo1_poids": \.halo1Poids, "halo1_sigma": \.halo1Sigma, "halo2_poids": \.halo2Poids,

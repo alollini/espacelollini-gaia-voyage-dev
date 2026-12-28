@@ -2,8 +2,10 @@
 # (L'économiseur d'écran prend la copie faite par build.sh : reconstruire après un changement.)
 
 # --- Rythme et définition
-images_par_seconde = 0     # 0 = le plafond du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30) ; sinon ce plafond-ci
-qualite            = 0     # 0.8 : 0 = automatique (niveau choisi selon la puce, puis selon le rythme d'images) ;
+images_par_seconde = 0     # r40 : 0 = selon le niveau montré à l'écran et le rythme de l'écran : niveaux 7 à 10 : 50 ou 60 ;
+                           # 3 à 6 : 24 à 30 ; 1 et 2 : 20 ; 0 : 15 (un diviseur du rythme de l'écran) ; sinon ce nombre-ci
+qualite            = 0     # 0.8 : 0 = automatique (niveau choisi selon la puce, puis selon le rythme d'images ; r40 : dans un
+                           # niveau, le nombre d'étoiles se règle seul pour tenir le rythme) ;
                            # 1 à 10 = niveau fixe (1 : très modeste ... 7 : M4, comme la 0.6 ... 10 : maximal)
 definition_max     = 1200  # lignes calculées au plus (0 = sans plafond). r28 : écran de 1200 lignes au plus : les siennes ;
                            # plus grand : 1080, agrandies jusqu'à l'écran (selon le niveau de qualité)
@@ -73,6 +75,9 @@ taille_etoiles    = 1         # 0.12 : taille d'une étoile visitée à l'arriv�
 opacite_globe     = 0.9       # 0.16 : le globe d'une étoile visitée cache ce qui est derrière lui (Voie lactée,
                               # étoiles) : 1 = tout, 0 = rien (transparent, comme en 0.15) ; les supergéantes rouges
                               # (Bételgeuse, Antarès) restent transparentes
+globe_brule       = 1         # r40 : le globe est très légèrement brûlé, comme par une caméra vidéo : un peu surexposé, avec
+                              # un fin liseré de fausse couleur (violet sur les étoiles bleues, rouge sur les jaunes) qui
+                              # pétille ; 0 = comme avant ; 2 = plus marqué
 trous_noirs       = 1         # 1 = les 26 trous noirs révélés par Gaia sont des destinations ; 0 = jamais
 trous_noirs_style = 0         # 0 = selon la masse (moins de 7,5 masses solaires : dormant ; jusqu'à 25 : calme ;
                               # au-delà : actif) ; 1 = toujours actif (disque vif) ; 2 = toujours calme (bleuté) ;

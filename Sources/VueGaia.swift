@@ -45,7 +45,7 @@ final class VueGaia: MTKView {
             rendu = r
             delegate = r
             r.changementDefinition = { [weak self] in                 // niveau de qualité changé : après l'image
-                DispatchQueue.main.async { self?.adapterDefinition() }
+                DispatchQueue.main.async { self?.adapterDefinition(); self?.adapterCadence() }
             }
             if !apercu {                        // pas de bandeau dans la vignette des Réglages Système
                 let b = Bandeau(ressources: ressources)
@@ -70,6 +70,7 @@ final class VueGaia: MTKView {
                         NSCursor.setHiddenUntilMouseMoves(true)
                     }
                     self.rendu?.ecranHz = self.rythmeEcran()
+                    self.adapterCadence()
                     self.majVisibilite()
                     self.majBandeau()
                 }
@@ -138,11 +139,18 @@ final class VueGaia: MTKView {
     // 1 080 lignes au plus par défaut, comme en 0.6) : macOS agrandit l'image en douceur jusqu'à l'écran. En 0.7,
     // le calcul à la définition de l'écran 4K donnait une image moins lumineuse (étoiles faibles sur un pixel 4 fois
     // plus petit, que la courbe « film » écrase) et coûtait 4 fois plus.
+    // r40 : images par seconde voulues : selon le niveau (classe de performance) et l'écran, sauf réglage (Rendu.cadence) ;
+    // MTKView prend le diviseur du rythme de l'écran le plus proche
+    private func adapterCadence() {
+        guard let rd = rendu else { return }
+        let c = rd.cadence > 0 ? Int(rd.cadence.rounded()) : 120
+        if preferredFramesPerSecond != c { preferredFramesPerSecond = c }
+    }
+
     func appliquerReglages() {
         guard let rd = rendu else { return }
         let r = rd.reglages
-        // r23 : le plafond du jeu de données (TEST : aucun, MINIMAL : 60, MEDIUM et ENORME : 30), sauf réglage
-        preferredFramesPerSecond = rd.cadence > 0 ? Int(rd.cadence) : 120
+        adapterCadence()
         bandeau?.isHidden = r.bandeau <= 0
         bandeau?.version = r.bandeau >= 2 ? 2 : 1          // 1 : logo de l'ESA plein ; 2 : en lignes
         rd.bandeauVisible = !(bandeau?.isHidden ?? true)
@@ -182,7 +190,7 @@ final class VueGaia: MTKView {
         b.etoiles = lues > 0 && rd.estApp ? Langue.t("%1 d'étoiles affichées sur %2", m(lues), m(rd.etoilesCatalogue)) : ""
         guard rd.estApp, aideVisible || rd.reglages.bandeauMesures > 0 else { b.mesures = ""; return }
         b.mesures = Langue.t("%1 i/s · GPU %2 ms · %3 lignes · niveau %4", "\(Int(rd.imagesParSeconde.rounded()))",
-                             un(e + n + f), "\(rd.lignesCalculees)", "\(rd.niveauQualite + 1)")
+                             un(e + n + f), "\(rd.lignesCalculees)", "\(rd.niveauAffiche)")
     }
 
     override func setFrameSize(_ n: NSSize) { super.setFrameSize(n); adapterDefinition() }

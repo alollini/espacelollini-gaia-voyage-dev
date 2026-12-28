@@ -23,13 +23,18 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   se font sous Linux (Xvfb, rendu processeur).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les licences (Apple Developer prévu en janv. 2027), les journaux
   bruts de ses machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : en ligne : r38 (publiée par Alex le 28 déc., avec Gaia_r38.bin), r28 et donnees-2. r39 dans main, à publier par Alex, 4 paquets ;
-  il supprimera ensuite la r38 lui-même. `docs/manual.txt` § 2, § 13 à § 15. Gaz et poussière des nébuleuses
+- État : en ligne : r39 (publiée par Alex le 28 déc. au soir, 4 paquets ; r38 retirée), r28 et donnees-2. r40 dans main, à publier par Alex ;
+  un numéro publié ne se réemploie pas : la suite sera r41. `docs/manual.txt` § 2, § 13 à § 16. Gaz et poussière des nébuleuses
   (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble ; réglé dans `Outils/monde/gaz.py`).
-  r39 (§ 15) : le filet de sécurité connaît le rythme de l'écran (`rendu_ecran`, `Rendu.ecranHz`) ; Windows et Linux : cadence exacte
-  par l'échange des images (`Cadence`, PC/gv.h et commun.c : à changer ensemble dans linux.c et windows.c) ; plus de calcul quand
-  l'écran est éteint ou la fenêtre cachée ; l'app garde l'écran allumé. Linux : une application, plus d'économiseur d'écran.
-  Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;
+  r39 (§ 15) : rythme de l'écran (`rendu_ecran`, `Rendu.ecranHz`) ; Windows et Linux : cadence exacte par l'échange des images (`Cadence`,
+  PC/gv.h et commun.c) ; plus de calcul quand l'écran est éteint ou la fenêtre cachée ; l'app garde l'écran allumé.
+  r40 (§ 16, remarques d'Alex sur la r38) : images par seconde selon le niveau lu à l'écran (0 à 10) et l'écran, plus selon le jeu
+  (`cadence_classe`, `cadence_ecran`) ; le nombre d'étoiles se règle seul (`regul_seconde` dans PC/commun.c, `Regulateur` dans
+  Sources/Materiel.swift : MÊME CALCUL, à changer ensemble ; essai : une machine simulée, § 16) ; virages allégés ; halos en rampe
+  (`halo_etoile`) ; globes brûlés (`bruler`) : PC/shaders/commun.inc et Sources/GaiaVoyage.metal, à changer ensemble ; voiles des amas
+  ouverts (`python3 Outils/monde/gaz.py amas Donnees/ciel.bin Donnees/nebules.bin`, le reste du fichier n'est pas touché) ; icône
+  (`Outils/faire_icone.py`). En attente d'Alex : la forme des petits halos (planche envoyée, numéros 0 à 5).
+  Linux : une application, plus d'économiseur d'écran. Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;
   ENORME : `bash Outils/enorme.sh DOSSIER` (fait par Alex le 19 déc., 113,6 M d'étoiles, 975 Mo, pas publié).
 
 ## Boîte aux lettres entre fils (ORCHESTRE 001, à appliquer à chaque tour)
@@ -70,6 +75,9 @@ disque. Outils standard d'abord, réutiliser avant de refaire. Aucune procédure
 - « build » essaie Linux, Windows et le Mac (Orion et la Rosette filmées sans fenêtre) avant de publier : une faute, et rien n'est publié.
 - Toute retouche de `Sources/` : `bash Outils/essais_swift/verifier.sh /chemin/du/swift` avant l'envoi (la r34 ne se compilait pas sur Mac).
 - Logo de l'ESA : jamais redessiné dans le code ; glyphes « r » et « e » de Marque/ESA.otf.
+- Shaders : toute retouche se fait deux fois (PC/shaders/commun.inc et Sources/GaiaVoyage.metal) ; le Metal s'essaie sans Mac :
+  `Outils/essais_shaders` (convertir.py, puis clang++ essai.cpp) ; le HLSL : le programme Windows sous Wine avec le vrai d3dcompiler_47.dll.
+- Une image du vrai programme sans carte graphique (pour montrer un choix à Alex) : Xvfb avec -fbdir, `docs/manual.txt` § 16.
 - `Sources/VueGaia.swift`, `Economiseur.swift`, `main.swift` (AppKit) ne sont pas contrôlés par verifier.sh : n'y écrire que des appels
   sûrs, peu ; c'est le Mac de GitHub qui les compile, à la publication.
 - Mac Pro 2013 (Q4OS, radeon, OpenGL 4.5, pas de Vulkan) : sous Linux, OpenGL par

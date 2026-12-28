@@ -1,5 +1,6 @@
 # GaiaVoyage r36 — le gaz des nébuleuses pour Mac, Windows et Linux : Donnees/nebules.bin (manuel § 13).
 #   python3 Outils/monde/gaz.py Donnees/nebuleuses.bin Donnees/ciel.bin Donnees/crabe_hst.jpg Donnees/nebules.bin [mot : ces nébuleuses-là seulement, essai]
+#   python3 Outils/monde/gaz.py amas Donnees/ciel.bin Donnees/nebules.bin     r40 : refait seulement les voiles des amas ouverts ; le reste du fichier n'est pas touché
 # Chaque photo est résumée en taches allongées, placées dans l'espace (ajuster_gaz.c). Chaque tache prend une des quatre matières (FAMILLES), choisie
 # zone par zone d'après la photo (le détail, et s'il file dans une direction), corrigée par ce qu'on sait de chaque nébuleuse (table NEB) ; elle est
 # couchée le long des filaments. r36 (Alex) : la photo est d'abord séparée en deux, L = E x T : E, le gaz lumineux sans ses creux étroits ; T, ce que
@@ -236,18 +237,54 @@ def charbon(g, N=420):                              # le Sac à Charbon : un vra
     p = np.zeros((N, 3)); r = np.zeros(N)
     for i in range(1, N): j = int(g.integers(0, i)); r[i] = 2.6*g.random()**1.5 + .5; p[i] = p[j] + g.standard_normal(3)*np.array([1.5, 1.5, 1.1])*(.35 + r[i]*.45); p[i] *= min(1, 9/np.linalg.norm(p[i]))
     F = np.where((r < 1.1) & (g.random(N) < .5), 1, 0); return 'Sac à Charbon', np.array([99.6, -154.7, 1.2]), sombre(p, .28 + .31*r, np.full(N, .13), g.standard_normal((N, 3)), F, g.uniform(1, 1.8, N)), 0., 0.
+# r40 (Alex) : un voile très léger sur les amas ouverts. Pas une photo : une interprétation « plus romantique et allégorique ». Motif et fausses
+# couleurs inspirés de l'image infrarouge de Rho Ophiuchi par Spitzer : des voiles brossés par un vent, en éventail, derrière les étoiles les plus
+# vives de l'amas (vraies places) ; trois teintes le long du vent : en amont, au cœur, en aval. Éclat demandé : 8 à 11 % de ce qu'on voit sur les
+# Pléiades (FORCE). Les amas globulaires n'en ont pas.
+TEINTES = dict(sarcelle=(.10, .62, .52), ambre=(.80, .46, .16), rose=(1., .58, .55), bleu=(.22, .40, 1.), vert=(.25, .70, .35), violet=(.62, .30, .95))
+AMAS = (    # nom de destinations.txt, ascension droite et déclinaison (degrés), distance (AL), rayon (pc), teintes
+    ('Hyades', 66.725, 15.867, 153, 4.5, ('ambre', 'rose', 'sarcelle')), ('La Ruche (M44)', 130.1, 19.667, 577, 4.5, ('sarcelle', 'ambre', 'bleu')),
+    ("Amas d'Alpha Persei", 51.75, 49.117, 570, 6., ('bleu', 'sarcelle', 'rose')), ('Pléiades du Sud (IC 2602)', 160.742, -64.4, 480, 3., ('violet', 'bleu', 'sarcelle')),
+    ('Amas de la Chevelure de Bérénice', 186.25, 26., 280, 4., ('vert', 'ambre', 'rose')), ('Amas de Ptolémée (M7)', 268.4625, -34.793, 980, 4.5, ('rose', 'ambre', 'vert')),
+    ('Double amas de Persée', 35., 57.133, 7500, 20., ('bleu', 'violet', 'ambre')))
+FORCE = .03                                        # en lumière. À l'écran (courbe de l'application, sur le fond du ciel) : le voile ajoute à peu près un dixième de ce qu'ajoutent ceux des Pléiades ; à .007 il ne se voyait pas, à .1 c'était une brume
+def etoiles(ciel): k = apercu.decoder_v3(apercu.lire(ciel)['v3']); s = (k['k'] >> 31) == 0; return k['p'][s].astype(np.float32), ((k['k'][s] & 0xFFFF)/1000. - 20.).astype(np.float32)
+def voile_amas(E, nom, ad, dec, al, Rs, teintes, g, N=160):       # peu de taches, larges et floues : une brume légère coûte peu
+    p, M = E; c = vers(ad, dec)*al*apercu.PC; s = np.sqrt(((p - np.float32(c))**2).sum(1)) < Rs; q, m = p[s].astype(float), M[s].astype(float)
+    if len(q) < 5: q = c + g.standard_normal((9, 3))*Rs/3; m = np.zeros(9)          # trop loin pour que le catalogue y voie clair : des places inventées
+    o = np.argsort(m)[:9]; q, m = q[o], m[o]; f = 10**(-.16*(m - m[0])); c0 = q.mean(0); vue = c/np.linalg.norm(c)
+    a = g.standard_normal(3); a -= .7*(a @ vue)*vue; a /= np.linalg.norm(a); b = np.cross(a, vue); b /= np.linalg.norm(b)        # le vent, plutôt en travers de la ligne de visée
+    i = g.choice(len(q), N, p=f/f.sum()); t = np.abs(g.standard_normal(N))*.55 + .08; e = np.abs(g.standard_normal(N)); k = Rs/3
+    x = q[i] + k*t[:, None]*(.38*g.standard_normal((N, 3)) + a*(1.05*e - .2)[:, None] + b*(.3*np.sin(3*e + i))[:, None])            # des mèches qui filent sous le vent, un peu ondulées
+    w = (x - c0) @ a/Rs; u = (x - c0) @ b/Rs; T = np.array([TEINTES[n] for n in teintes]); T = T/T.max(1)[:, None]
+    z = np.clip(.5 + .9*(w - .25) + .15*g.standard_normal(N), 0, 1)*2; j = np.minimum(z.astype(int), 1); col = T[j]*(1 - (z - j))[:, None] + T[j + 1]*(z - j)[:, None]
+    v = FORCE*.05*np.exp(-t/.8); F = g.choice([0, 1, 2, 3], N, p=[.42, .08, .3, .2]); R = k*(.2 + .85*t)*np.choose(F, (1.3, .9, .95, .8)); D = a + .4*b*u[:, None] + .16*g.standard_normal((N, 3))
+    return nom, c0, dict(p=x - c0, R=1.15*R, c=v[:, None]*col, a=.75*v, D=D, F=F, al=np.choose(F, (1.4, 1., 2.6, 3.6))), 0., .6
+def voiles(ciel): E = etoiles(ciel); return [voile_amas(E, *l, np.random.default_rng(4040 + i)) for i, l in enumerate(AMAS)]
+def coder(nom, c0, k, fl, debut):                    # une nébuleuse : ses 80 octets, ses taches
+    m = k['p'].mean(0); q = k['p'] - m; R, c, a, D, F = k['R'], k['c'], k['a'], k['D'], k['F']; noir = c.max(1) <= 0; N = len(R); Rn, lum = float(np.abs(q).max()), max(float(c.max()), 1e-6)
+    o = np.argsort(-(np.where(noir, .06*lum*a, np.maximum(c.max(1), .1*a))*R*R)); z = np.zeros(N, dtype=[('p', '<i2', 3), ('r', '<u2'), ('c', 'u1', 3), ('a', 'u1'), ('d', 'i1', 3), ('f', 'u1')])
+    z['p'] = np.round(q[o]/Rn*32767); z['r'] = np.clip(np.round(R[o]/Rn*65535), 1, 65535); v = np.round(np.sqrt(c[o]/lum)*255); v[~noir[o], 0] = np.maximum(v[~noir[o], 0], 1); z['c'] = v; z['a'] = np.clip(np.round(a[o]*255), 0, 255)
+    z['d'] = np.round(D[o]/(np.linalg.norm(D[o], axis=1)[:, None] + 1e-9)*127); z['f'] = F[o] + 4*np.clip(np.round(np.log(np.maximum(k['al'][o], 1))/np.log(12)*63), 0, 63).astype(int)
+    return nom.encode()[:47].ljust(48, b'\0') + struct.pack('<5f2If', *(c0 + m), Rn, lum, debut, N, fl), z.tobytes(), N, Rn, int(noir.sum())
+def amas(ciel, sortie):                              # ajoute les voiles des amas (ou les remplace) dans un nebules.bin déjà fait, sans toucher au reste
+    d = open(sortie, 'rb').read(); _, ver, n, nt, pos, lj = struct.unpack('<4s5I', d[:24]); assert d[:4] == b'GVGZ' and ver == 3
+    noms = [l[0].encode()[:47] for l in AMAS]; e = t = b''; debut = 0; n2 = 0
+    for i in range(n):
+        x = d[32 + 80*i:112 + 80*i]; t0, m = struct.unpack('<2I', x[68:76])
+        if x[:48].rstrip(b'\0') in noms: continue
+        e += x[:68] + struct.pack('<2I', debut, m) + x[76:]; t += d[32 + 80*n + 16*t0:32 + 80*n + 16*(t0 + m)]; debut += m; n2 += 1
+    for nom, c0, k, ec, fl in voiles(ciel):
+        x, y, N, Rn, _ = coder(nom, c0, k, fl, debut); e += x; t += y; debut += N; n2 += 1; print('%-34s R %6.2f pc, %4d taches, lumière %.4f' % (nom, Rn, N, k['c'].max()), flush=True)
+    p2 = 32 + len(e) + len(t); open(sortie, 'wb').write(struct.pack('<4s5I', b'GVGZ', 3, n2, debut, p2, lj) + bytes(8) + e + t + d[pos:pos + lj]); print(sortie, p2 + lj, 'octets,', n2, 'nébuleuses')
 def _une(x): nebs, b, nb = apercu.lire_nebuleuses(x[0]); n = nebs[x[1]]; return une(n, b, np.random.default_rng(2027 + x[1]), x[2]) if n['nom'] in NEB and x[3] in n['nom'] else None
 def ecrire(fichier, ciel, crabe, sortie, mot=''):
     from multiprocessing import Pool
     g = np.random.default_rng(2027)
-    with Pool(2) as P: L = [l for l in ([] if mot else [pleiades(ciel, g), charbon(g)]) + P.map(_une, [(fichier, i, crabe, mot) for i in range(18)], chunksize=1) if l]
+    with Pool(2) as P: L = [l for l in ([] if mot else [pleiades(ciel, g), charbon(g)] + voiles(ciel)) + P.map(_une, [(fichier, i, crabe, mot) for i in range(18)], chunksize=1) if l]
     ok, j = cv2.imencode('.jpg', cv2.merge([textures()]*3), [cv2.IMWRITE_JPEG_QUALITY, 90]); e = t = b''; debut = 0
     for nom, c0, k, ec, fl in L:
-        m = k['p'].mean(0); q = k['p'] - m; R, c, a, D, F = k['R'], k['c'], k['a'], k['D'], k['F']; noir = c.max(1) <= 0; N = len(R); Rn, lum = float(np.abs(q).max()), max(float(c.max()), 1e-6)
-        o = np.argsort(-(np.where(noir, .06*lum*a, np.maximum(c.max(1), .1*a))*R*R)); z = np.zeros(N, dtype=[('p', '<i2', 3), ('r', '<u2'), ('c', 'u1', 3), ('a', 'u1'), ('d', 'i1', 3), ('f', 'u1')])
-        z['p'] = np.round(q[o]/Rn*32767); z['r'] = np.clip(np.round(R[o]/Rn*65535), 1, 65535); v = np.round(np.sqrt(c[o]/lum)*255); v[~noir[o], 0] = np.maximum(v[~noir[o], 0], 1); z['c'] = v; z['a'] = np.clip(np.round(a[o]*255), 0, 255)
-        z['d'] = np.round(D[o]/(np.linalg.norm(D[o], axis=1)[:, None] + 1e-9)*127); z['f'] = F[o] + 4*np.clip(np.round(np.log(np.maximum(k['al'][o], 1))/np.log(12)*63), 0, 63).astype(int)
-        e += nom.encode()[:47].ljust(48, b'\0') + struct.pack('<5f2If', *(c0 + m), Rn, lum, debut, N, fl); t += z.tobytes(); debut += N
-        print('%-34s R %6.2f pc, %4d taches dont %3d de poussière, écart %.3f ; %s' % (nom, Rn, N, noir.sum(), ec, ', '.join('%s %d %%' % (FAMILLES[k], round(100*(F == k).mean())) for k in range(4))), flush=True)
+        x, y, N, Rn, noirs = coder(nom, c0, k, fl, debut); e += x; t += y; debut += N; F = k['F']
+        print('%-34s R %6.2f pc, %4d taches dont %3d de poussière, écart %.3f ; %s' % (nom, Rn, N, noirs, ec, ', '.join('%s %d %%' % (FAMILLES[k], round(100*(F == k).mean())) for k in range(4))), flush=True)
     pos = 32 + len(e) + len(t); open(sortie, 'wb').write(struct.pack('<4s5I', b'GVGZ', 3, len(L), debut, pos, len(j)) + bytes(8) + e + t + j.tobytes()); print(sortie, pos + len(j), 'octets')
-if __name__ == '__main__': ecrire(*sys.argv[1:6])
+if __name__ == '__main__': amas(*sys.argv[2:4]) if sys.argv[1] == 'amas' else ecrire(*sys.argv[1:6])

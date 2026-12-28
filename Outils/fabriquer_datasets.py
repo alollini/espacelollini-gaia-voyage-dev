@@ -6,7 +6,7 @@
 # Usage : python3 -I fabriquer_datasets.py Donnees destinations.txt Portable/GaiaPetit.bin SORTIE [--revision N]
 #
 # Révision 2 (r23) : chaque jeu porte ses règles (entrée « regles », texte ASCII « cle = valeur ») :
-#   cadence_max            plafond d'images par seconde (0 = pas de plafond)
+#   cadence_max            plafond d'images par seconde (0 = pas de plafond) ; r40 : encore écrit (les jeux ne changent pas), mais les programmes ne le suivent plus
 #   halo_bv, halo_absolue, halo_mag
 #                          une étoile a ses halos si elle est plus bleue que halo_bv (indice B-V), OU plus lumineuse
 #                          que halo_absolue (magnitude absolue), OU plus brillante à l'écran que halo_mag (magnitude
