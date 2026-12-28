@@ -254,6 +254,25 @@ static double gfx_palier(const GfxEssai *e, long n, ul32 *crc, double *msDessin,
     *msDessin = 1000.0 * td / (double)images; *msEcran = 1000.0 * te / (double)images; *nImages = images;
     return t1 > t0 ? (double)images / (t1 - t0) : 0;
 }
+static void gfx_nom_taille(char *nom, const char *niveau, const char *quoi);
+static void gfx_calcul(void) {                                 /* r38 : le processeur seul, ni mémoire ni dessin. Sur le Pi 5 (SSS r84), les mêmes dessins
+                                                                  allaient 3 fois moins vite pendant un contexte DrawSprocket : lui, ou sa mémoire ? */
+    char nom[48];
+    ul32 e = 0, crc = 0;
+    long n = 0, k;
+    double t0, t;
+    gfx_nom_taille(nom, gfx_n->nom, "calcul");
+    if (!commencer(nom)) return;
+    gfx_graine = 1;
+    t0 = sec();
+    do {
+        for (k = 0; k < 100000; k++) e ^= gfx_alea();
+        if (n++ == 0) crc = e;
+    } while ((t = sec() - t0) < 0.5);
+    gfx_graine ^= e;                                           /* (le calcul sert : le compilateur le garde) */
+    resultat(nom, (double)n * 0.1 / t, "M tirages/s", crc, t * 1.0e4 / (double)n);
+    finir(nom);
+}
 static void gfx_groupe(const GfxEssai *e) {
     Texte t;
     char nom[56];
@@ -569,6 +588,7 @@ static void gfx_dsp(int SW, int SH) {
             if (essais[i].f == sc_textures && !gfx_tex.g) continue;
             gfx_groupe(&essais[i]);
         }
+        if (k == 0 && !pf_interrompu()) gfx_calcul();
         dsp_fermer();
         silence = 0;
         if (pf_interrompu()) break;
@@ -954,6 +974,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     t_ligne(&t, "recopie : le tampon recopie a l'ecran, sans dessin (le plafond) ; echange : l'echange des tampons seul ;");
     t_ligne(&t, "echange.vbl : cale sur l'ecran ; points ; poly : triangles ; textures : sprites de 64 et 128 points ;");
     t_ligne(&t, "direct : QuickDraw a l'ecran meme. Les trois niveaux dessinent les memes points, triangles et sprites.");
+    t_ligne(&t, "calcul : le processeur seul, ni memoire ni dessin ; NS : par tirage (qd et dsp devraient etre pareils).");
     t_ligne(&t, "a_60_images_s, a_30_images_s : charge tenue a cette cadence (droite par les paliers extremes).");
     t_ligne(&t, "CRC : une premiere image toujours la meme (qd : la zone de l'ecran, lue dans la memoire video ;");
     t_ligne(&t, "dsp : le tampon arriere ; gl : glReadPixels du tampon arriere).");
@@ -964,7 +985,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
     j_texte(&t);
     pf_free(t.b);
     garde_poser();
-    total = 1 + nt * 6 + 1 + ((SW > 640 && SH > 480) ? 11 : 7) + 1 + nt * 6;      /* niveaux, qd, dsp, gl */
+    total = 1 + nt * 6 + 1 + 1 + ((SW > 640 && SH > 480) ? 12 : 8) + 1 + nt * 6;  /* niveaux, qd (r38 : et le calcul), dsp (de même), gl */
     GetGWorld(&ancien, &ancienD);
     for (k = 0; k < nt; k++) { gfx_t[k][0] = tailles[k][0]; gfx_t[k][1] = tailles[k][1]; }
     gfx_nt = nt; gfx_ew = SW; gfx_eh = SH;
@@ -997,6 +1018,7 @@ int banc_graph_lancer(WindowPtr fenetre) {
             if (essais[i].f == sc_textures && !gfx_tex.g) { rate("gfx.qd.textures", "pas de texture (memoire)"); continue; }
             gfx_groupe(&essais[i]);
         }
+        if (k == 0 && !pf_interrompu()) gfx_calcul();
         gfx_liberer(&gfx_a); gfx_liberer(&gfx_b);
     }
     gfx_vers_ecran();

@@ -112,7 +112,7 @@ long sonde_sss_essai(char *v) { etape_faite("sonde"); strcpy(v, "21684 cas"); re
 static void banc(const char *nom) {                           /* comme banc_sss.c : il saute l'étape « en cours » d'un arrêt brutal */
     unsigned char *b = 0; long n = pf_lire("GaiaVoyage banc etat.txt", &b); char l[200];
     if (n > 0) { b[n] = 0; if (strstr((char *)b, nom)) { printf("  > %s SAUTE par le banc\n", nom); return; } }
-    sprintf(l, "Gaia banc r37 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
+    sprintf(l, "Gaia banc r38 - etat (ne pas modifier)\nen cours : %s\n", nom); pf_ecrire("GaiaVoyage banc etat.txt", l, (long)strlen(l));
     etape_faite(nom);
 }
 int banc_sss_lancer(int c, int a) { banc("banc.fpu"); return 0; }

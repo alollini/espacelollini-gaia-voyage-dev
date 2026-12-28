@@ -10,7 +10,7 @@ OÙ LE PRENDRE (r36)
     GaiaVoyage-r36-Mac-Catalina.zip      Mac Intel sous macOS 10.15 (mini 2012)
     GaiaVoyage-r36-Windows.zip           Windows 10 et 11 (Installer.cmd)
     GaiaVoyage-r36-Linux-x86_64.tar.gz   Q4OS/TDE, Debian, Ubuntu, Xfce, MATE
-    Gaia_r37.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
+    Gaia_r38.bin                         programme d'essai Mac OS 9 (ShapeShiftShaver)
   Windows et Linux : voir le LISEZMOI.txt de leur paquet.
 
 JEUX DE DONNÉES (nouveau en r23)

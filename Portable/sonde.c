@@ -987,7 +987,7 @@ int sonde_performance(void) {
     long image = 0, n = 0, n_lentes = 0;
     int W, H, facteur = 1, rangee = 0, tranches = 3, lentes = 0;
     float champ = 60.0f, part;
-    double t0, maintenant, debutImage, iv, budgetf = 20000.0, t_tranche = 0.0;
+    double t0, tMesure, maintenant, debutImage, iv, budgetf = 20000.0, t_tranche = 0.0;
     double debutLigne, pasLigne = 10.0, pire = 0.0, s_ciel = 0.0, s_et = 0.0, s_aff = 0.0, s_bud = 0.0;
     double mini = 1.0e9, maxi = 0.0;                 /* images/s : la ligne la plus lente, la plus rapide */
     const Dessin *d3 = sonde_dessin;
@@ -1038,7 +1038,7 @@ int sonde_performance(void) {
         for (k = 0; k < 3; k++) tour.p0[k] = tour.pos[k] = TOUR_VISUEL[0].cible[k] * s;
         tour.phase = 2;
     }
-    t0 = pf_secondes();
+    t0 = tMesure = pf_secondes();
     tour_avancer(&tour, 0.0, &cam);
     if (!d3) { anim_ciel(&r, &ciel, &cam, champ, 1, 0, H); anim_echanger(&r); }
     camCiel = cam;
@@ -1084,15 +1084,17 @@ int sonde_performance(void) {
         }
         s_bud += (double)r.p.budget; s_etoiles += (double)tm.dessinees;
         iv = pf_secondes() - debutImage;             /* le travail d'une image, sans l'attente */
-        /* r36 : l'orbite garde ses 30 000 étoiles et tout son gaz ; dix images de suite sous 15 images/s : elle en retire, et le dit */
+        /* r36 : l'orbite garde ses 30 000 étoiles et tout son gaz ; r38 : trois images de suite sous 15 images/s (dix avant : 14,7 en moyenne sur le
+           Raspberry Pi 5), elle en retire, un peu plus qu'il ne faut, et le dit */
         if (sonde_orbite <= 0.0) budgetf = regler(budgetf, iv, tm.selection + tm.etoiles + tm.ecran, P_CIBLE, tm.dessinees);
-        else if (iv <= P_MIN) lentes = 0;
-        else if (++lentes >= 10 && budgetf > 3000.0) {
-            double f = P_MIN / iv;
-            if (f > 0.8) f = 0.8; if (f < 0.4) f = 0.4;
+        else if (iv <= 0.95 * P_MIN || maintenant < 0.4) lentes = 0;           /* (0,95 : il y a aussi les événements ; 0,4 s : un émulateur traduit d'abord) */
+        else if (++lentes >= 3 && budgetf > 3000.0) {
+            double f = 0.9 * P_MIN / iv;
+            if (f < 0.4) f = 0.4;
             budgetf *= f; if (budgetf < 3000.0) budgetf = 3000.0;
             if (d3) { sonde_gaz *= (float)f; if (sonde_gaz < 0.25f) sonde_gaz = 0.25f; }
             sonde_reduites = (long)budgetf; lentes = 0;
+            if (maintenant < 3.0) { image = 0; s_etoiles = s_ciel = s_et = s_aff = pire = 0.0; n_lentes = 0; tMesure = pf_secondes(); continue; }      /* la mesure commence une fois la charge réglée */
         }
         arret = pf_interrompu() || (sonde_orbite > 0.0 && maintenant >= sonde_orbite);
         while (!arret && sonde_orbite <= 0.0 && pf_secondes() - debutImage < P_COURTE) arret = pf_interrompu();      /* 30 images/s au plus */
@@ -1102,7 +1104,7 @@ int sonde_performance(void) {
         image++; n++;
         if (sonde_orbite > 0.0) {
             if (!arret) continue;
-            iv = pf_secondes() - t0; sonde_ips = iv > 0.0 ? (double)image / iv : 0.0;
+            iv = pf_secondes() - tMesure; sonde_ips = iv > 0.0 ? (double)image / iv : 0.0;
             {   Texte b;
                 int k;
                 t_init(&b, 200);

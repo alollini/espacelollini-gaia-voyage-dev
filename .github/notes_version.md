@@ -1,4 +1,4 @@
-**GaiaVoyage r37** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
+**GaiaVoyage r38** — a journey among the stars of the Gaia DR4 catalogue (ESA), by Espace Lollini.
 Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
 
 ## What's new since r28 / Nouveautés depuis la r28
@@ -30,10 +30,10 @@ The earlier version stays available: [r28](https://github.com/alollini/espacelol
 
 | Your computer | File |
 |---|---|
-| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r37-Mac-universel.zip` |
-| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r37-Mac-Catalina.zip` |
-| Windows 10 or 11, 64 bits | `GaiaVoyage-r37-Windows.zip` |
-| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r37-Linux-x86_64.tar.gz` |
+| Mac, Apple Silicon or Intel, macOS 12 or newer | `GaiaVoyage-r38-Mac-universel.zip` |
+| Older Intel Mac, macOS 10.15 Catalina or 11 | `GaiaVoyage-r38-Mac-Catalina.zip` |
+| Windows 10 or 11, 64 bits | `GaiaVoyage-r38-Windows.zip` |
+| Linux x86-64 (X11, OpenGL 4.3, or Intel HD 4000) | `GaiaVoyage-r38-Linux-x86_64.tar.gz` |
 
 **Mac**
 1. In Downloads, double-click the zip if needed: a folder `GaiaVoyage` appears.
@@ -80,6 +80,6 @@ The earlier version stays available: [r28](https://github.com/alollini/espacelol
 `GaiaVoyage`, à côté de l'application, puis refaire l'installation.
 
 ---
-Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r37.bin` is a test program for Mac OS 9 and the
+Each package holds its LISEZMOI.txt (keys, settings, log; in French). `Gaia_r38.bin` is a test program for Mac OS 9 and the
 ShapeShiftShaver emulator, not GaiaVoyage itself. Star data: ESA / Gaia / DPAC.
 Crab Nebula after a Hubble image: NASA, ESA and Allison Loll/Jeff Hester (Arizona State University), Davide De Martin (ESA/Hubble), CC BY 4.0.

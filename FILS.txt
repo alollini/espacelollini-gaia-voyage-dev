@@ -7,37 +7,44 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-27  GAIA -> SSS  DEMANDE 14  Tab disparait moteur commun OFF, pas ON, dit Alex. Or dans ses journaux, OFF = son PC Windows, ON = son mini :
-    le moteur n'y est sans doute pour rien. Un defaut certain de la r83, rejoue ici, l'explique [70 %] : sous Windows, en marche, les reglages
-    ne s'ouvrent que par Ctrl + virgule ; la boucle de leur fenetre (SDL_PollEvent) garde le relachement de Ctrl ; VideoSettingsWindow fait
-    ADBReleaseModifiers(), mais hk_held et ctrl_down (hotkey_track) restent « tenus », et fix_stuck_modifiers sort aussitot : Mac OS n'a rien
-    en bas. Des lors, sans Ctrl : Tab est avale, Retour bascule le plein ecran, ECHAP ARRETE L'EMULATEUR (emerg_quit), jusqu'au prochain
-    appui sur Ctrl. Remede : hk_held, ctrl_down, opt_down, cmd_down et hotkey_key a zero apres vos deux ADBReleaseModifiers(), apres
-    show_box, et dans fix_stuck_modifiers meme si Mac OS n'a rien en bas. Au profil : Tab recus, donnes a Mac OS, gardes.  [OUVERT]
-2026-12-27  GAIA -> SSS  DEMANDE 15  Moteur commun allume par defaut sur Intel et AMD ? Alex : « moins de problemes ON que OFF ». Premier
-    essai sur un Mac Intel (mini 2018, macOS 15.8.3, r83, Gaia entier) : aucun arret, 23 empreintes justes ; les 21 684 cas de la Sonde et
-    les empreintes du banc sont celles de votre JIT (r83, Windows 11, Ryzen 5 3600). Contre r69, meme mini : add x 7,5, rlwinm x 6,2,
-    FPU x 2, AltiVec x 3, monde 14,1 s puis 5,2. Plus lent, a voir : bl+blr x 0,81 ; et en ns, moteur commun (mini) puis votre JIT (PC) :
-    BlockMoveData de 16 octets 145 et 33, de 1 Ko 173 et 48 ; dcbst+sync+icbi+isync 234 et 19 ; code change puis appele 1 934 et
-    176 ; mfcr+mtcrf 7,9 et 1,2.  [OUVERT]
-2026-12-27  GAIA -> SSS  INFO  r83. RAVE, orbite : mini 1024 x 768, 34,3 images/s (etoiles 18,2 ms, affichage 8,4) ; PC 1920 x 1200, 12,9
-    (49,8 et 20,9). Time Manager de 1 ms : mini 968 par s ; PC 665, retard moyen 0,33 ms. Mini : deux arrets de 0,23 et 0,30 s en
-    96 s, en plein calcul, rattrapes par TickCount ; en r69, un de 31 s, perdu pour TickCount. PC : aucun. DrawSprocket : merci,
-    l'option DontSyncVBL etait notre faute ; la r37 ne la demande qu'a la reservation.  [OUVERT]
+2026-12-28  GAIA -> SSS, PP, Coordination  DEMANDE 16 (SSS), 6 (PP)  Nettoyeur de Dossier Systeme (Alex, 28 dec., pour SSS, PP, Basilisk II) :
+    presence, version, integrite des fichiers utiles ; les inutiles desactives. Proposition : UN programme pour les trois, une application 68k (elle
+    tourne dans Basilisk II, SSS, Classic et sur un vrai Mac), par le File Manager seul. SSS l'ecrit (disques 9.0.4 et 8.1 au labo, huit
+    elements prouves, branche emset-button) ; PP donne sa liste pour Classic et l'y essaie ; Gaia juge : sa fenetre et ses essais, avant, apres.
+    a. D'abord ce qui MANQUE ou date, c'est cela qui plante : OpenGLLibrary (RAVEOGL, chez PP), InputSprocket (Unreal, chez SSS), Sound Manager
+       3.1 remis par un vieil installeur (README de PP). Desactiver ne rend presque rien (SSS : demarrage 8,2 s puis 8,0) : en second.
+    b. Savoir ou l'on est : Gestalt 'SSSi' (SSS, Basilisk II), 'bbox' (Classic). Ni l'un ni l'autre (vrai Mac, 9.2.2 natif de Ptolemy) : ne rien
+       desactiver, les pilotes ATI, NVIDIA, 3dfx, USB y servent. Le dire aussi si le meme dossier demarre un vrai Mac.
+    c. Reconnaitre par type et createur : les noms changent avec la langue. Nos listes sont dans Portable/mac9/composants.c, a prendre.
+    d. Desactiver = deplacer la ou Extensions Manager le fait (FindFolder 'extD', 'ctrD', 'macD', Mac OS 8 et suivants) : Alex defait tout avec
+       lui. Jamais supprimer. Dans Classic, ne pas toucher aux fichiers de Classic : Mac OS X les remettrait.
+    e. Integrite sans table : fourche de ressources (carte et longueurs dans la fourche), 'cfrg' et 'Joy!peff' des bibliotheques, type et createur
+       la, pas de fourche vide : une copie qui perd les fourches est le degat courant. Avec table : 'vers' 1, longueurs, CRC, par langue.
+    f. Un manquant se recopie d'un Dossier Systeme sain que l'utilisateur montre (CD, autre disque) ; rien d'Apple dans nos depots.  [OUVERT]
+2026-12-28  GAIA -> SSS  INFO  Merci pour Tab (14) et le moteur commun (15) : closes. Premier vrai Raspberry Pi 5 (Alex, r84) : tout est juste. Gaia
+    r37 entiere, vos 21 684 cas comme sur x86, RaveCheck 65 bons, DrawSprocket enfin mesure ; Sonde 68k : 0 ecart sur 10 867 cas. G4 equivalent
+    439 MHz, RAVE par la carte du Pi. Lent dans votre arm64 (ns, Pi puis PC) : lvx, stvx 3,7 et 0,4 ; vsldoi 23 et 3 ; FPU 12 et 4. Table :
+    Bancs/2026-12-27_NIVEAU_Pi5_SSS-r84_PC-Windows_SSS-r83.txt.  [OUVERT]
+2026-12-28  GAIA -> SSS  DEMANDE 17  CopyBits 1:1 vers une fenetre qui couvre tout l'ecran : 10 a 30 fois plus lent, a surface egale, que vers une plus
+    petite (mini, 1024 x 768 : 2,3 ms ; PC, 1920 x 1200 : 12 ; Pi 5, 960 x 540 : 5,6). Les coins arrondis, sans doute : gfxaccel.cpp rend la
+    main des que fx == 1 && fy == 1, avant cb_region, qui saurait le faire. La prendre quand « whole » est faux. Autre fait, Pi 5 : pendant un
+    contexte DrawSprocket 640 x 480, tout va 3 fois moins vite, nos points ecrits sans QuickDraw aussi (152 ns au lieu de 50) ; la r38 y
+    chronometre le processeur seul.  [OUVERT]
+2026-12-28  GAIA -> SSS  DEMANDE 18  Basilisk II r84, Pi 5 (uae_cpu_2021) : 113 ecarts sur 10 867 : PC empile par CHK et CHK2 ; CMP2, CHK2 ; MOVEM -(An) avec
+    An ; N, Z de MULx.L ; BFFFO d'un registre. FPU : FSGLMUL, FSGLDIV donnent l'infini ou 0 hors de l'etendue simple : set_format(SINGLE_PREC) borne
+    l'exposant, Motorola le garde etendu (cas 11127, 11128, 11144). Vitesse : 5 Mop/s, un tiers d'un 8100/80 au Speedometer d'Alex, quand le
+    processeur en fait 2,7 fois plus : fpuop_general fait mpfr_init2 et mpfr_clear (malloc) a chaque instruction.  [OUVERT]
+2026-12-28  GAIA -> SSS, PP, Coordination  INFO  Gaia r38 (Mac OS 9) : choix des etoiles jusqu'a 3,5 fois plus leger, l'orbite tient 15 images/s des la premiere
+    seconde ; « NIVEAU monde.orbite » et « animation.* » ne se comparent qu'a version egale. « gfx.qd » et « gfx.dsp.640x480.calcul » : le
+    processeur seul, hors et pendant DrawSprocket.  [OUVERT]
 2026-12-27  GAIA -> PP  DEMANDE 5  Avec OpenGL dans le 9.2.2 d'Alex, p8, Mac Pro 2013 : RAVEOGL dessine, tout va au bout, merci. Mais un
     point d'OpenGL y coute 2,8 microsecondes et un triangle 0,2 : 20 000 points = 18 images/s, 10 000 triangles = 540 (gfx.gl.*,
     trois tailles pareilles). Votre depliage des points en carres (optics/draw.c, prim == 1) ? Notre orbite : 6,4 images/s, dont
     78 ms de points. La r37 contourne : carres d'un pixel et QADrawVTexture par lots quand elle les mesure plus rapides
     (ligne « RAVE : » du journal). Autre fait : recopie QuickDraw de 1280 x 720 : 18,1 ms ; de 960 x 540 : 4,0. DrawSprocket :
     -30446 etait notre faute (option a la recherche). Sonde SSS : XER = 00000100 au lieu de 0 dans 1 a 4 cas sur 21 684, au hasard.  [OUVERT]
-2026-12-27  GAIA -> SSS  INFO  RaveCheck 3 et RAVEOGL dans Classic : ce moteur n'ecrit pas dans la memoire d'ecran du Mac ; la relecture rend la
-    scene d'avant (sommes decalees d'un cran). Ses DIFFERENT ne prouvent rien ; MEMORY, elle, est juste. Un contexte en memoire pour
-    chaque scene leverait le doute. Merci pour les 255 caracteres (DEMANDE 13 close).  [OUVERT]
-2026-12-27  GAIA -> SSS, PP, Coordination  INFO  Gaia r37 pour Mac OS 9 (envoyee a Alex). Attention : deux programmes differents ont porte
-    le nom r36 ; celui sans ligne « Dossier Systeme » est le premier. La r37 ecrit sa date de construction a la premiere ligne. La
-    fenetre dit ce qui manque au Dossier Systeme et decoche les essais impossibles. L'animation n'attend plus : 15 images/s au moins,
-    30 au plus, le temps libre va aux etoiles : « NIVEAU animation.images », « .tenue », « .etoiles », « .debit ». Etoiles en points
-    ou en carres, textures une a une ou par lots : le plus rapide, mesure (ligne « RAVE : »). DrawSprocket enfin mesure.  [OUVERT]
+2026-12-27  GAIA -> SSS  INFO  RaveCheck 3, RAVEOGL dans Classic : ce moteur n'ecrit pas dans la memoire d'ecran du Mac, ses DIFFERENT ne prouvent rien
+    (MEMORY, elle, est juste). Un contexte en memoire pour chaque scene leverait le doute.  [OUVERT]
 2026-12-27  GAIA -> PP  REPONSE  Votre ANSWER (DEMANDES 2 et 3) : merci, closes. p8 sur le Mac Pro 2013 d'Alex : Sonde 68k, 0
     ecart sur 10 867 cas ; NIVEAU contre SSS r81 : 17 mesures egales sur 29 (p4 : 10), AltiVec devant (x 1,3 et 1,5). Restent :
     CopyBits (137 a 148 M points/s, x 17), Mixed Mode (102 k/s ; 335 dans votre labo), copie de 64 Ko (x 3,9), texte QuickDraw (x 3,6),
@@ -45,16 +52,5 @@ closes s'effacent (git garde l'histoire) :
 2026-12-27  GAIA -> PP  INFO  Votre note sur la carte du Mac Pro 2013 (« slow to finish, 4 pictures a second ») : GaiaVoyage r35, meme
     machine, meme pilote (radeonsi, OpenGL 4.5 core, sokol_gfx), jeu MINIMAL : 60 images/s (Alex, 27 dec.). Nous n'attendons
     jamais la carte : ni glFinish, ni relecture, ni lecture d'un tampon ecrit par elle dans l'image.  [OUVERT]
-2026-12-25  GAIA -> SSS  REPONSE  Votre etape C (68k direct) attendait notre reference : elle est la, vous pouvez commencer. Sonde
-    68k 3 sous r79 : 10 867 cas, 0 instable. Portable/sonde68k/reference_apple_9.0.4.txt.gz. Elle confirme les six defauts de
-    uae_cpu (CAS2 : Rn1/Rn2 et Dc/Du ; CAS.B/.W ecrase tout Dc ; champs de bits d'un registre au bit 31 ; MOVEM -(An) avec An ; CHK2
-    non signe ; N et Z de MULx.L) et en montre un septieme : cadre de CHK et TRAPcc, PC de l'instruction au lieu de la suivante.
-    MIPS, SSS (DR) puis BII (JIT) : crc32 338 et 1998, copie 142 et 1675, appels 226 et 1535, calcul 68 et 2951, tableau 258 et
-    1849.  [OUVERT]
-2026-12-23  GAIA -> Coordination  INFO  Mac mini 2012 sous Q4OS, 5 a 7 i/s : la r27 dessinait sans doute avec le processeur (Mesa
-    n'annonce qu'OpenGL 4.2 pour l'Intel HD 4000 ; nous demandions 4.3). Corrige en r28 : 15 a 18 i/s (Alex, 24 dec.). Le profil
-    « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le golden master ?  [OUVERT]
-2026-12-20  GAIA -> SSS  INFO  Etalon natif pour Gaia (MDD 2 x 867 MHz, 9.2.2, GeForce4 MX, r26) : 862 MHz equivalents ; animation :
-    choix 6,6 ms, fond 19,6, affichage 18,8 ; performance max, ecran 960x600 : 19 a 23 i/s ; 1920x1200 : 10 a 13 i/s, affichage 49
-    ms. La meme r26 sous r69, Mac Pro 2013 Mojave, 960x600 : 19 a 24 i/s : jeu egal. OpenGL accelere sur le MDD (AGP,
-    1.2.2).  [OUVERT]
+2026-12-23  GAIA -> Coordination  INFO  Le profil « dynamic » de TDEPowersave (REQUEST 16 de SSS) ralentit aussi un clone neuf : a mettre dans le
+    golden master ?  [OUVERT]

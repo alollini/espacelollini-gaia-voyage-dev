@@ -334,27 +334,33 @@ static long compter_tout(Rendu *r, const Ciel *c, float aj) {
     return total;
 }
 
-/* feuilles dans le champ, distance la plus courte ; puis la limite de magnitude qui tient le budget ; étoiles lues */
+/* feuilles dans le champ, distance la plus courte ; puis la limite de magnitude qui tient le budget ; étoiles lues.
+   r38 : une feuille (ou une branche entière) n'est plus retenue si même son étoile la plus vive est au-delà de la limite de l'image d'avant,
+   relevée de 1,5 magnitude : une machine lente en retenait 5 400 pour lire 3 000 étoiles. Le test se fait sur le carré de la distance, sans
+   racine ni logarithme. L'image est la même ; la limite remonte seulement de 1,5 magnitude au plus par image. Avec les lueurs, toutes comptent. */
+#define COUPE 1.5f
 static long choisir(Rendu *r, const Ciel *c, const Camera *cam) {
+    static float loin[257];                          /* à quelle distance l'étoile de code m passe une limite nulle : 10^((14 - m / 8) / 5) */
     int W = r->p.W, H = r->p.H, i, k;
     long total, br = 0;
-    float f = r->focale, tx, ty, nx, ny, lo, hi, M0;
+    float f = r->focale, tx, ty, nx, ny, lo, hi, coupe = r->ajust + COUPE, portee;
     tx = ((float)W * 0.5f + 64.0f) / f; ty = ((float)H * 0.5f + 64.0f) / f;
     nx = m_sqrt(1.0f + tx * tx); ny = m_sqrt(1.0f + ty * ty);
     r->nsel = 0;
-    /* r32 : la limite sans décalage ; le décalage n'est jamais positif : une feuille (ou une branche entière) dont l'étoile la plus
-       vive est au-delà ne donnera rien, l'image est la même sans la lire. Avec les lueurs, toutes comptent. */
-    M0 = r->p.lueurs ? 1e6f : -2.5f * m_log10(FMIN_PART * r->seuil / (100.0f * r->expo));
+    if (loin[0] == 0.0f) for (i = 0; i < 257; i++) loin[i] = m_pow(10.0f, (14.0f - 0.125f * (float)i) * 0.2f);
+    if (coupe > 0.0f) coupe = 0.0f;                  /* le décalage n'est jamais positif */
+    portee = 1.001f * m_pow(10.0f, 0.2f * (coupe - 2.5f * m_log10(FMIN_PART * r->seuil / (100.0f * r->expo))));
+    if (r->p.lueurs) portee = 1e12f;
     for (i = 0; i < (int)c->nf && r->nsel < 32768; i++) {
         const Feuille *fe;
-        float v[3], x, y, z, R, d;
+        float v[3], x, y, z, R, d, q;
         while (br < (long)c->nb && c->b[br].debut <= (u32)i) {              /* les branches qui commencent ici, la plus grande d'abord */
             const Branche *b = &c->b[br];
-            float w[3], bz, bd;
+            float w[3], bz, l = portee * loin[b->m] + b->r;
             w[0] = b->c[0] - cam->pos[0]; w[1] = b->c[1] - cam->pos[1]; w[2] = b->c[2] - cam->pos[2];
-            bz = dot3(w, cam->avant); bd = m_sqrt(dot3(w, w)) - b->r;
-            if (bz < -b->r || m_abs(dot3(w, cam->droite)) - bz * tx > b->r * nx || m_abs(dot3(w, cam->haut)) - bz * ty > b->r * ny
-                || (bd > 0.001f && (int)((M0 - 5.0f * m_log10(bd) + 14.0f) * 8.0f) < (int)b->m)) { i = (int)b->fin; br = (long)b->suite; }
+            bz = dot3(w, cam->avant);
+            if (bz < -b->r || dot3(w, w) > l * l || m_abs(dot3(w, cam->droite)) - bz * tx > b->r * nx
+                || m_abs(dot3(w, cam->haut)) - bz * ty > b->r * ny) { i = (int)b->fin; br = (long)b->suite; }
             else br++;
         }
         if (i >= (int)c->nf) break;
@@ -362,19 +368,24 @@ static long choisir(Rendu *r, const Ciel *c, const Camera *cam) {
         v[0] = fe->c[0] - cam->pos[0]; v[1] = fe->c[1] - cam->pos[1]; v[2] = fe->c[2] - cam->pos[2];
         z = dot3(v, cam->avant);
         if (z < -R) continue;
+        q = dot3(v, v);
+        if (!r->p.lueurs) {
+            if (fe->n == 0) continue;
+            d = portee * loin[c->e[fe->debut].m + 1] * (fe->drap ? 10.0f : 1.0f) + R;
+            if (q > d * d) continue;
+        }
         x = dot3(v, cam->droite); y = dot3(v, cam->haut);
         if (m_abs(x) - z * tx > R * nx || m_abs(y) - z * ty > R * ny) continue;   /* 0.14 : sans division */
-        d = m_sqrt(dot3(v, v)) - R;
+        d = m_sqrt(q) - R;
         if (d < 0.001f) d = 0.001f;
         r->sel_f[r->nsel] = i; r->sel_d[r->nsel] = d;
         r->sel_l[r->nsel] = -5.0f * m_log10(d) + (fe->drap ? 5.0f : 0.0f);
-        if (!r->p.lueurs && (fe->n == 0 || (int)((M0 + r->sel_l[r->nsel] + 14.0f) * 8.0f) <= (int)c->e[fe->debut].m)) continue;
         r->nsel++;
     }
     total = compter_tout(r, c, r->ajust);
     if (total > r->p.budget || (r->ajust < 0.0f && total < (long)r->p.budget * 7 / 10)) {
-        lo = -24.0f; hi = 0.0f;
-        if (compter_tout(r, c, 0.0f) <= r->p.budget) lo = 0.0f;
+        lo = -24.0f; hi = coupe;
+        if (compter_tout(r, c, coupe) <= r->p.budget) lo = coupe;
         else for (k = 0; k < 7; k++) {
             float aj = 0.5f * (lo + hi);
             if (compter_tout(r, c, aj) > r->p.budget) hi = aj; else lo = aj;

@@ -24,7 +24,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c,
   Portable/mac9/commun_mac9.c (pf_lire_integre) ; dossier jeux/ (hors dépôt).
 
-2. ETAT (27 déc. 2026)
+2. ETAT (28 déc. 2026)
 - r28 publiée par Alex le 24 déc. (Mac universel et Catalina, Windows, Linux, Gaia_r28.bin) ; données : donnees-2
   (révision 2, ne pas la republier). r31 dans main, PAS publiée : elle n'apporte à GaiaVoyage que la fréquence du
   processeur sous Linux (r29) ; sa raison d'être est Mac OS 9 (NIVEAU, reprise après un plantage) et la Sonde 68k 5.
@@ -44,12 +44,19 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   En ligne : r28, r27, donnees-2 (§ 5). Films du Mac de GitHub pour la r35 (Orion, Rosette) : le gaz est bon en Metal.
 - r35 essayée par Alex le 27 déc. (Mac Pro 2013, Linux) : 60 images/s en MINIMAL. À reprendre : Tête de Cheval méconnaissable et trop près,
   Dentelles « décousues », Crabe sans définition ni couleur, et des nuages sombres qui absorbent la lumière. Fait en r36 (§ 13).
-- r37 dans main (27 déc.), PAS publiée. r36 : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
+- r38 dans main (28 déc.), PAS publiée (r37 : §9). r36 : nébuleuses refaites, vues du côté de la Terre ; Mac OS 9 : bilan du Dossier Système, 15 images/s au moins,
   dessin par RAVEOGL accéléré (§ 12). Vu ici : Linux, Windows (Wine) ; Mac : types contrôlés, ombres exécutées en C++.
 - Journaux d'Alex du 27 déc., 11 h 30 à 13 h 30 (SSS r69 et r83, mini 2018 ; SSS r83, PC Windows 11) : c'était la PREMIERE r36, celle de
   9 h. Tout est juste : 23 empreintes, 21 684 cas de la Sonde pareils avec le moteur commun et avec le JIT de SSS. Table :
   Bancs/2026-12-27_NIVEAU_mini2018_PC-Windows_SSS-r83.txt.
-- Attendu d'Alex, un seul essai : Gaia_r37.bin, sous SSS r83 ou sous PP p8 avec OpenGL ; ensuite GaiaVoyage r36 sous Linux ;
+- Journaux d'Alex du 27 déc., 22 h 45 à 23 h 42 : premier vrai Raspberry Pi 5 (SSS r84, Basilisk II r84). Gaia r37 : tout finit, tout est juste,
+  DrawSprocket mesuré pour la première fois ; Sonde 68k 4 : SSS 0 écart, Basilisk II 113 (son interprète, uae_cpu_2021). Orbite 14,7 images/s :
+  r38. Table : Bancs/2026-12-27_NIVEAU_Pi5_SSS-r84_PC-Windows_SSS-r83.txt.
+- Le moteur commun de SSS n'a jamais démarré sur un vrai Windows de la r80 à la r84 (SSS, 27 déc.) ; corrigé dans la r85, pas encore publiée.
+- Nettoyeur de Dossier Système (Alex, 28 déc.) : demandé à SSS et à PP, aussi pour Basilisk II. Nos règles et notre proposition (un seul programme
+  68k pour les trois) : FILS.txt, demande 16. Gaia ne fait que juger : le bilan de sa fenêtre et ses essais, avant et après.
+- Attendu d'Alex, un seul essai : Gaia_r38.bin sur le Pi 5, sous SSS r84 (l'orbite à 15 images/s, « calcul » pendant DrawSprocket) ; ensuite le PC
+  Windows sous SSS r85, moteur commun allumé ; GaiaVoyage r36 sous Linux ;
   plus tard la Sonde 68k 5 dans Basilisk II (son JIT est corrigé en r80).
 - Reste : essais du réseau (Mac OS 9) ; Théière et banc sur le MDD ; mesures d'horloge et de fils sous r79 ;
   notarisation (compte Apple, janv. 2027) ; variante OpenGL 3.3 ; endurance 30 min.
@@ -377,6 +384,12 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   60. Cadence : le nombre d'étoiles lues ne dépasse plus deux fois ce que l'image peut dessiner (0,4 s à l'entrée d'un amas sur le mini).
   A SSS : la touche Tab (sous Windows, Ctrl + virgule laisse Ctrl « tenu »), le moteur commun allumé par défaut (FILS.txt, demandes 14 et 15).
   Le scénario « bilan » d'essai_enchainement.py attendait un clic donné avant la fin du monde : trois clics, il ne dépend plus de la vitesse.
+- 2026-12-28 (1 h) r38. Mac OS 9 : le choix des étoiles (choisir, noyau.c) coupe dès le départ ce qui est au-delà de la limite de l'image d'avant,
+  relevée de 1,5 magnitude, sur le carré de la distance : ni racine ni logarithme. Mesuré en PowerPC (qemu) : 25,4 puis 7,0 ms pour 3 000 étoiles,
+  25,5 puis 14,6 pour 15 000 ; à décalage égal, listes d'étoiles identiques sur 3 000 images. L'orbite réagit après trois images lentes
+  et non dix, et sa mesure commence une fois la charge réglée. Donc « monde.orbite » et « animation.* » ne se comparent qu'entre journaux de la même version. Banc graphique : « calcul », le
+  processeur seul, hors et pendant DrawSprocket (sur le Pi 5, les mêmes dessins y vont 3 fois moins vite, sans explication).
+  A SSS : nettoyeur (16), CopyBits 1:1 en plein écran (17), Basilisk II : 68k et FPU (18). Gaia r38 envoyée à Alex.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
@@ -546,7 +559,7 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   tire jamais deux nombres au hasard à la fois. Empreintes égales : x86 O0 et O2, PowerPC (qemu), et le code de Retro68
   (le compilateur de Mac OS 9) sur un G4 simulé (Unicorn, chargé comme dans essai_essayer.py) : les quatre, 26 déc.
 - Changer monde.c ou Monde.bin change les empreintes : relancer fabriquer_monde.py (il les récrit), puis essai_monde.c.
-- Tri par branches (noyau.c, choisir) : 60 vues, aucune image différente ; 0,57 ms au lieu de 0,93.
+- Tri par branches (noyau.c, choisir) : 60 vues, aucune image différente ; 0,57 ms au lieu de 0,93. r38 : coupe selon la limite de l'image d'avant (§ 9).
 - Visuel par RAVE (Portable/mac9/visuel_rave.c ; la part sans Mac : visuel3d.inc, essayée par Outils/essai_visuel_rave.c) :
   premier moteur qui n'est pas celui d'Apple, avec textures et mélange OpenGL ; ciel en 8 textures sur une sphère, étoiles en
   paquets de points qui s'ajoutent, halos en carrés. Tout refus ou plantage : dessin par le processeur, dit au journal ; dans
@@ -578,7 +591,7 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
 - Cadence (r36, Alex : « toujours au moins 15 fps quelle que soit la phase ») : l'animation attendait 66,7 ms par image et perdait 2 ms entre
   deux : 14,6 images/s sur toutes les machines. Elle n'attend plus : 20 visées, 30 au plus ; le temps libre va aux étoiles (3 000 à 300 000
   lues ; 150 000 dessinées par RAVE), puis à la cadence ; trop lent : moins d'étoiles, et par RAVE moins de taches de gaz (un quart au moins ;
-  le gaz revient en premier). L'orbite garde ses 30 000 étoiles : dix images de suite trop lentes, elle allège aussi, et le journal dit que ce
+  le gaz revient en premier). L'orbite garde ses 30 000 étoiles : trois images de suite trop lentes (dix avant la r38), elle allège aussi, et le journal dit que ce
   n'est plus le même travail. Au journal, pour comparer deux machines : NIVEAU animation.images, .tenue (% à 15 ou plus), .etoiles, .debit.
 - La façon de dessiner la plus rapide (r36, v3_mesurer) : à l'ouverture, trois images noires de chaque façon. Étoiles : points, ou carrés d'un
   pixel en triangles ; textures : une à une (QADrawTriTexture) ou par lots (QADrawVTexture). Le journal donne les quatre temps (ligne

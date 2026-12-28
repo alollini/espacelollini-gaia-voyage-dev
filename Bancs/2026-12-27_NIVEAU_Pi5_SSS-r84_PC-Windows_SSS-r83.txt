@@ -1,0 +1,81 @@
+Essai NIVEAU, journaux d'Alex du 27 déc. 2026 : premier vrai Raspberry Pi 5 (ShapeShiftShaver r84, Raspberry Pi OS), face au PC Windows 11 (r83).
+Les deux avec le JIT de SSS (pas le moteur commun) : le Pi montre donc ce que vaut sa version arm64. Table de Outils/niveau.py ; à la fin, ce
+que le banc complet (ns par opération) y trouve de lent, et Basilisk II r84 sur le même Pi. monde.orbite dépend de la taille de l'écran.
+
+NIVEAU : Pi 5 et PC Win. 11 (« égal » : le plus lent fait au moins 90 % du plus rapide)
+
+Pi 5   (Sr84pi5lab12272247.txt)
+  emulateur   : ShapeShiftShaver r84 ; Linux 6.18.65+rpt-rpi-2712, Raspberry Pi 5 Model B Rev 1.0, Cortex-A76 ; Linux-arm64 ; JIT ; DR 68k on ; QD accel on ; RAVE on ; ma
+  machine     :   Power Macintosh (type 67), processeur 0x0000010c, 100 MHz, 256 Mo
+  systeme     : Mac OS 9.0.4
+  ecran       : 960 x 540, 32 bits
+  rave.moteur : ShapeShiftShaver OpenGL
+  empreintes  : 23 justes, 0 fausse
+
+PC Win. 11   (Sr83amdwin12271323.txt)
+  emulateur   : ShapeShiftShaver r83 ; Windows 11 build 26200, AMD Ryzen 5 3600 6-Core Processor ; Windows-x86_64 ; JIT ; DR 68k on ; QD accel on ; RAVE on ; machine amdw
+  machine     :   Power Macintosh (type 67), processeur 0x0000010c, 867 MHz, 256 Mo
+  systeme     : Mac OS 9.0.4
+  ecran       : 1920 x 1200, 32 bits
+  rave.moteur : ShapeShiftShaver OpenGL
+  empreintes  : 23 justes, 0 fausse
+
+mesure                      unité             Pi 5  PC Win. 11    écart   verdict
+monde.etoiles               ketoiles/s       137,5       251,2    +83 %   PC Win. 11 devant, 1,8 fois plus vite
+monde.carte                 Mpixels/s         0,02        0,03    +82 %   PC Win. 11 devant, 1,8 fois plus vite
+monde.orbite                images/s          14,7        12,9    -12 %   Pi 5 devant, 1,14 fois plus vite
+entier.add.chaine           Mi/s             440,4       435,9     -1 %   égal
+entier.add.indep            Mi/s              1416        2421    +71 %   PC Win. 11 devant, 1,7 fois plus vite
+entier.mullw.chaine         Mi/s             397,3       389,3     -2 %   égal
+entier.divw.chaine          Mi/s             177,7       134,5    -24 %   Pi 5 devant, 1,3 fois plus vite
+entier.rlwinm.chaine        Mi/s             439,1       412,7     -6 %   égal
+branche.cmpw_beq            Mi/s             528,2       777,8    +47 %   PC Win. 11 devant, 1,5 fois plus vite
+appel.bl_blr                Mappels/s        130,9       372,3   +184 %   PC Win. 11 devant, 2,8 fois plus vite
+appel.mtctr_bctr            Msauts/s         130,7       569,0   +335 %   PC Win. 11 devant, 4,4 fois plus vite
+memoire.lwz.chaine          Mi/s             215,4       323,0    +50 %   PC Win. 11 devant, 1,5 fois plus vite
+memoire.stfd_lfd            Mi/s             262,6       342,3    +30 %   PC Win. 11 devant, 1,3 fois plus vite
+fpu.fadd.chaine             Mi/s              80,9       247,4   +206 %   PC Win. 11 devant, 3,1 fois plus vite
+fpu.fadd.indep              Mi/s              80,8       428,8   +431 %   PC Win. 11 devant, 5,3 fois plus vite
+fpu.fmul.chaine             Mi/s              81,1       247,4   +205 %   PC Win. 11 devant, 3,1 fois plus vite
+fpu.fmul.indep              Mi/s              80,8       431,2   +434 %   PC Win. 11 devant, 5,3 fois plus vite
+fpu.fmadd.chaine            Mi/s              77,8       215,8   +177 %   PC Win. 11 devant, 2,8 fois plus vite
+fpu.fmadd.indep             Mi/s              77,7       431,2   +455 %   PC Win. 11 devant, 5,5 fois plus vite
+fpu.fmadds.chaine           Mi/s              72,2       165,2   +129 %   PC Win. 11 devant, 2,3 fois plus vite
+fpu.fmadds.indep            Mi/s              72,2       418,1   +479 %   PC Win. 11 devant, 5,8 fois plus vite
+altivec.vaddfp.chaine       Mi/s              52,7        85,3    +62 %   PC Win. 11 devant, 1,6 fois plus vite
+altivec.vmaddfp.chaine      Mi/s              51,5        52,1     +1 %   égal
+altivec.vperm.chaine        Mi/s             305,2       328,0     +7 %   égal
+memoire.copie_64ko          Mo/s             32128       52545    +64 %   PC Win. 11 devant, 1,6 fois plus vite
+memoire.copie_4mo           Mo/s              4429       20024   +352 %   PC Win. 11 devant, 4,5 fois plus vite
+68k.crc32                   Mo/s              4,09        9,27   +126 %   PC Win. 11 devant, 2,3 fois plus vite
+68k.mixed_mode              kappels/s        439,9       837,3    +90 %   PC Win. 11 devant, 1,9 fois plus vite
+quickdraw.copybits_memoire  Mpixels/s         3400        8059   +137 %   PC Win. 11 devant, 2,4 fois plus vite
+quickdraw.copybits_ecran    Mpixels/s         1949        7036   +261 %   PC Win. 11 devant, 3,6 fois plus vite
+quickdraw.texte             kcar/s           332,0       592,7    +79 %   PC Win. 11 devant, 1,8 fois plus vite
+rave.moteur                 images/s         243,5       473,6    +94 %   PC Win. 11 devant, 1,9 fois plus vite
+rave.logiciel_apple         images/s          28,9        54,8    +90 %   PC Win. 11 devant, 1,9 fois plus vite
+
+(écart : PC Win. 11 par rapport à Pi 5)
+VERDICT : 5 mesures égales sur 33 ; 4 absentes.
+
+Banc complet, ns par opération : Pi 5, PC Windows 11, mini 2018 (moteur commun)
+  lvx                           3,7     0,4     0,4
+  stvx                          3,7     0,4     0,3
+  vsldoi                       23,0     3,0     0,2
+  vpkuhus                      40,6    15,9     1,5
+  fadd, fmul (double)          12,1     4,0     1,2
+  fmadds                       13,6     6,0     3,3
+  mtctr + bctr                  7,2     1,7     1,7
+  vaddfp, NJ = 1 (réglage de Mac OS) 18,8 ; NJ = 0 : 10,7   (Pi 5)
+Recopie d'une image par CopyBits, ms : fenêtre plus petite que l'écran, puis l'écran entier
+  Pi 5         640 x 480 : 0,32     960 x 540 : 5,58
+  mini 2018    960 x 540 : 0,10     1024 x 768 : 2,33
+  PC           960 x 540 : 0,09     1920 x 1200 : 12,0
+DrawSprocket (Pi 5, premier passage réussi), 640 x 480, ms par image : le même dessin dans un GWorld, puis dans son tampon arrière
+  200 000 points (écrits sans QuickDraw)   10,7    31,3
+  1 000 triangles                          26,2    80,2
+  500 sprites                               7,4    23,9
+Sonde 68k 4 : SSS r84, 0 écart sur 10 867 cas avec l'émulateur 68k d'Apple ; vitesses en MIPS, SSS r84 puis Basilisk II r84 (interprète) :
+  crc32 286 et 129 ; copie 99 et 87 ; appels 144 et 110 ; calcul 49 et 137 ; tableau 162 et 120
+Basilisk II r84 : 113 écarts sur 10 867 (62 résultats, 51 drapeaux) : CHK, CHK2, CMP2, MOVEM -(An) avec An, MULx.L, BFFFO d'un registre ;
+  FPU : 5 Mop/s ; 63 résultats sur 818 à voir, dont FSGLMUL et FSGLDIV hors de l'étendue simple (cas 11127, 11128, 11144).
