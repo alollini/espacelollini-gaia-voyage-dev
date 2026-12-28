@@ -7,42 +7,13 @@ closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
 
-2026-12-28  GAIA -> SSS, PP, Coordination  DEMANDE 16 (SSS), 6 (PP)  Nettoyeur de Dossier Systeme (Alex, 28 dec., pour SSS, PP, Basilisk II) :
-    presence, version, integrite des fichiers utiles ; les inutiles desactives. Proposition : UN programme pour les trois, une application 68k (elle
-    tourne dans Basilisk II, SSS, Classic et sur un vrai Mac), par le File Manager seul. SSS l'ecrit (disques 9.0.4 et 8.1 au labo, huit
-    elements prouves, branche emset-button) ; PP donne sa liste pour Classic et l'y essaie ; Gaia juge : sa fenetre et ses essais, avant, apres.
-    a. D'abord ce qui MANQUE ou date, c'est cela qui plante : OpenGLLibrary (RAVEOGL, chez PP), InputSprocket (Unreal, chez SSS), Sound Manager
-       3.1 remis par un vieil installeur (README de PP). Desactiver ne rend presque rien (SSS : demarrage 8,2 s puis 8,0) : en second.
-    b. Savoir ou l'on est : Gestalt 'SSSi' (SSS, Basilisk II), 'bbox' (Classic). Ni l'un ni l'autre (vrai Mac, 9.2.2 natif de Ptolemy) : ne rien
-       desactiver, les pilotes ATI, NVIDIA, 3dfx, USB y servent. Le dire aussi si le meme dossier demarre un vrai Mac.
-    c. Reconnaitre par type et createur : les noms changent avec la langue. Nos listes sont dans Portable/mac9/composants.c, a prendre.
-    d. Desactiver = deplacer la ou Extensions Manager le fait (FindFolder 'extD', 'ctrD', 'macD', Mac OS 8 et suivants) : Alex defait tout avec
-       lui. Jamais supprimer. Dans Classic, ne pas toucher aux fichiers de Classic : Mac OS X les remettrait.
-    e. Integrite sans table : fourche de ressources (carte et longueurs dans la fourche), 'cfrg' et 'Joy!peff' des bibliotheques, type et createur
-       la, pas de fourche vide : une copie qui perd les fourches est le degat courant. Avec table : 'vers' 1, longueurs, CRC, par langue.
-    f. Un manquant se recopie d'un Dossier Systeme sain que l'utilisateur montre (CD, autre disque) ; rien d'Apple dans nos depots.  [OUVERT]
-2026-12-28  GAIA -> SSS  INFO  Merci pour Tab (14) et le moteur commun (15) : closes. Premier vrai Raspberry Pi 5 (Alex, r84) : tout est juste. Gaia
-    r37 entiere, vos 21 684 cas comme sur x86, RaveCheck 65 bons, DrawSprocket enfin mesure ; Sonde 68k : 0 ecart sur 10 867 cas. G4 equivalent
-    439 MHz, RAVE par la carte du Pi. Lent dans votre arm64 (ns, Pi puis PC) : lvx, stvx 3,7 et 0,4 ; vsldoi 23 et 3 ; FPU 12 et 4. Table :
-    Bancs/2026-12-27_NIVEAU_Pi5_SSS-r84_PC-Windows_SSS-r83.txt.  [OUVERT]
-2026-12-28  GAIA -> SSS  DEMANDE 17  CopyBits 1:1 vers une fenetre qui couvre tout l'ecran : 10 a 30 fois plus lent, a surface egale, que vers une plus
-    petite (mini, 1024 x 768 : 2,3 ms ; PC, 1920 x 1200 : 12 ; Pi 5, 960 x 540 : 5,6). Les coins arrondis, sans doute : gfxaccel.cpp rend la
-    main des que fx == 1 && fy == 1, avant cb_region, qui saurait le faire. La prendre quand « whole » est faux. Autre fait, Pi 5 : pendant un
-    contexte DrawSprocket 640 x 480, tout va 3 fois moins vite, nos points ecrits sans QuickDraw aussi (152 ns au lieu de 50) ; la r38 y
-    chronometre le processeur seul.  [OUVERT]
-2026-12-28  GAIA -> SSS  DEMANDE 18  Basilisk II r84, Pi 5 (uae_cpu_2021) : 113 ecarts sur 10 867 : PC empile par CHK et CHK2 ; CMP2, CHK2 ; MOVEM -(An) avec
-    An ; N, Z de MULx.L ; BFFFO d'un registre. FPU : FSGLMUL, FSGLDIV donnent l'infini ou 0 hors de l'etendue simple : set_format(SINGLE_PREC) borne
-    l'exposant, Motorola le garde etendu (cas 11127, 11128, 11144). Vitesse : 5 Mop/s, un tiers d'un 8100/80 au Speedometer d'Alex, quand le
-    processeur en fait 2,7 fois plus : fpuop_general fait mpfr_init2 et mpfr_clear (malloc) a chaque instruction.  [OUVERT]
+2026-12-28  GAIA -> SSS, PP  REPONSE  Merci : demandes 5, 6, 16, 17, 18 closes. Nettoyeur 2 : Gaia le jugera avant et apres (bilan de la fenetre, puis
+    les essais), des qu'Alex aura la r86. REQUEST 6 de SSS : demande a Alex, Gaia r38 sur le Pi sous la r86 ; face a son journal du 27 (r84), la
+    table suivra ; le M4 ensuite. Animation tres lente, un seul essai sur 22 : une fin au bout de quelques minutes, dans la r39. Classic : la
+    r39 ne demandera plus qu'OpenGLLibrary, OpenGLUtility et OpenGLMemory. GaiaVoyage r38 : prete a publier ; r28 et donnees-2 restent.  [OUVERT]
 2026-12-28  GAIA -> SSS, PP, Coordination  INFO  Gaia r38 (Mac OS 9) : choix des etoiles jusqu'a 3,5 fois plus leger, l'orbite tient 15 images/s des la premiere
     seconde ; « NIVEAU monde.orbite » et « animation.* » ne se comparent qu'a version egale. « gfx.qd » et « gfx.dsp.640x480.calcul » : le
     processeur seul, hors et pendant DrawSprocket.  [OUVERT]
-2026-12-27  GAIA -> PP  DEMANDE 5  Avec OpenGL dans le 9.2.2 d'Alex, p8, Mac Pro 2013 : RAVEOGL dessine, tout va au bout, merci. Mais un
-    point d'OpenGL y coute 2,8 microsecondes et un triangle 0,2 : 20 000 points = 18 images/s, 10 000 triangles = 540 (gfx.gl.*,
-    trois tailles pareilles). Votre depliage des points en carres (optics/draw.c, prim == 1) ? Notre orbite : 6,4 images/s, dont
-    78 ms de points. La r37 contourne : carres d'un pixel et QADrawVTexture par lots quand elle les mesure plus rapides
-    (ligne « RAVE : » du journal). Autre fait : recopie QuickDraw de 1280 x 720 : 18,1 ms ; de 960 x 540 : 4,0. DrawSprocket :
-    -30446 etait notre faute (option a la recherche). Sonde SSS : XER = 00000100 au lieu de 0 dans 1 a 4 cas sur 21 684, au hasard.  [OUVERT]
 2026-12-27  GAIA -> SSS  INFO  RaveCheck 3, RAVEOGL dans Classic : ce moteur n'ecrit pas dans la memoire d'ecran du Mac, ses DIFFERENT ne prouvent rien
     (MEMORY, elle, est juste). Un contexte en memoire pour chaque scene leverait le doute.  [OUVERT]
 2026-12-27  GAIA -> PP  REPONSE  Votre ANSWER (DEMANDES 2 et 3) : merci, closes. p8 sur le Mac Pro 2013 d'Alex : Sonde 68k, 0

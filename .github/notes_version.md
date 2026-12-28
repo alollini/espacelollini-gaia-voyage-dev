@@ -18,10 +18,10 @@ Un voyage parmi les étoiles du catalogue Gaia DR4 (ESA), par Espace Lollini.
   / **Linux** : l'application prévient quand le profil d'énergie ralentit le processeur.
 - **Mac OS 9 test program**: no star catalogue any more (1.2 MB instead of 7.1): the world is computed at launch, always the same.
   The view uses a 3D card (RAVE) when there is one. The window lists what the System Folder lacks and unticks the tests that cannot
-  run. The animation holds at least 15 frames per second, and measures it. A test that crashes no longer closes the program.
+  run. The animation aims at 15 frames per second at least, and measures it. A test that crashes no longer closes the program.
   / **Programme d'essai Mac OS 9** : plus de catalogue (1,2 Mo au lieu de 7,1) : le monde est calculé au lancement, toujours le même.
   L'image passe par la carte 3D (RAVE) quand il y en a une. La fenêtre dit ce qui manque au Dossier Système et décoche les essais
-  impossibles. L'animation tient au moins 15 images par seconde, et le mesure. Un essai qui plante ne ferme plus le programme.
+  impossibles. L'animation vise 15 images par seconde au moins, et le mesure. Un essai qui plante ne ferme plus le programme.
 
 The earlier version stays available: [r28](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/r28).
 / La version précédente reste disponible : [r28](https://github.com/alollini/espacelollini-gaia-voyage-dev/releases/tag/r28).
