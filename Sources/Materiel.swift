@@ -149,19 +149,20 @@ extension Niveau {
 struct Regulateur {
     private(set) var niveau = 0                    // -1 à 9 : images par seconde voulues, et finesse (Niveau.de)
     private(set) var plafond = 0.0                 // étoiles lues par image, au plus
+    private(set) var halos = 0.0                   // 0 à 3 crans : à chaque cran, moins d'étoiles ont un halo (Rendu.swift, p13 et p18)
     var finEchauffement = 0.0                      // pas de jugement avant cet instant
-    private(set) var essai = false                 // essai de 25 % d'étoiles en plus, en cours
+    private(set) var essai = 0                     // essai en cours : 1 plus d'étoiles, 2 plus de halos
     private var attentePlafond = 40.0, attenteNiveau = 60.0
     private var essaiDepuis = 0.0, essaiAvant = 0.0, monteeDepuis = -1e9, avantMontee = 0.0
     private var basses = 0, lentes = 0, aisees = 0
 
     // plafond 0 (rien d'appris) : le plancher du niveau
-    init(niveau n: Int, plafond p: Double) { aller(n, p > 0 ? p : 0, 0); finEchauffement = 0 }
+    init(niveau n: Int, plafond p: Double, halos h: Double) { aller(n, p > 0 ? p : 0, 0); finEchauffement = 0; halos = min(max(h, 0), 3) }
 
     private mutating func aller(_ n: Int, _ p: Double, _ t: Double) {
         niveau = min(max(n, -1), 9)
         plafond = min(max(p, Niveau.plancher(niveau)), Niveau.de(niveau).etoiles)
-        basses = 0; lentes = 0; aisees = 0; essai = false; finEchauffement = t + 3
+        basses = 0; lentes = 0; aisees = 0; essai = 0; finEchauffement = t + 3
     }
 
     // Une fois par seconde. Rend vrai si le niveau et le plafond sont à mémoriser.
@@ -173,14 +174,18 @@ struct Regulateur {
         aisees = ips >= 0.97 * cible ? aisees + 1 : 0
         let presse = ips < 0.75 * cible
         let maxi = Niveau.de(niveau).etoiles, plancher = Niveau.plancher(niveau)
-        if essai {
+        if essai != 0 {
             if basses >= 2 || presse {
-                essai = false; plafond = essaiAvant; attentePlafond = min(2 * attentePlafond, 600)
+                if essai == 1 { plafond = essaiAvant } else { halos = essaiAvant }
+                essai = 0; attentePlafond = min(2 * attentePlafond, 600)
                 basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 2
-            } else if t - essaiDepuis > 8 { essai = false; attentePlafond = 40; return true }
+            } else if t - essaiDepuis > 8 { essai = 0; attentePlafond = 40; return true }
             return false
         }
         if basses >= 2 || presse {
+            let hal = halos                                // avec les étoiles, un demi-cran de halos en moins ; au plancher, les halos d'abord
+            halos = min(3, halos + 0.5)
+            if !(plafond > 1.001 * plancher) && halos > hal { basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 2; return true }
             if plafond > 1.001 * plancher {
                 let vues = min(plafond, lues > 0 ? lues : plafond)
                 plafond = max(plancher, vues * min(max(ips / cible, 0.62), 0.85) * 0.97)
@@ -194,9 +199,15 @@ struct Regulateur {
             return true
         }
         let limite = lues >= 0.85 * plafond
-        if plafond < maxi && limite {
+        if halos > 0 {                                     // tout tient : d'abord rendre des halos, par essais
             if Double(aisees) >= attentePlafond {
-                essai = true; essaiDepuis = t; essaiAvant = plafond
+                essai = 2; essaiDepuis = t; essaiAvant = halos
+                halos = max(0, halos - 0.5)
+                basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 1
+            }
+        } else if plafond < maxi && limite {
+            if Double(aisees) >= attentePlafond {
+                essai = 1; essaiDepuis = t; essaiAvant = plafond
                 plafond = min(maxi, 1.25 * plafond)
                 basses = 0; lentes = 0; aisees = 0; finEchauffement = t + 1
             }

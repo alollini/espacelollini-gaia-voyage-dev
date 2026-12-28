@@ -23,8 +23,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   La r39 s'est construite du premier coup sur le Mac de GitHub (VueGaia.swift et Economiseur.swift compris).
 - r40 dans main, PAS publiée : ses remarques du 28 déc. au soir (r38 et ENORME sur le M4) : § 16. À faire par Alex : Actions > build >
   Run workflow > « Publish Release ». Un numéro publié ne se réemploie pas : dès qu'il l'aura publiée, la suite s'appellera r41.
-- En attente de lui : la forme des petits halos (planche en noir et blanc envoyée, numéros 0 à 5 ; en attendant : la 2, puissance 3) ;
-  l'icône est acceptée ; les globes brûlés : son choix est fait (mélange des échantillons 2 et 3).
+- Ses choix sont faits : petits halos en puissance 6, moins nombreux quand la performance manque ; icône acceptée ; globes brûlés :
+  mélange des échantillons 2 et 3. Il lance la construction dès que c'est poussé.
 - Vu ici pour la r40 : Linux (Xvfb) et Windows (Wine), code 0 ; régulateur simulé sur six machines ; images prises au vrai programme Linux
   (rendu par le processeur) pour les globes, les halos et les voiles ; shader Metal exécuté en C++ ; types de Swift. PAS vu : une vraie
   carte ; VueGaia.swift compilé (quelques lignes, AppKit).
@@ -560,18 +560,20 @@ REVISION 2 DES JEUX ET r23 (19 déc., fait)
   . qualite = 1 à 10 dans reglages.txt : niveau fixe, tout son plafond, pas de régulation (comme avant).
   Pourquoi les plages se recouvrent : sans cela une machine qui tient 60 images/s avec 0,7 M d'étoiles retombait à 30 avec 1 M, puis
   réessayait 60 toutes les minutes (vu dans la simulation : 61 changements de niveau en 50 min).
-  NON FAIT : « réduire les halos en nombre » : les halos sont aux étoiles brillantes, que le plafond ne retire pas ; ils coûtent moins
-  depuis la rampe (plus bas) ; aux niveaux bas leur nombre est déjà plafonné (taches, partBrillante).
+  HALOS EN NOMBRE (Alex, 23 h 15 : « il faut réduire les halos en nombre, question de performance disponible ») : le régulateur tient
+  aussi des crans de halos (0 à 3, par demi-crans). Trop lent : un demi-cran de plus avec les étoiles en moins ; au plancher d'étoiles :
+  les halos d'abord, avant de descendre d'un niveau. Aisé 40 s : essai d'un demi-cran de moins, avant tout essai d'étoiles. À chaque cran,
+  pour avoir un halo, une étoile doit être plus bleue d'une demi-unité de B-V, ou plus brillante de 0,8 magnitude (p13.x et p18.w : pas
+  de paramètre nouveau dans les shaders). Rien d'appris : 1 cran. Gardé avec le niveau (troisième nombre de niveaux-r40.txt, halos40).
 - VIRAGES (« des chutes à 20 images/s au moment de tourner la caméra ») : cause : la traînée. Chaque étoile lue devient un trait, donc plus de
   pixels, et le champ d'avant s'ajoute à celui d'après. Remède : pendant un virage la magnitude limite recule de ce que la traînée fait
   perdre aux étoiles (aux 4/5) : celles qui ne se verraient plus ne sont plus lues (rendu.c et Rendu.swift, avant choisir_feuilles ; pas
   pendant un tournage). En vol droit rien ne change. Les « lueurs » des feuilles gardent la lumière d'ensemble.
 - HALOS (« un gamma en bosse, il faudrait qu'ils soient en creux », « -10 % en taille ») : halo_etoile dans commun.inc et GaiaVoyage.metal :
-  plus de gaussienne mais (1 - r/R)^3 autour du trait de la pose, R = 0,9 fois le rayon où la gaussienne cessait de se voir (jamais moins
+  plus de gaussienne mais (1 - r/R)^6 (son choix du 28 déc., 23 h 15, sur la planche en noir et blanc : « puissance 6 ») autour du trait de la pose, R = 0,9 fois le rayon où la gaussienne cessait de se voir (jamais moins
   de 1,2 écart type) ; même lumière en tout ; les halos qui se voient restent les mêmes (fondus jugés comme avant). 19 % de pixels en
   moins, ni exponentielle ni erf. Porte fermée : exp(-r/e), essayée d'abord : sa queue est plus longue que celle de la gaussienne pour
   les étoiles vives (rayon +17 à +33 %). L'étoile visitée a la même rampe. halo1_sigma et halo2_sigma gardent leur sens (largeur).
-  Sa réponse attendue sur la puissance (planche en noir et blanc, 0 à 5) : un chiffre à changer, dans les deux fichiers.
 - AMAS OUVERTS (« 8 à 11 % de ce qu'on voit sur les Pléiades et Rho Ophiuchi », « plus romantique et allégorique » ; puis son image de Rho
   Ophiuchi par Spitzer : « le type de motif et les fausses couleurs ») : Outils/monde/gaz.py, voile_amas : 160 taches par amas, brossées par
   un vent derrière les 9 étoiles les plus vives (vraies places), trois teintes le long du vent (sarcelle, ambre, rose, bleu, vert, violet),

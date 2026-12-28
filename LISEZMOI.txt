@@ -126,7 +126,8 @@ NOUVEAU EN r40 (remarques d'Alex du 28 déc. 2026, r38 et ENORME sur le M4)
   - Virages : les étoiles trop faibles pour se voir quand elles s'étalent en
     traînées ne sont plus calculées : plus de chute d'images en tournant.
   - Halos : une rampe « en creux » (faible au bord, de plus en plus vive vers
-    l'étoile) au lieu du disque flou, et 10 % plus petits.
+    l'étoile) au lieu du disque flou, et 10 % plus petits ; moins nombreux
+    quand la machine peine, plus nombreux quand elle a de la marge.
   - Amas ouverts (Hyades, Ruche, Alpha Persei, IC 2602, Chevelure de
     Bérénice, M7, Double amas) : un voile coloré très léger, brossé par un
     vent, inventé (teintes inspirées de l'image de Rho Ophiuchi par Spitzer).

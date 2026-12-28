@@ -294,14 +294,15 @@ double cadence_ecran(double nominale, double hz);  /* la même, ajustée à un �
 typedef struct {
     int niveau;                                    /* -1 à 9 : images par seconde voulues, et finesse (NIVEAUX, -1 comme 0) */
     double plafond;                                /* étoiles lues par image, au plus */
+    double halos;                                  /* 0 à 3 crans : à chaque cran, moins d'étoiles ont un halo (rendu.c, p13 et p18) */
     double finEchauffement;                        /* pas de jugement avant cet instant (départ, changement, reprise) */
     double attentePlafond, attenteNiveau;          /* secondes d'aisance avant d'essayer plus d'étoiles, ou le niveau au-dessus */
     double essaiDepuis, essaiAvant;                /* essai de 25 % d'étoiles en plus : depuis quand, plafond d'avant */
     double monteeDepuis, avantMontee;              /* dernière montée de niveau : quand, plafond d'avant */
-    int basses, lentes, aisees, essai;             /* secondes de suite ; essai en cours */
+    int basses, lentes, aisees, essai;             /* secondes de suite ; essai en cours : 1 plus d'étoiles, 2 plus de halos */
 } Regulateur;
 double regul_plancher(int niveau);
-void regul_depart(Regulateur *g, int niveau, double plafond);     /* plafond 0 (rien d'appris) : le plancher du niveau */
+void regul_depart(Regulateur *g, int niveau, double plafond, double halos);     /* plafond 0 (rien d'appris) : le plancher du niveau */
 /* Une fois par seconde : t, images par seconde mesurées et voulues, étoiles lues à la dernière image. Peut changer
    g->niveau et g->plafond ; rend 1 s'ils sont à mémoriser (ils ont tenu un essai, ou ils viennent de baisser). */
 int regul_seconde(Regulateur *g, double t, double ips, double cible, double lues);
@@ -313,7 +314,7 @@ long pf_date_fichier(const char *chemin);         /* date de modification (secon
 void pf_journal(const char *ligne);               /* une ligne au journal (et sur la sortie d'erreur) */
 const char *pf_langue_systeme(void);              /* « fr », « en »… */
 /* dernier niveau de qualité retenu pour ce GPU (niveaux.txt, à côté du programme ; commun.c), -1 sinon */
-int pf_lire_niveau(const char *gpu, double *plafond);           /* r40 : -1 à 9, ou -2 : rien de noté ; avec le plafond d'étoiles appris */
-void pf_ecrire_niveau(const char *gpu, int n, double plafond);
+int pf_lire_niveau(const char *gpu, double *plafond, double *halos);           /* r40 : -1 à 9, ou -2 : rien de noté ; avec le plafond d'étoiles appris */
+void pf_ecrire_niveau(const char *gpu, int n, double plafond, double halos);
 
 #endif

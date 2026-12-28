@@ -49,8 +49,8 @@ RÉGLAGES ET JOURNAL
   Qualité automatique, comme sur le Mac. r40 : les images par seconde voulues ne dépendent plus du jeu de données mais
   du niveau (0 à 10, montré à l'écran et au journal) et de l'écran : niveaux 7 à 10 : 50 ou 60 ; 3 à 6 : 24 à 30 ;
   1 et 2 : 20 ; 0 : 15 ; toujours un diviseur du rythme de l'écran quand il y en a un qui convient. Dans un niveau, le
-  nombre d'étoiles se règle seul pour tenir ce rythme (journal : « etoiles au plus : 0.80 M ») ; niveaux-r40.txt garde le
-  niveau et le nombre d'étoiles qui ont tenu.
+  nombre d'étoiles et celui des halos se règlent seuls pour tenir ce rythme (journal : « etoiles au plus : 0.80 M »,
+  « halos : cran 1.0 ») ; niveaux-r40.txt garde ce qui a tenu.
   Lignes calculées : 540 à 1080 selon le niveau ; r28 : écran de 1200 lignes au plus (1920 x 1200) : les siennes.
   r39 : la qualité automatique compte avec le rythme de l'écran (un écran à 30 ou 50 images par seconde n'est plus
   pris pour une carte trop lente) ; le journal note ce rythme (« ecran : 60 images/s »). Quand les images voulues

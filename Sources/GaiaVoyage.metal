@@ -100,12 +100,14 @@ static float noyau(float2 y, float2 d, float3 A) {
 }
 
 // r40 (Alex : « un gamma en bosse, il faudrait qu'ils soient en creux ») : le halo n'est plus une gaussienne (un disque au bord doux) mais
-// une rampe en creux : nulle au bord (rayon R), elle monte lentement, puis de plus en plus vite vers l'étoile : (1 - r/R)^3, r étant la
+// une rampe en creux : nulle au bord (rayon R), elle monte lentement, puis de plus en plus vite vers l'étoile : (1 - r/R)^6 (son choix sur
+// une planche en noir et blanc, 28 déc. : « puissance 6 » ; lumière : 2 pi R^2 / 56 pour un point, + 2 R L / 7 le long d'un trait), r étant la
 // distance au trait que l'étoile parcourt pendant la pose. Sa lumière vaut 1 en tout. Ni exponentielle ni erf : moins de calcul.
 static float halo_etoile(float2 y, float2 d, float R) {
     float L2 = dot(d, d), k = L2 > 1e-6f ? clamp(dot(y, d) / L2, 0.0f, 1.0f) : 0.0f;
     float x = max(1.0f - length(y - k * d) / R, 0.0f);
-    return x * x * x / (0.1f * M_PI_F * R * R + 0.5f * R * sqrt(L2));
+    x = x * x * x;
+    return x * x / (M_PI_F * R * R / 28.0f + R * sqrt(L2) / 3.5f);
 }
 
 static float3 sature(float3 c, float s) {

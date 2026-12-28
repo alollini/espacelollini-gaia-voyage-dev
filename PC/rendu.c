@@ -539,7 +539,7 @@ static void relire(void) {
         memcpy(S.dest, d, (size_t)n * sizeof *d);          /* mêmes destinations : distances de vue peut-être changées */
         free(d);
     } else free(d);
-    if (S.r.qualite >= 1) { regul_depart(&S.g, (int)floor(S.r.qualite + 0.5) - 1, 1e30); S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau; }
+    if (S.r.qualite >= 1) { regul_depart(&S.g, (int)floor(S.r.qualite + 0.5) - 1, 1e30, 0); S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau; }
     S.cleBandeau[0] = 0;
 }
 
@@ -625,11 +625,11 @@ int rendu_creer(const sg_environment *env, const char *gpu, int app, int journal
 
     /* jeu de données (r23) : celui choisi dans la fenêtre de choix, sinon selon le niveau de qualité de départ */
     S.puissance = puissance_estimee(S.gpu);
-    double plafondAppris;
-    int appris = pf_lire_niveau(S.gpu, &plafondAppris);
-    if (S.r.qualite >= 1) regul_depart(&S.g, (int)floor(S.r.qualite + 0.5) - 1, 1e30);       /* niveau fixe : tout son plafond d'étoiles */
-    else if (appris >= -1) regul_depart(&S.g, appris, plafondAppris);
-    else regul_depart(&S.g, niveau_depart(S.puissance), 0);
+    double plafondAppris, halosAppris;
+    int appris = pf_lire_niveau(S.gpu, &plafondAppris, &halosAppris);
+    if (S.r.qualite >= 1) regul_depart(&S.g, (int)floor(S.r.qualite + 0.5) - 1, 1e30, 0);    /* niveau fixe : tout son plafond d'étoiles, tous ses halos */
+    else if (appris >= -1) regul_depart(&S.g, appris, plafondAppris, halosAppris);
+    else regul_depart(&S.g, niveau_depart(S.puissance), 0, 1);
     S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau;
     JeuVu vus[JEUX_N];
     jeux_chercher(S.dossier, vus);
@@ -1396,14 +1396,15 @@ static void cibles(Cible *c, const Camera *cam, int W, int H, double focale, dou
 static void surveiller(double t) {
     if (S.r.qualite >= 1) return;
     int avant = S.g.niveau;
-    double plafond = S.g.plafond;
+    double plafond = S.g.plafond, halos = S.g.halos;
     int garder = regul_seconde(&S.g, t, S.ips, cadence(), S.nLues);
     S.niveauQualite = S.g.niveau < 0 ? 0 : S.g.niveau;
     if (S.g.niveau != avant)
         journal("niveau %d : %.4g images/s voulues, %.2f M d'etoiles au plus", S.g.niveau + 1, cadence(), S.g.plafond / 1e6);
     else if (S.g.plafond != plafond)
         journal("etoiles au plus : %.2f M%s", S.g.plafond / 1e6, S.g.essai ? " (essai)" : "");
-    if (garder) pf_ecrire_niveau(S.gpu, S.g.niveau, S.g.plafond);
+    if (S.g.halos != halos) journal("halos : cran %.1f (0 : tous ; 3 : les moins nombreux)%s", S.g.halos, S.g.essai == 2 ? " (essai)" : "");
+    if (garder) pf_ecrire_niveau(S.gpu, S.g.niveau, S.g.plafond, S.g.halos);
 }
 
 static void ecrire_journal(double t) {
@@ -1613,9 +1614,13 @@ int rendu_image(int We, int He, const sg_swapchain *sw) {
        brillante à l'écran que), sauf halos_jeu = 0 (toutes les étoiles, comme avant) */
     int hj = r->halosJeu > 0;
     int hb = q->n <= 1;              /* r26 : niveaux 0 et 1 : halo pour les seules étoiles brillantes à l'œil (magnitude < 3) */
-    u.p13 = f4(hb ? -9 : (hj ? S.jeu.haloBV : 9), fmax(r->saturationHalos, 0), objet.p13.z, hb ? -99 : (hj ? S.jeu.haloAbsolue : -99));
+    /* r40 : moins de halos quand la performance manque (crans du régulateur) : à chaque cran, il faut une étoile plus bleue d'une
+       demi-unité de B-V, ou plus brillante de 0,8 magnitude. Même calcul : Rendu.swift. */
+    double cr = S.g.halos, hbv = hj ? S.jeu.haloBV : 9, hmag = hb ? 3 : (hj ? S.jeu.haloMag : -99);
+    if (cr > 0) { hbv = fmin(hbv, 1.8) - 0.5 * cr; if (hmag > -50) hmag -= 0.8 * cr; }
+    u.p13 = f4(hb ? -9 : hbv, fmax(r->saturationHalos, 0), objet.p13.z, hb ? -99 : (hj ? S.jeu.haloAbsolue : -99));
     u.p14 = objet.p14; u.p15 = objet.p15; u.p16 = objet.p16; u.n2 = objet.n2; u.n2.w = (uint32_t)(dt * 1e6); u.p17 = objet.p17; u.p18 = objet.p18;
-    u.p18.w = (float)(hb ? 3 : (hj ? S.jeu.haloMag : -99));
+    u.p18.w = (float)hmag;
     /* r23 : ce que le catalogue du jeu a gardé de Gaia DR4 (le complément comble le reste) ; les 4 bulles les
        plus proches de la caméra (w = 1 : bulle présente) */
     u.p19 = f4(S.jeu.compMag, S.jeu.compSoleil, S.jeu.compAbsolue, S.jeu.compBulle);

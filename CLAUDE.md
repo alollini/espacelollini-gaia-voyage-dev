@@ -33,7 +33,7 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   Sources/Materiel.swift : MÊME CALCUL, à changer ensemble ; essai : une machine simulée, § 16) ; virages allégés ; halos en rampe
   (`halo_etoile`) ; globes brûlés (`bruler`) : PC/shaders/commun.inc et Sources/GaiaVoyage.metal, à changer ensemble ; voiles des amas
   ouverts (`python3 Outils/monde/gaz.py amas Donnees/ciel.bin Donnees/nebules.bin`, le reste du fichier n'est pas touché) ; icône
-  (`Outils/faire_icone.py`). En attente d'Alex : la forme des petits halos (planche envoyée, numéros 0 à 5).
+  (`Outils/faire_icone.py`). Halos : puissance 6 (choix d'Alex), et moins nombreux quand la performance manque (crans du régulateur).
   Linux : une application, plus d'économiseur d'écran. Données : jeux TEST, MINIMAL, MEDIUM.dataset (`docs/manual.txt` § 10) ;
   ENORME : `bash Outils/enorme.sh DOSSIER` (fait par Alex le 19 déc., 113,6 M d'étoiles, 975 Mo, pas publié).
 

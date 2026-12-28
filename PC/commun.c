@@ -567,9 +567,10 @@ static void regul_aller(Regulateur *g, int n, double plafond, double t) {
     g->plafond = borne(plafond, regul_plancher(g->niveau), regul_niveau(g->niveau)->etoiles);
     g->basses = g->lentes = g->aisees = 0; g->essai = 0; g->finEchauffement = t + 3;
 }
-void regul_depart(Regulateur *g, int niveau, double plafond) {      /* rien d'appris : on part du plancher, sans à-coup, et on monte par essais */
+void regul_depart(Regulateur *g, int niveau, double plafond, double halos) {      /* rien d'appris : on part du plancher, sans à-coup, et on monte par essais */
     memset(g, 0, sizeof *g);
     regul_aller(g, niveau, plafond > 0 ? plafond : 0, 0);
+    g->halos = borne(halos, 0, 3);
     g->finEchauffement = 0; g->attentePlafond = 40; g->attenteNiveau = 60; g->monteeDepuis = -1e9;
 }
 
@@ -583,14 +584,20 @@ int regul_seconde(Regulateur *g, double t, double ips, double cible, double lues
     g->aisees = ips >= 0.97 * cible ? g->aisees + 1 : 0;
     int presse = ips < 0.75 * cible;                      /* très en dessous : on n'attend pas la deuxième seconde */
     double maxi = regul_niveau(g->niveau)->etoiles, plancher = regul_plancher(g->niveau);
-    if (g->essai) {                                       /* essai de 25 % d'étoiles en plus */
+    if (g->essai) {                                       /* essai de 25 % d'étoiles en plus (1), ou d'un demi-cran de halos en plus (2) */
         if (g->basses >= 2 || presse) {                   /* il ne tient pas : retour, et on attendra deux fois plus */
-            g->essai = 0; g->plafond = g->essaiAvant; g->attentePlafond = fmin(2 * g->attentePlafond, 600);
+            if (g->essai == 1) g->plafond = g->essaiAvant; else g->halos = g->essaiAvant;
+            g->essai = 0; g->attentePlafond = fmin(2 * g->attentePlafond, 600);
             g->basses = g->lentes = g->aisees = 0; g->finEchauffement = t + 2;
         } else if (t - g->essaiDepuis > 8) { g->essai = 0; g->attentePlafond = 40; return 1; }
         return 0;
     }
     if (g->basses >= 2 || presse) {
+        /* r40 (Alex : « il faut réduire les halos en nombre, question de performance disponible ») : avec les étoiles, un demi-cran de
+           halos en moins ; au plancher d'étoiles, les halos d'abord, avant de descendre d'un niveau */
+        double hal = g->halos;
+        g->halos = fmin(3, g->halos + 0.5);
+        if (!(g->plafond > 1.001 * plancher) && g->halos > hal) { g->basses = g->lentes = g->aisees = 0; g->finEchauffement = t + 2; return 1; }
         if (g->plafond > 1.001 * plancher) {
             /* moins d'étoiles, d'après ce qui a vraiment été lu et le retard pris (15 à 40 % de moins : avec la cadence exacte, le
                retard se lit par crans, 60 puis 30, et dit mal de combien on déborde) */
@@ -608,7 +615,13 @@ int regul_seconde(Regulateur *g, double t, double ips, double cible, double lues
         return 1;
     }
     int limite = lues >= 0.85 * g->plafond;               /* le plafond limite vraiment (champ dense) */
-    if (g->plafond < maxi && limite) {
+    if (g->halos > 0) {                                   /* tout tient : d'abord rendre des halos, par essais */
+        if (g->aisees >= g->attentePlafond) {
+            g->essai = 2; g->essaiDepuis = t; g->essaiAvant = g->halos;
+            g->halos = fmax(0, g->halos - 0.5);
+            g->basses = g->lentes = g->aisees = 0; g->finEchauffement = t + 1;
+        }
+    } else if (g->plafond < maxi && limite) {
         if (g->aisees >= g->attentePlafond) {
             g->essai = 1; g->essaiDepuis = t; g->essaiAvant = g->plafond;
             g->plafond = fmin(maxi, 1.25 * g->plafond);
@@ -651,14 +664,14 @@ double cadence_attente(Cadence *c, double iv, double t, double dansEchange) {
 
 /* ================================================================ niveau de qualité retenu, par processeur graphique
    niveaux-r40.txt (r40 : les niveaux fixent maintenant les images par seconde, les anciens niveaux-r24.txt ne sont plus lus), à côté du
-   programme : une ligne « nom du GPU = niveau (comme à l'écran, 0 à 10) plafond d'étoiles » (comme UserDefaults sur le Mac).
+   programme : une ligne « nom du GPU = niveau (comme à l'écran, 0 à 10) plafond d'étoiles crans de halos » (comme UserDefaults sur le Mac).
    pf_lire_niveau rend le niveau de -1 à 9, ou -2 si rien n'est noté. */
 #define FICHIER_NIVEAUX "niveaux-r40.txt"
-int pf_lire_niveau(const char *gpu, double *plafond) {
+int pf_lire_niveau(const char *gpu, double *plafond, double *halos) {
     char c[1200], l[512];
     snprintf(c, sizeof c, "%s/" FICHIER_NIVEAUX, pf_dossier());
     FILE *f = fopen(c, "r");
-    *plafond = 0;
+    *plafond = 0; *halos = 1;
     if (!f) return -2;
     int n = -1;                                           /* le niveau est noté comme à l'écran : de 0 à 10 */
     size_t lg = strlen(gpu);
@@ -666,14 +679,15 @@ int pf_lire_niveau(const char *gpu, double *plafond) {
         if (strncmp(l, gpu, lg) == 0 && strncmp(l + lg, " = ", 3) == 0) {
             char *fin;
             n = (int)strtol(l + lg + 3, &fin, 10);
-            *plafond = strtod(fin, 0);
+            *plafond = strtod(fin, &fin);
+            *halos = strtod(fin, 0);
         }
     fclose(f);
     if (n < 0 || n > 10) { *plafond = 0; return -2; }
     return n - 1;
 }
 
-void pf_ecrire_niveau(const char *gpu, int n, double plafond) {
+void pf_ecrire_niveau(const char *gpu, int n, double plafond, double halos) {
     char c[1200], l[512];
     snprintf(c, sizeof c, "%s/" FICHIER_NIVEAUX, pf_dossier());
     char *garde = 0;
@@ -691,7 +705,7 @@ void pf_ecrire_niveau(const char *gpu, int n, double plafond) {
     f = fopen(c, "w");
     if (f) {
         if (garde) fputs(garde, f);
-        fprintf(f, "%s = %d %.0f\n", gpu, n + 1, plafond);
+        fprintf(f, "%s = %d %.0f %.1f\n", gpu, n + 1, plafond, halos);
         fclose(f);
     }
     free(garde);

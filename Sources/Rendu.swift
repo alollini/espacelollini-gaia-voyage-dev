@@ -112,7 +112,7 @@ final class Rendu: NSObject, MTKViewDelegate {
     var qualite: Niveau { Niveau.table[niveauQualite] }
     // r40 : le filet de sécurité est le régulateur de Materiel.swift (niveau de -1 à 9 et plafond d'étoiles, d'après les images par
     // seconde) ; niveauQualite en est le reflet, 0 au moins
-    private var regul = Regulateur(niveau: 6, plafond: 0)
+    private var regul = Regulateur(niveau: 6, plafond: 0, halos: 1)
     var niveauAffiche: Int { regul.niveau + 1 }   // le niveau montré : de 0 (15 images par seconde) à 10
     private(set) var lignesCalculees = 0          // pour le bandeau de l'app
     private let cleNiveau: String, clePlafond: String
@@ -224,7 +224,8 @@ final class Rendu: NSObject, MTKViewDelegate {
         let appris = UserDefaults.standard.object(forKey: cle) as? Int
         let nDepart = reg.qualite >= 1 ? Int(reg.qualite.rounded()) - 1 : (appris.map { $0 - 1 } ?? m.niveauDepart)
         let rg = Regulateur(niveau: nDepart, plafond: reg.qualite >= 1 ? 1e30
-                            : (appris != nil ? UserDefaults.standard.double(forKey: "GaiaVoyage.plafond40." + m.nom) : 0))
+                            : (appris != nil ? UserDefaults.standard.double(forKey: "GaiaVoyage.plafond40." + m.nom) : 0),
+                            halos: reg.qualite >= 1 ? 0 : (appris != nil ? UserDefaults.standard.double(forKey: "GaiaVoyage.halos40." + m.nom) : 1))
         regul = rg                                            // (par une variable locale : self n'est pas encore prêt, on ne le lit pas)
         niveauQualite = max(rg.niveau, 0)
         NSLog("GaiaVoyage : %@, %ld cœurs graphiques, puissance estimée %.2f, niveau de départ %ld", m.nom, m.coeurs,
@@ -373,7 +374,7 @@ final class Rendu: NSObject, MTKViewDelegate {
             voyage.dest = d                           // 0.12 : mêmes destinations, distances de vue peut-être changées
         }
         if reglages.qualite >= 1 {                    // niveau fixe choisi dans reglages.txt
-            regul = Regulateur(niveau: Int(reglages.qualite.rounded()) - 1, plafond: 1e30)
+            regul = Regulateur(niveau: Int(reglages.qualite.rounded()) - 1, plafond: 1e30, halos: 0)
             niveauQualite = max(regul.niveau, 0)
             changementDefinition?()
         }
@@ -1178,6 +1179,7 @@ final class Rendu: NSObject, MTKViewDelegate {
         if garder {
             UserDefaults.standard.set(regul.niveau + 1, forKey: cleNiveau)
             UserDefaults.standard.set(regul.plafond, forKey: clePlafond)
+            UserDefaults.standard.set(regul.halos, forKey: clePlafond.replacingOccurrences(of: "plafond40", with: "halos40"))
         }
     }
 
@@ -1381,6 +1383,10 @@ final class Rendu: NSObject, MTKViewDelegate {
         // sauf halos_jeu = 0 (toutes les étoiles, comme avant) ; bulles du jeu les plus proches de la caméra
         let hj = r.halosJeu > 0
         let bl = jeu.bullesProches(cam.pos)
+        // r40 : moins de halos quand la performance manque (crans du régulateur) : à chaque cran, il faut une étoile plus bleue d'une
+        // demi-unité de B-V, ou plus brillante de 0,8 magnitude. Même calcul : PC/rendu.c.
+        var hbv = hj ? jeu.haloBV : 9, hmag = q.halosBrillantes ? 3 : (hj ? jeu.haloMag : -99)
+        if regul.halos > 0 { hbv = min(hbv, 1.8) - 0.5 * regul.halos; if hmag > -50 { hmag -= 0.8 * regul.halos } }
         var u = Uniformes(
             pos: f4(cam.pos), droite: f4(cam.droite), haut: f4(cam.haut), avant: f4(cam.avant),
             posAv: f4(av.pos), droiteAv: f4(av.droite), hautAv: f4(av.haut), avantAv: f4(av.avant),
@@ -1390,11 +1396,11 @@ final class Rendu: NSObject, MTKViewDelegate {
             p12: SIMD4<Float>(Float(cam.pos.x - av.pos.x), Float(cam.pos.y - av.pos.y), Float(cam.pos.z - av.pos.z),
                               Float(neb?.height ?? (H + 1) / 2)),
             n0: n0, n1: n1,
-            p13: SIMD4<Float>(Float(q.halosBrillantes ? -9 : (hj ? jeu.haloBV : 9)), Float(max(r.saturationHalos, 0)), objet.p13.z,
+            p13: SIMD4<Float>(Float(q.halosBrillantes ? -9 : hbv), Float(max(r.saturationHalos, 0)), objet.p13.z,
                               Float(q.halosBrillantes || hj ? (q.halosBrillantes ? -99 : jeu.haloAbsolue) : -99)),
             p14: objet.p14, p15: objet.p15, p16: objet.p16, n2: n2,
             p17: SIMD4<Float>(objet.p17.x, objet.p17.y, objet.p17.z, Float((hors?.sousImage ?? 0) % 65536)),
-            p18: SIMD4<Float>(objet.p18.x, objet.p18.y, objet.p18.z, Float(q.halosBrillantes ? 3 : (hj ? jeu.haloMag : -99))),
+            p18: SIMD4<Float>(objet.p18.x, objet.p18.y, objet.p18.z, Float(hmag)),
             p19: SIMD4<Float>(Float(jeu.compMag), Float(jeu.compSoleil), Float(jeu.compAbsolue), Float(jeu.compBulle)),
             b0: bl[0], b1: bl[1], b2: bl[2], b3: bl[3])
         let tailleU = MemoryLayout<Uniformes>.stride
