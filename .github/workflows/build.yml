@@ -1,4 +1,4 @@
-# GaiaVoyage — construction de toutes les versions sur les machines de GitHub, et publication (Releases).
+# GaiaVoyage — construction de toutes les versions (machines de GitHub ; le Mac : Mac mini M4 d'Alex, « Bot M4 ») et publication (Releases).
 # Actions > build > Run workflow > cocher « Publish Release » > Run workflow : une version vX.YY avec, pour chaque
 # plateforme, un fichier à télécharger :
 #   GaiaVoyage-<v>-Mac-universel.zip      Metal, Apple Silicon et Intel, macOS 12 et plus récent
@@ -54,6 +54,9 @@ jobs:
       si_absente: true
     secrets: inherit
 
+  # Bot M4 (29 déc. 2026) : plus d'attente d'une machine Apple de GitHub : c'est le Mac mini M4 d'Alex qui compile (runner
+  # « bot-m4 », posé une fois par Outils/bot_m4/installer.sh). M4 éteint : le travail attend son retour (24 h au plus).
+  # Revenir aux machines de GitHub : runs-on: macos-15, et pour Catalina « sudo xcode-select -s /Applications/Xcode_16.4.app ».
   mac:
     name: Mac (${{ matrix.variante }})
     needs: jeux
@@ -61,36 +64,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - variante: universel
-            # 0.20 : macos-15 (et non macos-26) : le 15 déc., la publication a échoué parce qu'aucune machine macos-26
-            # (arm64) n'était libre (« capacity constraints ») ; macos-15 construit la même app universelle
-            machine: macos-15
-            xcode: ""
-          - variante: Catalina
-            machine: macos-15
-            xcode: /Applications/Xcode_16.4.app
-    runs-on: ${{ matrix.machine }}
+        variante: [universel, Catalina]
+    runs-on: [self-hosted, bot-m4]
+    env:
+      JOURNAL: bot-m4/journaux/${{ github.event.repository.name }}-${{ github.run_id }}-${{ matrix.variante }}.txt   # dans le dossier d'Alex
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: jeu-minimal, path: jeux }
-      - name: Xcode
-        if: matrix.xcode != ''
-        run: sudo xcode-select -s "${{ matrix.xcode }}"
       - name: Construction
+        shell: bash        # avec « pipefail » : une faute de build.sh arrête le travail malgré le « tee »
         run: |
-          xcrun swiftc --version
-          GV_MAC=$(echo "${{ matrix.variante }}" | tr 'A-Z' 'a-z') bash build.sh
-          lipo -info GaiaVoyage.app/Contents/MacOS/GaiaVoyage GaiaVoyage.saver/Contents/MacOS/GaiaVoyage
-          test -f GaiaVoyage.app/Contents/Resources/MINIMAL.dataset && test -f GaiaVoyage.saver/Contents/Resources/MINIMAL.dataset
+          mkdir -p "$HOME/bot-m4/journaux"
+          { xcrun swiftc --version
+            GV_MAC=$(echo "${{ matrix.variante }}" | tr 'A-Z' 'a-z') bash build.sh
+            lipo -info GaiaVoyage.app/Contents/MacOS/GaiaVoyage GaiaVoyage.saver/Contents/MacOS/GaiaVoyage
+            test -f GaiaVoyage.app/Contents/Resources/MINIMAL.dataset && test -f GaiaVoyage.saver/Contents/Resources/MINIMAL.dataset
+          } 2>&1 | tee "$HOME/$JOURNAL"
       # r35 : comme Linux et Windows, le Mac est essayé avant d'être publié : deux nébuleuses filmées sans fenêtre. Metal ne compile
-      # les shaders qu'au lancement : une faute ne se voit pas à la construction. Code 3 : pas de processeur graphique ici, on continue.
+      # les shaders qu'au lancement : une faute ne se voit pas à la construction. Sur le M4 : avec son vrai processeur graphique.
       - name: Essai (deux nébuleuses filmées sans fenêtre)
         if: matrix.variante == 'universel'
         timeout-minutes: 10
         run: |
-          mkdir -p /tmp/essai-mac
+          rm -rf /tmp/essai-mac && mkdir -p /tmp/essai-mac
           cat > /tmp/essai-mac/videos.txt <<'FIN'
           [en-tête]
           hd = 960 x 540 ; /tmp/essai-mac/hd
@@ -101,9 +98,9 @@ jobs:
           FIN
           printf 'langue = fr\n' > /tmp/essai-mac/reglages.txt
           GaiaVoyage.app/Contents/MacOS/GaiaVoyage --tournage /tmp/essai-mac/videos.txt > /tmp/essai-mac/sortie.txt 2>&1 && code=0 || code=$?
-          cat /tmp/essai-mac/sortie.txt /tmp/essai-mac/videos_journal.txt || true
+          cat /tmp/essai-mac/sortie.txt /tmp/essai-mac/videos_journal.txt | tee -a "$HOME/$JOURNAL" || true
           if [ $code = 3 ]; then echo "pas de processeur graphique sur cette machine : essai impossible"; exit 0; fi
-          if [ $code = 0 ] && ! grep -q "en gaz" /tmp/essai-mac/sortie.txt; then echo "nebules.bin n'a pas été lu"; code=5; fi
+          if [ $code = 0 ] && ! grep -q "en gaz" /tmp/essai-mac/sortie.txt; then echo "nebules.bin n'a pas été lu" | tee -a "$HOME/$JOURNAL"; code=5; fi
           exit $code
       - uses: actions/upload-artifact@v4
         if: always() && matrix.variante == 'universel'
@@ -114,15 +111,41 @@ jobs:
           if-no-files-found: ignore
       - name: Paquet
         run: |
-          mkdir -p paquet/GaiaVoyage
+          rm -rf paquet && mkdir -p paquet/GaiaVoyage
           cp -R GaiaVoyage.app GaiaVoyage.saver paquet/GaiaVoyage/
           cp build.sh LISEZMOI.txt reglages.txt destinations.txt langues.txt videos_modele.txt paquet/GaiaVoyage/
           cd paquet && ditto -c -k --keepParent GaiaVoyage "../GaiaVoyage-${VERSION}-Mac-${{ matrix.variante }}.zip"
+      - name: Copie dans Téléchargements (sans gravité si macOS la refuse)
+        continue-on-error: true
+        run: cp GaiaVoyage-${VERSION}-Mac-${{ matrix.variante }}.zip "$HOME/Downloads/"
       - uses: actions/upload-artifact@v4
         with:
           name: mac-${{ matrix.variante }}
           path: GaiaVoyage-*-Mac-*.zip
           retention-days: 3
+
+  # Bot M4 : un seul courriel pour les deux paquets Mac, réussite ou erreur (fin des journaux jointe). Adresse et mot de passe
+  # sont dans le trousseau du M4, pas ici (.github/bot_m4_courriel.sh). Les journaux de plus de 30 jours s'effacent.
+  bot-m4:
+    name: Bot M4 (courriel)
+    needs: mac
+    if: always() && needs.mac.result != 'skipped'
+    runs-on: [self-hosted, bot-m4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Courriel
+        shell: bash
+        run: |
+          D="${{ github.event.repository.name }}"; T="$(mktemp)"
+          if [ "${{ needs.mac.result }}" = "success" ]; then S="bot M4 a compilé GaiaVoyage ${VERSION} pour repo $D"
+          else S="ERREUR bot M4 n'a pas pu compiler GaiaVoyage ${VERSION} pour repo $D"; fi
+          { echo "$S"; echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"; echo
+            ls -l "$HOME"/Downloads/GaiaVoyage-${VERSION}-Mac-*.zip 2>/dev/null
+            for j in "$HOME"/bot-m4/journaux/"$D"-${{ github.run_id }}-*.txt; do
+              [ -f "$j" ] && { echo; echo "===== $(basename "$j") (fin)"; tail -n 60 "$j"; }
+            done; } > "$T"
+          bash .github/bot_m4_courriel.sh "$S" "$T"; rm -f "$T"
+          find "$HOME/bot-m4/journaux" -name '*.txt' -mtime +30 -delete || true
 
   linux:
     name: Linux

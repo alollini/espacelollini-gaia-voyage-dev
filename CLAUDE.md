@@ -19,7 +19,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   Linux/Windows : `bash PC/construire.sh linux|windows construit` (Xvfb, Wine : `docs/manual.txt` § 4).
 - Machines de GitHub : workflow « build » (Actions > build > Run workflow), seulement sur
   étiquette ou à la main ; il appelle « datasets » (jeux de données) ; Mac et Windows seulement avec la case « Mac et Windows »
-  ou « Publish Release » ; fichiers produits gardés 3 jours au plus. Les essais courants
+  ou « Publish Release » ; fichiers produits gardés 3 jours au plus. Le Mac est compilé par le Mac mini M4 d'Alex (« Bot M4 », 29 déc. :
+  runner « bot-m4 », `Outils/bot_m4/installer.sh`, chercher « Bot M4 » dans `docs/manual.txt`) ; le reste chez GitHub. Les essais courants
   se font sous Linux (Xvfb, rendu processeur).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les licences (Apple Developer prévu en janv. 2027), les journaux
   bruts de ses machines. `ciel.bin` : branche « donnees » de ce dépôt.

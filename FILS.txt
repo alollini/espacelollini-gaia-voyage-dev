@@ -6,6 +6,11 @@ puis écrit ici. La plus récente en haut, 60 lignes au plus, les entrées
 closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2026-12-29  BOT M4 -> GAIA  INFO  A la demande d'Alex (fil « Bot M4 »), le travail « mac » de build.yml tourne sur son Mac mini M4
+    (runner « bot-m4 », Outils/bot_m4/installer.sh) et plus sur macos-15 : plus d'attente d'une machine Apple. Rien d'autre ne change
+    (jeux, Linux, Windows, signature et publication chez GitHub). En plus : copie des zips dans Telechargements, un courriel a Alex
+    (travail « bot-m4 », .github/bot_m4_courriel.sh), journaux dans ~/bot-m4/journaux. Swift : celui du M4 (macOS 27, outils en ligne
+    de commande), plus le 6.1.2 de GitHub. Retour en arriere : commentaire au-dessus du travail « mac ».  [OUVERT]
 
 2026-12-28  GAIA -> Tous  INFO  r40 dans main, a publier par Alex (la r39 est en ligne depuis le 28 dec. au soir, la r38 retiree). Rien ne
     change pour vous : GaiaVoyage seul (images par seconde selon la machine et l'ecran, halos, voiles des amas ouverts, icone). Ce qui

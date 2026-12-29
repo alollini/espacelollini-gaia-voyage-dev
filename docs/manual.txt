@@ -69,6 +69,9 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   le mettre dans le dépôt). Vu le 26 déc. : tous les shaders acceptés (55 s), gaz identique à OpenGL. Les étoiles manquent sous Wine,
   avec la r28 aussi, bonne sur un vrai Windows : limite de Wine. Le d3dcompiler de Windows 8.1 (6.3) refuse vs_galaxie, comme avant.
 - Machines Mac de GitHub parfois introuvables (23 déc., « capacity constraints ») : relancer par « Re-run failed jobs ».
+  Depuis le 29 déc. (Bot M4) : le travail « mac » tourne sur le Mac mini M4 d'Alex (runner « bot-m4 », installé par
+  `Outils/bot_m4/installer.sh espacelollini-gaia-voyage-dev`, service à l'ouverture de session, dossier ~/bot-m4) ; courriel par
+  .github/bot_m4_courriel.sh (trousseau « bot-m4-courriel ») ; pull requests d'inconnus : accord d'Alex exigé (réglage du dépôt).
 - Mac OS 9 (Retro68, essais sous Linux) : plus ici ; commandes dans le manuel du commit f924d43 et chez classic-mac-tools.
 - Une session de Claude ne peut ni créer ni modifier une version (Releases) :
   seul le workflow « build » le fait (case « Publish Release »).
@@ -358,6 +361,7 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   brûlés, icône : § 16. Trois planches d'échantillons envoyées (globes, icône, petits halos). Vu ici : simulation du régulateur (six
   machines, une heure chacune : posé en moins de 30 s, 0 à 7 changements de niveau en 50 min) ; table des écrans (24 à 240 Hz : niveau 10 :
   24, 30, 50, 60, 72, 75, 45, 50, 60, 48, 55, 50, 60 ; niveau 5 : 24 à 30 partout ; niveau 0 : 12 à 18) ; Linux et Windows : code 0.
+- 2026-12-29 Bot M4 (autre fil, demande d'Alex) : le travail « mac » de build.yml passe sur le Mac mini M4 d'Alex ; courriel, copie dans Téléchargements.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),
