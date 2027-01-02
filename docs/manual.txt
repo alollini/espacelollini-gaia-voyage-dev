@@ -18,11 +18,14 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
 - FILS.txt : boîte aux lettres avec SSS, PP, classic-mac-tools et Coordination (format dans CLAUDE.md).
 - r23 : jeux de données hors des applications (§ 10) : Sources/Jeu.swift, PC/jeu.c ; dossier jeux/ (hors dépôt).
 
-2. ETAT (28 déc. 2026, nuit)
-- En ligne : r39 (publiée par Alex le 28 déc., 21 h 15, quatre paquets ; il a retiré la r38), r28 et donnees-2 (ne bougent pas, § 5).
-  La r39 s'est construite du premier coup sur le Mac de GitHub (VueGaia.swift et Economiseur.swift compris).
-- r40 dans main, PAS publiée : ses remarques du 28 déc. au soir (r38 et ENORME sur le M4) : § 16. À faire par Alex : Actions > build >
-  Run workflow > « Publish Release ». Un numéro publié ne se réemploie pas : dès qu'il l'aura publiée, la suite s'appellera r41.
+2. ETAT : AU REPOS depuis le 2 janv. 2027 (décision d'Alex : « dans un état satisfaisant »)
+- Le fil « Économiseur d'écran Gaia » peut être fermé : ce dépôt se suffit. Pour reprendre, dire à un fil neuf : « lis CLAUDE.md, puis
+  docs/manual.txt ». Rien n'est en cours ; ce qui restait à faire : « Reste ici », plus bas, et la fin du § 16 (essais d'Alex).
+- En ligne (vu le 2 janv. 2027) : r40 (publiée par Alex le 29 déc. 2026, ses remarques du 28 déc. au soir : § 16), r28 et donnees-2 (ne
+  bougent pas, § 5). Un numéro publié ne se réemploie pas : la suite s'appellera r41.
+- À ne pas perdre pendant le repos : la branche « donnees » (ciel.bin) ; les versions r28 et donnees-2, que la page d'espacelollini.com
+  pointe ; le secret SIGNING_KEY du dépôt (signature des étiquettes) ; le travail « mac » de build.yml tourne sur le Mac mini M4 d'Alex
+  (runner « bot-m4 ») : s'il n'est plus là, revenir à macos-15 (commentaire au-dessus du travail « mac »).
 - Ses choix sont faits : petits halos en puissance 6, moins nombreux quand la performance manque ; icône acceptée ; globes brûlés :
   mélange des échantillons 2 et 3. Il lance la construction dès que c'est poussé.
 - Vu ici pour la r40 : Linux (Xvfb) et Windows (Wine), code 0 ; régulateur simulé sur six machines ; images prises au vrai programme Linux
@@ -362,6 +365,8 @@ touchée + une ligne au journal (§ 9). Pourcentages = confiance donnée à Alex
   machines, une heure chacune : posé en moins de 30 s, 0 à 7 changements de niveau en 50 min) ; table des écrans (24 à 240 Hz : niveau 10 :
   24, 30, 50, 60, 72, 75, 45, 50, 60, 48, 55, 50, 60 ; niveau 5 : 24 à 30 partout ; niveau 0 : 12 à 18) ; Linux et Windows : code 0.
 - 2026-12-29 Bot M4 (autre fil, demande d'Alex) : le travail « mac » de build.yml passe sur le Mac mini M4 d'Alex ; courriel, copie dans Téléchargements.
+- 2027-01-02 MISE AU REPOS (fil Coordination, à la demande d'Alex) : r40 en ligne depuis le 29 déc. ; § 2, CLAUDE.md et FILS.txt mis à
+  jour ; aucun code touché. Vu ce jour : versions en ligne r40, r28, donnees-2 ; dernière construction : réussie (29 déc.) ; aucune issue ouverte.
 
 10. DATASETS SEPARES (demande d'Alex, 18 déc. ; format et outils faits, lecture par les applications = r23)
 - Quatre jeux : TEST (Mac OS 9, = GaiaPetit.bin), MINIMAL (installé avec l'application, 22 Mo depuis r28, 0,86 M d'étoiles),

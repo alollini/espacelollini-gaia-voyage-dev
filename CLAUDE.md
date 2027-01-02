@@ -24,8 +24,8 @@ privée, aucun logiciel sous licence, aucun secret (ORCHESTRE 003).
   se font sous Linux (Xvfb, rendu processeur).
 - Hors dépôt, chez Alex (à lui demander, jamais à inventer) : les licences (Apple Developer prévu en janv. 2027), les journaux
   bruts de ses machines. `ciel.bin` : branche « donnees » de ce dépôt.
-- État : en ligne : r39 (publiée par Alex le 28 déc. au soir, 4 paquets ; r38 retirée), r28 et donnees-2. r40 dans main, à publier par Alex ;
-  un numéro publié ne se réemploie pas : la suite sera r41. `docs/manual.txt` § 2, § 13 à § 16. Gaz et poussière des nébuleuses
+- État : AU REPOS depuis le 2 janv. 2027 (décision d'Alex ; rien en cours, le fil peut être fermé). En ligne : r40 (publiée par Alex le
+  29 déc. 2026), r28 et donnees-2 ; un numéro publié ne se réemploie pas : la suite sera r41. `docs/manual.txt` § 2, § 13 à § 16. Gaz et poussière des nébuleuses
   (`Donnees/nebules.bin`, `PC/gaz.c`, `Sources/Gaz.swift` : à changer ensemble ; réglé dans `Outils/monde/gaz.py`).
   r39 (§ 15) : rythme de l'écran (`rendu_ecran`, `Rendu.ecranHz`) ; Windows et Linux : cadence exacte par l'échange des images (`Cadence`,
   PC/gv.h et commun.c) ; plus de calcul quand l'écran est éteint ou la fenêtre cachée ; l'app garde l'écran allumé.

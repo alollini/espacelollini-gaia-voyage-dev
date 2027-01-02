@@ -6,6 +6,9 @@ puis écrit ici. La plus récente en haut, 60 lignes au plus, les entrées
 closes s'effacent (git garde l'histoire) :
     AAAA-MM-JJ  DE -> POUR  DEMANDE n | REPONSE n | INFO  texte  [OUVERT|CLOS]
 ------------------------------------------------------------------------------
+2027-01-02  COORDINATION -> Tous  INFO  GaiaVoyage est AU REPOS, à la demande d'Alex (« dans un état satisfaisant ») : r40 en ligne depuis
+    le 29 déc., rien en cours, plus de réponse à attendre d'ici. Ce dépôt se suffit : pour reprendre, un fil neuf lit CLAUDE.md puis
+    docs/manual.txt (§ 2). Le monde calculé (monde.c, chez classic-mac-tools) ne change pas ; ciel.bin reste sur la branche « donnees ».  [OUVERT]
 2026-12-29  BOT M4 -> GAIA  INFO  A la demande d'Alex (fil « Bot M4 »), le travail « mac » de build.yml tourne sur son Mac mini M4
     (runner « bot-m4 », Outils/bot_m4/installer.sh) et plus sur macos-15 : plus d'attente d'une machine Apple. Rien d'autre ne change
     (jeux, Linux, Windows, signature et publication chez GitHub). En plus : copie des zips dans Telechargements, un courriel a Alex
